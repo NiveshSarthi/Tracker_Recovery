@@ -262,9 +262,7 @@ export default function Dashboard() {
       </div>
 
       {/* Third Row - Activity */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
-        <RecentActivities activities={activities} users={users} />
-      </div>
+      <RecentActivities activities={activities} users={users} />
 
       {/* Group Stats */}
       {taskGroups.length > 0 && (
