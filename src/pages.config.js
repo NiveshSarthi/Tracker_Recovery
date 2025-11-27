@@ -14,6 +14,7 @@ import EditTask from './pages/EditTask';
 import Backlog from './pages/Backlog';
 import Notifications from './pages/Notifications';
 import CustomFields from './pages/CustomFields';
+import TaskCalendar from './pages/TaskCalendar';
 import __Layout from './Layout.jsx';
 
 
@@ -34,6 +35,7 @@ export const PAGES = {
     "Backlog": Backlog,
     "Notifications": Notifications,
     "CustomFields": CustomFields,
+    "TaskCalendar": TaskCalendar,
 }
 
 export const pagesConfig = {
