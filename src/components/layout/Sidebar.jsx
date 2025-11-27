@@ -44,7 +44,7 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
     { name: 'Dashboard', icon: LayoutDashboard, page: 'Dashboard' },
     { name: 'My Tasks', icon: CheckSquare, page: 'MyTasks' },
     { name: 'Backlog', icon: Layers, page: 'Backlog' },
-    { name: 'Calendar', icon: Calendar, page: 'Calendar' },
+    { name: 'Calendar', icon: Calendar, page: 'TaskCalendar' },
     { name: 'Reports', icon: BarChart3, page: 'Reports' },
   ];
 
