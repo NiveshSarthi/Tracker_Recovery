@@ -103,6 +103,8 @@ export default function MyTasks() {
     // Tab filter
     if (activeTab === 'today') {
       if (!task.due_date || !isToday(new Date(task.due_date))) return false;
+    } else if (activeTab === 'tomorrow') {
+      if (!task.due_date || !isTomorrow(new Date(task.due_date))) return false;
     } else if (activeTab === 'upcoming') {
       if (!task.due_date) return false;
       const date = new Date(task.due_date);
@@ -190,6 +192,9 @@ export default function MyTasks() {
             </TabsTrigger>
             <TabsTrigger value="today" className="data-[state=active]:bg-white">
               Today ({myTasks.filter(t => t.due_date && isToday(new Date(t.due_date))).length})
+            </TabsTrigger>
+            <TabsTrigger value="tomorrow" className="data-[state=active]:bg-white">
+              Tomorrow ({myTasks.filter(t => t.due_date && isTomorrow(new Date(t.due_date))).length})
             </TabsTrigger>
             <TabsTrigger value="upcoming" className="data-[state=active]:bg-white">
               Upcoming
