@@ -22,6 +22,10 @@ import RoleManagement from './pages/RoleManagement';
 import UserManagement from './pages/UserManagement';
 import AuditLogs from './pages/AuditLogs';
 import GroupManagement from './pages/GroupManagement';
+import Meetings from './pages/Meetings';
+import ScheduleMeeting from './pages/ScheduleMeeting';
+import MeetingRoom from './pages/MeetingRoom';
+import EditMeeting from './pages/EditMeeting';
 import __Layout from './Layout.jsx';
 
 
@@ -50,6 +54,10 @@ export const PAGES = {
     "UserManagement": UserManagement,
     "AuditLogs": AuditLogs,
     "GroupManagement": GroupManagement,
+    "Meetings": Meetings,
+    "ScheduleMeeting": ScheduleMeeting,
+    "MeetingRoom": MeetingRoom,
+    "EditMeeting": EditMeeting,
 }
 
 export const pagesConfig = {
