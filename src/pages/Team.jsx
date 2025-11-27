@@ -1,0 +1,260 @@
+import React, { useState, useEffect } from 'react';
+import { base44 } from '@/api/base44Client';
+import { useQuery } from '@tanstack/react-query';
+import { format } from 'date-fns';
+import { cn } from '@/lib/utils';
+import {
+  Search,
+  UserPlus,
+  Users,
+  Mail,
+  Shield,
+  MoreHorizontal,
+  CheckCircle2,
+  Clock,
+  AlertTriangle
+} from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Badge } from '@/components/ui/badge';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Skeleton } from '@/components/ui/skeleton';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+
+const roleColors = {
+  admin: 'bg-purple-100 text-purple-700',
+  user: 'bg-blue-100 text-blue-700'
+};
+
+export default function Team() {
+  const [searchQuery, setSearchQuery] = useState('');
+  const [currentUser, setCurrentUser] = useState(null);
+
+  useEffect(() => {
+    const fetchUser = async () => {
+      try {
+        const userData = await base44.auth.me();
+        setCurrentUser(userData);
+      } catch (e) {}
+    };
+    fetchUser();
+  }, []);
+
+  const { data: users = [], isLoading } = useQuery({
+    queryKey: ['users'],
+    queryFn: () => base44.entities.User.list('-created_date'),
+  });
+
+  const { data: tasks = [] } = useQuery({
+    queryKey: ['all-tasks-team'],
+    queryFn: () => base44.entities.Task.list('-updated_date', 500),
+  });
+
+  const { data: groups = [] } = useQuery({
+    queryKey: ['groups'],
+    queryFn: () => base44.entities.Group.list(),
+  });
+
+  const filteredUsers = users.filter(user => {
+    if (searchQuery) {
+      const query = searchQuery.toLowerCase();
+      return (user.full_name?.toLowerCase().includes(query) || 
+              user.email?.toLowerCase().includes(query));
+    }
+    return true;
+  });
+
+  const getUserStats = (email) => {
+    const userTasks = tasks.filter(t => t.assignee_email === email);
+    return {
+      total: userTasks.length,
+      completed: userTasks.filter(t => t.status === 'done').length,
+      inProgress: userTasks.filter(t => t.status === 'in_progress').length,
+      overdue: userTasks.filter(t => 
+        t.due_date && 
+        new Date(t.due_date) < new Date() && 
+        t.status !== 'done'
+      ).length
+    };
+  };
+
+  const getInitials = (name, email) => {
+    if (name) {
+      return name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
+    }
+    return email?.slice(0, 2).toUpperCase() || '?';
+  };
+
+  if (isLoading) {
+    return (
+      <div className="p-6 lg:p-8 space-y-6">
+        <Skeleton className="h-10 w-48" />
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {[...Array(6)].map((_, i) => (
+            <Skeleton key={i} className="h-40 rounded-2xl" />
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="p-6 lg:p-8 space-y-6">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">Team</h1>
+          <p className="text-slate-500 mt-1">{users.length} team members</p>
+        </div>
+        {currentUser?.role === 'admin' && (
+          <Button className="bg-indigo-600 hover:bg-indigo-700">
+            <UserPlus className="w-4 h-4 mr-2" />
+            Invite Member
+          </Button>
+        )}
+      </div>
+
+      {/* Search */}
+      <div className="relative max-w-md">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+        <Input
+          placeholder="Search team members..."
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          className="pl-10"
+        />
+      </div>
+
+      {/* Groups */}
+      {groups.length > 0 && (
+        <div className="space-y-4">
+          <h2 className="text-lg font-semibold text-slate-900">Groups</h2>
+          <div className="flex gap-3 flex-wrap">
+            {groups.map((group) => (
+              <div 
+                key={group.id}
+                className="bg-white rounded-xl border border-slate-200 p-4 flex items-center gap-3"
+              >
+                <div 
+                  className="w-10 h-10 rounded-lg flex items-center justify-center"
+                  style={{ backgroundColor: `${group.color || '#6366F1'}20` }}
+                >
+                  <Users className="w-5 h-5" style={{ color: group.color || '#6366F1' }} />
+                </div>
+                <div>
+                  <h3 className="font-medium text-slate-900">{group.name}</h3>
+                  <p className="text-xs text-slate-500">{(group.members || []).length} members</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Team Members */}
+      <div className="space-y-4">
+        <h2 className="text-lg font-semibold text-slate-900">Members</h2>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {filteredUsers.map((user) => {
+            const stats = getUserStats(user.email);
+            
+            return (
+              <div 
+                key={user.id}
+                className="bg-white rounded-2xl border border-slate-200 p-6 hover:shadow-md transition-shadow"
+              >
+                <div className="flex items-start justify-between mb-4">
+                  <div className="flex items-center gap-3">
+                    <Avatar className="w-12 h-12">
+                      <AvatarFallback className="text-lg bg-indigo-100 text-indigo-600 font-medium">
+                        {getInitials(user.full_name, user.email)}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div>
+                      <h3 className="font-semibold text-slate-900">{user.full_name || 'Unnamed'}</h3>
+                      <p className="text-sm text-slate-500">{user.email}</p>
+                    </div>
+                  </div>
+                  
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="ghost" size="icon" className="w-8 h-8">
+                        <MoreHorizontal className="w-4 h-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem>
+                        <Mail className="w-4 h-4 mr-2" />
+                        Send Email
+                      </DropdownMenuItem>
+                      <DropdownMenuItem>
+                        <Users className="w-4 h-4 mr-2" />
+                        View Tasks
+                      </DropdownMenuItem>
+                      {currentUser?.role === 'admin' && (
+                        <>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem>
+                            <Shield className="w-4 h-4 mr-2" />
+                            Change Role
+                          </DropdownMenuItem>
+                        </>
+                      )}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
+
+                <Badge className={cn("text-xs mb-4", roleColors[user.role] || roleColors.user)}>
+                  <Shield className="w-3 h-3 mr-1" />
+                  {user.role || 'user'}
+                </Badge>
+
+                {/* Stats */}
+                <div className="grid grid-cols-3 gap-2 pt-4 border-t border-slate-100">
+                  <div className="text-center">
+                    <div className="flex items-center justify-center gap-1 text-emerald-600">
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      <span className="font-semibold">{stats.completed}</span>
+                    </div>
+                    <span className="text-[10px] text-slate-400">Done</span>
+                  </div>
+                  <div className="text-center">
+                    <div className="flex items-center justify-center gap-1 text-amber-600">
+                      <Clock className="w-3.5 h-3.5" />
+                      <span className="font-semibold">{stats.inProgress}</span>
+                    </div>
+                    <span className="text-[10px] text-slate-400">Active</span>
+                  </div>
+                  <div className="text-center">
+                    <div className={cn(
+                      "flex items-center justify-center gap-1",
+                      stats.overdue > 0 ? "text-red-600" : "text-slate-400"
+                    )}>
+                      <AlertTriangle className="w-3.5 h-3.5" />
+                      <span className="font-semibold">{stats.overdue}</span>
+                    </div>
+                    <span className="text-[10px] text-slate-400">Overdue</span>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {filteredUsers.length === 0 && (
+          <div className="text-center py-12 bg-slate-50 rounded-2xl">
+            <Users className="w-12 h-12 text-slate-300 mx-auto mb-4" />
+            <h3 className="text-lg font-medium text-slate-900 mb-2">No members found</h3>
+            <p className="text-slate-500">Try a different search term</p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

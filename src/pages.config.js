@@ -4,6 +4,10 @@ import ProjectBoard from './pages/ProjectBoard';
 import NewTask from './pages/NewTask';
 import NewProject from './pages/NewProject';
 import Projects from './pages/Projects';
+import TaskDetail from './pages/TaskDetail';
+import Team from './pages/Team';
+import Calendar from './pages/Calendar';
+import Reports from './pages/Reports';
 import __Layout from './Layout.jsx';
 
 
@@ -14,6 +18,10 @@ export const PAGES = {
     "NewTask": NewTask,
     "NewProject": NewProject,
     "Projects": Projects,
+    "TaskDetail": TaskDetail,
+    "Team": Team,
+    "Calendar": Calendar,
+    "Reports": Reports,
 }
 
 export const pagesConfig = {
