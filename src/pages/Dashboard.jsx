@@ -24,6 +24,7 @@ import TasksByStatus from '@/components/dashboard/TasksByStatus';
 import RecentTasks from '@/components/dashboard/RecentTasks';
 import PriorityChart from '@/components/dashboard/PriorityChart';
 import GroupStats from '@/components/dashboard/GroupStats';
+import RecentActivities from '@/components/dashboard/RecentActivities';
 import {
   Select,
   SelectContent,
@@ -63,6 +64,18 @@ export default function Dashboard() {
   const { data: taskGroups = [] } = useQuery({
     queryKey: ['dashboard-groups'],
     queryFn: () => base44.entities.TaskGroup.list('order'),
+    enabled: !!user,
+  });
+
+  const { data: activities = [] } = useQuery({
+    queryKey: ['dashboard-activities'],
+    queryFn: () => base44.entities.Activity.list('-created_date', 20),
+    enabled: !!user,
+  });
+
+  const { data: users = [] } = useQuery({
+    queryKey: ['dashboard-users'],
+    queryFn: () => base44.entities.User.list(),
     enabled: !!user,
   });
 
@@ -246,6 +259,11 @@ export default function Dashboard() {
             title="Upcoming This Week"
           />
         </div>
+      </div>
+
+      {/* Third Row - Activity */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+        <RecentActivities activities={activities} users={users} />
       </div>
 
       {/* Group Stats */}
