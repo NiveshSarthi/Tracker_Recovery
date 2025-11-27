@@ -23,7 +23,9 @@ import {
   Bell,
   Sliders,
   Zap,
-  List
+  List,
+  Shield,
+  History
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -53,9 +55,9 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
   ];
 
   const adminItems = [
-    { name: 'Roles', icon: Target, page: 'RoleManagement' },
+    { name: 'Roles', icon: Shield, page: 'RoleManagement' },
     { name: 'Users', icon: Users, page: 'UserManagement' },
-    { name: 'Audit Logs', icon: Layers, page: 'AuditLogs' },
+    { name: 'Audit Logs', icon: History, page: 'AuditLogs' },
   ];
 
   const bottomItems = [
@@ -135,9 +137,39 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
             })}
           </div>
 
+          {/* Admin Section */}
+          {isAdmin && !collapsed && (
+            <div className="mt-6 px-3">
+              <p className="px-3 mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                Administration
+              </p>
+              <div className="space-y-1">
+                {adminItems.map((item) => {
+                  const Icon = item.icon;
+                  const isActive = currentPage === item.page;
+                  return (
+                    <Link 
+                      key={item.name} 
+                      to={createPageUrl(item.page)}
+                      className={cn(
+                        "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200",
+                        isActive 
+                          ? "bg-indigo-600 text-white shadow-lg shadow-indigo-500/25" 
+                          : "text-slate-400 hover:text-white hover:bg-slate-800"
+                      )}
+                    >
+                      <Icon className="w-5 h-5 flex-shrink-0" />
+                      <span className="font-medium">{item.name}</span>
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           {/* Projects Section */}
           {!collapsed && (
-            <div className="mt-8 px-3">
+            <div className="mt-6 px-3">
               <Collapsible open={projectsOpen} onOpenChange={setProjectsOpen}>
                 <div className="flex items-center justify-between mb-2">
                   <CollapsibleTrigger className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-500 hover:text-slate-300">
