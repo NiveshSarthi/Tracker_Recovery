@@ -22,7 +22,8 @@ import {
   ChevronLeft,
   ChevronRight,
   Plus,
-  Calendar as CalendarIcon
+  Calendar as CalendarIcon,
+  Video
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -50,18 +51,36 @@ export default function Calendar() {
     fetchUser();
   }, []);
 
-  const { data: tasks = [], isLoading } = useQuery({
+  const { data: tasks = [], isLoading: tasksLoading } = useQuery({
     queryKey: ['calendar-tasks'],
     queryFn: () => base44.entities.Task.list('-due_date', 500),
     enabled: !!user,
   });
 
+  const { data: meetings = [], isLoading: meetingsLoading } = useQuery({
+    queryKey: ['calendar-meetings'],
+    queryFn: () => base44.entities.Meeting.list('-start_date', 500),
+    enabled: !!user,
+  });
+
+  const isLoading = tasksLoading || meetingsLoading;
+
   const myTasks = tasks.filter(t => t.assignee_email === user?.email && t.due_date);
+  const myMeetings = meetings.filter(m => 
+    m.participants?.includes(user?.email) || m.created_by === user?.email
+  );
 
   const getTasksForDate = (date) => {
     return myTasks.filter(task => {
       if (!task.due_date) return false;
       return isSameDay(parseISO(task.due_date), date);
+    });
+  };
+
+  const getMeetingsForDate = (date) => {
+    return myMeetings.filter(meeting => {
+      if (!meeting.start_date) return false;
+      return isSameDay(parseISO(meeting.start_date), date);
     });
   };
 
@@ -124,9 +143,11 @@ export default function Calendar() {
       for (let i = 0; i < 7; i++) {
         const currentDay = day;
         const dayTasks = getTasksForDate(currentDay);
+        const dayMeetings = getMeetingsForDate(currentDay);
         const isCurrentMonth = isSameMonth(currentDay, monthStart);
         const isSelected = selectedDate && isSameDay(currentDay, selectedDate);
         const isTodayDate = isToday(currentDay);
+        const totalItems = dayTasks.length + dayMeetings.length;
 
         days.push(
           <div
@@ -149,7 +170,25 @@ export default function Calendar() {
             </div>
             
             <div className="space-y-1">
-              {dayTasks.slice(0, 3).map((task) => (
+              {/* Meetings */}
+              {dayMeetings.slice(0, 2).map((meeting) => (
+                <Link 
+                  key={meeting.id}
+                  to={createPageUrl(`MeetingRoom?id=${meeting.id}`)}
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <div className="text-xs p-1 rounded truncate flex items-center gap-1 bg-purple-100 border border-purple-200 text-purple-700 hover:border-purple-400">
+                    <Video className="w-3 h-3 flex-shrink-0" />
+                    <span className="truncate">{meeting.title}</span>
+                    <span className="text-[10px] text-purple-500 flex-shrink-0">
+                      {format(parseISO(meeting.start_date), 'HH:mm')}
+                    </span>
+                  </div>
+                </Link>
+              ))}
+              
+              {/* Tasks */}
+              {dayTasks.slice(0, dayMeetings.length > 0 ? 1 : 3).map((task) => (
                 <Link 
                   key={task.id}
                   to={createPageUrl(`TaskDetail?id=${task.id}`)}
@@ -169,9 +208,9 @@ export default function Calendar() {
                   </div>
                 </Link>
               ))}
-              {dayTasks.length > 3 && (
+              {totalItems > 3 && (
                 <div className="text-xs text-slate-400 pl-1">
-                  +{dayTasks.length - 3} more
+                  +{totalItems - 3} more
                 </div>
               )}
             </div>
@@ -219,37 +258,69 @@ export default function Calendar() {
         {renderCells()}
       </div>
 
-      {/* Selected Date Tasks */}
+      {/* Selected Date Details */}
       {selectedDate && (
         <div className="mt-6 bg-white rounded-2xl border border-slate-200 p-6">
           <h3 className="font-semibold text-slate-900 mb-4">
-            Tasks for {format(selectedDate, 'MMMM d, yyyy')}
+            {format(selectedDate, 'MMMM d, yyyy')}
           </h3>
-          <div className="space-y-2">
-            {getTasksForDate(selectedDate).map((task) => (
-              <Link 
-                key={task.id}
-                to={createPageUrl(`TaskDetail?id=${task.id}`)}
-                className="flex items-center gap-3 p-3 rounded-lg hover:bg-slate-50 border border-slate-100"
-              >
-                <div className={cn(
-                  "w-2 h-2 rounded-full",
-                  priorityColors[task.priority]
-                )} />
-                <span className={cn(
-                  "flex-1 font-medium",
-                  task.status === 'done' && "line-through text-slate-500"
-                )}>
-                  {task.title}
-                </span>
-                <Badge variant="outline" className="text-xs">
-                  {task.status.replace('_', ' ')}
-                </Badge>
-              </Link>
-            ))}
-            {getTasksForDate(selectedDate).length === 0 && (
-              <p className="text-slate-500 text-center py-8">No tasks due on this date</p>
-            )}
+          
+          {/* Meetings */}
+          {getMeetingsForDate(selectedDate).length > 0 && (
+            <div className="mb-6">
+              <h4 className="text-sm font-medium text-slate-500 mb-2 flex items-center gap-2">
+                <Video className="w-4 h-4" />
+                Meetings
+              </h4>
+              <div className="space-y-2">
+                {getMeetingsForDate(selectedDate).map((meeting) => (
+                  <Link 
+                    key={meeting.id}
+                    to={createPageUrl(`MeetingRoom?id=${meeting.id}`)}
+                    className="flex items-center gap-3 p-3 rounded-lg hover:bg-purple-50 border border-purple-100 bg-purple-50/50"
+                  >
+                    <Video className="w-4 h-4 text-purple-600" />
+                    <span className="flex-1 font-medium text-slate-900">
+                      {meeting.title}
+                    </span>
+                    <Badge className="bg-purple-100 text-purple-700 text-xs">
+                      {format(parseISO(meeting.start_date), 'HH:mm')} - {format(parseISO(meeting.end_date), 'HH:mm')}
+                    </Badge>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
+          
+          {/* Tasks */}
+          <div>
+            <h4 className="text-sm font-medium text-slate-500 mb-2">Tasks</h4>
+            <div className="space-y-2">
+              {getTasksForDate(selectedDate).map((task) => (
+                <Link 
+                  key={task.id}
+                  to={createPageUrl(`TaskDetail?id=${task.id}`)}
+                  className="flex items-center gap-3 p-3 rounded-lg hover:bg-slate-50 border border-slate-100"
+                >
+                  <div className={cn(
+                    "w-2 h-2 rounded-full",
+                    priorityColors[task.priority]
+                  )} />
+                  <span className={cn(
+                    "flex-1 font-medium",
+                    task.status === 'done' && "line-through text-slate-500"
+                  )}>
+                    {task.title}
+                  </span>
+                  <Badge variant="outline" className="text-xs">
+                    {task.status.replace('_', ' ')}
+                  </Badge>
+                </Link>
+              ))}
+              {getTasksForDate(selectedDate).length === 0 && (
+                <p className="text-slate-500 text-center py-4">No tasks due on this date</p>
+              )}
+            </div>
           </div>
         </div>
       )}
