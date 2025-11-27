@@ -67,57 +67,48 @@ export default function TaskCard({ task, isDragging = false, onStatusChange }) {
       className="block"
     >
       <div className={cn(
-        "bg-white rounded-lg border border-slate-200 border-l-4 p-4 hover:shadow-md transition-all cursor-pointer group",
+        "bg-white rounded-md border border-slate-200 border-l-2 p-2.5 hover:shadow-sm transition-all cursor-pointer group",
         priority.color,
-        isDragging && "shadow-xl ring-2 ring-indigo-500",
+        isDragging && "shadow-lg ring-2 ring-indigo-500",
         task.status === 'blocked' && "bg-red-50 border-red-200"
       )}>
         {/* Header with type and priority */}
-        <div className="flex items-center justify-between mb-2">
-          <Badge className={cn("text-[10px] uppercase tracking-wider font-semibold", taskType.color)}>
+        <div className="flex items-center justify-between mb-1">
+          <Badge className={cn("text-[9px] uppercase tracking-wider font-semibold px-1.5 py-0", taskType.color)}>
             {task.task_type || 'task'}
           </Badge>
-          <TooltipProvider>
-            <Tooltip>
-              <TooltipTrigger>
-                <Flag className={cn("w-3.5 h-3.5", priority.icon)} />
-              </TooltipTrigger>
-              <TooltipContent>
-                <p className="capitalize">{task.priority} priority</p>
-              </TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
+          <Flag className={cn("w-3 h-3", priority.icon)} />
         </div>
 
         {/* Title */}
         <h4 className={cn(
-          "font-medium text-slate-900 text-sm leading-snug group-hover:text-indigo-600 transition-colors line-clamp-2",
+          "font-medium text-slate-900 text-xs leading-tight group-hover:text-indigo-600 transition-colors line-clamp-2",
           task.status === 'done' && "line-through text-slate-500"
         )}>
           {task.title}
         </h4>
 
-        {/* Tags */}
+        {/* Tags - show only 2 */}
         {task.tags && task.tags.length > 0 && (
-          <div className="flex flex-wrap gap-1 mt-2">
-            {task.tags.slice(0, 3).map((tag, i) => (
+          <div className="flex flex-wrap gap-0.5 mt-1.5">
+            {task.tags.slice(0, 2).map((tag, i) => (
               <span 
                 key={i} 
-                className="text-[10px] px-1.5 py-0.5 bg-slate-100 text-slate-600 rounded"
+                className="text-[9px] px-1 py-0 bg-slate-100 text-slate-600 rounded"
               >
                 {tag}
               </span>
             ))}
-            {task.tags.length > 3 && (
-              <span className="text-[10px] text-slate-400">+{task.tags.length - 3}</span>
+            {task.tags.length > 2 && (
+              <span className="text-[9px] text-slate-400">+{task.tags.length - 2}</span>
             )}
           </div>
         )}
 
         {/* Progress bar */}
         {task.progress > 0 && task.progress < 100 && (
-          <div className="mt-3">
-            <div className="h-1 bg-slate-100 rounded-full overflow-hidden">
+          <div className="mt-2">
+            <div className="h-0.5 bg-slate-100 rounded-full overflow-hidden">
               <div 
                 className="h-full bg-indigo-500 rounded-full transition-all"
                 style={{ width: `${task.progress}%` }}
@@ -127,18 +118,18 @@ export default function TaskCard({ task, isDragging = false, onStatusChange }) {
         )}
 
         {/* Footer */}
-        <div className="flex items-center justify-between mt-3 pt-3 border-t border-slate-100">
-          <div className="flex items-center gap-3 text-xs text-slate-500">
+        <div className="flex items-center justify-between mt-2 pt-1.5 border-t border-slate-100">
+          <div className="flex items-center gap-2 text-[10px] text-slate-500">
             {/* Due date */}
             {dueInfo && (
               <span className={cn(
-                "flex items-center gap-1",
+                "flex items-center gap-0.5",
                 dueInfo.isOverdue && "text-red-600 font-medium"
               )}>
                 {dueInfo.isOverdue ? (
-                  <AlertCircle className="w-3 h-3" />
+                  <AlertCircle className="w-2.5 h-2.5" />
                 ) : (
-                  <Calendar className="w-3 h-3" />
+                  <Calendar className="w-2.5 h-2.5" />
                 )}
                 {dueInfo.label}
               </span>
@@ -146,17 +137,15 @@ export default function TaskCard({ task, isDragging = false, onStatusChange }) {
 
             {/* Story points */}
             {task.story_points && (
-              <span className="flex items-center gap-1">
-                <span className="w-4 h-4 bg-indigo-100 text-indigo-600 rounded text-[10px] font-bold flex items-center justify-center">
-                  {task.story_points}
-                </span>
+              <span className="w-3.5 h-3.5 bg-indigo-100 text-indigo-600 rounded text-[9px] font-bold flex items-center justify-center">
+                {task.story_points}
               </span>
             )}
 
             {/* Attachments */}
             {task.attachments && task.attachments.length > 0 && (
-              <span className="flex items-center gap-1">
-                <Paperclip className="w-3 h-3" />
+              <span className="flex items-center gap-0.5">
+                <Paperclip className="w-2.5 h-2.5" />
                 {task.attachments.length}
               </span>
             )}
@@ -164,28 +153,19 @@ export default function TaskCard({ task, isDragging = false, onStatusChange }) {
 
           {/* Assignee */}
           {task.assignee_email && (
-            <TooltipProvider>
-              <Tooltip>
-                <TooltipTrigger>
-                  <Avatar className="w-6 h-6">
-                    <AvatarFallback className="text-[10px] bg-indigo-100 text-indigo-600 font-medium">
-                      {getInitials(task.assignee_email)}
-                    </AvatarFallback>
-                  </Avatar>
-                </TooltipTrigger>
-                <TooltipContent>
-                  <p>{task.assignee_email}</p>
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
+            <Avatar className="w-5 h-5">
+              <AvatarFallback className="text-[9px] bg-indigo-100 text-indigo-600 font-medium">
+                {getInitials(task.assignee_email)}
+              </AvatarFallback>
+            </Avatar>
           )}
         </div>
 
         {/* Blocked indicator */}
         {task.status === 'blocked' && task.blocked_reason && (
-          <div className="mt-3 p-2 bg-red-100 rounded text-xs text-red-700 flex items-start gap-2">
-            <AlertCircle className="w-3 h-3 mt-0.5 flex-shrink-0" />
-            <span className="line-clamp-2">{task.blocked_reason}</span>
+          <div className="mt-1.5 p-1.5 bg-red-100 rounded text-[10px] text-red-700 flex items-start gap-1">
+            <AlertCircle className="w-2.5 h-2.5 mt-0.5 flex-shrink-0" />
+            <span className="line-clamp-1">{task.blocked_reason}</span>
           </div>
         )}
       </div>
