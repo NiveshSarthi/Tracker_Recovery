@@ -28,6 +28,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
+import ScheduleMeetingDialog from '@/components/meetings/ScheduleMeetingDialog';
 
 const priorityColors = {
   critical: 'bg-red-500',
@@ -40,6 +41,7 @@ export default function Calendar() {
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState(null);
   const [user, setUser] = useState(null);
+  const [showScheduleDialog, setShowScheduleDialog] = useState(false);
 
   useEffect(() => {
     const fetchUser = async () => {
@@ -244,12 +246,18 @@ export default function Calendar() {
           <h1 className="text-2xl font-bold text-slate-900">Calendar</h1>
           <p className="text-slate-500 mt-1">View your tasks by due date</p>
         </div>
-        <Link to={createPageUrl('NewTask')}>
-          <Button className="bg-indigo-600 hover:bg-indigo-700">
-            <Plus className="w-4 h-4 mr-2" />
-            New Task
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={() => setShowScheduleDialog(true)}>
+            <Video className="w-4 h-4 mr-2" />
+            Schedule Meeting
           </Button>
-        </Link>
+          <Link to={createPageUrl('NewTask')}>
+            <Button className="bg-indigo-600 hover:bg-indigo-700">
+              <Plus className="w-4 h-4 mr-2" />
+              New Task
+            </Button>
+          </Link>
+        </div>
       </div>
 
       <div className="bg-white rounded-2xl border border-slate-200 p-6">
@@ -324,6 +332,12 @@ export default function Calendar() {
           </div>
         </div>
       )}
+
+      <ScheduleMeetingDialog
+        open={showScheduleDialog}
+        onOpenChange={setShowScheduleDialog}
+        defaultDate={selectedDate}
+      />
     </div>
   );
 }

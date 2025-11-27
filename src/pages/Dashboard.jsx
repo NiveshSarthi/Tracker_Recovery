@@ -25,6 +25,7 @@ import RecentTasks from '@/components/dashboard/RecentTasks';
 import PriorityChart from '@/components/dashboard/PriorityChart';
 import GroupStats from '@/components/dashboard/GroupStats';
 import RecentActivities from '@/components/dashboard/RecentActivities';
+import UpcomingMeetings from '@/components/dashboard/UpcomingMeetings';
 import {
   Select,
   SelectContent,
@@ -76,6 +77,12 @@ export default function Dashboard() {
   const { data: users = [] } = useQuery({
     queryKey: ['dashboard-users'],
     queryFn: () => base44.entities.User.list(),
+    enabled: !!user,
+  });
+
+  const { data: meetings = [] } = useQuery({
+    queryKey: ['dashboard-meetings'],
+    queryFn: () => base44.entities.Meeting.list('-start_date', 20),
     enabled: !!user,
   });
 
@@ -261,8 +268,23 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {/* Third Row - Activity */}
-      <RecentActivities activities={activities} users={users} />
+      {/* Third Row - Activity and Meetings */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2">
+          <RecentActivities activities={activities} users={users} />
+        </div>
+        <div className="lg:col-span-1">
+          <UpcomingMeetings 
+            meetings={meetings.filter(m => 
+              (m.participants?.includes(user?.email) || m.created_by === user?.email) &&
+              new Date(m.end_date) > new Date() &&
+              m.status !== 'cancelled'
+            )}
+            users={users}
+            currentUserEmail={user?.email}
+          />
+        </div>
+      </div>
 
       {/* Group Stats */}
       {taskGroups.length > 0 && (
