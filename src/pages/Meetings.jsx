@@ -28,7 +28,7 @@ export default function Meetings() {
   const [user, setUser] = useState(null);
   const [search, setSearch] = useState('');
   const [activeTab, setActiveTab] = useState('all');
-  const { hasPermission } = usePermissions();
+  const { can } = usePermissions();
 
   useEffect(() => {
     const fetchUser = async () => {
@@ -50,7 +50,7 @@ export default function Meetings() {
     queryFn: () => base44.entities.Project.list(),
   });
 
-  const canSchedule = hasPermission('calendar', 'create');
+  const canSchedule = can('calendar', 'create');
 
   const getProjectName = (projectId) => {
     const project = projects.find(p => p.id === projectId);
