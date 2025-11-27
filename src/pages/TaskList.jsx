@@ -3,6 +3,7 @@ import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
+import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 import {
   Search,
   Filter,
@@ -12,7 +13,8 @@ import {
   X,
   ArrowUpDown,
   Pin,
-  PinOff
+  PinOff,
+  GripVertical
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -131,6 +133,37 @@ export default function TaskList() {
       queryClient.invalidateQueries({ queryKey: ['all-tasks'] });
     },
   });
+
+  const handleDragEnd = async (result) => {
+    if (!result.destination) return;
+    
+    const sourceIndex = result.source.index;
+    const destIndex = result.destination.index;
+    
+    if (sourceIndex === destIndex) return;
+
+    const reorderedTasks = Array.from(sortedTasks);
+    const [movedTask] = reorderedTasks.splice(sourceIndex, 1);
+    reorderedTasks.splice(destIndex, 0, movedTask);
+
+    // Update order for affected tasks
+    const updates = reorderedTasks.map((task, index) => ({
+      id: task.id,
+      order: index
+    }));
+
+    // Optimistically update cache
+    queryClient.setQueryData(['all-tasks'], (oldTasks) => {
+      if (!oldTasks) return oldTasks;
+      const taskMap = new Map(updates.map(u => [u.id, u.order]));
+      return oldTasks.map(t => taskMap.has(t.id) ? { ...t, order: taskMap.get(t.id) } : t);
+    });
+
+    // Update in background
+    for (const update of updates) {
+      updateTaskMutation.mutate({ id: update.id, data: { order: update.order } });
+    }
+  };
 
   // Filter tasks
   const filteredTasks = useMemo(() => {
@@ -438,6 +471,7 @@ export default function TaskList() {
             <table className="w-full">
               <thead className="bg-slate-50 sticky top-0 z-10">
                 <tr>
+                  <th className="px-2 py-3 w-8"></th>
                   {[...pinnedColumns, ...unpinnedColumns].map(col => (
                     <th
                       key={col.id}
@@ -481,26 +515,48 @@ export default function TaskList() {
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
-                {sortedTasks.map(task => (
-                  <tr 
-                    key={task.id} 
-                    className="hover:bg-slate-50 cursor-pointer group"
-                    onClick={() => setSelectedTask(task)}
-                  >
-                    {[...pinnedColumns, ...unpinnedColumns].map(col => (
-                      <td 
-                        key={col.id} 
-                        className={cn(
-                          "px-4 py-3 text-sm",
-                          col.pinned && "bg-slate-50 group-hover:bg-slate-100"
-                        )}
-                        onClick={(e) => {
-                          if (['status', 'priority', 'progress'].includes(col.id)) {
-                            e.stopPropagation();
-                          }
-                        }}
-                      >
+              <DragDropContext onDragEnd={handleDragEnd}>
+                <Droppable droppableId="task-list">
+                  {(provided) => (
+                    <tbody 
+                      ref={provided.innerRef}
+                      {...provided.droppableProps}
+                      className="divide-y divide-slate-100"
+                    >
+                      {sortedTasks.map((task, index) => (
+                        <Draggable key={task.id} draggableId={task.id} index={index}>
+                          {(provided, snapshot) => (
+                            <tr 
+                              ref={provided.innerRef}
+                              {...provided.draggableProps}
+                              className={cn(
+                                "hover:bg-slate-50 cursor-pointer group bg-white",
+                                snapshot.isDragging && "shadow-lg"
+                              )}
+                              onClick={() => setSelectedTask(task)}
+                            >
+                              <td className="px-2 py-3 w-8">
+                                <div 
+                                  {...provided.dragHandleProps}
+                                  className="cursor-grab active:cursor-grabbing text-slate-400 hover:text-slate-600"
+                                  onClick={(e) => e.stopPropagation()}
+                                >
+                                  <GripVertical className="w-4 h-4" />
+                                </div>
+                              </td>
+                              {[...pinnedColumns, ...unpinnedColumns].map(col => (
+                                <td 
+                                  key={col.id} 
+                                  className={cn(
+                                    "px-4 py-3 text-sm",
+                                    col.pinned && "bg-slate-50 group-hover:bg-slate-100"
+                                  )}
+                                  onClick={(e) => {
+                                    if (['status', 'priority', 'progress'].includes(col.id)) {
+                                      e.stopPropagation();
+                                    }
+                                  }}
+                                >
                         {col.id === 'title' && (
                           <span className={cn(
                             "font-medium text-slate-900",
@@ -614,11 +670,17 @@ export default function TaskList() {
                             </PopoverContent>
                           </Popover>
                         )}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
+                                </td>
+                              ))}
+                            </tr>
+                          )}
+                        </Draggable>
+                      ))}
+                      {provided.placeholder}
+                    </tbody>
+                  )}
+                </Droppable>
+              </DragDropContext>
             </table>
 
             {sortedTasks.length === 0 && (
