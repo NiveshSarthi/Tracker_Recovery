@@ -255,6 +255,7 @@ export default function NewTask() {
                   </SelectContent>
                 </Select>
               </div>
+              <div></div>
             </div>
 
             {/* Row: Status & Priority */}

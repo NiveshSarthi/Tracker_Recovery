@@ -32,6 +32,7 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import KanbanBoard from '@/components/projects/KanbanBoard';
 import TaskFilters from '@/components/tasks/TaskFilters';
 import TaskCard from '@/components/tasks/TaskCard';
+import TaskGroupManager from '@/components/tasks/TaskGroupManager';
 
 export default function ProjectBoard() {
   const [viewMode, setViewMode] = useState('board');
@@ -41,7 +42,8 @@ export default function ProjectBoard() {
     status: 'all',
     priority: 'all',
     type: 'all',
-    assignee: 'all'
+    assignee: 'all',
+    group: 'all'
   });
 
   const queryClient = useQueryClient();
@@ -66,6 +68,12 @@ export default function ProjectBoard() {
   const { data: users = [] } = useQuery({
     queryKey: ['users'],
     queryFn: () => base44.entities.User.list(),
+  });
+
+  const { data: taskGroups = [] } = useQuery({
+    queryKey: ['task-groups', projectId],
+    queryFn: () => base44.entities.TaskGroup.filter({ project_id: projectId }, 'order'),
+    enabled: !!projectId,
   });
 
   const updateTaskMutation = useMutation({
@@ -95,6 +103,10 @@ export default function ProjectBoard() {
     if (filters.assignee !== 'all') {
       if (filters.assignee === 'unassigned' && task.assignee_email) return false;
       if (filters.assignee !== 'unassigned' && task.assignee_email !== filters.assignee) return false;
+    }
+    if (filters.group !== 'all') {
+      if (filters.group === 'ungrouped' && task.group_id) return false;
+      if (filters.group !== 'ungrouped' && task.group_id !== filters.group) return false;
     }
     return true;
   });
@@ -310,30 +322,48 @@ export default function ProjectBoard() {
       </div>
 
       {/* Board Content */}
-      <div className="flex-1 p-6 lg:p-8 pt-4 overflow-hidden">
-        {viewMode === 'board' && (
-          <KanbanBoard 
-            tasks={filteredTasks}
-            columns={columns}
-            onTaskMove={handleTaskMove}
-            onAddTask={handleAddTask}
-          />
-        )}
-
-        {viewMode === 'list' && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-            {filteredTasks.map(task => (
-              <TaskCard key={task.id} task={task} />
-            ))}
+      <div className="flex-1 flex gap-6 p-6 lg:p-8 pt-4 overflow-hidden">
+        {/* Task Groups Sidebar */}
+        {taskGroups.length > 0 && (
+          <div className="w-56 flex-shrink-0 bg-white rounded-xl border border-slate-200 p-4 overflow-auto hidden lg:block">
+            <h4 className="font-medium text-slate-900 mb-3 text-sm">Groups</h4>
+            <TaskGroupManager 
+              projectId={projectId}
+              groups={taskGroups}
+              tasks={tasks}
+              onSelectGroup={(groupId) => setFilters(prev => ({ 
+                ...prev, 
+                group: groupId === null ? 'all' : groupId || 'ungrouped' 
+              }))}
+            />
           </div>
         )}
 
-        {viewMode === 'calendar' && (
-          <div className="bg-white rounded-xl p-8 text-center text-slate-500">
-            Calendar view coming soon...
-          </div>
-        )}
+        <div className="flex-1 overflow-hidden">
+          {viewMode === 'board' && (
+            <KanbanBoard 
+              tasks={filteredTasks}
+              columns={columns}
+              onTaskMove={handleTaskMove}
+              onAddTask={handleAddTask}
+            />
+          )}
+
+          {viewMode === 'list' && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+              {filteredTasks.map(task => (
+                <TaskCard key={task.id} task={task} />
+              ))}
+            </div>
+          )}
+
+          {viewMode === 'calendar' && (
+            <div className="bg-white rounded-xl p-8 text-center text-slate-500">
+              Calendar view coming soon...
+            </div>
+          )}
+        </div>
       </div>
-    </div>
-  );
-}
+      </div>
+      );
+      }
