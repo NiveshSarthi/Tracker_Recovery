@@ -34,6 +34,7 @@ import CommentSection from '@/components/tasks/CommentSection';
 import FileUpload from '@/components/common/FileUpload';
 import SubtaskList from '@/components/tasks/SubtaskList';
 import TimeTracker from '@/components/tasks/TimeTracker';
+import TaskMeetingSection from '@/components/meetings/TaskMeetingSection';
 import {
   Select,
   SelectContent,
@@ -276,6 +277,16 @@ export default function TaskDetail() {
               projectId={task.project_id}
               subtasks={subtasks}
               users={users}
+            />
+          </div>
+
+          {/* Meetings */}
+          <div className="bg-white rounded-2xl border border-slate-200 p-6">
+            <TaskMeetingSection 
+              taskId={taskId}
+              taskTitle={task.title}
+              projectId={task.project_id}
+              currentUserEmail={user?.email}
             />
           </div>
 
