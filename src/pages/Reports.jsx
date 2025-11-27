@@ -24,7 +24,9 @@ import {
   CheckCircle2,
   Clock,
   AlertTriangle,
-  Download
+  Download,
+  Filter,
+  FileText
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -44,6 +46,9 @@ const STATUS_COLORS = {
 
 export default function Reports() {
   const [timeRange, setTimeRange] = useState('week');
+  const [reportType, setReportType] = useState('overview');
+  const [selectedProject, setSelectedProject] = useState('all');
+  const [selectedUser, setSelectedUser] = useState('all');
   const [user, setUser] = useState(null);
 
   useEffect(() => {
@@ -71,18 +76,38 @@ export default function Reports() {
     queryFn: () => base44.entities.User.list(),
   });
 
+  // Filter tasks based on selections
+  const filteredTasks = tasks.filter(t => {
+    if (selectedProject !== 'all' && t.project_id !== selectedProject) return false;
+    if (selectedUser !== 'all' && t.assignee_email !== selectedUser) return false;
+    return true;
+  });
+
   // Calculate metrics
-  const totalTasks = tasks.length;
-  const completedTasks = tasks.filter(t => t.status === 'done').length;
-  const inProgressTasks = tasks.filter(t => t.status === 'in_progress').length;
-  const overdueTasks = tasks.filter(t => 
+  const totalTasks = filteredTasks.length;
+  const completedTasks = filteredTasks.filter(t => t.status === 'done').length;
+  const inProgressTasks = filteredTasks.filter(t => t.status === 'in_progress').length;
+  const overdueTasks = filteredTasks.filter(t => 
     t.due_date && new Date(t.due_date) < new Date() && t.status !== 'done'
   ).length;
   const completionRate = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
 
+  // Time tracking metrics
+  const totalEstimatedHours = filteredTasks.reduce((sum, t) => sum + (t.estimated_hours || 0), 0);
+  const totalActualHours = filteredTasks.reduce((sum, t) => sum + (t.actual_hours || 0), 0);
+  const avgCycleTime = completedTasks > 0 
+    ? filteredTasks
+        .filter(t => t.status === 'done' && t.created_date)
+        .reduce((sum, t) => {
+          const created = new Date(t.created_date);
+          const updated = new Date(t.updated_date);
+          return sum + (updated - created) / (1000 * 60 * 60 * 24);
+        }, 0) / completedTasks
+    : 0;
+
   // Tasks by status for pie chart
   const tasksByStatus = Object.entries(
-    tasks.reduce((acc, task) => {
+    filteredTasks.reduce((acc, task) => {
       acc[task.status] = (acc[task.status] || 0) + 1;
       return acc;
     }, {})
@@ -94,10 +119,10 @@ export default function Reports() {
 
   // Tasks by priority
   const tasksByPriority = [
-    { name: 'Critical', value: tasks.filter(t => t.priority === 'critical').length, color: '#EF4444' },
-    { name: 'High', value: tasks.filter(t => t.priority === 'high').length, color: '#F97316' },
-    { name: 'Medium', value: tasks.filter(t => t.priority === 'medium').length, color: '#3B82F6' },
-    { name: 'Low', value: tasks.filter(t => t.priority === 'low').length, color: '#94A3B8' },
+    { name: 'Critical', value: filteredTasks.filter(t => t.priority === 'critical').length, color: '#EF4444' },
+    { name: 'High', value: filteredTasks.filter(t => t.priority === 'high').length, color: '#F97316' },
+    { name: 'Medium', value: filteredTasks.filter(t => t.priority === 'medium').length, color: '#3B82F6' },
+    { name: 'Low', value: filteredTasks.filter(t => t.priority === 'low').length, color: '#94A3B8' },
   ];
 
   // Tasks created per day (last 7 days)
@@ -108,8 +133,8 @@ export default function Reports() {
 
   const tasksPerDay = last7Days.map(day => {
     const dayStr = format(day, 'yyyy-MM-dd');
-    const created = tasks.filter(t => t.created_date?.startsWith(dayStr)).length;
-    const completed = tasks.filter(t => 
+    const created = filteredTasks.filter(t => t.created_date?.startsWith(dayStr)).length;
+    const completed = filteredTasks.filter(t => 
       t.status === 'done' && t.updated_date?.startsWith(dayStr)
     ).length;
     return {
@@ -171,6 +196,59 @@ export default function Reports() {
           <Download className="w-4 h-4 mr-2" />
           Export Report
         </Button>
+      </div>
+
+      {/* Filters */}
+      <div className="bg-white rounded-xl border border-slate-200 p-4">
+        <div className="flex flex-wrap items-center gap-4">
+          <div className="flex items-center gap-2">
+            <Filter className="w-4 h-4 text-slate-400" />
+            <span className="text-sm font-medium text-slate-600">Filters:</span>
+          </div>
+          
+          <select
+            value={reportType}
+            onChange={(e) => setReportType(e.target.value)}
+            className="text-sm border border-slate-200 rounded-lg px-3 py-2"
+          >
+            <option value="overview">Overview</option>
+            <option value="time">Time Tracking</option>
+            <option value="team">Team Performance</option>
+            <option value="projects">Projects</option>
+          </select>
+
+          <select
+            value={selectedProject}
+            onChange={(e) => setSelectedProject(e.target.value)}
+            className="text-sm border border-slate-200 rounded-lg px-3 py-2"
+          >
+            <option value="all">All Projects</option>
+            {projects.map(p => (
+              <option key={p.id} value={p.id}>{p.name}</option>
+            ))}
+          </select>
+
+          <select
+            value={selectedUser}
+            onChange={(e) => setSelectedUser(e.target.value)}
+            className="text-sm border border-slate-200 rounded-lg px-3 py-2"
+          >
+            <option value="all">All Users</option>
+            {users.map(u => (
+              <option key={u.email} value={u.email}>{u.full_name || u.email}</option>
+            ))}
+          </select>
+
+          <select
+            value={timeRange}
+            onChange={(e) => setTimeRange(e.target.value)}
+            className="text-sm border border-slate-200 rounded-lg px-3 py-2"
+          >
+            <option value="week">Last 7 Days</option>
+            <option value="month">Last 30 Days</option>
+            <option value="quarter">Last 90 Days</option>
+          </select>
+        </div>
       </div>
 
       {/* Stats Cards */}
@@ -366,6 +444,73 @@ export default function Reports() {
           </div>
         </CardContent>
       </Card>
+
+      {/* Time Tracking Summary */}
+      {reportType === 'time' && (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <Card>
+            <CardContent className="p-6 text-center">
+              <Clock className="w-8 h-8 text-indigo-600 mx-auto mb-2" />
+              <p className="text-3xl font-bold">{totalEstimatedHours.toFixed(1)}h</p>
+              <p className="text-sm text-slate-500">Estimated Hours</p>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent className="p-6 text-center">
+              <Clock className="w-8 h-8 text-emerald-600 mx-auto mb-2" />
+              <p className="text-3xl font-bold">{totalActualHours.toFixed(1)}h</p>
+              <p className="text-sm text-slate-500">Logged Hours</p>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent className="p-6 text-center">
+              <TrendingUp className="w-8 h-8 text-amber-600 mx-auto mb-2" />
+              <p className="text-3xl font-bold">{avgCycleTime.toFixed(1)} days</p>
+              <p className="text-sm text-slate-500">Avg. Cycle Time</p>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      {/* Workload Distribution */}
+      {reportType === 'team' && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Workload Distribution</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              {users.slice(0, 10).map(u => {
+                const userTasks = filteredTasks.filter(t => t.assignee_email === u.email);
+                const completed = userTasks.filter(t => t.status === 'done').length;
+                const inProgress = userTasks.filter(t => t.status === 'in_progress').length;
+                const total = userTasks.length;
+                
+                return (
+                  <div key={u.email} className="flex items-center gap-4">
+                    <div className="w-32 truncate text-sm font-medium">
+                      {u.full_name || u.email.split('@')[0]}
+                    </div>
+                    <div className="flex-1 h-4 bg-slate-100 rounded-full overflow-hidden flex">
+                      <div 
+                        className="h-full bg-emerald-500"
+                        style={{ width: `${total > 0 ? (completed / total) * 100 : 0}%` }}
+                      />
+                      <div 
+                        className="h-full bg-amber-500"
+                        style={{ width: `${total > 0 ? (inProgress / total) * 100 : 0}%` }}
+                      />
+                    </div>
+                    <div className="w-24 text-right text-sm text-slate-500">
+                      {completed}/{total} done
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }

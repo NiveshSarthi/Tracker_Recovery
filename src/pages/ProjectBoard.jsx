@@ -342,11 +342,12 @@ export default function ProjectBoard() {
         <div className="flex-1 overflow-hidden">
           {viewMode === 'board' && (
             <KanbanBoard 
-              tasks={filteredTasks}
-              columns={columns}
-              onTaskMove={handleTaskMove}
-              onAddTask={handleAddTask}
-            />
+                  tasks={filteredTasks}
+                  columns={columns}
+                  onTaskMove={handleTaskMove}
+                  onAddTask={handleAddTask}
+                  users={users}
+                />
           )}
 
           {viewMode === 'list' && (

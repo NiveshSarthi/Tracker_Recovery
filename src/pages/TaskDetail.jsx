@@ -33,6 +33,7 @@ import { Separator } from '@/components/ui/separator';
 import CommentSection from '@/components/tasks/CommentSection';
 import FileUpload from '@/components/common/FileUpload';
 import SubtaskList from '@/components/tasks/SubtaskList';
+import TimeTracker from '@/components/tasks/TimeTracker';
 import {
   Select,
   SelectContent,
@@ -384,7 +385,17 @@ export default function TaskDetail() {
             </div>
           </div>
 
-          {/* Dates & Time */}
+          {/* Time Tracking */}
+          <div className="bg-white rounded-2xl border border-slate-200 p-6">
+            <TimeTracker
+              taskId={taskId}
+              estimatedHours={task.estimated_hours || 0}
+              actualHours={task.actual_hours || 0}
+              onLogTime={(hours) => updateTaskMutation.mutate({ actual_hours: hours })}
+            />
+          </div>
+
+          {/* Dates */}
           <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
             <div className="flex items-center justify-between">
               <label className="text-sm font-medium text-slate-500">Start Date</label>
@@ -398,20 +409,14 @@ export default function TaskDetail() {
                 {task.due_date ? format(new Date(task.due_date), 'MMM d, yyyy') : '-'}
               </span>
             </div>
-            <Separator />
-            <div className="flex items-center justify-between">
-              <label className="text-sm font-medium text-slate-500">Estimated</label>
-              <span className="text-sm">{task.estimated_hours ? `${task.estimated_hours}h` : '-'}</span>
-            </div>
-            <div className="flex items-center justify-between">
-              <label className="text-sm font-medium text-slate-500">Actual</label>
-              <span className="text-sm">{task.actual_hours ? `${task.actual_hours}h` : '-'}</span>
-            </div>
             {task.story_points && (
-              <div className="flex items-center justify-between">
-                <label className="text-sm font-medium text-slate-500">Story Points</label>
-                <span className="text-sm font-medium">{task.story_points}</span>
-              </div>
+              <>
+                <Separator />
+                <div className="flex items-center justify-between">
+                  <label className="text-sm font-medium text-slate-500">Story Points</label>
+                  <span className="text-sm font-medium">{task.story_points}</span>
+                </div>
+              </>
             )}
           </div>
 
