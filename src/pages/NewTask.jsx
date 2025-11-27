@@ -104,7 +104,18 @@ export default function NewTask() {
   );
 
   const createTaskMutation = useMutation({
-    mutationFn: (data) => base44.entities.Task.create(data),
+    mutationFn: async (data) => {
+      const task = await base44.entities.Task.create(data);
+      // Log activity
+      await base44.entities.Activity.create({
+        task_id: task.id,
+        project_id: data.project_id,
+        actor_email: user?.email,
+        action: 'created',
+        metadata: { title: data.title }
+      });
+      return task;
+    },
     onSuccess: (task) => {
       if (formData.project_id) {
         window.location.href = createPageUrl(`ProjectBoard?id=${formData.project_id}`);

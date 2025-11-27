@@ -80,8 +80,45 @@ export default function EditTask() {
     queryFn: () => base44.entities.User.list(),
   });
 
+  const [user, setUser] = useState(null);
+
+  useEffect(() => {
+    const fetchUser = async () => {
+      try {
+        const userData = await base44.auth.me();
+        setUser(userData);
+      } catch (e) {}
+    };
+    fetchUser();
+  }, []);
+
   const updateTaskMutation = useMutation({
-    mutationFn: (data) => base44.entities.Task.update(taskId, data),
+    mutationFn: async (data) => {
+      // Track changes for activity log
+      const fieldsToTrack = ['status', 'priority', 'assignee_email', 'due_date'];
+      const activities = [];
+      
+      for (const field of fieldsToTrack) {
+        if (task[field] !== data[field]) {
+          activities.push({
+            task_id: taskId,
+            project_id: task.project_id,
+            actor_email: user?.email,
+            action: field === 'status' ? 'status_changed' : field === 'assignee_email' ? 'assigned' : 'updated',
+            field_changed: field,
+            old_value: task[field] ? String(task[field]) : null,
+            new_value: data[field] ? String(data[field]) : null
+          });
+        }
+      }
+      
+      await base44.entities.Task.update(taskId, data);
+      
+      // Log all changes
+      for (const activity of activities) {
+        await base44.entities.Activity.create(activity);
+      }
+    },
     onSuccess: () => {
       window.location.href = createPageUrl(`TaskDetail?id=${taskId}`);
     },

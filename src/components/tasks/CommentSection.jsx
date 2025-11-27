@@ -40,7 +40,17 @@ export default function CommentSection({ taskId, comments = [], users = [], curr
   const queryClient = useQueryClient();
 
   const addCommentMutation = useMutation({
-    mutationFn: (data) => base44.entities.Comment.create(data),
+    mutationFn: async (data) => {
+      const comment = await base44.entities.Comment.create(data);
+      // Log activity for comment
+      await base44.entities.Activity.create({
+        task_id: taskId,
+        actor_email: currentUser?.email,
+        action: 'commented',
+        metadata: { comment_id: comment.id }
+      });
+      return comment;
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['task-comments', taskId] });
       setNewComment('');
