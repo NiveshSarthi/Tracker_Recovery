@@ -46,10 +46,6 @@ import {
   CommandList,
 } from '@/components/ui/command';
 
-function generateMeetingId() {
-  return 'mtg-' + Math.random().toString(36).substring(2, 9) + '-' + Date.now().toString(36);
-}
-
 export default function ScheduleMeeting() {
   const [user, setUser] = useState(null);
   const [formData, setFormData] = useState({
@@ -138,8 +134,6 @@ export default function ScheduleMeeting() {
     const startDateTime = new Date(`${dateStr}T${formData.start_time}:00`);
     const endDateTime = new Date(`${dateStr}T${formData.end_time}:00`);
     
-    const meetingId = generateMeetingId();
-    
     createMeetingMutation.mutate({
       title: formData.title,
       description: formData.description,
@@ -147,7 +141,6 @@ export default function ScheduleMeeting() {
       end_date: endDateTime.toISOString(),
       project_id: formData.project_id || null,
       task_id: formData.task_id || null,
-      meeting_link: `/meeting/${meetingId}`,
       participants: formData.participants,
       attachments: formData.attachments,
       status: 'scheduled',
