@@ -29,12 +29,14 @@ export default function AuthGuard({ children }) {
         return;
       }
 
-      // Only block explicitly suspended users
+      // Only block if explicitly suspended
       if (user.status === 'suspended') {
         setAuthState('denied');
         setErrorMessage('Access restricted. Your account has been suspended. Please contact the administrator.');
         return;
       }
+      
+      // Allow all authenticated users through
 
       // User is authorized - update last login
       try {
