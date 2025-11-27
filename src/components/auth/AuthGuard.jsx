@@ -29,10 +29,17 @@ export default function AuthGuard({ children }) {
         return;
       }
 
-      // Only block if user is explicitly set to inactive or suspended
-      if (user.active === false || user.status === 'suspended') {
+      // Block if user is explicitly set to inactive (active === false) or suspended
+      // Note: active === undefined means new user, should be blocked until admin activates
+      if (user.active !== true) {
         setAuthState('denied');
-        setErrorMessage('Access restricted. Your account is not active. Please contact the administrator to activate your account.');
+        setErrorMessage('Access restricted. Your account is pending activation. Please contact the administrator to activate your account.');
+        return;
+      }
+      
+      if (user.status === 'suspended') {
+        setAuthState('denied');
+        setErrorMessage('Access restricted. Your account has been suspended. Please contact the administrator.');
         return;
       }
 
