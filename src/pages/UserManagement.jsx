@@ -16,7 +16,9 @@ import {
   CheckCircle2,
   XCircle,
   Send,
-  Copy
+  Copy,
+  Power,
+  PowerOff
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -56,6 +58,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Switch } from '@/components/ui/switch';
 import { toast } from 'sonner';
 import ProtectedRoute from '@/components/rbac/ProtectedRoute';
 
@@ -101,14 +104,33 @@ export default function UserManagement() {
         target_type: 'user',
         target_id: userId,
         target_name: oldUser.email,
-        old_value: { role_id: oldUser.role_id },
-        new_value: { role_id: data.role_id }
+        old_value: { role_id: oldUser.role_id, active: oldUser.active },
+        new_value: data
       });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['users'] });
       setEditingUser(null);
       toast.success('User updated successfully');
+    },
+  });
+
+  const toggleUserActiveMutation = useMutation({
+    mutationFn: async ({ userId, active, user }) => {
+      await base44.entities.User.update(userId, { active, status: active ? 'active' : 'inactive' });
+      await base44.entities.AuditLog.create({
+        user_email: currentUser?.email,
+        action: 'user_role_changed',
+        target_type: 'user',
+        target_id: userId,
+        target_name: user.email,
+        old_value: { active: !active },
+        new_value: { active }
+      });
+    },
+    onSuccess: (_, { active }) => {
+      queryClient.invalidateQueries({ queryKey: ['users'] });
+      toast.success(active ? 'User activated' : 'User deactivated');
     },
   });
 
@@ -277,14 +299,25 @@ export default function UserManagement() {
                         </Badge>
                       </td>
                       <td className="px-4 py-3">
-                        <Badge className={cn(
-                          "text-xs",
-                          user.status === 'active' && "bg-emerald-100 text-emerald-700",
-                          user.status === 'inactive' && "bg-slate-100 text-slate-600",
-                          user.status === 'suspended' && "bg-red-100 text-red-700"
-                        )}>
-                          {user.status || 'active'}
-                        </Badge>
+                        <div className="flex items-center gap-2">
+                          <Switch
+                            checked={user.active !== false}
+                            onCheckedChange={(checked) => 
+                              toggleUserActiveMutation.mutate({ 
+                                userId: user.id, 
+                                active: checked, 
+                                user 
+                              })
+                            }
+                            disabled={user.id === currentUser?.id}
+                          />
+                          <Badge className={cn(
+                            "text-xs",
+                            user.active !== false ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-600"
+                          )}>
+                            {user.active !== false ? 'Active' : 'Inactive'}
+                          </Badge>
+                        </div>
                       </td>
                       <td className="px-4 py-3">
                         <span className="text-sm text-slate-600">
@@ -309,8 +342,35 @@ export default function UserManagement() {
                           <DropdownMenuContent align="end">
                             <DropdownMenuItem onClick={() => setEditingUser(user)}>
                               <Edit className="w-4 h-4 mr-2" />
-                              Edit Role
+                              Edit User
                             </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            {user.active !== false ? (
+                              <DropdownMenuItem 
+                                onClick={() => toggleUserActiveMutation.mutate({ 
+                                  userId: user.id, 
+                                  active: false, 
+                                  user 
+                                })}
+                                disabled={user.id === currentUser?.id}
+                                className="text-red-600"
+                              >
+                                <PowerOff className="w-4 h-4 mr-2" />
+                                Deactivate
+                              </DropdownMenuItem>
+                            ) : (
+                              <DropdownMenuItem 
+                                onClick={() => toggleUserActiveMutation.mutate({ 
+                                  userId: user.id, 
+                                  active: true, 
+                                  user 
+                                })}
+                                className="text-emerald-600"
+                              >
+                                <Power className="w-4 h-4 mr-2" />
+                                Activate
+                              </DropdownMenuItem>
+                            )}
                           </DropdownMenuContent>
                         </DropdownMenu>
                       </td>
@@ -478,8 +538,8 @@ export default function UserManagement() {
               <DialogTitle>Edit User Role</DialogTitle>
             </DialogHeader>
             
-            <div className="py-4">
-              <div className="flex items-center gap-3 mb-6">
+            <div className="py-4 space-y-6">
+              <div className="flex items-center gap-3">
                 <Avatar className="w-12 h-12">
                   <AvatarFallback className="bg-indigo-100 text-indigo-600">
                     {editingUser?.full_name?.[0] || editingUser?.email?.[0]?.toUpperCase()}
@@ -492,7 +552,7 @@ export default function UserManagement() {
               </div>
 
               <div className="space-y-2">
-                <Label>Role</Label>
+                <Label>Role *</Label>
                 <Select 
                   value={editingUser?.role_id || ''} 
                   onValueChange={(v) => setEditingUser(u => ({ ...u, role_id: v }))}
@@ -512,6 +572,17 @@ export default function UserManagement() {
                   </SelectContent>
                 </Select>
               </div>
+
+              <div className="flex items-center justify-between p-4 bg-slate-50 rounded-lg">
+                <div>
+                  <Label className="text-base">Account Active</Label>
+                  <p className="text-sm text-slate-500">User can login when active</p>
+                </div>
+                <Switch
+                  checked={editingUser?.active !== false}
+                  onCheckedChange={(checked) => setEditingUser(u => ({ ...u, active: checked, status: checked ? 'active' : 'inactive' }))}
+                />
+              </div>
             </div>
 
             <DialogFooter>
@@ -523,7 +594,11 @@ export default function UserManagement() {
                   const originalUser = users.find(u => u.id === editingUser.id);
                   updateUserMutation.mutate({ 
                     userId: editingUser.id, 
-                    data: { role_id: editingUser.role_id },
+                    data: { 
+                      role_id: editingUser.role_id,
+                      active: editingUser.active,
+                      status: editingUser.active ? 'active' : 'inactive'
+                    },
                     oldUser: originalUser
                   });
                 }}
