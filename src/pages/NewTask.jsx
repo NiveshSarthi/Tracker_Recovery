@@ -47,6 +47,7 @@ export default function NewTask() {
     title: '',
     description: '',
     project_id: presetProjectId || '',
+    group_id: '',
     status: presetStatus || 'backlog',
     priority: 'medium',
     task_type: 'task',
@@ -88,6 +89,12 @@ export default function NewTask() {
   const { data: customFields = [] } = useQuery({
     queryKey: ['custom-fields'],
     queryFn: () => base44.entities.CustomField.list('order'),
+  });
+
+  const { data: taskGroups = [] } = useQuery({
+    queryKey: ['task-groups', formData.project_id],
+    queryFn: () => base44.entities.TaskGroup.filter({ project_id: formData.project_id }, 'order'),
+    enabled: !!formData.project_id,
   });
 
   const selectedProject = projects.find(p => p.id === formData.project_id);
@@ -172,13 +179,13 @@ export default function NewTask() {
               />
             </div>
 
-            {/* Row: Project & Type */}
+            {/* Row: Project & Group */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
                 <Label className="text-sm font-medium">Project</Label>
                 <Select 
                   value={formData.project_id} 
-                  onValueChange={(value) => setFormData(prev => ({ ...prev, project_id: value }))}
+                  onValueChange={(value) => setFormData(prev => ({ ...prev, project_id: value, group_id: '' }))}
                 >
                   <SelectTrigger>
                     <SelectValue placeholder="Select project" />
@@ -199,6 +206,36 @@ export default function NewTask() {
                 </Select>
               </div>
 
+              <div className="space-y-2">
+                <Label className="text-sm font-medium">Group (Optional)</Label>
+                <Select 
+                  value={formData.group_id} 
+                  onValueChange={(value) => setFormData(prev => ({ ...prev, group_id: value }))}
+                  disabled={!formData.project_id}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select group" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={null}>No Group</SelectItem>
+                    {taskGroups.map(group => (
+                      <SelectItem key={group.id} value={group.id}>
+                        <div className="flex items-center gap-2">
+                          <div 
+                            className="w-2 h-2 rounded-full"
+                            style={{ backgroundColor: group.color || '#6366F1' }}
+                          />
+                          {group.name}
+                        </div>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            {/* Row: Type */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
                 <Label className="text-sm font-medium">Task Type</Label>
                 <Select 
