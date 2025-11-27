@@ -28,9 +28,10 @@ import {
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { Textarea } from '@/components/ui/textarea';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Separator } from '@/components/ui/separator';
+import CommentSection from '@/components/tasks/CommentSection';
+import FileUpload from '@/components/common/FileUpload';
 import {
   Select,
   SelectContent,
@@ -74,7 +75,6 @@ const statusConfig = {
 };
 
 export default function TaskDetail() {
-  const [newComment, setNewComment] = useState('');
   const [user, setUser] = useState(null);
   const queryClient = useQueryClient();
   

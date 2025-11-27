@@ -19,7 +19,9 @@ import {
   Code2,
   Home,
   Menu,
-  X
+  X,
+  Bell,
+  Sliders
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -41,12 +43,15 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
   const navItems = [
     { name: 'Dashboard', icon: LayoutDashboard, page: 'Dashboard' },
     { name: 'My Tasks', icon: CheckSquare, page: 'MyTasks' },
+    { name: 'Backlog', icon: Layers, page: 'Backlog' },
     { name: 'Calendar', icon: Calendar, page: 'Calendar' },
     { name: 'Reports', icon: BarChart3, page: 'Reports' },
   ];
 
   const bottomItems = [
     { name: 'Team', icon: Users, page: 'Team' },
+    { name: 'Notifications', icon: Bell, page: 'Notifications' },
+    { name: 'Custom Fields', icon: Sliders, page: 'CustomFields', adminOnly: true },
     { name: 'Settings', icon: Settings, page: 'Settings' },
   ];
 
@@ -174,7 +179,7 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
           {bottomItems.map((item) => {
             const Icon = item.icon;
             const isActive = currentPage === item.page;
-            if (item.page === 'Settings' && !isAdmin) return null;
+            if (item.adminOnly && !isAdmin) return null;
             return (
               <Link 
                 key={item.name} 
