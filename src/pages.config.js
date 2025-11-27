@@ -15,6 +15,8 @@ import Backlog from './pages/Backlog';
 import Notifications from './pages/Notifications';
 import CustomFields from './pages/CustomFields';
 import TaskCalendar from './pages/TaskCalendar';
+import SprintBoard from './pages/SprintBoard';
+import Sprints from './pages/Sprints';
 import __Layout from './Layout.jsx';
 
 
@@ -36,6 +38,8 @@ export const PAGES = {
     "Notifications": Notifications,
     "CustomFields": CustomFields,
     "TaskCalendar": TaskCalendar,
+    "SprintBoard": SprintBoard,
+    "Sprints": Sprints,
 }
 
 export const pagesConfig = {
