@@ -26,6 +26,16 @@ export default function Layout({ children, currentPageName }) {
     enabled: !!user,
   });
 
+  const { data: notifications = [] } = useQuery({
+    queryKey: ['user-notifications', user?.email],
+    queryFn: () => base44.entities.Notification.filter(
+      { user_email: user?.email },
+      '-created_date',
+      20
+    ),
+    enabled: !!user?.email,
+  });
+
   const toggleSidebar = () => setSidebarCollapsed(!sidebarCollapsed);
 
   // Pages that should not have layout
@@ -48,7 +58,7 @@ export default function Layout({ children, currentPageName }) {
         <Header 
           user={user} 
           onToggleSidebar={toggleSidebar}
-          notifications={[]}
+          notifications={notifications}
         />
         
         <main className="flex-1 overflow-auto">
