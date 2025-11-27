@@ -10,6 +10,7 @@ import Calendar from './pages/Calendar';
 import Reports from './pages/Reports';
 import Settings from './pages/Settings';
 import Profile from './pages/Profile';
+import EditTask from './pages/EditTask';
 import __Layout from './Layout.jsx';
 
 
@@ -26,6 +27,7 @@ export const PAGES = {
     "Reports": Reports,
     "Settings": Settings,
     "Profile": Profile,
+    "EditTask": EditTask,
 }
 
 export const pagesConfig = {
