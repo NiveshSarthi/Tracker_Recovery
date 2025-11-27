@@ -47,40 +47,42 @@ export default function Sprints() {
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [editingSprint, setEditingSprint] = useState(null);
   const [deletingSprint, setDeletingSprint] = useState(null);
+  const [selectedProjectId, setSelectedProjectId] = useState(projectId || null);
 
-  const { data: project } = useQuery({
-    queryKey: ['project', projectId],
-    queryFn: async () => {
-      const projects = await base44.entities.Project.filter({ id: projectId });
-      return projects[0];
-    },
-    enabled: !!projectId,
+  const { data: projects = [] } = useQuery({
+    queryKey: ['all-projects'],
+    queryFn: () => base44.entities.Project.list(),
   });
 
+  const project = projectId ? projects.find(p => p.id === projectId) : null;
+
   const { data: sprints = [], isLoading } = useQuery({
-    queryKey: ['project-sprints', projectId],
-    queryFn: () => base44.entities.Sprint.filter({ project_id: projectId }, '-created_date'),
-    enabled: !!projectId,
+    queryKey: ['sprints', projectId],
+    queryFn: () => projectId 
+      ? base44.entities.Sprint.filter({ project_id: projectId }, '-created_date')
+      : base44.entities.Sprint.list('-created_date'),
   });
 
   const { data: allTasks = [] } = useQuery({
-    queryKey: ['project-all-tasks', projectId],
-    queryFn: () => base44.entities.Task.filter({ project_id: projectId }),
-    enabled: !!projectId,
+    queryKey: ['all-tasks-for-sprints', projectId],
+    queryFn: () => projectId
+      ? base44.entities.Task.filter({ project_id: projectId })
+      : base44.entities.Task.list(),
   });
 
   const createSprintMutation = useMutation({
     mutationFn: (data) => base44.entities.Sprint.create(data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['project-sprints', projectId] });
+      queryClient.invalidateQueries({ queryKey: ['sprints'] });
       setShowCreateDialog(false);
+      setSelectedProjectId(null);
     },
   });
 
   const updateSprintMutation = useMutation({
     mutationFn: ({ id, data }) => base44.entities.Sprint.update(id, data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['project-sprints', projectId] });
+      queryClient.invalidateQueries({ queryKey: ['sprints'] });
       setEditingSprint(null);
     },
   });
@@ -88,7 +90,7 @@ export default function Sprints() {
   const deleteSprintMutation = useMutation({
     mutationFn: (id) => base44.entities.Sprint.delete(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['project-sprints', projectId] });
+      queryClient.invalidateQueries({ queryKey: ['sprints'] });
       setDeletingSprint(null);
     },
   });
@@ -248,6 +250,7 @@ export default function Sprints() {
         <Button 
           onClick={() => setShowCreateDialog(true)}
           className="bg-indigo-600 hover:bg-indigo-700"
+          disabled={projects.length === 0}
         >
           <Plus className="w-4 h-4 mr-2" />
           Create Sprint
@@ -297,10 +300,13 @@ export default function Sprints() {
           <Target className="w-12 h-12 text-slate-300 mx-auto mb-4" />
           <h3 className="text-lg font-medium text-slate-900 mb-2">No sprints yet</h3>
           <p className="text-slate-500 mb-6">Create your first sprint to start planning</p>
-          <Button onClick={() => setShowCreateDialog(true)}>
+          <Button onClick={() => setShowCreateDialog(true)} disabled={projects.length === 0}>
             <Plus className="w-4 h-4 mr-2" />
             Create Sprint
           </Button>
+          {projects.length === 0 && (
+            <p className="text-sm text-slate-400 mt-2">Create a project first</p>
+          )}
         </div>
       )}
 
@@ -310,14 +316,17 @@ export default function Sprints() {
         onClose={() => {
           setShowCreateDialog(false);
           setEditingSprint(null);
+          setSelectedProjectId(projectId || null);
         }}
         sprint={editingSprint}
-        projectId={projectId}
+        projectId={selectedProjectId || projectId}
+        projects={projects}
+        onProjectChange={setSelectedProjectId}
         onSave={(data) => {
           if (editingSprint) {
             updateSprintMutation.mutate({ id: editingSprint.id, data });
           } else {
-            createSprintMutation.mutate({ ...data, project_id: projectId });
+            createSprintMutation.mutate({ ...data, project_id: selectedProjectId || projectId });
           }
         }}
       />

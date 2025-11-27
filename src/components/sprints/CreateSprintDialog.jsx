@@ -18,15 +18,24 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 
-export default function CreateSprintDialog({ open, onClose, sprint, projectId, onSave }) {
+export default function CreateSprintDialog({ open, onClose, sprint, projectId, projects = [], onProjectChange, onSave }) {
   const [formData, setFormData] = useState({
     name: '',
     goal: '',
     start_date: '',
     end_date: '',
   });
+
+  const showProjectSelect = !projectId && projects.length > 0;
 
   useEffect(() => {
     if (sprint) {
@@ -62,6 +71,22 @@ export default function CreateSprintDialog({ open, onClose, sprint, projectId, o
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
+          {showProjectSelect && (
+            <div className="space-y-2">
+              <Label>Project *</Label>
+              <Select value={projectId || ''} onValueChange={onProjectChange}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select a project" />
+                </SelectTrigger>
+                <SelectContent>
+                  {projects.map(p => (
+                    <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+
           <div className="space-y-2">
             <Label htmlFor="name">Sprint Name *</Label>
             <Input
@@ -152,7 +177,11 @@ export default function CreateSprintDialog({ open, onClose, sprint, projectId, o
             <Button type="button" variant="outline" onClick={onClose}>
               Cancel
             </Button>
-            <Button type="submit" className="bg-indigo-600 hover:bg-indigo-700">
+            <Button 
+              type="submit" 
+              className="bg-indigo-600 hover:bg-indigo-700"
+              disabled={showProjectSelect && !projectId}
+            >
               {sprint ? 'Save Changes' : 'Create Sprint'}
             </Button>
           </DialogFooter>
