@@ -21,6 +21,7 @@ import TaskList from './pages/TaskList';
 import RoleManagement from './pages/RoleManagement';
 import UserManagement from './pages/UserManagement';
 import AuditLogs from './pages/AuditLogs';
+import GroupManagement from './pages/GroupManagement';
 import __Layout from './Layout.jsx';
 
 
@@ -48,6 +49,7 @@ export const PAGES = {
     "RoleManagement": RoleManagement,
     "UserManagement": UserManagement,
     "AuditLogs": AuditLogs,
+    "GroupManagement": GroupManagement,
 }
 
 export const pagesConfig = {
