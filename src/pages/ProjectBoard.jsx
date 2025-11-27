@@ -33,6 +33,7 @@ import KanbanBoard from '@/components/projects/KanbanBoard';
 import TaskFilters from '@/components/tasks/TaskFilters';
 import TaskCard from '@/components/tasks/TaskCard';
 import TaskGroupManager from '@/components/tasks/TaskGroupManager';
+import ProjectCalendarView from '@/components/projects/ProjectCalendarView';
 
 export default function ProjectBoard() {
   const [viewMode, setViewMode] = useState('board');
@@ -359,9 +360,7 @@ export default function ProjectBoard() {
           )}
 
           {viewMode === 'calendar' && (
-            <div className="bg-white rounded-xl p-8 text-center text-slate-500">
-              Calendar view coming soon...
-            </div>
+            <ProjectCalendarView tasks={filteredTasks} />
           )}
         </div>
       </div>
