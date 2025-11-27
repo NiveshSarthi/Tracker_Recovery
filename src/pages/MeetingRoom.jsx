@@ -183,6 +183,7 @@ export default function MeetingRoom() {
   const isOngoing = startDate <= now && endDate >= now;
   const isPastMeeting = isPast(endDate);
   const minutesUntilStart = differenceInMinutes(startDate, now);
+  const isHost = meeting.created_by === user?.email;
 
   const statusConfig = {
     scheduled: { label: 'Scheduled', color: 'bg-blue-100 text-blue-700' },
@@ -223,6 +224,27 @@ export default function MeetingRoom() {
         </div>
 
         <div className="flex items-center gap-2">
+          {/* Join/Start Meeting Buttons */}
+          {!isPastMeeting && meeting.status !== 'cancelled' && (
+            <>
+              {isHost && meeting.start_url ? (
+                <a href={meeting.start_url} target="_blank" rel="noopener noreferrer">
+                  <Button className="bg-green-600 hover:bg-green-700">
+                    <Video className="w-4 h-4 mr-2" />
+                    Start Meeting
+                  </Button>
+                </a>
+              ) : meeting.join_url ? (
+                <a href={meeting.join_url} target="_blank" rel="noopener noreferrer">
+                  <Button className="bg-indigo-600 hover:bg-indigo-700">
+                    <Video className="w-4 h-4 mr-2" />
+                    Join Meeting
+                  </Button>
+                </a>
+              ) : null}
+            </>
+          )}
+          
           <Button variant="outline" onClick={copyMeetingLink}>
             {copied ? <Check className="w-4 h-4 mr-2" /> : <Copy className="w-4 h-4 mr-2" />}
             {copied ? 'Copied!' : 'Copy Link'}
@@ -331,6 +353,12 @@ export default function MeetingRoom() {
                 </p>
               </div>
             </div>
+            {meeting.duration && (
+              <div className="flex items-center gap-2 text-sm text-slate-500 pt-2 border-t border-slate-100">
+                <Clock className="w-4 h-4" />
+                <span>Duration: {meeting.duration} minutes</span>
+              </div>
+            )}
           </div>
 
           {/* Participants */}
