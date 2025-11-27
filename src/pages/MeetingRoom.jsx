@@ -44,7 +44,7 @@ export default function MeetingRoom() {
   const [user, setUser] = useState(null);
   const [copied, setCopied] = useState(false);
   const queryClient = useQueryClient();
-  const { hasPermission } = usePermissions();
+  const { can } = usePermissions();
 
   const urlParams = new URLSearchParams(window.location.search);
   const meetingId = urlParams.get('id');
@@ -113,7 +113,7 @@ export default function MeetingRoom() {
     },
   });
 
-  const canEdit = meeting?.created_by === user?.email || hasPermission('calendar', 'update');
+  const canEdit = meeting?.created_by === user?.email || can('calendar', 'update');
   const isParticipant = meeting?.participants?.includes(user?.email);
 
   const copyMeetingLink = () => {
