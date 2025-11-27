@@ -20,7 +20,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import RichTextEditor from '@/components/common/RichTextEditor';
+import { Textarea } from '@/components/ui/textarea';
 import FileUpload from '@/components/common/FileUpload';
 import CustomFieldsForm from '@/components/tasks/CustomFieldsForm';
 import {
@@ -171,11 +171,13 @@ export default function NewTask() {
 
             {/* Description */}
             <div className="space-y-2">
-              <Label className="text-sm font-medium">Description</Label>
-              <RichTextEditor
+              <Label htmlFor="description" className="text-sm font-medium">Description</Label>
+              <Textarea
+                id="description"
+                placeholder="Add a detailed description..."
                 value={formData.description}
-                onChange={(value) => setFormData(prev => ({ ...prev, description: value }))}
-                placeholder="Add a detailed description with formatting..."
+                onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
+                rows={4}
               />
             </div>
 
