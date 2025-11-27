@@ -25,32 +25,14 @@ export default function AuthGuard({ children }) {
       const user = await base44.auth.me();
       
       if (!user) {
-        setAuthState('denied');
-        setErrorMessage('Access restricted. Please contact the administrator to activate your account.');
+        setAuthState('not_logged_in');
         return;
       }
 
-      // Check if user has a role assigned
-      if (!user.role_id) {
-        setAuthState('denied');
-        setErrorMessage('Access restricted. Your account has no role assigned. Please contact the administrator.');
-        await base44.auth.logout();
-        return;
-      }
-
-      // Check if user account is active
-      if (user.active === false) {
+      // Only block if user is explicitly set to inactive or suspended
+      if (user.active === false || user.status === 'suspended') {
         setAuthState('denied');
         setErrorMessage('Access restricted. Your account is not active. Please contact the administrator to activate your account.');
-        await base44.auth.logout();
-        return;
-      }
-
-      // Check status field as well
-      if (user.status === 'inactive' || user.status === 'suspended') {
-        setAuthState('denied');
-        setErrorMessage(`Access restricted. Your account is ${user.status}. Please contact the administrator.`);
-        await base44.auth.logout();
         return;
       }
 
@@ -64,8 +46,8 @@ export default function AuthGuard({ children }) {
       setAuthState('authorized');
     } catch (error) {
       console.error('Auth check error:', error);
-      setAuthState('denied');
-      setErrorMessage('Access restricted. Please contact the administrator to activate your account.');
+      // On error, allow access (don't block due to API issues)
+      setAuthState('authorized');
     }
   };
 
