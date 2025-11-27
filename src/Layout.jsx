@@ -1,0 +1,60 @@
+import React, { useState, useEffect } from 'react';
+import { base44 } from '@/api/base44Client';
+import { useQuery } from '@tanstack/react-query';
+import Sidebar from '@/components/layout/Sidebar';
+import Header from '@/components/layout/Header';
+
+export default function Layout({ children, currentPageName }) {
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [user, setUser] = useState(null);
+
+  useEffect(() => {
+    const fetchUser = async () => {
+      try {
+        const userData = await base44.auth.me();
+        setUser(userData);
+      } catch (e) {
+        console.log('User not authenticated');
+      }
+    };
+    fetchUser();
+  }, []);
+
+  const { data: projects = [] } = useQuery({
+    queryKey: ['projects'],
+    queryFn: () => base44.entities.Project.list('-updated_date', 20),
+    enabled: !!user,
+  });
+
+  const toggleSidebar = () => setSidebarCollapsed(!sidebarCollapsed);
+
+  // Pages that should not have layout
+  const noLayoutPages = ['Login', 'Register', 'ForgotPassword'];
+  if (noLayoutPages.includes(currentPageName)) {
+    return <>{children}</>;
+  }
+
+  return (
+    <div className="min-h-screen bg-slate-50 flex">
+      <Sidebar 
+        projects={projects} 
+        currentPage={currentPageName} 
+        user={user}
+        collapsed={sidebarCollapsed}
+        onToggle={toggleSidebar}
+      />
+      
+      <div className="flex-1 flex flex-col min-h-screen overflow-hidden">
+        <Header 
+          user={user} 
+          onToggleSidebar={toggleSidebar}
+          notifications={[]}
+        />
+        
+        <main className="flex-1 overflow-auto">
+          {children}
+        </main>
+      </div>
+    </div>
+  );
+}
