@@ -1,0 +1,540 @@
+import React, { useState } from 'react';
+import { base44 } from '@/api/base44Client';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { format, addDays } from 'date-fns';
+import { cn } from '@/lib/utils';
+import {
+  Plus,
+  Search,
+  Mail,
+  UserPlus,
+  MoreHorizontal,
+  Edit,
+  Trash2,
+  Shield,
+  Clock,
+  CheckCircle2,
+  XCircle,
+  Send,
+  Copy
+} from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Badge } from '@/components/ui/badge';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Skeleton } from '@/components/ui/skeleton';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from '@/components/ui/dialog';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { toast } from 'sonner';
+import ProtectedRoute from '@/components/rbac/ProtectedRoute';
+
+export default function UserManagement() {
+  const [search, setSearch] = useState('');
+  const [showInviteDialog, setShowInviteDialog] = useState(false);
+  const [editingUser, setEditingUser] = useState(null);
+  const [inviteData, setInviteData] = useState({ email: '', role_id: '', project_ids: [] });
+
+  const queryClient = useQueryClient();
+
+  const { data: users = [], isLoading } = useQuery({
+    queryKey: ['users'],
+    queryFn: () => base44.entities.User.list(),
+  });
+
+  const { data: roles = [] } = useQuery({
+    queryKey: ['roles'],
+    queryFn: () => base44.entities.Role.list('priority'),
+  });
+
+  const { data: projects = [] } = useQuery({
+    queryKey: ['projects'],
+    queryFn: () => base44.entities.Project.list(),
+  });
+
+  const { data: invitations = [] } = useQuery({
+    queryKey: ['invitations'],
+    queryFn: () => base44.entities.UserInvitation.list('-created_date'),
+  });
+
+  const { data: currentUser } = useQuery({
+    queryKey: ['current-user'],
+    queryFn: () => base44.auth.me(),
+  });
+
+  const updateUserMutation = useMutation({
+    mutationFn: async ({ userId, data, oldUser }) => {
+      await base44.entities.User.update(userId, data);
+      await base44.entities.AuditLog.create({
+        user_email: currentUser?.email,
+        action: 'user_role_changed',
+        target_type: 'user',
+        target_id: userId,
+        target_name: oldUser.email,
+        old_value: { role_id: oldUser.role_id },
+        new_value: { role_id: data.role_id }
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['users'] });
+      setEditingUser(null);
+      toast.success('User updated successfully');
+    },
+  });
+
+  const inviteUserMutation = useMutation({
+    mutationFn: async (data) => {
+      const token = Math.random().toString(36).substring(2, 15);
+      const invitation = await base44.entities.UserInvitation.create({
+        ...data,
+        invited_by: currentUser?.email,
+        token,
+        expires_at: addDays(new Date(), 7).toISOString()
+      });
+      
+      // Send invitation email
+      await base44.integrations.Core.SendEmail({
+        to: data.email,
+        subject: 'You have been invited to join the platform',
+        body: `
+          <h2>You've been invited!</h2>
+          <p>You have been invited to join our project management platform.</p>
+          <p>Click the link below to accept your invitation:</p>
+          <p><a href="${window.location.origin}?invitation=${token}">Accept Invitation</a></p>
+          <p>This invitation expires in 7 days.</p>
+        `
+      });
+
+      await base44.entities.AuditLog.create({
+        user_email: currentUser?.email,
+        action: 'user_invited',
+        target_type: 'user',
+        target_name: data.email,
+        new_value: data
+      });
+
+      return invitation;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['invitations'] });
+      setShowInviteDialog(false);
+      setInviteData({ email: '', role_id: '', project_ids: [] });
+      toast.success('Invitation sent successfully');
+    },
+  });
+
+  const revokeInvitationMutation = useMutation({
+    mutationFn: (id) => base44.entities.UserInvitation.update(id, { status: 'revoked' }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['invitations'] });
+      toast.success('Invitation revoked');
+    },
+  });
+
+  const resendInvitationMutation = useMutation({
+    mutationFn: async (invitation) => {
+      await base44.integrations.Core.SendEmail({
+        to: invitation.email,
+        subject: 'Reminder: You have been invited to join the platform',
+        body: `
+          <h2>Invitation Reminder</h2>
+          <p>This is a reminder that you have been invited to join our project management platform.</p>
+          <p>Click the link below to accept your invitation:</p>
+          <p><a href="${window.location.origin}?invitation=${invitation.token}">Accept Invitation</a></p>
+        `
+      });
+    },
+    onSuccess: () => {
+      toast.success('Invitation resent');
+    },
+  });
+
+  const getRoleName = (roleId) => {
+    return roles.find(r => r.id === roleId)?.name || 'No Role';
+  };
+
+  const filteredUsers = users.filter(user => {
+    if (!search) return true;
+    const searchLower = search.toLowerCase();
+    return user.full_name?.toLowerCase().includes(searchLower) ||
+           user.email?.toLowerCase().includes(searchLower);
+  });
+
+  const pendingInvitations = invitations.filter(i => i.status === 'pending');
+
+  if (isLoading) {
+    return (
+      <div className="p-6 lg:p-8 space-y-6">
+        <Skeleton className="h-10 w-48" />
+        <Skeleton className="h-96 rounded-xl" />
+      </div>
+    );
+  }
+
+  return (
+    <ProtectedRoute module="users" action="read">
+      <div className="p-6 lg:p-8 space-y-6">
+        {/* Header */}
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900">User Management</h1>
+            <p className="text-slate-500">{users.length} users</p>
+          </div>
+          <Button 
+            onClick={() => setShowInviteDialog(true)}
+            className="bg-indigo-600 hover:bg-indigo-700"
+          >
+            <UserPlus className="w-4 h-4 mr-2" />
+            Invite User
+          </Button>
+        </div>
+
+        <Tabs defaultValue="users">
+          <TabsList>
+            <TabsTrigger value="users">Users ({users.length})</TabsTrigger>
+            <TabsTrigger value="invitations">
+              Pending Invitations ({pendingInvitations.length})
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="users" className="mt-4">
+            {/* Search */}
+            <div className="mb-4">
+              <div className="relative max-w-md">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                <Input
+                  placeholder="Search users..."
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  className="pl-9"
+                />
+              </div>
+            </div>
+
+            {/* Users Table */}
+            <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+              <table className="w-full">
+                <thead className="bg-slate-50">
+                  <tr>
+                    <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 uppercase">User</th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 uppercase">Role</th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 uppercase">Status</th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 uppercase">Projects</th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 uppercase">Last Login</th>
+                    <th className="px-4 py-3 text-right text-xs font-semibold text-slate-600 uppercase">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {filteredUsers.map(user => (
+                    <tr key={user.id} className="hover:bg-slate-50">
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-3">
+                          <Avatar className="w-9 h-9">
+                            <AvatarFallback className="bg-indigo-100 text-indigo-600 text-sm">
+                              {user.full_name?.[0] || user.email?.[0]?.toUpperCase()}
+                            </AvatarFallback>
+                          </Avatar>
+                          <div>
+                            <p className="font-medium text-slate-900">{user.full_name || 'No Name'}</p>
+                            <p className="text-xs text-slate-500">{user.email}</p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-4 py-3">
+                        <Badge variant="outline" className="flex items-center gap-1 w-fit">
+                          <Shield className="w-3 h-3" />
+                          {getRoleName(user.role_id)}
+                        </Badge>
+                      </td>
+                      <td className="px-4 py-3">
+                        <Badge className={cn(
+                          "text-xs",
+                          user.status === 'active' && "bg-emerald-100 text-emerald-700",
+                          user.status === 'inactive' && "bg-slate-100 text-slate-600",
+                          user.status === 'suspended' && "bg-red-100 text-red-700"
+                        )}>
+                          {user.status || 'active'}
+                        </Badge>
+                      </td>
+                      <td className="px-4 py-3">
+                        <span className="text-sm text-slate-600">
+                          {user.project_ids?.length || 0} projects
+                        </span>
+                      </td>
+                      <td className="px-4 py-3">
+                        <span className="text-sm text-slate-500">
+                          {user.last_login 
+                            ? format(new Date(user.last_login), 'MMM d, yyyy')
+                            : 'Never'
+                          }
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon" className="w-8 h-8">
+                              <MoreHorizontal className="w-4 h-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem onClick={() => setEditingUser(user)}>
+                              <Edit className="w-4 h-4 mr-2" />
+                              Edit Role
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </TabsContent>
+
+          <TabsContent value="invitations" className="mt-4">
+            <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+              {pendingInvitations.length === 0 ? (
+                <div className="text-center py-12 text-slate-500">
+                  <Mail className="w-12 h-12 mx-auto mb-4 text-slate-300" />
+                  <p>No pending invitations</p>
+                </div>
+              ) : (
+                <table className="w-full">
+                  <thead className="bg-slate-50">
+                    <tr>
+                      <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 uppercase">Email</th>
+                      <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 uppercase">Role</th>
+                      <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 uppercase">Invited By</th>
+                      <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 uppercase">Expires</th>
+                      <th className="px-4 py-3 text-right text-xs font-semibold text-slate-600 uppercase">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {pendingInvitations.map(invitation => (
+                      <tr key={invitation.id} className="hover:bg-slate-50">
+                        <td className="px-4 py-3">
+                          <div className="flex items-center gap-2">
+                            <Mail className="w-4 h-4 text-slate-400" />
+                            <span className="font-medium text-slate-900">{invitation.email}</span>
+                          </div>
+                        </td>
+                        <td className="px-4 py-3">
+                          <Badge variant="outline">
+                            {getRoleName(invitation.role_id)}
+                          </Badge>
+                        </td>
+                        <td className="px-4 py-3 text-sm text-slate-600">
+                          {invitation.invited_by}
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="flex items-center gap-1 text-sm text-slate-500">
+                            <Clock className="w-3 h-3" />
+                            {invitation.expires_at 
+                              ? format(new Date(invitation.expires_at), 'MMM d, yyyy')
+                              : 'No expiry'
+                            }
+                          </div>
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          <div className="flex justify-end gap-2">
+                            <Button 
+                              variant="ghost" 
+                              size="sm"
+                              onClick={() => resendInvitationMutation.mutate(invitation)}
+                            >
+                              <Send className="w-4 h-4 mr-1" />
+                              Resend
+                            </Button>
+                            <Button 
+                              variant="ghost" 
+                              size="sm"
+                              className="text-red-600 hover:text-red-700"
+                              onClick={() => revokeInvitationMutation.mutate(invitation.id)}
+                            >
+                              <XCircle className="w-4 h-4 mr-1" />
+                              Revoke
+                            </Button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          </TabsContent>
+        </Tabs>
+
+        {/* Invite User Dialog */}
+        <Dialog open={showInviteDialog} onOpenChange={setShowInviteDialog}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Invite User</DialogTitle>
+            </DialogHeader>
+            
+            <div className="space-y-4 py-4">
+              <div className="space-y-2">
+                <Label>Email Address *</Label>
+                <Input
+                  type="email"
+                  value={inviteData.email}
+                  onChange={(e) => setInviteData(p => ({ ...p, email: e.target.value }))}
+                  placeholder="user@example.com"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label>Role *</Label>
+                <Select 
+                  value={inviteData.role_id} 
+                  onValueChange={(v) => setInviteData(p => ({ ...p, role_id: v }))}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select a role" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {roles.map(role => (
+                      <SelectItem key={role.id} value={role.id}>
+                        {role.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-2">
+                <Label>Assign to Projects (Optional)</Label>
+                <Select 
+                  value={inviteData.project_ids[0] || ''} 
+                  onValueChange={(v) => setInviteData(p => ({ 
+                    ...p, 
+                    project_ids: v ? [...p.project_ids, v] : p.project_ids 
+                  }))}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select projects" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {projects.map(project => (
+                      <SelectItem key={project.id} value={project.id}>
+                        {project.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setShowInviteDialog(false)}>
+                Cancel
+              </Button>
+              <Button 
+                onClick={() => inviteUserMutation.mutate(inviteData)}
+                disabled={!inviteData.email || !inviteData.role_id}
+                className="bg-indigo-600 hover:bg-indigo-700"
+              >
+                <Send className="w-4 h-4 mr-2" />
+                Send Invitation
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        {/* Edit User Role Dialog */}
+        <Dialog open={!!editingUser} onOpenChange={() => setEditingUser(null)}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Edit User Role</DialogTitle>
+            </DialogHeader>
+            
+            <div className="py-4">
+              <div className="flex items-center gap-3 mb-6">
+                <Avatar className="w-12 h-12">
+                  <AvatarFallback className="bg-indigo-100 text-indigo-600">
+                    {editingUser?.full_name?.[0] || editingUser?.email?.[0]?.toUpperCase()}
+                  </AvatarFallback>
+                </Avatar>
+                <div>
+                  <p className="font-medium text-slate-900">{editingUser?.full_name || 'No Name'}</p>
+                  <p className="text-sm text-slate-500">{editingUser?.email}</p>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label>Role</Label>
+                <Select 
+                  value={editingUser?.role_id || ''} 
+                  onValueChange={(v) => setEditingUser(u => ({ ...u, role_id: v }))}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select a role" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {roles.map(role => (
+                      <SelectItem key={role.id} value={role.id}>
+                        <div className="flex items-center gap-2">
+                          <Shield className="w-4 h-4" />
+                          {role.name}
+                        </div>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setEditingUser(null)}>
+                Cancel
+              </Button>
+              <Button 
+                onClick={() => {
+                  const originalUser = users.find(u => u.id === editingUser.id);
+                  updateUserMutation.mutate({ 
+                    userId: editingUser.id, 
+                    data: { role_id: editingUser.role_id },
+                    oldUser: originalUser
+                  });
+                }}
+                className="bg-indigo-600 hover:bg-indigo-700"
+              >
+                Save Changes
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </div>
+    </ProtectedRoute>
+  );
+}

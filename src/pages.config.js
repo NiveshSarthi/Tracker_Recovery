@@ -18,6 +18,9 @@ import TaskCalendar from './pages/TaskCalendar';
 import SprintBoard from './pages/SprintBoard';
 import Sprints from './pages/Sprints';
 import TaskList from './pages/TaskList';
+import RoleManagement from './pages/RoleManagement';
+import UserManagement from './pages/UserManagement';
+import AuditLogs from './pages/AuditLogs';
 import __Layout from './Layout.jsx';
 
 
@@ -42,6 +45,9 @@ export const PAGES = {
     "SprintBoard": SprintBoard,
     "Sprints": Sprints,
     "TaskList": TaskList,
+    "RoleManagement": RoleManagement,
+    "UserManagement": UserManagement,
+    "AuditLogs": AuditLogs,
 }
 
 export const pagesConfig = {

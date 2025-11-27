@@ -52,6 +52,12 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
     { name: 'Reports', icon: BarChart3, page: 'Reports' },
   ];
 
+  const adminItems = [
+    { name: 'Roles', icon: Target, page: 'RoleManagement' },
+    { name: 'Users', icon: Users, page: 'UserManagement' },
+    { name: 'Audit Logs', icon: Layers, page: 'AuditLogs' },
+  ];
+
   const bottomItems = [
     { name: 'Team', icon: Users, page: 'Team' },
     { name: 'Notifications', icon: Bell, page: 'Notifications' },
