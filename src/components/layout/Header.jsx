@@ -135,11 +135,13 @@ export default function Header({ user, onToggleSidebar, notifications = [] }) {
                   </DropdownMenuItem>
                 ))
               )}
-              {notifications.length > 5 && (
+              {notifications.length > 0 && (
                 <>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem className="text-center text-indigo-600">
-                    View all notifications
+                  <DropdownMenuItem asChild className="text-center text-indigo-600">
+                    <Link to={createPageUrl('Notifications')}>
+                      View all notifications
+                    </Link>
                   </DropdownMenuItem>
                 </>
               )}
