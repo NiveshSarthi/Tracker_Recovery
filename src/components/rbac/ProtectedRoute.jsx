@@ -20,7 +20,7 @@ export default function ProtectedRoute({
   fallback = null 
 }) {
   const { can, canAccessProject, loading } = usePermissions();
-  const [showDenied, setShowDenied] = React.useState(false);
+  const [showDenied, setShowDenied] = useState(false);
 
   if (loading) {
     return (
