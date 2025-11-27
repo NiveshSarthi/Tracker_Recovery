@@ -142,27 +142,14 @@ export default function TaskDetail() {
     },
   });
 
-  const addCommentMutation = useMutation({
-    mutationFn: (content) => base44.entities.Comment.create({
-      task_id: taskId,
-      content,
-      author_email: user?.email,
-    }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['task-comments', taskId] });
-      setNewComment('');
-    },
-  });
-
   const handleStatusChange = (status) => {
     updateTaskMutation.mutate({ status });
   };
 
-  const handleAddComment = () => {
-    if (newComment.trim()) {
-      addCommentMutation.mutate(newComment.trim());
-    }
-  };
+  const { data: users = [] } = useQuery({
+    queryKey: ['users'],
+    queryFn: () => base44.entities.User.list(),
+  });
 
   const getInitials = (email) => {
     if (!email) return '?';
@@ -313,65 +300,40 @@ export default function TaskDetail() {
             </div>
           )}
 
+          {/* Attachments */}
+          {task.attachments && task.attachments.length > 0 && (
+            <div className="bg-white rounded-2xl border border-slate-200 p-6">
+              <h3 className="font-semibold text-slate-900 mb-4">
+                Attachments ({task.attachments.length})
+              </h3>
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                {task.attachments.map((att, i) => (
+                  <a 
+                    key={i}
+                    href={att.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-2 p-3 bg-slate-50 rounded-lg hover:bg-slate-100"
+                  >
+                    <Paperclip className="w-4 h-4 text-slate-400" />
+                    <span className="text-sm truncate">{att.name}</span>
+                  </a>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Comments */}
           <div className="bg-white rounded-2xl border border-slate-200 p-6">
             <h3 className="font-semibold text-slate-900 mb-4">
               Comments ({comments.length})
             </h3>
-
-            {/* Comment Input */}
-            <div className="flex gap-3 mb-6">
-              <Avatar className="w-10 h-10">
-                <AvatarFallback className="bg-indigo-100 text-indigo-600">
-                  {getInitials(user?.email)}
-                </AvatarFallback>
-              </Avatar>
-              <div className="flex-1">
-                <Textarea
-                  placeholder="Add a comment..."
-                  value={newComment}
-                  onChange={(e) => setNewComment(e.target.value)}
-                  rows={3}
-                />
-                <div className="flex justify-end mt-2">
-                  <Button 
-                    size="sm"
-                    onClick={handleAddComment}
-                    disabled={!newComment.trim() || addCommentMutation.isPending}
-                  >
-                    <Send className="w-4 h-4 mr-2" />
-                    Send
-                  </Button>
-                </div>
-              </div>
-            </div>
-
-            {/* Comments List */}
-            <div className="space-y-4">
-              {comments.map((comment) => (
-                <div key={comment.id} className="flex gap-3">
-                  <Avatar className="w-8 h-8">
-                    <AvatarFallback className="text-xs bg-slate-100 text-slate-600">
-                      {getInitials(comment.author_email)}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2 mb-1">
-                      <span className="font-medium text-sm text-slate-900">
-                        {comment.author_email}
-                      </span>
-                      <span className="text-xs text-slate-400">
-                        {formatDistanceToNow(new Date(comment.created_date), { addSuffix: true })}
-                      </span>
-                    </div>
-                    <p className="text-sm text-slate-600">{comment.content}</p>
-                  </div>
-                </div>
-              ))}
-              {comments.length === 0 && (
-                <p className="text-center text-slate-400 py-4">No comments yet</p>
-              )}
-            </div>
+            <CommentSection 
+              taskId={taskId}
+              comments={comments}
+              users={users}
+              currentUser={user}
+            />
           </div>
         </div>
 
