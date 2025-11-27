@@ -18,9 +18,11 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
+import RichTextEditor from '@/components/common/RichTextEditor';
+import FileUpload from '@/components/common/FileUpload';
+import CustomFieldsForm from '@/components/tasks/CustomFieldsForm';
 import {
   Select,
   SelectContent,
@@ -54,6 +56,8 @@ export default function NewTask() {
     estimated_hours: '',
     story_points: '',
     tags: [],
+    attachments: [],
+    custom_fields: {},
   });
   const [tagInput, setTagInput] = useState('');
   const [user, setUser] = useState(null);
@@ -80,6 +84,17 @@ export default function NewTask() {
     queryKey: ['users'],
     queryFn: () => base44.entities.User.list(),
   });
+
+  const { data: customFields = [] } = useQuery({
+    queryKey: ['custom-fields'],
+    queryFn: () => base44.entities.CustomField.list('order'),
+  });
+
+  const selectedProject = projects.find(p => p.id === formData.project_id);
+  const projectDomain = selectedProject?.domain || 'generic';
+  const relevantCustomFields = customFields.filter(f => 
+    f.domain === 'all' || f.domain === projectDomain
+  );
 
   const createTaskMutation = useMutation({
     mutationFn: (data) => base44.entities.Task.create(data),
@@ -149,13 +164,11 @@ export default function NewTask() {
 
             {/* Description */}
             <div className="space-y-2">
-              <Label htmlFor="description" className="text-sm font-medium">Description</Label>
-              <Textarea
-                id="description"
-                placeholder="Add a detailed description..."
+              <Label className="text-sm font-medium">Description</Label>
+              <RichTextEditor
                 value={formData.description}
-                onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
-                rows={4}
+                onChange={(value) => setFormData(prev => ({ ...prev, description: value }))}
+                placeholder="Add a detailed description with formatting..."
               />
             </div>
 
@@ -411,6 +424,32 @@ export default function NewTask() {
                 </div>
               )}
             </div>
+
+            {/* Attachments */}
+            <div className="space-y-2">
+              <Label className="text-sm font-medium">Attachments</Label>
+              <FileUpload
+                files={formData.attachments}
+                onUpload={(file) => setFormData(prev => ({
+                  ...prev,
+                  attachments: [...prev.attachments, file]
+                }))}
+                onRemove={(i) => setFormData(prev => ({
+                  ...prev,
+                  attachments: prev.attachments.filter((_, idx) => idx !== i)
+                }))}
+              />
+            </div>
+
+            {/* Custom Fields */}
+            {relevantCustomFields.length > 0 && (
+              <CustomFieldsForm
+                fields={relevantCustomFields}
+                values={formData.custom_fields}
+                onChange={(values) => setFormData(prev => ({ ...prev, custom_fields: values }))}
+                taskStatus={formData.status}
+              />
+            )}
           </div>
 
           {/* Actions */}
