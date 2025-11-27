@@ -4,6 +4,7 @@ import { useQuery, useMutation } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import { format } from 'date-fns';
+import { addMinutes } from 'date-fns';
 import { cn } from '@/lib/utils';
 import {
   ArrowLeft,
@@ -53,7 +54,7 @@ export default function ScheduleMeeting() {
     description: '',
     date: null,
     start_time: '09:00',
-    end_time: '10:00',
+    duration: 60,
     project_id: '',
     task_id: '',
     participants: [],
@@ -132,13 +133,20 @@ export default function ScheduleMeeting() {
     
     const dateStr = format(formData.date, 'yyyy-MM-dd');
     const startDateTime = new Date(`${dateStr}T${formData.start_time}:00`);
-    const endDateTime = new Date(`${dateStr}T${formData.end_time}:00`);
+    const endDateTime = addMinutes(startDateTime, formData.duration);
+
+    // Validate not in past
+    if (startDateTime < new Date()) {
+      alert('Cannot schedule a meeting in the past');
+      return;
+    }
     
     createMeetingMutation.mutate({
       title: formData.title,
       description: formData.description,
       start_date: startDateTime.toISOString(),
       end_date: endDateTime.toISOString(),
+      duration: formData.duration,
       project_id: formData.project_id || null,
       task_id: formData.task_id || null,
       participants: formData.participants,
@@ -280,19 +288,22 @@ export default function ScheduleMeeting() {
               </div>
 
               <div className="space-y-2">
-                <Label>End Time <span className="text-red-500">*</span></Label>
+                <Label>Duration <span className="text-red-500">*</span></Label>
                 <Select 
-                  value={formData.end_time} 
-                  onValueChange={(value) => setFormData(prev => ({ ...prev, end_time: value }))}
+                  value={String(formData.duration)} 
+                  onValueChange={(value) => setFormData(prev => ({ ...prev, duration: parseInt(value) }))}
                 >
                   <SelectTrigger>
                     <Clock className="w-4 h-4 mr-2 text-slate-400" />
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {timeOptions.map(time => (
-                      <SelectItem key={time} value={time}>{time}</SelectItem>
-                    ))}
+                    <SelectItem value="15">15 minutes</SelectItem>
+                    <SelectItem value="30">30 minutes</SelectItem>
+                    <SelectItem value="45">45 minutes</SelectItem>
+                    <SelectItem value="60">1 hour</SelectItem>
+                    <SelectItem value="90">1.5 hours</SelectItem>
+                    <SelectItem value="120">2 hours</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
