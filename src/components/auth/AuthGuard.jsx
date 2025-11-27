@@ -29,9 +29,11 @@ export default function AuthGuard({ children }) {
         return;
       }
 
-      // Block if user is explicitly set to inactive (active === false) or suspended
-      // Note: active === undefined means new user, should be blocked until admin activates
-      if (user.active !== true) {
+      // Allow admins through regardless of active status
+      const isAdmin = user.role === 'admin';
+      
+      // Block non-admin users if not explicitly activated
+      if (!isAdmin && user.active !== true) {
         setAuthState('denied');
         setErrorMessage('Access restricted. Your account is pending activation. Please contact the administrator to activate your account.');
         return;
