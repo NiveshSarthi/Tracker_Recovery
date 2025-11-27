@@ -17,6 +17,7 @@ import CustomFields from './pages/CustomFields';
 import TaskCalendar from './pages/TaskCalendar';
 import SprintBoard from './pages/SprintBoard';
 import Sprints from './pages/Sprints';
+import TaskList from './pages/TaskList';
 import __Layout from './Layout.jsx';
 
 
@@ -40,6 +41,7 @@ export const PAGES = {
     "TaskCalendar": TaskCalendar,
     "SprintBoard": SprintBoard,
     "Sprints": Sprints,
+    "TaskList": TaskList,
 }
 
 export const pagesConfig = {

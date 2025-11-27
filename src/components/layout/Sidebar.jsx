@@ -22,7 +22,8 @@ import {
   X,
   Bell,
   Sliders,
-  Zap
+  Zap,
+  List
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -44,6 +45,7 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
   const navItems = [
     { name: 'Dashboard', icon: LayoutDashboard, page: 'Dashboard' },
     { name: 'My Tasks', icon: CheckSquare, page: 'MyTasks' },
+    { name: 'Task List', icon: List, page: 'TaskList' },
     { name: 'Backlog', icon: Layers, page: 'Backlog' },
     { name: 'Calendar', icon: Calendar, page: 'TaskCalendar' },
     { name: 'Sprints', icon: Zap, page: 'Sprints' },
