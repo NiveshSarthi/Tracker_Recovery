@@ -1,0 +1,284 @@
+import React, { useState, useEffect } from 'react';
+import { base44 } from '@/api/base44Client';
+import { useQuery } from '@tanstack/react-query';
+import { format, isToday, startOfDay, endOfDay, addDays, isPast, isFuture } from 'date-fns';
+import { Link } from 'react-router-dom';
+import { createPageUrl } from '@/utils';
+import {
+  CheckSquare,
+  Clock,
+  AlertTriangle,
+  TrendingUp,
+  Calendar,
+  Target,
+  Users,
+  FolderKanban,
+  Plus,
+  ArrowRight,
+  Zap
+} from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
+import StatsCard from '@/components/dashboard/StatsCard';
+import TasksByStatus from '@/components/dashboard/TasksByStatus';
+import RecentTasks from '@/components/dashboard/RecentTasks';
+import PriorityChart from '@/components/dashboard/PriorityChart';
+
+export default function Dashboard() {
+  const [user, setUser] = useState(null);
+
+  useEffect(() => {
+    const fetchUser = async () => {
+      try {
+        const userData = await base44.auth.me();
+        setUser(userData);
+      } catch (e) {
+        console.log('User not logged in');
+      }
+    };
+    fetchUser();
+  }, []);
+
+  const { data: tasks = [], isLoading: tasksLoading } = useQuery({
+    queryKey: ['dashboard-tasks'],
+    queryFn: () => base44.entities.Task.list('-updated_date', 100),
+    enabled: !!user,
+  });
+
+  const { data: projects = [], isLoading: projectsLoading } = useQuery({
+    queryKey: ['dashboard-projects'],
+    queryFn: () => base44.entities.Project.list('-updated_date', 10),
+    enabled: !!user,
+  });
+
+  // Calculate stats
+  const myTasks = tasks.filter(t => t.assignee_email === user?.email);
+  const todaysTasks = myTasks.filter(t => {
+    if (!t.due_date) return false;
+    return isToday(new Date(t.due_date));
+  });
+  const overdueTasks = myTasks.filter(t => {
+    if (!t.due_date || t.status === 'done') return false;
+    return isPast(new Date(t.due_date)) && !isToday(new Date(t.due_date));
+  });
+  const inProgressTasks = myTasks.filter(t => t.status === 'in_progress');
+  const completedTasks = myTasks.filter(t => t.status === 'done');
+  const blockedTasks = myTasks.filter(t => t.status === 'blocked');
+  
+  // Upcoming tasks (next 7 days)
+  const upcomingTasks = myTasks.filter(t => {
+    if (!t.due_date || t.status === 'done') return false;
+    const dueDate = new Date(t.due_date);
+    const nextWeek = addDays(new Date(), 7);
+    return isFuture(dueDate) && dueDate <= nextWeek;
+  });
+
+  const isLoading = tasksLoading || projectsLoading;
+
+  if (isLoading) {
+    return (
+      <div className="p-6 lg:p-8 space-y-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          {[...Array(4)].map((_, i) => (
+            <Skeleton key={i} className="h-32 rounded-2xl" />
+          ))}
+        </div>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <Skeleton className="h-80 rounded-2xl lg:col-span-2" />
+          <Skeleton className="h-80 rounded-2xl" />
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="p-6 lg:p-8 space-y-8">
+      {/* Welcome Section */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl lg:text-3xl font-bold text-slate-900">
+            Welcome back, {user?.full_name?.split(' ')[0] || 'there'}
+          </h1>
+          <p className="text-slate-500 mt-1">
+            Here's what's happening with your tasks today
+          </p>
+        </div>
+        <div className="flex gap-3">
+          <Link to={createPageUrl('NewTask')}>
+            <Button className="bg-indigo-600 hover:bg-indigo-700">
+              <Plus className="w-4 h-4 mr-2" />
+              New Task
+            </Button>
+          </Link>
+          <Link to={createPageUrl('NewProject')}>
+            <Button variant="outline">
+              <FolderKanban className="w-4 h-4 mr-2" />
+              New Project
+            </Button>
+          </Link>
+        </div>
+      </div>
+
+      {/* Stats Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <StatsCard
+          title="My Tasks"
+          value={myTasks.length}
+          subtitle={`${inProgressTasks.length} in progress`}
+          icon={CheckSquare}
+          color="indigo"
+        />
+        <StatsCard
+          title="Due Today"
+          value={todaysTasks.length}
+          subtitle={todaysTasks.length > 0 ? "Focus on these" : "All clear!"}
+          icon={Calendar}
+          color="blue"
+        />
+        <StatsCard
+          title="Overdue"
+          value={overdueTasks.length}
+          subtitle={overdueTasks.length > 0 ? "Needs attention" : "Great job!"}
+          icon={AlertTriangle}
+          color={overdueTasks.length > 0 ? "red" : "green"}
+        />
+        <StatsCard
+          title="Completed"
+          value={completedTasks.length}
+          subtitle="Total completed"
+          icon={Target}
+          color="green"
+          trend={completedTasks.length > 0 ? "up" : undefined}
+          trendValue={completedTasks.length > 0 ? "+12%" : undefined}
+        />
+      </div>
+
+      {/* Blocked Tasks Alert */}
+      {blockedTasks.length > 0 && (
+        <div className="bg-red-50 border border-red-200 rounded-2xl p-4 flex items-start gap-4">
+          <div className="w-10 h-10 rounded-full bg-red-100 flex items-center justify-center flex-shrink-0">
+            <AlertTriangle className="w-5 h-5 text-red-600" />
+          </div>
+          <div className="flex-1">
+            <h4 className="font-semibold text-red-900">
+              {blockedTasks.length} blocked task{blockedTasks.length > 1 ? 's' : ''} require attention
+            </h4>
+            <p className="text-red-700 text-sm mt-1">
+              {blockedTasks.map(t => t.title).slice(0, 2).join(', ')}
+              {blockedTasks.length > 2 && ` and ${blockedTasks.length - 2} more`}
+            </p>
+          </div>
+          <Link to={createPageUrl('MyTasks?filter=blocked')}>
+            <Button size="sm" variant="outline" className="border-red-200 text-red-700 hover:bg-red-100">
+              View
+              <ArrowRight className="w-4 h-4 ml-1" />
+            </Button>
+          </Link>
+        </div>
+      )}
+
+      {/* Main Content Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Today's Tasks */}
+        <div className="lg:col-span-2">
+          <RecentTasks 
+            tasks={todaysTasks.length > 0 ? todaysTasks : myTasks.filter(t => t.status !== 'done').slice(0, 5)} 
+            title={todaysTasks.length > 0 ? "Due Today" : "Your Tasks"}
+          />
+        </div>
+
+        {/* Tasks by Status */}
+        <div>
+          <TasksByStatus tasks={myTasks} />
+        </div>
+      </div>
+
+      {/* Second Row */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Priority Distribution */}
+        <div>
+          <PriorityChart tasks={myTasks.filter(t => t.status !== 'done')} />
+        </div>
+
+        {/* Upcoming Tasks */}
+        <div className="lg:col-span-2">
+          <RecentTasks 
+            tasks={upcomingTasks.slice(0, 5)} 
+            title="Upcoming This Week"
+          />
+        </div>
+      </div>
+
+      {/* Projects Overview */}
+      <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
+        <div className="flex items-center justify-between mb-6">
+          <h3 className="font-semibold text-slate-900">Active Projects</h3>
+          <Link to={createPageUrl('Projects')}>
+            <Button variant="ghost" size="sm" className="text-slate-500 hover:text-indigo-600">
+              View all
+              <ArrowRight className="w-4 h-4 ml-1" />
+            </Button>
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {projects.filter(p => p.status === 'active').slice(0, 3).map((project) => {
+            const projectTasks = tasks.filter(t => t.project_id === project.id);
+            const completed = projectTasks.filter(t => t.status === 'done').length;
+            const total = projectTasks.length;
+            const progress = total > 0 ? Math.round((completed / total) * 100) : 0;
+
+            return (
+              <Link 
+                key={project.id} 
+                to={createPageUrl(`ProjectBoard?id=${project.id}`)}
+                className="block"
+              >
+                <div className="p-4 rounded-xl border border-slate-100 hover:border-indigo-200 hover:shadow-md transition-all group">
+                  <div className="flex items-start gap-3">
+                    <div 
+                      className="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0"
+                      style={{ backgroundColor: `${project.color}20` }}
+                    >
+                      <FolderKanban className="w-5 h-5" style={{ color: project.color }} />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <h4 className="font-medium text-slate-900 truncate group-hover:text-indigo-600 transition-colors">
+                        {project.name}
+                      </h4>
+                      <p className="text-xs text-slate-500 mt-1">
+                        {total} tasks · {progress}% complete
+                      </p>
+                      <div className="mt-3 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                        <div 
+                          className="h-full rounded-full transition-all duration-500"
+                          style={{ 
+                            width: `${progress}%`,
+                            backgroundColor: project.color || '#6366F1'
+                          }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </Link>
+            );
+          })}
+
+          {projects.filter(p => p.status === 'active').length === 0 && (
+            <div className="col-span-full text-center py-8">
+              <FolderKanban className="w-12 h-12 text-slate-300 mx-auto mb-3" />
+              <p className="text-slate-500 text-sm mb-4">No projects yet</p>
+              <Link to={createPageUrl('NewProject')}>
+                <Button size="sm" variant="outline">
+                  <Plus className="w-4 h-4 mr-2" />
+                  Create Project
+                </Button>
+              </Link>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
