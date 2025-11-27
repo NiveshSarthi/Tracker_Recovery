@@ -31,6 +31,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import FileUpload from '@/components/common/FileUpload';
 
 const priorityConfig = {
   critical: { label: 'Critical', color: 'bg-red-100 text-red-700' },
@@ -44,6 +45,7 @@ export default function SubtaskList({ parentTaskId, projectId, subtasks = [], us
   const [newTitle, setNewTitle] = useState('');
   const [newPriority, setNewPriority] = useState('medium');
   const [newAssignee, setNewAssignee] = useState('');
+  const [newAttachments, setNewAttachments] = useState([]);
   const queryClient = useQueryClient();
 
   const createSubtaskMutation = useMutation({
@@ -53,6 +55,7 @@ export default function SubtaskList({ parentTaskId, projectId, subtasks = [], us
       setNewTitle('');
       setNewPriority('medium');
       setNewAssignee('');
+      setNewAttachments([]);
       setIsAdding(false);
     },
   });
@@ -81,6 +84,7 @@ export default function SubtaskList({ parentTaskId, projectId, subtasks = [], us
       status: 'todo',
       priority: newPriority,
       assignee_email: newAssignee || null,
+      attachments: newAttachments,
     });
   };
 
@@ -211,6 +215,12 @@ export default function SubtaskList({ parentTaskId, projectId, subtasks = [], us
               </SelectContent>
             </Select>
           </div>
+          <FileUpload
+            files={newAttachments}
+            onUpload={(file) => setNewAttachments(prev => [...prev, file])}
+            onRemove={(i) => setNewAttachments(prev => prev.filter((_, idx) => idx !== i))}
+            compact
+          />
           <div className="flex gap-2">
             <Button size="sm" onClick={handleAddSubtask} disabled={!newTitle.trim()}>
               Add Subtask
