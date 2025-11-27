@@ -8,6 +8,8 @@ import TaskDetail from './pages/TaskDetail';
 import Team from './pages/Team';
 import Calendar from './pages/Calendar';
 import Reports from './pages/Reports';
+import Settings from './pages/Settings';
+import Profile from './pages/Profile';
 import __Layout from './Layout.jsx';
 
 
@@ -22,6 +24,8 @@ export const PAGES = {
     "Team": Team,
     "Calendar": Calendar,
     "Reports": Reports,
+    "Settings": Settings,
+    "Profile": Profile,
 }
 
 export const pagesConfig = {
