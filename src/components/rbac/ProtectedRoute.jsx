@@ -1,4 +1,4 @@
-import React from 'react';
+import { useState } from 'react';
 import { usePermissions } from './PermissionsContext';
 import { ShieldX } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -85,7 +85,7 @@ export function PermissionGate({ module, action, children, fallback = null }) {
 // Button that shows permission denied dialog
 export function ProtectedButton({ module, action, children, onClick, ...props }) {
   const { can } = usePermissions();
-  const [showDenied, setShowDenied] = React.useState(false);
+  const [showDenied, setShowDenied] = useState(false);
 
   if (!can(module, action)) {
     return null; // Hide if no permission
