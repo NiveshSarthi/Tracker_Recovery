@@ -217,7 +217,7 @@ export default function Dashboard() {
       )}
 
       {/* Main Content Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
         {/* Today's Tasks */}
         <div className="lg:col-span-2">
           <RecentTasks 
@@ -227,15 +227,15 @@ export default function Dashboard() {
         </div>
 
         {/* Tasks by Status */}
-        <div>
+        <div className="lg:col-span-1">
           <TasksByStatus tasks={myTasks} />
         </div>
       </div>
 
       {/* Second Row */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
         {/* Priority Distribution */}
-        <div>
+        <div className="lg:col-span-1">
           <PriorityChart tasks={myTasks.filter(t => t.status !== 'done')} />
         </div>
 

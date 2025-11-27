@@ -46,7 +46,7 @@ export default function RecentTasks({ tasks = [], title = "Recent Tasks" }) {
   };
 
   return (
-    <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
+    <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 h-full flex flex-col">
       <div className="flex items-center justify-between mb-6">
         <h3 className="font-semibold text-slate-900">{title}</h3>
         <Link to={createPageUrl('MyTasks')}>
@@ -57,7 +57,7 @@ export default function RecentTasks({ tasks = [], title = "Recent Tasks" }) {
         </Link>
       </div>
 
-      <div className="space-y-3">
+      <div className="space-y-3 flex-1">
         {tasks.slice(0, 5).map((task) => {
           const dueLabel = getDueDateLabel(task.due_date);
           const isOverdue = task.due_date && isPast(new Date(task.due_date)) && task.status !== 'done';
