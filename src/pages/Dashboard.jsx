@@ -23,9 +23,18 @@ import StatsCard from '@/components/dashboard/StatsCard';
 import TasksByStatus from '@/components/dashboard/TasksByStatus';
 import RecentTasks from '@/components/dashboard/RecentTasks';
 import PriorityChart from '@/components/dashboard/PriorityChart';
+import GroupStats from '@/components/dashboard/GroupStats';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 
 export default function Dashboard() {
   const [user, setUser] = useState(null);
+  const [selectedGroup, setSelectedGroup] = useState('all');
 
   useEffect(() => {
     const fetchUser = async () => {
@@ -51,8 +60,19 @@ export default function Dashboard() {
     enabled: !!user,
   });
 
-  // Calculate stats
-  const myTasks = tasks.filter(t => t.assignee_email === user?.email);
+  const { data: taskGroups = [] } = useQuery({
+    queryKey: ['dashboard-groups'],
+    queryFn: () => base44.entities.TaskGroup.list('order'),
+    enabled: !!user,
+  });
+
+  // Calculate stats - filter by group if selected
+  const allMyTasks = tasks.filter(t => t.assignee_email === user?.email);
+  const myTasks = selectedGroup === 'all' 
+    ? allMyTasks 
+    : selectedGroup === 'ungrouped'
+      ? allMyTasks.filter(t => !t.group_id)
+      : allMyTasks.filter(t => t.group_id === selectedGroup);
   const todaysTasks = myTasks.filter(t => {
     if (!t.due_date) return false;
     return isToday(new Date(t.due_date));
@@ -103,7 +123,26 @@ export default function Dashboard() {
             Here's what's happening with your tasks today
           </p>
         </div>
-        <div className="flex gap-3">
+        <div className="flex gap-3 items-center">
+          {taskGroups.length > 0 && (
+            <Select value={selectedGroup} onValueChange={setSelectedGroup}>
+              <SelectTrigger className="w-40">
+                <SelectValue placeholder="Filter by group" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Groups</SelectItem>
+                <SelectItem value="ungrouped">Ungrouped</SelectItem>
+                {taskGroups.map(g => (
+                  <SelectItem key={g.id} value={g.id}>
+                    <div className="flex items-center gap-2">
+                      <div className="w-2 h-2 rounded-full" style={{ backgroundColor: g.color }} />
+                      {g.name}
+                    </div>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
           <Link to={createPageUrl('NewTask')}>
             <Button className="bg-indigo-600 hover:bg-indigo-700">
               <Plus className="w-4 h-4 mr-2" />
@@ -208,6 +247,15 @@ export default function Dashboard() {
           />
         </div>
       </div>
+
+      {/* Group Stats */}
+      {taskGroups.length > 0 && (
+        <GroupStats 
+          groups={taskGroups} 
+          tasks={allMyTasks}
+          onSelectGroup={(groupId) => setSelectedGroup(groupId || 'ungrouped')}
+        />
+      )}
 
       {/* Projects Overview */}
       <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">

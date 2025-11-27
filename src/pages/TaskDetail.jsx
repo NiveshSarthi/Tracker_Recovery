@@ -32,6 +32,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Separator } from '@/components/ui/separator';
 import CommentSection from '@/components/tasks/CommentSection';
 import FileUpload from '@/components/common/FileUpload';
+import SubtaskList from '@/components/tasks/SubtaskList';
 import {
   Select,
   SelectContent,
@@ -265,40 +266,17 @@ export default function TaskDetail() {
           </div>
 
           {/* Subtasks */}
-          {subtasks.length > 0 && (
-            <div className="bg-white rounded-2xl border border-slate-200 p-6">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="font-semibold text-slate-900">Subtasks</h3>
-                <span className="text-sm text-slate-500">
-                  {subtasks.filter(s => s.status === 'done').length}/{subtasks.length} completed
-                </span>
-              </div>
-              <div className="space-y-2">
-                {subtasks.map((subtask) => (
-                  <Link 
-                    key={subtask.id}
-                    to={createPageUrl(`TaskDetail?id=${subtask.id}`)}
-                    className="flex items-center gap-3 p-3 rounded-lg hover:bg-slate-50"
-                  >
-                    {subtask.status === 'done' ? (
-                      <CheckCircle2 className="w-5 h-5 text-emerald-500" />
-                    ) : (
-                      <Circle className="w-5 h-5 text-slate-300" />
-                    )}
-                    <span className={cn(
-                      "flex-1",
-                      subtask.status === 'done' && "line-through text-slate-500"
-                    )}>
-                      {subtask.title}
-                    </span>
-                    <Badge className={cn("text-xs", priorityConfig[subtask.priority]?.color)}>
-                      {subtask.priority}
-                    </Badge>
-                  </Link>
-                ))}
-              </div>
-            </div>
-          )}
+          <div className="bg-white rounded-2xl border border-slate-200 p-6">
+            <h3 className="font-semibold text-slate-900 mb-4">
+              Subtasks {subtasks.length > 0 && `(${subtasks.length})`}
+            </h3>
+            <SubtaskList 
+              parentTaskId={taskId}
+              projectId={task.project_id}
+              subtasks={subtasks}
+              users={users}
+            />
+          </div>
 
           {/* Attachments */}
           {task.attachments && task.attachments.length > 0 && (
