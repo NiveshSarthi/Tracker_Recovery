@@ -29,22 +29,7 @@ export default function AuthGuard({ children }) {
         return;
       }
 
-      // Only block if explicitly suspended
-      if (user.status === 'suspended') {
-        setAuthState('denied');
-        setErrorMessage('Access restricted. Your account has been suspended. Please contact the administrator.');
-        return;
-      }
-      
-      // Allow all authenticated users through
-
-      // User is authorized - update last login
-      try {
-        await base44.auth.updateMe({ last_login: new Date().toISOString() });
-      } catch (e) {
-        // Ignore update errors
-      }
-
+      // All authenticated users are allowed - no restrictions
       setAuthState('authorized');
     } catch (error) {
       console.error('Auth check error:', error);
