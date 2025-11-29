@@ -558,43 +558,84 @@ export default function Reports() {
         </CardContent>
       </Card>
 
-      {/* Charts Row 2 */}
+      {/* Charts Row 3 */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Team Performance */}
+        {/* Team Performance - Enhanced */}
         <Card>
           <CardHeader>
-            <CardTitle>Team Performance</CardTitle>
+            <CardTitle className="flex items-center gap-2">
+              <Users className="w-5 h-5 text-indigo-600" />
+              Team Performance
+            </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="h-[300px]">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={teamPerformance} layout="vertical">
-                  <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-                  <XAxis type="number" stroke="#94A3B8" />
-                  <YAxis type="category" dataKey="name" stroke="#94A3B8" width={80} />
-                  <Tooltip />
-                  <Bar dataKey="completed" fill="#10B981" name="Completed" radius={[0, 4, 4, 0]} />
+                <BarChart data={teamPerformance} layout="vertical" barGap={0}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" horizontal={true} vertical={false} />
+                  <XAxis type="number" stroke="#94A3B8" axisLine={false} tickLine={false} />
+                  <YAxis type="category" dataKey="name" stroke="#64748B" width={80} axisLine={false} tickLine={false} />
+                  <Tooltip 
+                    content={({ active, payload }) => {
+                      if (active && payload && payload.length) {
+                        const data = payload[0].payload;
+                        const rate = data.total > 0 ? Math.round((data.completed / data.total) * 100) : 0;
+                        return (
+                          <div className="bg-slate-900 text-white px-3 py-2 rounded-lg text-sm shadow-lg">
+                            <p className="font-medium">{data.name}</p>
+                            <p>Completed: {data.completed} / {data.total}</p>
+                            <p>Rate: {rate}%</p>
+                          </div>
+                        );
+                      }
+                      return null;
+                    }}
+                  />
                   <Bar dataKey="total" fill="#E2E8F0" name="Total" radius={[0, 4, 4, 0]} />
+                  <Bar dataKey="completed" fill="#10B981" name="Completed" radius={[0, 4, 4, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
           </CardContent>
         </Card>
 
-        {/* Project Progress */}
+        {/* Project Progress - Enhanced */}
         <Card>
           <CardHeader>
-            <CardTitle>Project Progress</CardTitle>
+            <CardTitle className="flex items-center gap-2">
+              <FileText className="w-5 h-5 text-indigo-600" />
+              Project Progress
+            </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="h-[300px]">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={projectProgress}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-                  <XAxis dataKey="name" stroke="#94A3B8" />
-                  <YAxis stroke="#94A3B8" />
-                  <Tooltip />
-                  <Bar dataKey="progress" fill="#6366F1" name="Progress %" radius={[4, 4, 0, 0]} />
+                  <defs>
+                    <linearGradient id="progressGradient" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#6366F1" />
+                      <stop offset="100%" stopColor="#8B5CF6" />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
+                  <XAxis dataKey="name" stroke="#94A3B8" axisLine={false} tickLine={false} tick={{ fontSize: 11 }} />
+                  <YAxis stroke="#94A3B8" axisLine={false} tickLine={false} domain={[0, 100]} />
+                  <Tooltip 
+                    content={({ active, payload }) => {
+                      if (active && payload && payload.length) {
+                        const data = payload[0].payload;
+                        return (
+                          <div className="bg-slate-900 text-white px-3 py-2 rounded-lg text-sm shadow-lg">
+                            <p className="font-medium">{data.name}</p>
+                            <p>{data.progress}% complete</p>
+                            <p>{data.total} total tasks</p>
+                          </div>
+                        );
+                      }
+                      return null;
+                    }}
+                  />
+                  <Bar dataKey="progress" fill="url(#progressGradient)" name="Progress %" radius={[8, 8, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
