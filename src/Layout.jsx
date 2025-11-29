@@ -5,6 +5,7 @@ import Sidebar from '@/components/layout/Sidebar';
 import Header from '@/components/layout/Header';
 import { PermissionsProvider } from '@/components/rbac/PermissionsContext';
 import AuthGuard from '@/components/auth/AuthGuard';
+import KeyboardShortcuts from '@/components/common/KeyboardShortcuts';
 
 export default function Layout({ children, currentPageName }) {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
