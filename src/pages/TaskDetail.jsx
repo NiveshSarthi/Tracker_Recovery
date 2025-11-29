@@ -82,6 +82,7 @@ const statusConfig = {
 
 export default function TaskDetail() {
   const [user, setUser] = useState(null);
+  const [duplicateOpen, setDuplicateOpen] = useState(false);
   const queryClient = useQueryClient();
   
   const urlParams = new URLSearchParams(window.location.search);
