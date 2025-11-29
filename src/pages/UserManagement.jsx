@@ -18,7 +18,11 @@ import {
   Send,
   Copy,
   Power,
-  PowerOff
+  PowerOff,
+  Filter,
+  Download,
+  Users,
+  FolderOpen
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -59,14 +63,18 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Switch } from '@/components/ui/switch';
+import { Checkbox } from '@/components/ui/checkbox';
 import { toast } from 'sonner';
 import ProtectedRoute from '@/components/rbac/ProtectedRoute';
 
 export default function UserManagement() {
   const [search, setSearch] = useState('');
+  const [roleFilter, setRoleFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState('all');
   const [showInviteDialog, setShowInviteDialog] = useState(false);
   const [editingUser, setEditingUser] = useState(null);
   const [inviteData, setInviteData] = useState({ email: '', role_id: '', project_ids: [] });
+  const [selectedUsers, setSelectedUsers] = useState([]);
 
   const queryClient = useQueryClient();
 
@@ -206,11 +214,80 @@ export default function UserManagement() {
   };
 
   const filteredUsers = users.filter(user => {
-    if (!search) return true;
-    const searchLower = search.toLowerCase();
-    return user.full_name?.toLowerCase().includes(searchLower) ||
-           user.email?.toLowerCase().includes(searchLower);
+    // Search filter
+    if (search) {
+      const searchLower = search.toLowerCase();
+      if (!user.full_name?.toLowerCase().includes(searchLower) &&
+          !user.email?.toLowerCase().includes(searchLower)) {
+        return false;
+      }
+    }
+    // Role filter
+    if (roleFilter !== 'all' && user.role_id !== roleFilter) return false;
+    // Status filter
+    if (statusFilter === 'active' && user.active === false) return false;
+    if (statusFilter === 'inactive' && user.active !== false) return false;
+    return true;
   });
+
+  const handleSelectAll = (checked) => {
+    if (checked) {
+      setSelectedUsers(filteredUsers.map(u => u.id));
+    } else {
+      setSelectedUsers([]);
+    }
+  };
+
+  const handleSelectUser = (userId, checked) => {
+    if (checked) {
+      setSelectedUsers(prev => [...prev, userId]);
+    } else {
+      setSelectedUsers(prev => prev.filter(id => id !== userId));
+    }
+  };
+
+  const handleBulkActivate = async () => {
+    for (const userId of selectedUsers) {
+      const user = users.find(u => u.id === userId);
+      if (user && user.active === false) {
+        await toggleUserActiveMutation.mutateAsync({ userId, active: true, user });
+      }
+    }
+    setSelectedUsers([]);
+    toast.success(`${selectedUsers.length} users activated`);
+  };
+
+  const handleBulkDeactivate = async () => {
+    for (const userId of selectedUsers) {
+      const user = users.find(u => u.id === userId);
+      if (user && user.active !== false && user.id !== currentUser?.id) {
+        await toggleUserActiveMutation.mutateAsync({ userId, active: false, user });
+      }
+    }
+    setSelectedUsers([]);
+    toast.success(`${selectedUsers.length} users deactivated`);
+  };
+
+  const exportUsers = () => {
+    const csv = [
+      ['Name', 'Email', 'Role', 'Status', 'Projects', 'Last Login'].join(','),
+      ...filteredUsers.map(u => [
+        u.full_name || 'No Name',
+        u.email,
+        getRoleName(u.role_id),
+        u.active !== false ? 'Active' : 'Inactive',
+        u.project_ids?.length || 0,
+        u.last_login || 'Never'
+      ].join(','))
+    ].join('\n');
+    
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'users.csv';
+    a.click();
+  };
 
   const pendingInvitations = invitations.filter(i => i.status === 'pending');
 
@@ -250,9 +327,9 @@ export default function UserManagement() {
           </TabsList>
 
           <TabsContent value="users" className="mt-4">
-            {/* Search */}
-            <div className="mb-4">
-              <div className="relative max-w-md">
+            {/* Filters & Search */}
+            <div className="flex flex-col sm:flex-row gap-3 mb-4">
+              <div className="relative flex-1 max-w-md">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                 <Input
                   placeholder="Search users..."
@@ -261,13 +338,66 @@ export default function UserManagement() {
                   className="pl-9"
                 />
               </div>
+              <Select value={roleFilter} onValueChange={setRoleFilter}>
+                <SelectTrigger className="w-[160px]">
+                  <Shield className="w-4 h-4 mr-2 text-slate-400" />
+                  <SelectValue placeholder="All Roles" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Roles</SelectItem>
+                  {roles.map(role => (
+                    <SelectItem key={role.id} value={role.id}>{role.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Select value={statusFilter} onValueChange={setStatusFilter}>
+                <SelectTrigger className="w-[140px]">
+                  <Filter className="w-4 h-4 mr-2 text-slate-400" />
+                  <SelectValue placeholder="All Status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Status</SelectItem>
+                  <SelectItem value="active">Active</SelectItem>
+                  <SelectItem value="inactive">Inactive</SelectItem>
+                </SelectContent>
+              </Select>
+              <Button variant="outline" onClick={exportUsers}>
+                <Download className="w-4 h-4 mr-2" />
+                Export
+              </Button>
             </div>
+
+            {/* Bulk Actions */}
+            {selectedUsers.length > 0 && (
+              <div className="flex items-center gap-3 mb-4 p-3 bg-indigo-50 rounded-lg border border-indigo-200">
+                <span className="text-sm font-medium text-indigo-700">
+                  {selectedUsers.length} selected
+                </span>
+                <Button size="sm" variant="outline" onClick={handleBulkActivate}>
+                  <Power className="w-3 h-3 mr-1" />
+                  Activate
+                </Button>
+                <Button size="sm" variant="outline" className="text-red-600" onClick={handleBulkDeactivate}>
+                  <PowerOff className="w-3 h-3 mr-1" />
+                  Deactivate
+                </Button>
+                <Button size="sm" variant="ghost" onClick={() => setSelectedUsers([])}>
+                  Clear
+                </Button>
+              </div>
+            )}
 
             {/* Users Table */}
             <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
               <table className="w-full">
                 <thead className="bg-slate-50">
                   <tr>
+                    <th className="px-4 py-3 text-left">
+                      <Checkbox 
+                        checked={selectedUsers.length === filteredUsers.length && filteredUsers.length > 0}
+                        onCheckedChange={handleSelectAll}
+                      />
+                    </th>
                     <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 uppercase">User</th>
                     <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 uppercase">Role</th>
                     <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 uppercase">Status</th>
@@ -278,7 +408,13 @@ export default function UserManagement() {
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {filteredUsers.map(user => (
-                    <tr key={user.id} className="hover:bg-slate-50">
+                    <tr key={user.id} className={cn("hover:bg-slate-50", selectedUsers.includes(user.id) && "bg-indigo-50")}>
+                      <td className="px-4 py-3">
+                        <Checkbox 
+                          checked={selectedUsers.includes(user.id)}
+                          onCheckedChange={(checked) => handleSelectUser(user.id, checked)}
+                        />
+                      </td>
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-3">
                           <Avatar className="w-9 h-9">
@@ -494,24 +630,40 @@ export default function UserManagement() {
 
               <div className="space-y-2">
                 <Label>Assign to Projects (Optional)</Label>
-                <Select 
-                  value={inviteData.project_ids[0] || ''} 
-                  onValueChange={(v) => setInviteData(p => ({ 
-                    ...p, 
-                    project_ids: v ? [...p.project_ids, v] : p.project_ids 
-                  }))}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select projects" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {projects.map(project => (
-                      <SelectItem key={project.id} value={project.id}>
-                        {project.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <div className="border rounded-lg p-3 max-h-40 overflow-y-auto space-y-2">
+                  {projects.length === 0 ? (
+                    <p className="text-sm text-slate-500">No projects available</p>
+                  ) : (
+                    projects.map(project => (
+                      <div key={project.id} className="flex items-center gap-2">
+                        <Checkbox 
+                          id={`project-${project.id}`}
+                          checked={inviteData.project_ids.includes(project.id)}
+                          onCheckedChange={(checked) => {
+                            if (checked) {
+                              setInviteData(p => ({ ...p, project_ids: [...p.project_ids, project.id] }));
+                            } else {
+                              setInviteData(p => ({ ...p, project_ids: p.project_ids.filter(id => id !== project.id) }));
+                            }
+                          }}
+                        />
+                        <Label 
+                          htmlFor={`project-${project.id}`} 
+                          className="text-sm font-normal cursor-pointer flex items-center gap-2"
+                        >
+                          <div 
+                            className="w-2 h-2 rounded-full"
+                            style={{ backgroundColor: project.color || '#6366F1' }}
+                          />
+                          {project.name}
+                        </Label>
+                      </div>
+                    ))
+                  )}
+                </div>
+                {inviteData.project_ids.length > 0 && (
+                  <p className="text-xs text-slate-500">{inviteData.project_ids.length} project(s) selected</p>
+                )}
               </div>
             </div>
 
