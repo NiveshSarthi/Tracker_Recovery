@@ -32,6 +32,7 @@ import WorkloadView from '@/components/dashboard/WorkloadView';
 import TeamActivityFeed from '@/components/dashboard/TeamActivityFeed';
 import VelocityChart from '@/components/dashboard/VelocityChart';
 import TeamWorkload from '@/components/dashboard/TeamWorkload';
+import AdminTeamOverview from '@/components/dashboard/AdminTeamOverview';
 import {
   Select,
   SelectContent,
@@ -326,6 +327,15 @@ export default function Dashboard() {
           title={todaysTasks.length > 0 ? "Due Today" : "Your Tasks"}
         />
       </div>
+
+      {/* Admin Team Overview */}
+      {isAdmin && (
+        <AdminTeamOverview 
+          users={users}
+          tasks={tasks}
+          activities={activities}
+        />
+      )}
 
       {/* Group Stats */}
       {taskGroups.length > 0 && (
