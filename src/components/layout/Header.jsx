@@ -105,6 +105,9 @@ export default function Header({ user, onToggleSidebar, notifications = [] }) {
             <Search className="w-5 h-5" />
           </Button>
 
+          {/* Dark Mode Toggle */}
+          <DarkModeToggle />
+
           {/* Notifications */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
