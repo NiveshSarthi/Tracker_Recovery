@@ -36,11 +36,11 @@ export default function VelocityChart({ tasks = [], sprints = [] }) {
     : 0;
 
   return (
-    <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-6">
-      <div className="flex items-center justify-between mb-4">
+    <div className="bg-white dark:bg-slate-800 rounded-xl sm:rounded-2xl border border-slate-200 dark:border-slate-700 p-4 sm:p-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-0 mb-4">
         <div className="flex items-center gap-2">
           <TrendingUp className="w-4 h-4 text-indigo-600" />
-          <h3 className="font-semibold text-slate-900 dark:text-white">Velocity Trend</h3>
+          <h3 className="font-semibold text-sm sm:text-base text-slate-900 dark:text-white">Velocity Trend</h3>
         </div>
         <div className="flex items-center gap-2">
           <Badge variant="outline" className="text-xs">
@@ -60,7 +60,7 @@ export default function VelocityChart({ tasks = [], sprints = [] }) {
         </div>
       </div>
 
-      <div className="h-48">
+      <div className="h-36 sm:h-48">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={weeks} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
             <XAxis 
@@ -102,18 +102,18 @@ export default function VelocityChart({ tasks = [], sprints = [] }) {
       </div>
 
       {/* Summary */}
-      <div className="grid grid-cols-3 gap-4 mt-4 pt-4 border-t border-slate-100 dark:border-slate-700">
+      <div className="grid grid-cols-3 gap-2 sm:gap-4 mt-3 sm:mt-4 pt-3 sm:pt-4 border-t border-slate-100 dark:border-slate-700">
         <div className="text-center">
-          <p className="text-2xl font-bold text-slate-900 dark:text-white">{currentWeekPoints}</p>
-          <p className="text-xs text-slate-500 dark:text-slate-400">This Week</p>
+          <p className="text-lg sm:text-2xl font-bold text-slate-900 dark:text-white">{currentWeekPoints}</p>
+          <p className="text-[10px] sm:text-xs text-slate-500 dark:text-slate-400">This Week</p>
         </div>
         <div className="text-center">
-          <p className="text-2xl font-bold text-slate-900 dark:text-white">{avgVelocity}</p>
-          <p className="text-xs text-slate-500 dark:text-slate-400">Avg Velocity</p>
+          <p className="text-lg sm:text-2xl font-bold text-slate-900 dark:text-white">{avgVelocity}</p>
+          <p className="text-[10px] sm:text-xs text-slate-500 dark:text-slate-400">Avg Velocity</p>
         </div>
         <div className="text-center">
-          <p className="text-2xl font-bold text-slate-900 dark:text-white">{totalPoints}</p>
-          <p className="text-xs text-slate-500 dark:text-slate-400">Total Points</p>
+          <p className="text-lg sm:text-2xl font-bold text-slate-900 dark:text-white">{totalPoints}</p>
+          <p className="text-[10px] sm:text-xs text-slate-500 dark:text-slate-400">Total Points</p>
         </div>
       </div>
     </div>

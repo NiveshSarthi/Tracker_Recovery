@@ -29,16 +29,16 @@ export default function GroupStats({ groups = [], tasks = [], onSelectGroup }) {
 
   if (allGroups.length === 0) {
     return (
-      <div className="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-sm border border-slate-100 dark:border-slate-700">
-        <h3 className="font-semibold text-slate-900 dark:text-white mb-4">Tasks by Group</h3>
-        <p className="text-slate-400 dark:text-slate-500 text-sm text-center py-4">No groups with tasks yet</p>
+      <div className="bg-white dark:bg-slate-800 rounded-xl sm:rounded-2xl p-4 sm:p-6 shadow-sm border border-slate-100 dark:border-slate-700">
+        <h3 className="font-semibold text-sm sm:text-base text-slate-900 dark:text-white mb-4">Tasks by Group</h3>
+        <p className="text-slate-400 dark:text-slate-500 text-xs sm:text-sm text-center py-4">No groups with tasks yet</p>
       </div>
     );
   }
 
   return (
-    <div className="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-sm border border-slate-100 dark:border-slate-700">
-      <h3 className="font-semibold text-slate-900 dark:text-white mb-4">Tasks by Group</h3>
+    <div className="bg-white dark:bg-slate-800 rounded-xl sm:rounded-2xl p-4 sm:p-6 shadow-sm border border-slate-100 dark:border-slate-700">
+      <h3 className="font-semibold text-sm sm:text-base text-slate-900 dark:text-white mb-4">Tasks by Group</h3>
       <div className="space-y-4">
         {allGroups.map((group) => (
           <button

@@ -36,25 +36,25 @@ export default function TeamWorkload({ tasks = [], users = [] }) {
 
   if (teamWorkload.length === 0) {
     return (
-      <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-6">
+      <div className="bg-white dark:bg-slate-800 rounded-xl sm:rounded-2xl border border-slate-200 dark:border-slate-700 p-4 sm:p-6">
         <div className="flex items-center gap-2 mb-4">
           <Users className="w-4 h-4 text-indigo-600" />
-          <h3 className="font-semibold text-slate-900 dark:text-white">Team Workload</h3>
+          <h3 className="font-semibold text-sm sm:text-base text-slate-900 dark:text-white">Team Workload</h3>
         </div>
-        <div className="text-center py-8">
-          <Users className="w-10 h-10 text-slate-200 dark:text-slate-600 mx-auto mb-3" />
-          <p className="text-sm text-slate-500 dark:text-slate-400">No assigned tasks</p>
+        <div className="text-center py-6 sm:py-8">
+          <Users className="w-8 h-8 sm:w-10 sm:h-10 text-slate-200 dark:text-slate-600 mx-auto mb-3" />
+          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">No assigned tasks</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-6">
+    <div className="bg-white dark:bg-slate-800 rounded-xl sm:rounded-2xl border border-slate-200 dark:border-slate-700 p-4 sm:p-6">
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
           <Users className="w-4 h-4 text-indigo-600" />
-          <h3 className="font-semibold text-slate-900 dark:text-white">Team Workload</h3>
+          <h3 className="font-semibold text-sm sm:text-base text-slate-900 dark:text-white">Team Workload</h3>
         </div>
         <Badge variant="outline" className="text-xs">
           {teamWorkload.length} members

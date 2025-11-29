@@ -29,21 +29,21 @@ export default function WorkloadView({ tasks }) {
   const maxTasksPerDay = Math.max(...weekDays.map(day => getTasksForDay(day).length), 1);
 
   return (
-    <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-6">
+    <div className="bg-white dark:bg-slate-800 rounded-xl sm:rounded-2xl border border-slate-200 dark:border-slate-700 p-4 sm:p-6">
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
           <LayoutGrid className="w-4 h-4 text-indigo-600" />
-          <h3 className="font-semibold text-slate-900 dark:text-white">My Workload</h3>
+          <h3 className="font-semibold text-sm sm:text-base text-slate-900 dark:text-white">My Workload</h3>
         </div>
         <Link to={createPageUrl('MyTasks')}>
-          <Button variant="ghost" size="sm" className="text-indigo-600">
-            View All
-            <ArrowRight className="w-4 h-4 ml-1" />
+          <Button variant="ghost" size="sm" className="text-indigo-600 text-xs sm:text-sm">
+            <span className="hidden sm:inline">View All</span>
+            <ArrowRight className="w-4 h-4 sm:ml-1" />
           </Button>
         </Link>
       </div>
 
-      <div className="grid grid-cols-7 gap-2">
+      <div className="grid grid-cols-7 gap-1 sm:gap-2">
         {weekDays.map((day, i) => {
           const dayTasks = getTasksForDay(day);
           const isToday = isSameDay(day, today);
@@ -59,16 +59,16 @@ export default function WorkloadView({ tasks }) {
                 isPast && "opacity-50"
               )}
             >
-              <p className="text-xs text-slate-500 dark:text-slate-400 uppercase">{format(day, 'EEE')}</p>
+              <p className="text-[10px] sm:text-xs text-slate-500 dark:text-slate-400 uppercase">{format(day, 'EEE')}</p>
               <p className={cn(
-                "text-lg font-semibold",
+                "text-sm sm:text-lg font-semibold",
                 isToday ? "text-indigo-600" : "text-slate-900 dark:text-white"
               )}>
                 {format(day, 'd')}
               </p>
               
               {/* Task count indicator */}
-              <div className="mt-2 h-16 flex flex-col justify-end">
+              <div className="mt-1 sm:mt-2 h-10 sm:h-16 flex flex-col justify-end">
                 {dayTasks.length > 0 ? (
                   <div 
                     className="bg-indigo-100 rounded-t transition-all"

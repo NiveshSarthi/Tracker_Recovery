@@ -30,9 +30,9 @@ export default function PriorityChart({ tasks = [] }) {
 
   if (tasks.length === 0) {
     return (
-      <div className="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-sm border border-slate-100 dark:border-slate-700 h-full">
-        <h3 className="font-semibold text-slate-900 dark:text-white mb-6">Tasks by Priority</h3>
-        <div className="h-[200px] flex items-center justify-center text-slate-500 dark:text-slate-400 text-sm">
+      <div className="bg-white dark:bg-slate-800 rounded-xl sm:rounded-2xl p-4 sm:p-6 shadow-sm border border-slate-100 dark:border-slate-700 h-full">
+        <h3 className="font-semibold text-sm sm:text-base text-slate-900 dark:text-white mb-4 sm:mb-6">Tasks by Priority</h3>
+        <div className="h-[150px] sm:h-[200px] flex items-center justify-center text-slate-500 dark:text-slate-400 text-xs sm:text-sm">
           No tasks yet
         </div>
       </div>
@@ -40,10 +40,10 @@ export default function PriorityChart({ tasks = [] }) {
   }
 
   return (
-    <div className="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-sm border border-slate-100 dark:border-slate-700 h-full">
-      <h3 className="font-semibold text-slate-900 dark:text-white mb-4">Tasks by Priority</h3>
+    <div className="bg-white dark:bg-slate-800 rounded-xl sm:rounded-2xl p-4 sm:p-6 shadow-sm border border-slate-100 dark:border-slate-700 h-full">
+      <h3 className="font-semibold text-sm sm:text-base text-slate-900 dark:text-white mb-4">Tasks by Priority</h3>
       
-      <div className="h-[200px]">
+      <div className="h-[150px] sm:h-[200px]">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
             <Pie

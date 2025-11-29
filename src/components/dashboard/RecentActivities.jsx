@@ -54,9 +54,9 @@ export default function RecentActivities({ activities = [], users = [] }) {
   };
 
   return (
-    <div className="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-sm border border-slate-100 dark:border-slate-700 h-full flex flex-col">
-      <div className="flex items-center justify-between mb-6">
-        <h3 className="font-semibold text-slate-900 dark:text-white">Recent Activity</h3>
+    <div className="bg-white dark:bg-slate-800 rounded-xl sm:rounded-2xl p-4 sm:p-6 shadow-sm border border-slate-100 dark:border-slate-700 h-full flex flex-col">
+      <div className="flex items-center justify-between mb-4 sm:mb-6">
+        <h3 className="font-semibold text-sm sm:text-base text-slate-900 dark:text-white">Recent Activity</h3>
       </div>
 
       <div className="space-y-4 flex-1 overflow-auto">
