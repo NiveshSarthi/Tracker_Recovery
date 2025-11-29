@@ -299,59 +299,75 @@ export default function Reports() {
         </div>
       </div>
 
-      {/* Stats Cards */}
+      {/* Stats Cards with Gradient */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-        <Card>
+        <Card className="bg-gradient-to-br from-indigo-500 to-indigo-600 text-white border-0">
           <CardContent className="p-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-slate-500">Total Tasks</p>
+                <p className="text-sm text-indigo-100">Total Tasks</p>
                 <p className="text-3xl font-bold mt-1">{totalTasks}</p>
+                <div className="flex items-center gap-1 mt-2 text-xs text-indigo-200">
+                  <Target className="w-3 h-3" />
+                  <span>{completedTasks} completed</span>
+                </div>
               </div>
-              <div className="w-12 h-12 rounded-xl bg-indigo-100 flex items-center justify-center">
-                <CheckCircle2 className="w-6 h-6 text-indigo-600" />
+              <div className="w-14 h-14 rounded-2xl bg-white/20 backdrop-blur flex items-center justify-center">
+                <CheckCircle2 className="w-7 h-7 text-white" />
               </div>
             </div>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="bg-gradient-to-br from-emerald-500 to-emerald-600 text-white border-0">
           <CardContent className="p-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-slate-500">Completion Rate</p>
+                <p className="text-sm text-emerald-100">Completion Rate</p>
                 <p className="text-3xl font-bold mt-1">{completionRate}%</p>
+                <div className="flex items-center gap-1 mt-2 text-xs text-emerald-200">
+                  <ArrowUpRight className="w-3 h-3" />
+                  <span>On track</span>
+                </div>
               </div>
-              <div className="w-12 h-12 rounded-xl bg-emerald-100 flex items-center justify-center">
-                <TrendingUp className="w-6 h-6 text-emerald-600" />
+              <div className="w-14 h-14 rounded-2xl bg-white/20 backdrop-blur flex items-center justify-center">
+                <TrendingUp className="w-7 h-7 text-white" />
               </div>
             </div>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="bg-gradient-to-br from-amber-500 to-orange-500 text-white border-0">
           <CardContent className="p-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-slate-500">In Progress</p>
+                <p className="text-sm text-amber-100">In Progress</p>
                 <p className="text-3xl font-bold mt-1">{inProgressTasks}</p>
+                <div className="flex items-center gap-1 mt-2 text-xs text-amber-200">
+                  <Zap className="w-3 h-3" />
+                  <span>Active work</span>
+                </div>
               </div>
-              <div className="w-12 h-12 rounded-xl bg-amber-100 flex items-center justify-center">
-                <Clock className="w-6 h-6 text-amber-600" />
+              <div className="w-14 h-14 rounded-2xl bg-white/20 backdrop-blur flex items-center justify-center">
+                <Clock className="w-7 h-7 text-white" />
               </div>
             </div>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="bg-gradient-to-br from-red-500 to-rose-600 text-white border-0">
           <CardContent className="p-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-slate-500">Overdue</p>
-                <p className="text-3xl font-bold mt-1 text-red-600">{overdueTasks}</p>
+                <p className="text-sm text-red-100">Overdue</p>
+                <p className="text-3xl font-bold mt-1">{overdueTasks}</p>
+                <div className="flex items-center gap-1 mt-2 text-xs text-red-200">
+                  <ArrowDownRight className="w-3 h-3" />
+                  <span>Needs attention</span>
+                </div>
               </div>
-              <div className="w-12 h-12 rounded-xl bg-red-100 flex items-center justify-center">
-                <AlertTriangle className="w-6 h-6 text-red-600" />
+              <div className="w-14 h-14 rounded-2xl bg-white/20 backdrop-blur flex items-center justify-center">
+                <AlertTriangle className="w-7 h-7 text-white" />
               </div>
             </div>
           </CardContent>
