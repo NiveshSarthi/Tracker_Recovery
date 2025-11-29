@@ -490,7 +490,15 @@ export default function TaskDetail() {
             </div>
           </div>
         </div>
-      </div>
-    </div>
-  );
-}
+        </div>
+
+        {task && (
+        <TaskDuplicateDialog 
+          task={task}
+          open={duplicateOpen}
+          onOpenChange={setDuplicateOpen}
+        />
+        )}
+        </div>
+        );
+        }
