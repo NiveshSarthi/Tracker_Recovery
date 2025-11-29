@@ -334,6 +334,8 @@ export default function Projects() {
           })}
         </div>
       )}
+
+      <ProjectTemplates open={showTemplates} onOpenChange={setShowTemplates} />
     </div>
   );
 }
