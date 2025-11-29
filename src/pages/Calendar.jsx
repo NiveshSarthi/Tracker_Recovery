@@ -15,7 +15,10 @@ import {
   isSameMonth,
   isSameDay,
   isToday,
-  parseISO
+  parseISO,
+  addWeeks,
+  subWeeks,
+  startOfDay
 } from 'date-fns';
 import { cn } from '@/lib/utils';
 import {
@@ -23,11 +26,28 @@ import {
   ChevronRight,
   Plus,
   Calendar as CalendarIcon,
-  Video
+  Video,
+  LayoutGrid,
+  List,
+  Filter,
+  Eye,
+  EyeOff
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Switch } from '@/components/ui/switch';
+import { Label } from '@/components/ui/label';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuCheckboxItem,
+  DropdownMenuTrigger,
+  DropdownMenuSeparator,
+  DropdownMenuLabel,
+} from '@/components/ui/dropdown-menu';
+import CalendarEventCard from '@/components/calendar/CalendarEventCard';
+import DayDetailPanel from '@/components/calendar/DayDetailPanel';
 import ScheduleMeetingDialog from '@/components/meetings/ScheduleMeetingDialog';
 
 const priorityColors = {
@@ -39,9 +59,14 @@ const priorityColors = {
 
 export default function Calendar() {
   const [currentMonth, setCurrentMonth] = useState(new Date());
-  const [selectedDate, setSelectedDate] = useState(null);
+  const [selectedDate, setSelectedDate] = useState(new Date());
   const [user, setUser] = useState(null);
   const [showScheduleDialog, setShowScheduleDialog] = useState(false);
+  const [viewMode, setViewMode] = useState('month'); // 'month' | 'week'
+  const [showCompleted, setShowCompleted] = useState(true);
+  const [showMeetings, setShowMeetings] = useState(true);
+  const [showTasks, setShowTasks] = useState(true);
+  const [priorityFilter, setPriorityFilter] = useState(['critical', 'high', 'medium', 'low']);
 
   useEffect(() => {
     const fetchUser = async () => {
@@ -65,14 +90,28 @@ export default function Calendar() {
     enabled: !!user,
   });
 
+  const { data: projects = [] } = useQuery({
+    queryKey: ['calendar-projects'],
+    queryFn: () => base44.entities.Project.list(),
+    enabled: !!user,
+  });
+
   const isLoading = tasksLoading || meetingsLoading;
 
-  const myTasks = tasks.filter(t => t.assignee_email === user?.email && t.due_date);
+  const myTasks = tasks.filter(t => {
+    if (t.assignee_email !== user?.email || !t.due_date) return false;
+    if (!showCompleted && t.status === 'done') return false;
+    if (!priorityFilter.includes(t.priority)) return false;
+    return true;
+  });
+
   const myMeetings = meetings.filter(m => 
-    m.participants?.includes(user?.email) || m.created_by === user?.email
+    (m.participants?.includes(user?.email) || m.created_by === user?.email) &&
+    m.status !== 'cancelled'
   );
 
   const getTasksForDate = (date) => {
+    if (!showTasks) return [];
     return myTasks.filter(task => {
       if (!task.due_date) return false;
       return isSameDay(parseISO(task.due_date), date);
@@ -80,51 +119,63 @@ export default function Calendar() {
   };
 
   const getMeetingsForDate = (date) => {
+    if (!showMeetings) return [];
     return myMeetings.filter(meeting => {
       if (!meeting.start_date) return false;
       return isSameDay(parseISO(meeting.start_date), date);
     });
   };
 
-  const renderHeader = () => {
-    return (
-      <div className="flex items-center justify-between mb-8">
-        <h2 className="text-2xl font-bold text-slate-900">
-          {format(currentMonth, 'MMMM yyyy')}
-        </h2>
-        <div className="flex gap-2">
-          <Button
-            variant="outline"
-            size="icon"
-            onClick={() => setCurrentMonth(subMonths(currentMonth, 1))}
-          >
-            <ChevronLeft className="w-4 h-4" />
-          </Button>
-          <Button
-            variant="outline"
-            onClick={() => setCurrentMonth(new Date())}
-          >
-            Today
-          </Button>
-          <Button
-            variant="outline"
-            size="icon"
-            onClick={() => setCurrentMonth(addMonths(currentMonth, 1))}
-          >
-            <ChevronRight className="w-4 h-4" />
-          </Button>
-        </div>
-      </div>
-    );
+  const getProjectInfo = (projectId) => {
+    const project = projects.find(p => p.id === projectId);
+    return project ? { name: project.name, color: project.color } : null;
+  };
+
+  // Calculate tasks/meetings count per day for mini calendar
+  const getCountsForDate = () => {
+    const tasksCount = {};
+    const meetingsCount = {};
+    
+    myTasks.forEach(t => {
+      if (t.due_date) {
+        const key = format(parseISO(t.due_date), 'yyyy-MM-dd');
+        tasksCount[key] = (tasksCount[key] || 0) + 1;
+      }
+    });
+    
+    myMeetings.forEach(m => {
+      if (m.start_date) {
+        const key = format(parseISO(m.start_date), 'yyyy-MM-dd');
+        meetingsCount[key] = (meetingsCount[key] || 0) + 1;
+      }
+    });
+    
+    return { tasksCount, meetingsCount };
+  };
+
+  const { tasksCount, meetingsCount } = getCountsForDate();
+
+  const navigateMonth = (direction) => {
+    if (viewMode === 'month') {
+      setCurrentMonth(direction > 0 ? addMonths(currentMonth, 1) : subMonths(currentMonth, 1));
+    } else {
+      setCurrentMonth(direction > 0 ? addWeeks(currentMonth, 1) : subWeeks(currentMonth, 1));
+    }
+  };
+
+  const goToToday = () => {
+    setCurrentMonth(new Date());
+    setSelectedDate(new Date());
   };
 
   const renderDays = () => {
     const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
     return (
-      <div className="grid grid-cols-7 mb-2">
+      <div className="grid grid-cols-7 border-b border-slate-100 dark:border-slate-700">
         {days.map(day => (
-          <div key={day} className="text-center py-2 text-sm font-medium text-slate-500">
-            {day}
+          <div key={day} className="text-center py-3 text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400">
+            <span className="hidden sm:inline">{day}</span>
+            <span className="sm:hidden">{day.charAt(0)}</span>
           </div>
         ))}
       </div>
@@ -135,14 +186,15 @@ export default function Calendar() {
     const monthStart = startOfMonth(currentMonth);
     const monthEnd = endOfMonth(monthStart);
     const startDate = startOfWeek(monthStart);
-    const endDate = endOfWeek(monthEnd);
+    const endDate = viewMode === 'week' ? addDays(startOfWeek(currentMonth), 6) : endOfWeek(monthEnd);
 
     const rows = [];
     let days = [];
-    let day = startDate;
+    let day = viewMode === 'week' ? startOfWeek(currentMonth) : startDate;
+    const end = viewMode === 'week' ? addDays(startOfWeek(currentMonth), 6) : endDate;
 
-    while (day <= endDate) {
-      for (let i = 0; i < 7; i++) {
+    while (day <= end) {
+      for (let i = 0; i < 7 && day <= end; i++) {
         const currentDay = day;
         const dayTasks = getTasksForDate(currentDay);
         const dayMeetings = getMeetingsForDate(currentDay);
@@ -156,63 +208,50 @@ export default function Calendar() {
             key={currentDay.toString()}
             onClick={() => setSelectedDate(currentDay)}
             className={cn(
-              "min-h-[100px] p-2 border-b border-r border-slate-100 cursor-pointer transition-colors",
-              !isCurrentMonth && "bg-slate-50",
-              isSelected && "bg-indigo-50",
-              "hover:bg-slate-50"
+              "min-h-[100px] sm:min-h-[120px] lg:min-h-[140px] p-1 sm:p-2 border-b border-r border-slate-100 dark:border-slate-700 cursor-pointer transition-all",
+              !isCurrentMonth && "bg-slate-50/50 dark:bg-slate-800/50",
+              isSelected && "bg-indigo-50 dark:bg-indigo-900/20 ring-2 ring-indigo-500 ring-inset",
+              !isSelected && "hover:bg-slate-50 dark:hover:bg-slate-800"
             )}
           >
-            <div className={cn(
-              "w-7 h-7 flex items-center justify-center rounded-full text-sm font-medium mb-1",
-              isTodayDate && "bg-indigo-600 text-white",
-              !isTodayDate && isCurrentMonth && "text-slate-900",
-              !isTodayDate && !isCurrentMonth && "text-slate-400"
-            )}>
-              {format(currentDay, 'd')}
+            {/* Date Number */}
+            <div className="flex items-center justify-between mb-1">
+              <div className={cn(
+                "w-6 h-6 sm:w-7 sm:h-7 flex items-center justify-center rounded-full text-xs sm:text-sm font-medium",
+                isTodayDate && "bg-indigo-600 text-white",
+                !isTodayDate && isCurrentMonth && "text-slate-900 dark:text-white",
+                !isTodayDate && !isCurrentMonth && "text-slate-400 dark:text-slate-500"
+              )}>
+                {format(currentDay, 'd')}
+              </div>
+              {totalItems > 0 && (
+                <div className="flex gap-0.5">
+                  {dayMeetings.length > 0 && (
+                    <div className="w-1.5 h-1.5 rounded-full bg-purple-500" />
+                  )}
+                  {dayTasks.length > 0 && (
+                    <div className="w-1.5 h-1.5 rounded-full bg-indigo-500" />
+                  )}
+                </div>
+              )}
             </div>
             
-            <div className="space-y-1">
+            {/* Events */}
+            <div className="space-y-0.5 sm:space-y-1">
               {/* Meetings */}
-              {dayMeetings.slice(0, 2).map((meeting) => (
-                <Link 
-                  key={meeting.id}
-                  to={createPageUrl(`MeetingRoom?id=${meeting.id}`)}
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <div className="text-xs p-1 rounded truncate flex items-center gap-1 bg-purple-100 border border-purple-200 text-purple-700 hover:border-purple-400">
-                    <Video className="w-3 h-3 flex-shrink-0" />
-                    <span className="truncate">{meeting.title}</span>
-                    <span className="text-[10px] text-purple-500 flex-shrink-0">
-                      {format(parseISO(meeting.start_date), 'HH:mm')}
-                    </span>
-                  </div>
-                </Link>
+              {dayMeetings.slice(0, viewMode === 'week' ? 4 : 2).map((meeting) => (
+                <CalendarEventCard key={meeting.id} event={meeting} type="meeting" />
               ))}
               
               {/* Tasks */}
-              {dayTasks.slice(0, dayMeetings.length > 0 ? 1 : 3).map((task) => (
-                <Link 
-                  key={task.id}
-                  to={createPageUrl(`TaskDetail?id=${task.id}`)}
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <div className={cn(
-                    "text-xs p-1 rounded truncate flex items-center gap-1",
-                    task.status === 'done' 
-                      ? "bg-slate-100 text-slate-500 line-through" 
-                      : "bg-white border border-slate-200 text-slate-700 hover:border-indigo-300"
-                  )}>
-                    <div className={cn(
-                      "w-1.5 h-1.5 rounded-full flex-shrink-0",
-                      priorityColors[task.priority]
-                    )} />
-                    <span className="truncate">{task.title}</span>
-                  </div>
-                </Link>
+              {dayTasks.slice(0, dayMeetings.length > 0 ? (viewMode === 'week' ? 2 : 1) : (viewMode === 'week' ? 4 : 3)).map((task) => (
+                <CalendarEventCard key={task.id} event={task} type="task" />
               ))}
-              {totalItems > 3 && (
-                <div className="text-xs text-slate-400 pl-1">
-                  +{totalItems - 3} more
+
+              {/* More indicator */}
+              {totalItems > (viewMode === 'week' ? 5 : 3) && (
+                <div className="text-[10px] sm:text-xs text-slate-400 dark:text-slate-500 pl-1 font-medium">
+                  +{totalItems - (viewMode === 'week' ? 5 : 3)} more
                 </div>
               )}
             </div>
@@ -227,111 +266,199 @@ export default function Calendar() {
       );
       days = [];
     }
-    return <div className="border-t border-l border-slate-100 rounded-xl overflow-hidden bg-white">{rows}</div>;
+    return <div className="border-t border-l border-slate-100 dark:border-slate-700">{rows}</div>;
   };
 
   if (isLoading) {
     return (
-      <div className="p-6 lg:p-8 space-y-6">
-        <Skeleton className="h-10 w-64" />
+      <div className="p-4 sm:p-6 lg:p-8 space-y-6">
+        <div className="flex justify-between">
+          <Skeleton className="h-10 w-48" />
+          <Skeleton className="h-10 w-32" />
+        </div>
         <Skeleton className="h-[600px] w-full rounded-2xl" />
       </div>
     );
   }
 
   return (
-    <div className="p-6 lg:p-8">
+    <div className="p-4 sm:p-6 lg:p-8 min-h-screen bg-slate-50 dark:bg-slate-900">
+      {/* Header */}
       <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Calendar</h1>
-          <p className="text-slate-500 mt-1">View your tasks by due date</p>
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">Calendar</h1>
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+            {myTasks.length} tasks · {myMeetings.length} meetings scheduled
+          </p>
         </div>
-        <div className="flex gap-2">
-          <Button variant="outline" onClick={() => setShowScheduleDialog(true)}>
-            <Video className="w-4 h-4 mr-2" />
-            Schedule Meeting
+        <div className="flex flex-wrap gap-2">
+          {/* View Toggle */}
+          <div className="flex bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 p-1">
+            <Button
+              variant={viewMode === 'month' ? 'secondary' : 'ghost'}
+              size="sm"
+              onClick={() => setViewMode('month')}
+              className="text-xs"
+            >
+              <LayoutGrid className="w-4 h-4 sm:mr-1" />
+              <span className="hidden sm:inline">Month</span>
+            </Button>
+            <Button
+              variant={viewMode === 'week' ? 'secondary' : 'ghost'}
+              size="sm"
+              onClick={() => setViewMode('week')}
+              className="text-xs"
+            >
+              <List className="w-4 h-4 sm:mr-1" />
+              <span className="hidden sm:inline">Week</span>
+            </Button>
+          </div>
+
+          {/* Filters */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="sm">
+                <Filter className="w-4 h-4 sm:mr-2" />
+                <span className="hidden sm:inline">Filters</span>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56">
+              <DropdownMenuLabel>Show/Hide</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuCheckboxItem
+                checked={showTasks}
+                onCheckedChange={setShowTasks}
+              >
+                Tasks
+              </DropdownMenuCheckboxItem>
+              <DropdownMenuCheckboxItem
+                checked={showMeetings}
+                onCheckedChange={setShowMeetings}
+              >
+                Meetings
+              </DropdownMenuCheckboxItem>
+              <DropdownMenuCheckboxItem
+                checked={showCompleted}
+                onCheckedChange={setShowCompleted}
+              >
+                Completed Tasks
+              </DropdownMenuCheckboxItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuLabel>Priority</DropdownMenuLabel>
+              {['critical', 'high', 'medium', 'low'].map((p) => (
+                <DropdownMenuCheckboxItem
+                  key={p}
+                  checked={priorityFilter.includes(p)}
+                  onCheckedChange={(checked) => {
+                    if (checked) {
+                      setPriorityFilter([...priorityFilter, p]);
+                    } else {
+                      setPriorityFilter(priorityFilter.filter(x => x !== p));
+                    }
+                  }}
+                >
+                  <div className={cn("w-2 h-2 rounded-full mr-2", priorityColors[p])} />
+                  {p.charAt(0).toUpperCase() + p.slice(1)}
+                </DropdownMenuCheckboxItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          <Button variant="outline" size="sm" onClick={() => setShowScheduleDialog(true)}>
+            <Video className="w-4 h-4 sm:mr-2" />
+            <span className="hidden sm:inline">Meeting</span>
           </Button>
           <Link to={createPageUrl('NewTask')}>
-            <Button className="bg-indigo-600 hover:bg-indigo-700">
-              <Plus className="w-4 h-4 mr-2" />
-              New Task
+            <Button className="bg-indigo-600 hover:bg-indigo-700" size="sm">
+              <Plus className="w-4 h-4 sm:mr-2" />
+              <span className="hidden sm:inline">Task</span>
             </Button>
           </Link>
         </div>
       </div>
 
-      <div className="bg-white rounded-2xl border border-slate-200 p-6">
-        {renderHeader()}
-        {renderDays()}
-        {renderCells()}
-      </div>
-
-      {/* Selected Date Details */}
-      {selectedDate && (
-        <div className="mt-6 bg-white rounded-2xl border border-slate-200 p-6">
-          <h3 className="font-semibold text-slate-900 mb-4">
-            {format(selectedDate, 'MMMM d, yyyy')}
-          </h3>
-          
-          {/* Meetings */}
-          {getMeetingsForDate(selectedDate).length > 0 && (
-            <div className="mb-6">
-              <h4 className="text-sm font-medium text-slate-500 mb-2 flex items-center gap-2">
-                <Video className="w-4 h-4" />
-                Meetings
-              </h4>
-              <div className="space-y-2">
-                {getMeetingsForDate(selectedDate).map((meeting) => (
-                  <Link 
-                    key={meeting.id}
-                    to={createPageUrl(`MeetingRoom?id=${meeting.id}`)}
-                    className="flex items-center gap-3 p-3 rounded-lg hover:bg-purple-50 border border-purple-100 bg-purple-50/50"
-                  >
-                    <Video className="w-4 h-4 text-purple-600" />
-                    <span className="flex-1 font-medium text-slate-900">
-                      {meeting.title}
-                    </span>
-                    <Badge className="bg-purple-100 text-purple-700 text-xs">
-                      {format(parseISO(meeting.start_date), 'HH:mm')} - {format(parseISO(meeting.end_date), 'HH:mm')}
-                    </Badge>
-                  </Link>
-                ))}
+      {/* Main Content */}
+      <div className="flex flex-col lg:flex-row gap-6">
+        {/* Calendar Grid */}
+        <div className="flex-1">
+          <div className="bg-white dark:bg-slate-800 rounded-xl sm:rounded-2xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+            {/* Calendar Header */}
+            <div className="flex items-center justify-between p-4 sm:p-6 border-b border-slate-100 dark:border-slate-700">
+              <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
+                {viewMode === 'week' 
+                  ? `Week of ${format(startOfWeek(currentMonth), 'MMM d, yyyy')}`
+                  : format(currentMonth, 'MMMM yyyy')
+                }
+              </h2>
+              <div className="flex gap-1 sm:gap-2">
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="h-8 w-8 sm:h-9 sm:w-9"
+                  onClick={() => navigateMonth(-1)}
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={goToToday}
+                  className="text-xs sm:text-sm"
+                >
+                  Today
+                </Button>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="h-8 w-8 sm:h-9 sm:w-9"
+                  onClick={() => navigateMonth(1)}
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </Button>
               </div>
             </div>
-          )}
-          
-          {/* Tasks */}
-          <div>
-            <h4 className="text-sm font-medium text-slate-500 mb-2">Tasks</h4>
-            <div className="space-y-2">
-              {getTasksForDate(selectedDate).map((task) => (
-                <Link 
-                  key={task.id}
-                  to={createPageUrl(`TaskDetail?id=${task.id}`)}
-                  className="flex items-center gap-3 p-3 rounded-lg hover:bg-slate-50 border border-slate-100"
-                >
-                  <div className={cn(
-                    "w-2 h-2 rounded-full",
-                    priorityColors[task.priority]
-                  )} />
-                  <span className={cn(
-                    "flex-1 font-medium",
-                    task.status === 'done' && "line-through text-slate-500"
-                  )}>
-                    {task.title}
-                  </span>
-                  <Badge variant="outline" className="text-xs">
-                    {task.status.replace('_', ' ')}
-                  </Badge>
-                </Link>
-              ))}
-              {getTasksForDate(selectedDate).length === 0 && (
-                <p className="text-slate-500 text-center py-4">No tasks due on this date</p>
-              )}
+
+            {/* Calendar Grid */}
+            {renderDays()}
+            {renderCells()}
+          </div>
+
+          {/* Legend */}
+          <div className="flex flex-wrap items-center gap-4 mt-4 text-xs text-slate-500 dark:text-slate-400">
+            <div className="flex items-center gap-1.5">
+              <div className="w-2 h-2 rounded-full bg-purple-500" />
+              Meetings
+            </div>
+            <div className="flex items-center gap-1.5">
+              <div className="w-2 h-2 rounded-full bg-red-500" />
+              Critical
+            </div>
+            <div className="flex items-center gap-1.5">
+              <div className="w-2 h-2 rounded-full bg-orange-500" />
+              High
+            </div>
+            <div className="flex items-center gap-1.5">
+              <div className="w-2 h-2 rounded-full bg-blue-500" />
+              Medium
+            </div>
+            <div className="flex items-center gap-1.5">
+              <div className="w-2 h-2 rounded-full bg-slate-400" />
+              Low
             </div>
           </div>
         </div>
-      )}
+
+        {/* Side Panel */}
+        <div className="w-full lg:w-80 xl:w-96 flex-shrink-0">
+          <DayDetailPanel
+            date={selectedDate}
+            tasks={getTasksForDate(selectedDate)}
+            meetings={getMeetingsForDate(selectedDate)}
+            onClose={() => setSelectedDate(null)}
+            onScheduleMeeting={() => setShowScheduleDialog(true)}
+          />
+        </div>
+      </div>
 
       <ScheduleMeetingDialog
         open={showScheduleDialog}
