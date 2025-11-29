@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 import { format, subDays, startOfWeek, endOfWeek, eachDayOfInterval } from 'date-fns';
@@ -15,7 +15,11 @@ import {
   Cell,
   LineChart,
   Line,
-  Legend
+  Legend,
+  AreaChart,
+  Area,
+  RadialBarChart,
+  RadialBar
 } from 'recharts';
 import {
   TrendingUp,
@@ -26,12 +30,17 @@ import {
   AlertTriangle,
   Download,
   Filter,
-  FileText
+  FileText,
+  Target,
+  Zap,
+  ArrowUpRight,
+  ArrowDownRight
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Badge } from '@/components/ui/badge';
 
 const COLORS = ['#6366F1', '#8B5CF6', '#EC4899', '#F59E0B', '#10B981', '#3B82F6'];
 
