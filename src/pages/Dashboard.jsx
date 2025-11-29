@@ -141,17 +141,17 @@ export default function Dashboard() {
       {/* Welcome Section */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl lg:text-3xl font-bold text-slate-900 dark:text-white">
+          <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-slate-900 dark:text-white">
             Welcome back, {user?.full_name?.split(' ')[0] || 'there'}
           </h1>
-          <p className="text-slate-500 dark:text-slate-400 mt-1">
+          <p className="text-sm sm:text-base text-slate-500 dark:text-slate-400 mt-1">
             Here's what's happening with your tasks today
           </p>
         </div>
-        <div className="flex gap-3 items-center">
+        <div className="flex flex-wrap gap-2 sm:gap-3 items-center">
           {taskGroups.length > 0 && (
             <Select value={selectedGroup} onValueChange={setSelectedGroup}>
-              <SelectTrigger className="w-40">
+              <SelectTrigger className="w-32 sm:w-40">
                 <SelectValue placeholder="Filter by group" />
               </SelectTrigger>
               <SelectContent>
@@ -169,26 +169,26 @@ export default function Dashboard() {
             </Select>
           )}
           <Link to={createPageUrl('NewTask')}>
-            <Button className="bg-indigo-600 hover:bg-indigo-700">
-              <Plus className="w-4 h-4 mr-2" />
-              New Task
+            <Button className="bg-indigo-600 hover:bg-indigo-700 text-sm sm:text-base">
+              <Plus className="w-4 h-4 sm:mr-2" />
+              <span className="hidden sm:inline">New Task</span>
             </Button>
           </Link>
           <Link to={createPageUrl('NewProject')}>
-            <Button variant="outline">
-              <FolderKanban className="w-4 h-4 mr-2" />
-              New Project
+            <Button variant="outline" className="text-sm sm:text-base">
+              <FolderKanban className="w-4 h-4 sm:mr-2" />
+              <span className="hidden sm:inline">New Project</span>
             </Button>
           </Link>
         </div>
       </div>
 
       {/* Quick Actions + Stats Cards */}
-      <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
-        <div className="lg:col-span-1">
+      <div className="grid grid-cols-1 xl:grid-cols-5 gap-4 sm:gap-6">
+        <div className="xl:col-span-1 order-2 xl:order-1">
           <QuickActions />
         </div>
-        <div className="lg:col-span-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="xl:col-span-4 order-1 xl:order-2 grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
           <StatsCard
             title="My Tasks"
             value={myTasks.length}
@@ -247,14 +247,14 @@ export default function Dashboard() {
       )}
 
       {/* Main Content Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 items-stretch">
         {/* Tasks by Status */}
-        <div className="lg:col-span-1">
+        <div className="md:col-span-1">
           <TasksByStatus tasks={myTasks} />
         </div>
 
         {/* Recent Tasks Preview */}
-        <div className="lg:col-span-2">
+        <div className="md:col-span-2">
           <RecentTasks 
             tasks={myTasks.filter(t => t.status !== 'done').slice(0, 5)} 
             title="Active Tasks"
@@ -263,30 +263,30 @@ export default function Dashboard() {
       </div>
 
       {/* Second Row - Workload View */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
-        <div className="lg:col-span-2">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 items-stretch">
+        <div className="md:col-span-2">
           <WorkloadView tasks={myTasks} />
         </div>
-        <div className="lg:col-span-1">
+        <div className="md:col-span-1">
           <PriorityChart tasks={myTasks.filter(t => t.status !== 'done')} />
         </div>
       </div>
 
       {/* Third Row - Velocity & Team Workload */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
         <VelocityChart tasks={tasks} />
         <TeamWorkload tasks={tasks} users={users} />
       </div>
 
       {/* Fourth Row - Activity, Team Feed and Meetings */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-1">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+        <div className="sm:col-span-1">
           <TeamActivityFeed activities={activities} users={users} tasks={tasks} />
         </div>
-        <div className="lg:col-span-1">
+        <div className="sm:col-span-1">
           <RecentActivities activities={activities} users={users} />
         </div>
-        <div className="lg:col-span-1">
+        <div className="sm:col-span-2 lg:col-span-1">
           <UpcomingMeetings 
             meetings={meetings.filter(m => 
               (m.participants?.includes(user?.email) || m.created_by === user?.email) &&
@@ -300,7 +300,7 @@ export default function Dashboard() {
       </div>
 
       {/* Fifth Row - Upcoming Tasks */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
         <RecentTasks 
           tasks={upcomingTasks.slice(0, 5)} 
           title="Upcoming This Week"
@@ -332,7 +332,7 @@ export default function Dashboard() {
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
           {projects.filter(p => p.status === 'active').slice(0, 3).map((project) => {
             const projectTasks = tasks.filter(t => t.project_id === project.id);
             const completed = projectTasks.filter(t => t.status === 'done').length;
