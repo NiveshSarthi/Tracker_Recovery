@@ -262,20 +262,20 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {/* Second Row */}
+      {/* Second Row - Workload View */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
-        {/* Priority Distribution */}
+        <div className="lg:col-span-2">
+          <WorkloadView tasks={myTasks} />
+        </div>
         <div className="lg:col-span-1">
           <PriorityChart tasks={myTasks.filter(t => t.status !== 'done')} />
         </div>
+      </div>
 
-        {/* Upcoming Tasks */}
-        <div className="lg:col-span-2">
-          <RecentTasks 
-            tasks={upcomingTasks.slice(0, 5)} 
-            title="Upcoming This Week"
-          />
-        </div>
+      {/* Third Row - Velocity & Team Workload */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <VelocityChart tasks={tasks} />
+        <TeamWorkload tasks={tasks} users={users} />
       </div>
 
       {/* Third Row - Activity and Meetings */}
