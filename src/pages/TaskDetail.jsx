@@ -444,6 +444,15 @@ export default function TaskDetail() {
             )}
           </div>
 
+          {/* Watchers */}
+          <div className="bg-white rounded-2xl border border-slate-200 p-6">
+            <TaskWatchers 
+              task={task}
+              users={users}
+              currentUserEmail={user?.email}
+            />
+          </div>
+
           {/* Tags */}
           {task.tags && task.tags.length > 0 && (
             <div className="bg-white rounded-2xl border border-slate-200 p-6">
