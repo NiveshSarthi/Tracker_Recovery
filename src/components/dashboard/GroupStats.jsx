@@ -29,16 +29,16 @@ export default function GroupStats({ groups = [], tasks = [], onSelectGroup }) {
 
   if (allGroups.length === 0) {
     return (
-      <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
-        <h3 className="font-semibold text-slate-900 mb-4">Tasks by Group</h3>
-        <p className="text-slate-400 text-sm text-center py-4">No groups with tasks yet</p>
+      <div className="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-sm border border-slate-100 dark:border-slate-700">
+        <h3 className="font-semibold text-slate-900 dark:text-white mb-4">Tasks by Group</h3>
+        <p className="text-slate-400 dark:text-slate-500 text-sm text-center py-4">No groups with tasks yet</p>
       </div>
     );
   }
 
   return (
-    <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
-      <h3 className="font-semibold text-slate-900 mb-4">Tasks by Group</h3>
+    <div className="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-sm border border-slate-100 dark:border-slate-700">
+      <h3 className="font-semibold text-slate-900 dark:text-white mb-4">Tasks by Group</h3>
       <div className="space-y-4">
         {allGroups.map((group) => (
           <button
@@ -51,17 +51,17 @@ export default function GroupStats({ groups = [], tasks = [], onSelectGroup }) {
                 className="w-3 h-3 rounded-full flex-shrink-0"
                 style={{ backgroundColor: group.color }}
               />
-              <span className="flex-1 font-medium text-sm text-slate-700 group-hover:text-indigo-600 transition-colors">
+              <span className="flex-1 font-medium text-sm text-slate-700 dark:text-slate-300 group-hover:text-indigo-600 transition-colors">
                 {group.name}
               </span>
-              <span className="text-xs text-slate-500">
+              <span className="text-xs text-slate-500 dark:text-slate-400">
                 {group.stats.done}/{group.stats.total}
               </span>
               <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-indigo-400" />
             </div>
             <div className="flex items-center gap-2">
               <Progress value={group.stats.progress} className="flex-1 h-2" />
-              <span className="text-xs text-slate-400 w-8">{group.stats.progress}%</span>
+              <span className="text-xs text-slate-400 dark:text-slate-500 w-8">{group.stats.progress}%</span>
             </div>
             {group.stats.blocked > 0 && (
               <div className="text-xs text-red-500 mt-1">

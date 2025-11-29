@@ -46,21 +46,21 @@ const actions = [
 
 export default function QuickActions() {
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 p-6">
+    <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-6">
       <div className="flex items-center gap-2 mb-4">
         <Zap className="w-4 h-4 text-amber-500" />
-        <h3 className="font-semibold text-slate-900">Quick Actions</h3>
+        <h3 className="font-semibold text-slate-900 dark:text-white">Quick Actions</h3>
       </div>
       
       <div className="grid grid-cols-2 gap-3">
         {actions.map((action) => (
           <Link key={action.label} to={createPageUrl(action.href)}>
-            <div className="p-3 rounded-xl border border-slate-100 hover:border-slate-200 hover:shadow-sm transition-all group cursor-pointer">
+            <div className="p-3 rounded-xl border border-slate-100 dark:border-slate-700 hover:border-slate-200 dark:hover:border-slate-600 hover:shadow-sm transition-all group cursor-pointer">
               <div className={`w-9 h-9 rounded-lg ${action.color} flex items-center justify-center mb-2 transition-transform group-hover:scale-105`}>
                 <action.icon className="w-4 h-4 text-white" />
               </div>
-              <p className="font-medium text-sm text-slate-900">{action.label}</p>
-              <p className="text-xs text-slate-500">{action.description}</p>
+              <p className="font-medium text-sm text-slate-900 dark:text-white">{action.label}</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">{action.description}</p>
             </div>
           </Link>
         ))}
