@@ -50,7 +50,8 @@ export default function Layout({ children, currentPageName }) {
   return (
     <AuthGuard>
       <PermissionsProvider>
-        <div className="min-h-screen bg-slate-50 flex">
+        <KeyboardShortcuts>
+        <div className="min-h-screen bg-slate-50 flex dark:bg-slate-900">
           <Sidebar 
             projects={projects} 
             currentPage={currentPageName} 
