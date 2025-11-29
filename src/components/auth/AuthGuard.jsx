@@ -39,7 +39,7 @@ export default function AuthGuard({ children }) {
   };
 
   const handleLogin = () => {
-    base44.auth.redirectToLogin();
+    base44.auth.redirectToLogin(window.location.href);
   };
 
   const handleLogout = () => {
