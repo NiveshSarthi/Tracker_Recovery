@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { ScrollArea } from '@/components/ui/scroll-area';
+
 
 const actionConfig = {
   created: { icon: Plus, color: 'bg-emerald-100 text-emerald-600', label: 'created' },
@@ -70,8 +70,7 @@ export default function RecentActivities({ activities = [], users = [] }) {
           <p className="text-sm">No recent activity</p>
         </div>
       ) : (
-        <ScrollArea className="flex-1 h-[280px] pr-3">
-          <div className="space-y-3">
+        <div className="flex-1 max-h-[280px] overflow-y-auto pr-2 space-y-3">
             {activities.map((activity) => {
               const { icon: Icon, color, description } = getActionDetails(activity);
               
@@ -101,8 +100,7 @@ export default function RecentActivities({ activities = [], users = [] }) {
                 </div>
               );
             })}
-          </div>
-        </ScrollArea>
+        </div>
       )}
     </div>
   );
