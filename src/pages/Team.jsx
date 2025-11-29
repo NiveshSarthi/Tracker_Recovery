@@ -181,7 +181,16 @@ ${currentUser?.full_name || 'The Team'}`
           <p className="text-slate-500 mt-1">{users.length} team members</p>
         </div>
         {currentUser?.role === 'admin' && (
-          <Button className="bg-indigo-600 hover:bg-indigo-700">
+          <Button 
+            className="bg-indigo-600 hover:bg-indigo-700"
+            onClick={() => {
+              setInviteDialogOpen(true);
+              setInviteEmail('');
+              setInviteRole('user');
+              setInviteError('');
+              setInviteSuccess(false);
+            }}
+          >
             <UserPlus className="w-4 h-4 mr-2" />
             Invite Member
           </Button>
