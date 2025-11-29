@@ -224,13 +224,22 @@ export default function TaskDetail() {
         </div>
 
         <div className="flex items-center gap-2">
+          <Button 
+            variant="outline" 
+            size="sm"
+            onClick={() => setDuplicateOpen(true)}
+          >
+            <Copy className="w-4 h-4 mr-2" />
+            Duplicate
+          </Button>
+
           <Link to={createPageUrl(`EditTask?id=${task.id}`)}>
             <Button variant="outline" size="sm">
               <Edit className="w-4 h-4 mr-2" />
               Edit
             </Button>
           </Link>
-          
+
           <AlertDialog>
             <AlertDialogTrigger asChild>
               <Button variant="outline" size="icon" className="text-red-600 hover:text-red-700">
