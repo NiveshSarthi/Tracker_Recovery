@@ -375,71 +375,188 @@ export default function Reports() {
       </div>
 
       {/* Charts Row 1 */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Tasks by Status */}
-        <Card>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Completion Gauge */}
+        <Card className="bg-gradient-to-br from-slate-50 to-white">
           <CardHeader>
-            <CardTitle>Tasks by Status</CardTitle>
+            <CardTitle className="flex items-center gap-2">
+              <Target className="w-5 h-5 text-indigo-600" />
+              Completion Rate
+            </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="h-[300px]">
+            <div className="h-[250px] relative">
               <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={tasksByStatus}
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={60}
-                    outerRadius={100}
-                    paddingAngle={4}
+                <RadialBarChart 
+                  cx="50%" 
+                  cy="50%" 
+                  innerRadius="60%" 
+                  outerRadius="90%" 
+                  barSize={20} 
+                  data={completionData}
+                  startAngle={180}
+                  endAngle={0}
+                >
+                  <RadialBar
+                    background={{ fill: '#E2E8F0' }}
                     dataKey="value"
-                    label={({ name, value }) => `${name}: ${value}`}
-                  >
-                    {tasksByStatus.map((entry, index) => (
-                      <Cell key={index} fill={entry.color} />
-                    ))}
-                  </Pie>
-                  <Tooltip />
-                </PieChart>
+                    cornerRadius={10}
+                  />
+                </RadialBarChart>
               </ResponsiveContainer>
+              <div className="absolute inset-0 flex flex-col items-center justify-center">
+                <span className="text-4xl font-bold text-slate-900">{completionRate}%</span>
+                <span className="text-sm text-slate-500">Complete</span>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-4 mt-4 pt-4 border-t">
+              <div className="text-center">
+                <p className="text-xl font-bold text-emerald-600">{completedTasks}</p>
+                <p className="text-xs text-slate-500">Done</p>
+              </div>
+              <div className="text-center">
+                <p className="text-xl font-bold text-slate-600">{totalTasks - completedTasks}</p>
+                <p className="text-xs text-slate-500">Remaining</p>
+              </div>
             </div>
           </CardContent>
         </Card>
 
-        {/* Task Trend */}
-        <Card>
+        {/* Tasks by Status - Enhanced */}
+        <Card className="lg:col-span-2">
           <CardHeader>
-            <CardTitle>Task Activity (Last 7 Days)</CardTitle>
+            <CardTitle className="flex items-center gap-2">
+              <CheckCircle2 className="w-5 h-5 text-indigo-600" />
+              Tasks by Status
+            </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="h-[300px]">
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={tasksPerDay}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-                  <XAxis dataKey="date" stroke="#94A3B8" />
-                  <YAxis stroke="#94A3B8" />
-                  <Tooltip />
-                  <Legend />
-                  <Line 
-                    type="monotone" 
-                    dataKey="created" 
-                    stroke="#6366F1" 
-                    strokeWidth={2}
-                    name="Created"
-                  />
-                  <Line 
-                    type="monotone" 
-                    dataKey="completed" 
-                    stroke="#10B981" 
-                    strokeWidth={2}
-                    name="Completed"
-                  />
-                </LineChart>
-              </ResponsiveContainer>
+            <div className="flex flex-col lg:flex-row gap-6">
+              <div className="flex-1 h-[280px]">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={tasksByStatus}
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={70}
+                      outerRadius={110}
+                      paddingAngle={3}
+                      dataKey="value"
+                    >
+                      {tasksByStatus.map((entry, index) => (
+                        <Cell key={index} fill={entry.color} />
+                      ))}
+                    </Pie>
+                    <Tooltip 
+                      content={({ active, payload }) => {
+                        if (active && payload && payload.length) {
+                          return (
+                            <div className="bg-slate-900 text-white px-3 py-2 rounded-lg text-sm shadow-lg">
+                              <p className="font-medium">{payload[0].payload.name}</p>
+                              <p>{payload[0].value} tasks</p>
+                            </div>
+                          );
+                        }
+                        return null;
+                      }}
+                    />
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+              <div className="flex-1 flex flex-col justify-center gap-3">
+                {tasksByStatus.map((item, i) => (
+                  <div key={i} className="flex items-center gap-3">
+                    <div 
+                      className="w-4 h-4 rounded-full flex-shrink-0"
+                      style={{ backgroundColor: item.color }}
+                    />
+                    <span className="text-sm text-slate-600 flex-1">{item.name}</span>
+                    <Badge variant="secondary" className="font-medium">
+                      {item.value}
+                    </Badge>
+                    <span className="text-xs text-slate-400 w-10 text-right">
+                      {totalTasks > 0 ? Math.round((item.value / totalTasks) * 100) : 0}%
+                    </span>
+                  </div>
+                ))}
+              </div>
             </div>
           </CardContent>
         </Card>
       </div>
+
+      {/* Charts Row 2 - Activity Trend */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <TrendingUp className="w-5 h-5 text-indigo-600" />
+            Task Activity (Last 7 Days)
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="h-[300px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={tasksPerDay}>
+                <defs>
+                  <linearGradient id="colorCreated" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#6366F1" stopOpacity={0.3}/>
+                    <stop offset="95%" stopColor="#6366F1" stopOpacity={0}/>
+                  </linearGradient>
+                  <linearGradient id="colorCompleted" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#10B981" stopOpacity={0.3}/>
+                    <stop offset="95%" stopColor="#10B981" stopOpacity={0}/>
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
+                <XAxis dataKey="date" stroke="#94A3B8" axisLine={false} tickLine={false} />
+                <YAxis stroke="#94A3B8" axisLine={false} tickLine={false} />
+                <Tooltip 
+                  content={({ active, payload, label }) => {
+                    if (active && payload && payload.length) {
+                      return (
+                        <div className="bg-white border border-slate-200 px-4 py-3 rounded-xl shadow-lg">
+                          <p className="font-medium text-slate-900 mb-2">{label}</p>
+                          <div className="flex items-center gap-2 text-sm">
+                            <div className="w-3 h-3 rounded-full bg-indigo-500" />
+                            <span className="text-slate-600">Created:</span>
+                            <span className="font-medium">{payload[0]?.value || 0}</span>
+                          </div>
+                          <div className="flex items-center gap-2 text-sm">
+                            <div className="w-3 h-3 rounded-full bg-emerald-500" />
+                            <span className="text-slate-600">Completed:</span>
+                            <span className="font-medium">{payload[1]?.value || 0}</span>
+                          </div>
+                        </div>
+                      );
+                    }
+                    return null;
+                  }}
+                />
+                <Legend />
+                <Area 
+                  type="monotone" 
+                  dataKey="created" 
+                  stroke="#6366F1" 
+                  strokeWidth={2}
+                  fillOpacity={1}
+                  fill="url(#colorCreated)"
+                  name="Created"
+                />
+                <Area 
+                  type="monotone" 
+                  dataKey="completed" 
+                  stroke="#10B981" 
+                  strokeWidth={2}
+                  fillOpacity={1}
+                  fill="url(#colorCompleted)"
+                  name="Completed"
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Charts Row 2 */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
