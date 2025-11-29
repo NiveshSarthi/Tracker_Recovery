@@ -201,7 +201,10 @@ export default function Reports() {
           <h1 className="text-2xl font-bold text-slate-900">Reports</h1>
           <p className="text-slate-500 mt-1">Analytics and insights</p>
         </div>
-        <Button variant="outline">
+        <Button 
+          variant="outline"
+          onClick={() => exportReportAsCSV()}
+        >
           <Download className="w-4 h-4 mr-2" />
           Export Report
         </Button>
