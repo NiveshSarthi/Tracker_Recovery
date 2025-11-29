@@ -12,7 +12,8 @@ import {
   Settings,
   LogOut,
   HelpCircle,
-  Command
+  Command,
+  Keyboard
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -32,6 +33,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import DarkModeToggle from '@/components/common/DarkModeToggle';
 
 export default function Header({ user, onToggleSidebar, notifications = [] }) {
   const [searchOpen, setSearchOpen] = useState(false);
