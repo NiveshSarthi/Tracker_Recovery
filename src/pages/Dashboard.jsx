@@ -26,6 +26,11 @@ import PriorityChart from '@/components/dashboard/PriorityChart';
 import GroupStats from '@/components/dashboard/GroupStats';
 import RecentActivities from '@/components/dashboard/RecentActivities';
 import UpcomingMeetings from '@/components/dashboard/UpcomingMeetings';
+import QuickActions from '@/components/dashboard/QuickActions';
+import WorkloadView from '@/components/dashboard/WorkloadView';
+import TeamActivityFeed from '@/components/dashboard/TeamActivityFeed';
+import VelocityChart from '@/components/dashboard/VelocityChart';
+import TeamWorkload from '@/components/dashboard/TeamWorkload';
 import {
   Select,
   SelectContent,
