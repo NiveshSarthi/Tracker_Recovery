@@ -16,7 +16,8 @@ import {
   Link as LinkIcon,
   Paperclip,
   Loader2,
-  X
+  X,
+  Video
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -93,7 +94,31 @@ export default function ScheduleMeeting() {
 
   const createMeetingMutation = useMutation({
     mutationFn: async (data) => {
-      const meeting = await base44.entities.Meeting.create(data);
+      // Create Google Meet link
+      let meetData = {};
+      try {
+        const meetResponse = await base44.functions.invoke('createGoogleMeet', {
+          title: data.title,
+          description: data.description,
+          startDateTime: data.start_date,
+          endDateTime: data.end_date,
+          attendees: data.participants
+        });
+        if (meetResponse.data?.success) {
+          meetData = {
+            join_url: meetResponse.data.meetLink,
+            start_url: meetResponse.data.meetLink,
+            zoom_meeting_id: meetResponse.data.calendarEventId
+          };
+        }
+      } catch (e) {
+        console.error('Failed to create Google Meet:', e);
+      }
+
+      const meeting = await base44.entities.Meeting.create({
+        ...data,
+        ...meetData
+      });
       
       // Send notifications to participants
       const notifications = data.participants
@@ -437,11 +462,11 @@ export default function ScheduleMeeting() {
               />
             </div>
 
-            {/* Meeting Link Preview */}
-            <div className="bg-slate-50 rounded-lg p-4">
-              <div className="flex items-center gap-2 text-sm text-slate-600">
-                <LinkIcon className="w-4 h-4" />
-                <span>A unique meeting link will be generated automatically</span>
+            {/* Google Meet Info */}
+            <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+              <div className="flex items-center gap-2 text-sm text-green-700">
+                <Video className="w-4 h-4" />
+                <span>A Google Meet link will be created automatically for this meeting</span>
               </div>
             </div>
           </div>
