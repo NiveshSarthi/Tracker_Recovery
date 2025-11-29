@@ -278,9 +278,12 @@ export default function Dashboard() {
         <TeamWorkload tasks={tasks} users={users} />
       </div>
 
-      {/* Third Row - Activity and Meetings */}
+      {/* Fourth Row - Activity, Team Feed and Meetings */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2">
+        <div className="lg:col-span-1">
+          <TeamActivityFeed activities={activities} users={users} tasks={tasks} />
+        </div>
+        <div className="lg:col-span-1">
           <RecentActivities activities={activities} users={users} />
         </div>
         <div className="lg:col-span-1">
@@ -294,6 +297,18 @@ export default function Dashboard() {
             currentUserEmail={user?.email}
           />
         </div>
+      </div>
+
+      {/* Fifth Row - Upcoming Tasks */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <RecentTasks 
+          tasks={upcomingTasks.slice(0, 5)} 
+          title="Upcoming This Week"
+        />
+        <RecentTasks 
+          tasks={todaysTasks.length > 0 ? todaysTasks : myTasks.filter(t => t.status !== 'done').slice(0, 5)} 
+          title={todaysTasks.length > 0 ? "Due Today" : "Your Tasks"}
+        />
       </div>
 
       {/* Group Stats */}
