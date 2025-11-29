@@ -261,72 +261,95 @@ export default function RoleManagement() {
               <h3 className="font-semibold text-slate-900">Roles</h3>
             </div>
             <div className="divide-y divide-slate-100">
-              {roles.map(role => (
-                <div
-                  key={role.id}
-                  className={cn(
-                    "p-4 cursor-pointer hover:bg-slate-50 transition-colors",
-                    selectedRole?.id === role.id && "bg-indigo-50 border-l-2 border-l-indigo-600"
-                  )}
-                  onClick={() => setSelectedRole(role)}
-                >
-                  <div className="flex items-start justify-between">
-                    <div className="flex items-center gap-3">
-                      <div className={cn(
-                        "w-10 h-10 rounded-lg flex items-center justify-center",
-                        role.is_system ? "bg-amber-100" : "bg-indigo-100"
-                      )}>
-                        {role.is_system ? (
-                          <Lock className="w-5 h-5 text-amber-600" />
-                        ) : (
-                          <Shield className="w-5 h-5 text-indigo-600" />
-                        )}
-                      </div>
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span className="font-medium text-slate-900">{role.name}</span>
-                          {role.is_system && (
-                            <Badge variant="secondary" className="text-xs">System</Badge>
+              {roles.filter((role, index, self) => 
+                index === self.findIndex(r => r.id === role.id)
+              ).map(role => {
+                const permissions = role.permissions || {};
+                const enabledModules = Object.entries(permissions)
+                  .filter(([_, perms]) => Object.values(perms || {}).some(v => v === true))
+                  .map(([mod]) => mod);
+
+                return (
+                  <div
+                    key={role.id}
+                    className={cn(
+                      "p-4 cursor-pointer hover:bg-slate-50 transition-colors",
+                      selectedRole?.id === role.id && "bg-indigo-50 border-l-2 border-l-indigo-600"
+                    )}
+                    onClick={() => setSelectedRole(role)}
+                  >
+                    <div className="flex items-start justify-between">
+                      <div className="flex items-center gap-3 flex-1 min-w-0">
+                        <div className={cn(
+                          "w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0",
+                          role.is_system ? "bg-amber-100" : "bg-indigo-100"
+                        )}>
+                          {role.is_system ? (
+                            <Lock className="w-5 h-5 text-amber-600" />
+                          ) : (
+                            <Shield className="w-5 h-5 text-indigo-600" />
                           )}
                         </div>
-                        <div className="flex items-center gap-2 text-xs text-slate-500 mt-1">
-                          <Users className="w-3 h-3" />
-                          {getUserCountForRole(role.id)} users
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2">
+                            <span className="font-medium text-slate-900">{role.name}</span>
+                            {role.is_system && (
+                              <Badge variant="secondary" className="text-xs">System</Badge>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-2 text-xs text-slate-500 mt-1">
+                            <Users className="w-3 h-3" />
+                            {getUserCountForRole(role.id)} users
+                          </div>
+                          {enabledModules.length > 0 && (
+                            <div className="flex flex-wrap gap-1 mt-2">
+                              {enabledModules.slice(0, 4).map(mod => (
+                                <Badge key={mod} variant="outline" className="text-[10px] py-0 px-1.5 capitalize">
+                                  {mod.replace('_', ' ')}
+                                </Badge>
+                              ))}
+                              {enabledModules.length > 4 && (
+                                <Badge variant="outline" className="text-[10px] py-0 px-1.5">
+                                  +{enabledModules.length - 4}
+                                </Badge>
+                              )}
+                            </div>
+                          )}
                         </div>
                       </div>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
+                          <Button variant="ghost" size="icon" className="w-8 h-8 flex-shrink-0">
+                            <MoreHorizontal className="w-4 h-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem onClick={() => handleEdit(role)}>
+                            <Edit className="w-4 h-4 mr-2" />
+                            Edit
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => duplicateRoleMutation.mutate(role)}>
+                            <Copy className="w-4 h-4 mr-2" />
+                            Duplicate
+                          </DropdownMenuItem>
+                          {!role.is_system && (
+                            <>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem 
+                                className="text-red-600"
+                                onClick={() => setDeletingRole(role)}
+                              >
+                                <Trash2 className="w-4 h-4 mr-2" />
+                                Delete
+                              </DropdownMenuItem>
+                            </>
+                          )}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     </div>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
-                        <Button variant="ghost" size="icon" className="w-8 h-8">
-                          <MoreHorizontal className="w-4 h-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem onClick={() => handleEdit(role)}>
-                          <Edit className="w-4 h-4 mr-2" />
-                          Edit
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => duplicateRoleMutation.mutate(role)}>
-                          <Copy className="w-4 h-4 mr-2" />
-                          Duplicate
-                        </DropdownMenuItem>
-                        {!role.is_system && (
-                          <>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem 
-                              className="text-red-600"
-                              onClick={() => setDeletingRole(role)}
-                            >
-                              <Trash2 className="w-4 h-4 mr-2" />
-                              Delete
-                            </DropdownMenuItem>
-                          </>
-                        )}
-                      </DropdownMenuContent>
-                    </DropdownMenu>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
 
