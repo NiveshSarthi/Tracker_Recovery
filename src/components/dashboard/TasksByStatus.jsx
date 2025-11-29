@@ -28,9 +28,9 @@ export default function TasksByStatus({ tasks = [] }) {
   const total = tasks.length;
 
   return (
-    <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 h-full">
+    <div className="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-sm border border-slate-100 dark:border-slate-700 h-full">
       <div className="flex items-center justify-between mb-6">
-        <h3 className="font-semibold text-slate-900">Tasks by Status</h3>
+        <h3 className="font-semibold text-slate-900 dark:text-white">Tasks by Status</h3>
         <Link to={createPageUrl('MyTasks')}>
           <Button variant="ghost" size="sm" className="text-slate-500 hover:text-indigo-600">
             View all
@@ -49,11 +49,11 @@ export default function TasksByStatus({ tasks = [] }) {
               <div className="flex items-center justify-between text-sm">
                 <div className="flex items-center gap-2">
                   <div className={cn("w-2 h-2 rounded-full", config.color)} />
-                  <span className="font-medium text-slate-700">{config.label}</span>
+                  <span className="font-medium text-slate-700 dark:text-slate-300">{config.label}</span>
                 </div>
-                <span className="text-slate-500">{count}</span>
+                <span className="text-slate-500 dark:text-slate-400">{count}</span>
               </div>
-              <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
+              <div className="h-2 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
                 <div 
                   className={cn("h-full rounded-full transition-all duration-500", config.color)}
                   style={{ width: `${percentage}%` }}
@@ -65,7 +65,7 @@ export default function TasksByStatus({ tasks = [] }) {
       </div>
 
       {total === 0 && (
-        <div className="text-center py-8 text-slate-500 text-sm">
+        <div className="text-center py-8 text-slate-500 dark:text-slate-400 text-sm">
           No tasks yet
         </div>
       )}

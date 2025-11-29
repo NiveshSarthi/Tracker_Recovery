@@ -29,11 +29,11 @@ export default function WorkloadView({ tasks }) {
   const maxTasksPerDay = Math.max(...weekDays.map(day => getTasksForDay(day).length), 1);
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 p-6">
+    <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-6">
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
           <LayoutGrid className="w-4 h-4 text-indigo-600" />
-          <h3 className="font-semibold text-slate-900">My Workload</h3>
+          <h3 className="font-semibold text-slate-900 dark:text-white">My Workload</h3>
         </div>
         <Link to={createPageUrl('MyTasks')}>
           <Button variant="ghost" size="sm" className="text-indigo-600">
@@ -59,10 +59,10 @@ export default function WorkloadView({ tasks }) {
                 isPast && "opacity-50"
               )}
             >
-              <p className="text-xs text-slate-500 uppercase">{format(day, 'EEE')}</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400 uppercase">{format(day, 'EEE')}</p>
               <p className={cn(
                 "text-lg font-semibold",
-                isToday ? "text-indigo-600" : "text-slate-900"
+                isToday ? "text-indigo-600" : "text-slate-900 dark:text-white"
               )}>
                 {format(day, 'd')}
               </p>
@@ -103,11 +103,11 @@ export default function WorkloadView({ tasks }) {
       </div>
 
       {/* Legend */}
-      <div className="flex items-center justify-center gap-4 mt-4 pt-4 border-t border-slate-100">
+      <div className="flex items-center justify-center gap-4 mt-4 pt-4 border-t border-slate-100 dark:border-slate-700">
         {Object.entries(priorityColors).map(([priority, color]) => (
           <div key={priority} className="flex items-center gap-1">
             <div className={cn("w-2 h-2 rounded-full", color)} />
-            <span className="text-xs text-slate-500 capitalize">{priority}</span>
+            <span className="text-xs text-slate-500 dark:text-slate-400 capitalize">{priority}</span>
           </div>
         ))}
       </div>

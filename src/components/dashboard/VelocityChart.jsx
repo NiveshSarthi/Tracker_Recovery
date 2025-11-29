@@ -36,11 +36,11 @@ export default function VelocityChart({ tasks = [], sprints = [] }) {
     : 0;
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 p-6">
+    <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-6">
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
           <TrendingUp className="w-4 h-4 text-indigo-600" />
-          <h3 className="font-semibold text-slate-900">Velocity Trend</h3>
+          <h3 className="font-semibold text-slate-900 dark:text-white">Velocity Trend</h3>
         </div>
         <div className="flex items-center gap-2">
           <Badge variant="outline" className="text-xs">
@@ -102,18 +102,18 @@ export default function VelocityChart({ tasks = [], sprints = [] }) {
       </div>
 
       {/* Summary */}
-      <div className="grid grid-cols-3 gap-4 mt-4 pt-4 border-t border-slate-100">
+      <div className="grid grid-cols-3 gap-4 mt-4 pt-4 border-t border-slate-100 dark:border-slate-700">
         <div className="text-center">
-          <p className="text-2xl font-bold text-slate-900">{currentWeekPoints}</p>
-          <p className="text-xs text-slate-500">This Week</p>
+          <p className="text-2xl font-bold text-slate-900 dark:text-white">{currentWeekPoints}</p>
+          <p className="text-xs text-slate-500 dark:text-slate-400">This Week</p>
         </div>
         <div className="text-center">
-          <p className="text-2xl font-bold text-slate-900">{avgVelocity}</p>
-          <p className="text-xs text-slate-500">Avg Velocity</p>
+          <p className="text-2xl font-bold text-slate-900 dark:text-white">{avgVelocity}</p>
+          <p className="text-xs text-slate-500 dark:text-slate-400">Avg Velocity</p>
         </div>
         <div className="text-center">
-          <p className="text-2xl font-bold text-slate-900">{totalPoints}</p>
-          <p className="text-xs text-slate-500">Total Points</p>
+          <p className="text-2xl font-bold text-slate-900 dark:text-white">{totalPoints}</p>
+          <p className="text-xs text-slate-500 dark:text-slate-400">Total Points</p>
         </div>
       </div>
     </div>
