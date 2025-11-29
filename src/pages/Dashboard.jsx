@@ -248,17 +248,17 @@ export default function Dashboard() {
 
       {/* Main Content Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
-        {/* Today's Tasks */}
-        <div className="lg:col-span-2">
-          <RecentTasks 
-            tasks={todaysTasks.length > 0 ? todaysTasks : myTasks.filter(t => t.status !== 'done').slice(0, 5)} 
-            title={todaysTasks.length > 0 ? "Due Today" : "Your Tasks"}
-          />
-        </div>
-
         {/* Tasks by Status */}
         <div className="lg:col-span-1">
           <TasksByStatus tasks={myTasks} />
+        </div>
+
+        {/* Recent Tasks Preview */}
+        <div className="lg:col-span-2">
+          <RecentTasks 
+            tasks={myTasks.filter(t => t.status !== 'done').slice(0, 5)} 
+            title="Active Tasks"
+          />
         </div>
       </div>
 
