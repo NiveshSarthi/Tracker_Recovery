@@ -35,6 +35,8 @@ import FileUpload from '@/components/common/FileUpload';
 import SubtaskList from '@/components/tasks/SubtaskList';
 import TimeTracker from '@/components/tasks/TimeTracker';
 import TaskMeetingSection from '@/components/meetings/TaskMeetingSection';
+import TaskWatchers from '@/components/tasks/TaskWatchers';
+import TaskDuplicateDialog from '@/components/tasks/TaskDuplicateDialog';
 import {
   Select,
   SelectContent,
