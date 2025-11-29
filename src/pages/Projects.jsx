@@ -110,12 +110,17 @@ export default function Projects() {
           <h1 className="text-2xl font-bold text-slate-900">Projects</h1>
           <p className="text-slate-500 mt-1">{projects.length} total projects</p>
         </div>
-        <Link to={createPageUrl('NewProject')}>
-          <Button className="bg-indigo-600 hover:bg-indigo-700">
-            <Plus className="w-4 h-4 mr-2" />
-            New Project
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={() => setShowTemplates(true)}>
+            Use Template
           </Button>
-        </Link>
+          <Link to={createPageUrl('NewProject')}>
+            <Button className="bg-indigo-600 hover:bg-indigo-700">
+              <Plus className="w-4 h-4 mr-2" />
+              New Project
+            </Button>
+          </Link>
+        </div>
       </div>
 
       {/* Filters */}
