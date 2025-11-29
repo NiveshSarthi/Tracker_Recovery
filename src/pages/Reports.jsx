@@ -643,26 +643,44 @@ export default function Reports() {
         </Card>
       </div>
 
-      {/* Priority Distribution */}
+      {/* Priority Distribution - Enhanced */}
       <Card>
         <CardHeader>
-          <CardTitle>Tasks by Priority</CardTitle>
+          <CardTitle className="flex items-center gap-2">
+            <AlertTriangle className="w-5 h-5 text-indigo-600" />
+            Tasks by Priority
+          </CardTitle>
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            {tasksByPriority.map((item) => (
-              <div 
-                key={item.name}
-                className="p-4 rounded-xl border border-slate-200 text-center"
-              >
+            {tasksByPriority.map((item) => {
+              const percentage = totalTasks > 0 ? Math.round((item.value / totalTasks) * 100) : 0;
+              return (
                 <div 
-                  className="w-3 h-3 rounded-full mx-auto mb-2"
-                  style={{ backgroundColor: item.color }}
-                />
-                <p className="text-2xl font-bold">{item.value}</p>
-                <p className="text-sm text-slate-500">{item.name}</p>
-              </div>
-            ))}
+                  key={item.name}
+                  className="p-5 rounded-2xl border-2 text-center relative overflow-hidden transition-all hover:shadow-md"
+                  style={{ borderColor: item.color }}
+                >
+                  <div 
+                    className="absolute bottom-0 left-0 right-0 opacity-10"
+                    style={{ 
+                      backgroundColor: item.color,
+                      height: `${percentage}%`,
+                      transition: 'height 0.5s ease'
+                    }}
+                  />
+                  <div className="relative">
+                    <div 
+                      className="w-4 h-4 rounded-full mx-auto mb-3"
+                      style={{ backgroundColor: item.color }}
+                    />
+                    <p className="text-3xl font-bold" style={{ color: item.color }}>{item.value}</p>
+                    <p className="text-sm font-medium text-slate-700 mt-1">{item.name}</p>
+                    <p className="text-xs text-slate-400 mt-1">{percentage}%</p>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </CardContent>
       </Card>
