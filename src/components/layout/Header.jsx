@@ -193,6 +193,13 @@ export default function Header({ user, onToggleSidebar, notifications = [] }) {
                 <HelpCircle className="w-4 h-4 mr-2" />
                 Help & Support
               </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => {
+                const event = new KeyboardEvent('keydown', { key: '?', shiftKey: true });
+                window.dispatchEvent(event);
+              }}>
+                <Keyboard className="w-4 h-4 mr-2" />
+                Keyboard Shortcuts
+              </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={handleLogout} className="text-red-600 focus:text-red-600">
                 <LogOut className="w-4 h-4 mr-2" />
