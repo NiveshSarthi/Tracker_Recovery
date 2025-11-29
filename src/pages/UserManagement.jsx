@@ -619,11 +619,18 @@ export default function UserManagement() {
                     <SelectValue placeholder="Select a role" />
                   </SelectTrigger>
                   <SelectContent>
-                    {roles.map(role => (
-                      <SelectItem key={role.id} value={role.id}>
-                        {role.name}
-                      </SelectItem>
-                    ))}
+                    {roles.length === 0 ? (
+                      <>
+                        <SelectItem value="admin">Admin</SelectItem>
+                        <SelectItem value="user">User</SelectItem>
+                      </>
+                    ) : (
+                      roles.map(role => (
+                        <SelectItem key={role.id} value={role.id}>
+                          {role.name}
+                        </SelectItem>
+                      ))
+                    )}
                   </SelectContent>
                 </Select>
               </div>
@@ -713,16 +720,71 @@ export default function UserManagement() {
                     <SelectValue placeholder="Select a role" />
                   </SelectTrigger>
                   <SelectContent>
-                    {roles.map(role => (
-                      <SelectItem key={role.id} value={role.id}>
-                        <div className="flex items-center gap-2">
-                          <Shield className="w-4 h-4" />
-                          {role.name}
-                        </div>
-                      </SelectItem>
-                    ))}
+                    {roles.length === 0 ? (
+                      <>
+                        <SelectItem value="admin">
+                          <div className="flex items-center gap-2">
+                            <Shield className="w-4 h-4" />
+                            Admin
+                          </div>
+                        </SelectItem>
+                        <SelectItem value="user">
+                          <div className="flex items-center gap-2">
+                            <Shield className="w-4 h-4" />
+                            User
+                          </div>
+                        </SelectItem>
+                      </>
+                    ) : (
+                      roles.map(role => (
+                        <SelectItem key={role.id} value={role.id}>
+                          <div className="flex items-center gap-2">
+                            <Shield className="w-4 h-4" />
+                            {role.name}
+                          </div>
+                        </SelectItem>
+                      ))
+                    )}
                   </SelectContent>
                 </Select>
+              </div>
+
+              <div className="space-y-2">
+                <Label>Assign to Projects (Optional)</Label>
+                <div className="border rounded-lg p-3 max-h-40 overflow-y-auto space-y-2">
+                  {projects.length === 0 ? (
+                    <p className="text-sm text-slate-500">No projects available</p>
+                  ) : (
+                    projects.map(project => (
+                      <div key={project.id} className="flex items-center gap-2">
+                        <Checkbox 
+                          id={`edit-project-${project.id}`}
+                          checked={(editingUser?.project_ids || []).includes(project.id)}
+                          onCheckedChange={(checked) => {
+                            if (checked) {
+                              setEditingUser(u => ({ ...u, project_ids: [...(u.project_ids || []), project.id] }));
+                            } else {
+                              setEditingUser(u => ({ ...u, project_ids: (u.project_ids || []).filter(id => id !== project.id) }));
+                            }
+                          }}
+                        />
+                        <Label 
+                          htmlFor={`edit-project-${project.id}`} 
+                          className="text-sm font-normal cursor-pointer flex items-center gap-2"
+                        >
+                          <div 
+                            className="w-2 h-2 rounded-full"
+                            style={{ backgroundColor: project.color || '#6366F1' }}
+                          />
+                          {project.name}
+                        </Label>
+                      </div>
+                    ))
+                  )}
+                </div>
+                {(editingUser?.project_ids || []).length > 0 && (
+                  <p className="text-xs text-slate-500">{editingUser.project_ids.length} project(s) assigned</p>
+                )}
               </div>
 
               <div className="flex items-center justify-between p-4 bg-slate-50 rounded-lg">
@@ -749,7 +811,8 @@ export default function UserManagement() {
                     data: { 
                       role_id: editingUser.role_id,
                       active: editingUser.active,
-                      status: editingUser.active ? 'active' : 'inactive'
+                      status: editingUser.active ? 'active' : 'inactive',
+                      project_ids: editingUser.project_ids || []
                     },
                     oldUser: originalUser
                   });
