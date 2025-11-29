@@ -46,9 +46,9 @@ export default function RecentTasks({ tasks = [], title = "Recent Tasks" }) {
   };
 
   return (
-    <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 h-full flex flex-col">
+    <div className="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-sm border border-slate-100 dark:border-slate-700 h-full flex flex-col">
       <div className="flex items-center justify-between mb-6">
-        <h3 className="font-semibold text-slate-900">{title}</h3>
+        <h3 className="font-semibold text-slate-900 dark:text-white">{title}</h3>
         <Link to={createPageUrl('MyTasks')}>
           <Button variant="ghost" size="sm" className="text-slate-500 hover:text-indigo-600">
             View all
@@ -68,7 +68,7 @@ export default function RecentTasks({ tasks = [], title = "Recent Tasks" }) {
               to={createPageUrl(`TaskDetail?id=${task.id}`)}
               className="block"
             >
-              <div className="p-4 rounded-xl border border-slate-100 hover:border-indigo-200 hover:bg-slate-50 transition-all group">
+              <div className="p-4 rounded-xl border border-slate-100 dark:border-slate-700 hover:border-indigo-200 dark:hover:border-indigo-500 hover:bg-slate-50 dark:hover:bg-slate-700 transition-all group">
                 <div className="flex items-start gap-3">
                   <div className={cn(
                     "w-5 h-5 rounded-full border-2 flex-shrink-0 mt-0.5 flex items-center justify-center",
@@ -86,8 +86,8 @@ export default function RecentTasks({ tasks = [], title = "Recent Tasks" }) {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-start justify-between gap-2">
                       <h4 className={cn(
-                        "font-medium text-slate-900 group-hover:text-indigo-600 transition-colors",
-                        task.status === 'done' && 'line-through text-slate-500'
+                        "font-medium text-slate-900 dark:text-white group-hover:text-indigo-600 transition-colors",
+                        task.status === 'done' && 'line-through text-slate-500 dark:text-slate-400'
                       )}>
                         {task.title}
                       </h4>
@@ -99,7 +99,7 @@ export default function RecentTasks({ tasks = [], title = "Recent Tasks" }) {
                       </Badge>
                     </div>
                     
-                    <div className="flex items-center gap-3 mt-2 text-xs text-slate-500">
+                    <div className="flex items-center gap-3 mt-2 text-xs text-slate-500 dark:text-slate-400">
                       <Badge className={cn("text-xs", statusConfig[task.status]?.color)}>
                         {statusConfig[task.status]?.label}
                       </Badge>
@@ -137,7 +137,7 @@ export default function RecentTasks({ tasks = [], title = "Recent Tasks" }) {
       </div>
 
       {tasks.length === 0 && (
-        <div className="text-center py-8 text-slate-500 text-sm">
+        <div className="text-center py-8 text-slate-500 dark:text-slate-400 text-sm">
           No tasks to display
         </div>
       )}

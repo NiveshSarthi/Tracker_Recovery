@@ -21,12 +21,12 @@ export default function StatsCard({
   };
 
   return (
-    <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 hover:shadow-md transition-shadow">
+    <div className="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-sm border border-slate-100 dark:border-slate-700 hover:shadow-md transition-shadow">
       <div className="flex items-start justify-between">
         <div className="space-y-3">
-          <p className="text-sm font-medium text-slate-500">{title}</p>
+          <p className="text-sm font-medium text-slate-500 dark:text-slate-400">{title}</p>
           <div className="flex items-baseline gap-2">
-            <h3 className="text-3xl font-bold text-slate-900">{value}</h3>
+            <h3 className="text-3xl font-bold text-slate-900 dark:text-white">{value}</h3>
             {trend && (
               <span className={cn(
                 "flex items-center text-xs font-semibold",
@@ -42,7 +42,7 @@ export default function StatsCard({
             )}
           </div>
           {subtitle && (
-            <p className="text-xs text-slate-400">{subtitle}</p>
+            <p className="text-xs text-slate-400 dark:text-slate-500">{subtitle}</p>
           )}
         </div>
         {Icon && (

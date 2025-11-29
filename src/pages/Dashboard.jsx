@@ -141,10 +141,10 @@ export default function Dashboard() {
       {/* Welcome Section */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl lg:text-3xl font-bold text-slate-900">
+          <h1 className="text-2xl lg:text-3xl font-bold text-slate-900 dark:text-white">
             Welcome back, {user?.full_name?.split(' ')[0] || 'there'}
           </h1>
-          <p className="text-slate-500 mt-1">
+          <p className="text-slate-500 dark:text-slate-400 mt-1">
             Here's what's happening with your tasks today
           </p>
         </div>
@@ -321,9 +321,9 @@ export default function Dashboard() {
       )}
 
       {/* Projects Overview */}
-      <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
+      <div className="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-sm border border-slate-100 dark:border-slate-700">
         <div className="flex items-center justify-between mb-6">
-          <h3 className="font-semibold text-slate-900">Active Projects</h3>
+          <h3 className="font-semibold text-slate-900 dark:text-white">Active Projects</h3>
           <Link to={createPageUrl('Projects')}>
             <Button variant="ghost" size="sm" className="text-slate-500 hover:text-indigo-600">
               View all
@@ -345,7 +345,7 @@ export default function Dashboard() {
                 to={createPageUrl(`ProjectBoard?id=${project.id}`)}
                 className="block"
               >
-                <div className="p-4 rounded-xl border border-slate-100 hover:border-indigo-200 hover:shadow-md transition-all group">
+                <div className="p-4 rounded-xl border border-slate-100 dark:border-slate-700 hover:border-indigo-200 dark:hover:border-indigo-500 hover:shadow-md transition-all group">
                   <div className="flex items-start gap-3">
                     <div 
                       className="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0"
@@ -354,13 +354,13 @@ export default function Dashboard() {
                       <FolderKanban className="w-5 h-5" style={{ color: project.color }} />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <h4 className="font-medium text-slate-900 truncate group-hover:text-indigo-600 transition-colors">
+                      <h4 className="font-medium text-slate-900 dark:text-white truncate group-hover:text-indigo-600 transition-colors">
                         {project.name}
                       </h4>
-                      <p className="text-xs text-slate-500 mt-1">
+                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
                         {total} tasks · {progress}% complete
                       </p>
-                      <div className="mt-3 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                      <div className="mt-3 h-1.5 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
                         <div 
                           className="h-full rounded-full transition-all duration-500"
                           style={{ 
