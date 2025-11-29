@@ -15,7 +15,8 @@ import {
   FolderKanban,
   Plus,
   ArrowRight,
-  Zap
+  Zap,
+  Eye
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -42,6 +43,7 @@ import {
 export default function Dashboard() {
   const [user, setUser] = useState(null);
   const [selectedGroup, setSelectedGroup] = useState('all');
+  const [viewAllTasks, setViewAllTasks] = useState(false);
 
   useEffect(() => {
     const fetchUser = async () => {
@@ -92,7 +94,9 @@ export default function Dashboard() {
   });
 
   // Calculate stats - filter by group if selected
-  const allMyTasks = tasks.filter(t => t.assignee_email === user?.email);
+  const isAdmin = user?.role === 'admin';
+  const baseTasks = viewAllTasks && isAdmin ? tasks : tasks.filter(t => t.assignee_email === user?.email);
+  const allMyTasks = baseTasks;
   const myTasks = selectedGroup === 'all' 
     ? allMyTasks 
     : selectedGroup === 'ungrouped'
@@ -145,10 +149,24 @@ export default function Dashboard() {
             Welcome back, {user?.full_name?.split(' ')[0] || 'there'}
           </h1>
           <p className="text-sm sm:text-base text-slate-500 dark:text-slate-400 mt-1">
-            Here's what's happening with your tasks today
+            {viewAllTasks && isAdmin 
+              ? "Viewing all team members' tasks" 
+              : "Here's what's happening with your tasks today"}
           </p>
         </div>
         <div className="flex flex-wrap gap-2 sm:gap-3 items-center">
+          {/* Admin Toggle - View All Tasks */}
+          {isAdmin && (
+            <Button
+              variant={viewAllTasks ? "default" : "outline"}
+              size="sm"
+              onClick={() => setViewAllTasks(!viewAllTasks)}
+              className={viewAllTasks ? "bg-indigo-600 hover:bg-indigo-700" : ""}
+            >
+              <Eye className="w-4 h-4 sm:mr-2" />
+              <span className="hidden sm:inline">{viewAllTasks ? "All Team" : "My Tasks"}</span>
+            </Button>
+          )}
           {taskGroups.length > 0 && (
             <Select value={selectedGroup} onValueChange={setSelectedGroup}>
               <SelectTrigger className="w-32 sm:w-40">
@@ -189,10 +207,10 @@ export default function Dashboard() {
       {/* Stats Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
         <StatsCard
-          title="My Tasks"
+          title={viewAllTasks && isAdmin ? "Team Tasks" : "My Tasks"}
           value={myTasks.length}
           subtitle={`${inProgressTasks.length} in progress`}
-          icon={CheckSquare}
+          icon={viewAllTasks && isAdmin ? Users : CheckSquare}
           color="indigo"
         />
         <StatsCard
