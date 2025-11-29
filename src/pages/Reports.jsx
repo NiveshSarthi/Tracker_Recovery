@@ -176,6 +176,42 @@ export default function Reports() {
     };
   });
 
+  // Export function
+  const exportReportAsCSV = () => {
+    const headers = ['Task Title', 'Status', 'Priority', 'Assignee', 'Project', 'Due Date', 'Created Date', 'Estimated Hours', 'Actual Hours'];
+    
+    const rows = filteredTasks.map(task => {
+      const project = projects.find(p => p.id === task.project_id);
+      return [
+        `"${task.title?.replace(/"/g, '""') || ''}"`,
+        task.status || '',
+        task.priority || '',
+        task.assignee_email || '',
+        `"${project?.name?.replace(/"/g, '""') || ''}"`,
+        task.due_date || '',
+        task.created_date || '',
+        task.estimated_hours || 0,
+        task.actual_hours || 0
+      ].join(',');
+    });
+
+    const csvContent = [headers.join(','), ...rows].join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `report_${format(new Date(), 'yyyy-MM-dd')}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
+  // Radial data for completion
+  const completionData = [
+    { name: 'Completion', value: completionRate, fill: '#10B981' }
+  ];
+
   if (tasksLoading) {
     return (
       <div className="p-6 lg:p-8 space-y-6">
