@@ -53,6 +53,14 @@ const roleColors = {
 export default function Team() {
   const [searchQuery, setSearchQuery] = useState('');
   const [currentUser, setCurrentUser] = useState(null);
+  const [inviteDialogOpen, setInviteDialogOpen] = useState(false);
+  const [inviteEmail, setInviteEmail] = useState('');
+  const [inviteRole, setInviteRole] = useState('user');
+  const [inviteSending, setInviteSending] = useState(false);
+  const [inviteError, setInviteError] = useState('');
+  const [inviteSuccess, setInviteSuccess] = useState(false);
+  
+  const queryClient = useQueryClient();
 
   useEffect(() => {
     const fetchUser = async () => {
@@ -63,6 +71,48 @@ export default function Team() {
     };
     fetchUser();
   }, []);
+
+  const handleInvite = async () => {
+    if (!inviteEmail || !inviteEmail.includes('@')) {
+      setInviteError('Please enter a valid email address');
+      return;
+    }
+    
+    setInviteSending(true);
+    setInviteError('');
+    
+    try {
+      // Send invitation email
+      await base44.integrations.Core.SendEmail({
+        to: inviteEmail,
+        subject: 'You have been invited to join the team',
+        body: `Hello,
+
+You have been invited to join our project management platform.
+
+Please click the link below to accept the invitation and create your account:
+${window.location.origin}
+
+You have been assigned the role: ${inviteRole}
+
+Best regards,
+${currentUser?.full_name || 'The Team'}`
+      });
+      
+      setInviteSuccess(true);
+      setInviteEmail('');
+      setInviteRole('user');
+      
+      setTimeout(() => {
+        setInviteDialogOpen(false);
+        setInviteSuccess(false);
+      }, 2000);
+    } catch (err) {
+      setInviteError('Failed to send invitation. Please try again.');
+    } finally {
+      setInviteSending(false);
+    }
+  };
 
   const { data: users = [], isLoading } = useQuery({
     queryKey: ['users'],
