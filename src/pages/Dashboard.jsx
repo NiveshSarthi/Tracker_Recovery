@@ -183,43 +183,41 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {/* Quick Actions + Stats Cards */}
-      <div className="grid grid-cols-1 xl:grid-cols-5 gap-4 sm:gap-6">
-        <div className="xl:col-span-1 order-2 xl:order-1">
-          <QuickActions />
-        </div>
-        <div className="xl:col-span-4 order-1 xl:order-2 grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
-          <StatsCard
-            title="My Tasks"
-            value={myTasks.length}
-            subtitle={`${inProgressTasks.length} in progress`}
-            icon={CheckSquare}
-            color="indigo"
-          />
-          <StatsCard
-            title="Due Today"
-            value={todaysTasks.length}
-            subtitle={todaysTasks.length > 0 ? "Focus on these" : "All clear!"}
-            icon={Calendar}
-            color="blue"
-          />
-          <StatsCard
-            title="Overdue"
-            value={overdueTasks.length}
-            subtitle={overdueTasks.length > 0 ? "Needs attention" : "Great job!"}
-            icon={AlertTriangle}
-            color={overdueTasks.length > 0 ? "red" : "green"}
-          />
-          <StatsCard
-            title="Completed"
-            value={completedTasks.length}
-            subtitle="Total completed"
-            icon={Target}
-            color="green"
-            trend={completedTasks.length > 0 ? "up" : undefined}
-            trendValue={completedTasks.length > 0 ? "+12%" : undefined}
-          />
-        </div>
+      {/* Quick Actions */}
+      <QuickActions />
+
+      {/* Stats Cards */}
+      <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
+        <StatsCard
+          title="My Tasks"
+          value={myTasks.length}
+          subtitle={`${inProgressTasks.length} in progress`}
+          icon={CheckSquare}
+          color="indigo"
+        />
+        <StatsCard
+          title="Due Today"
+          value={todaysTasks.length}
+          subtitle={todaysTasks.length > 0 ? "Focus on these" : "All clear!"}
+          icon={Calendar}
+          color="blue"
+        />
+        <StatsCard
+          title="Overdue"
+          value={overdueTasks.length}
+          subtitle={overdueTasks.length > 0 ? "Needs attention" : "Great job!"}
+          icon={AlertTriangle}
+          color={overdueTasks.length > 0 ? "red" : "green"}
+        />
+        <StatsCard
+          title="Completed"
+          value={completedTasks.length}
+          subtitle="Total completed"
+          icon={Target}
+          color="green"
+          trend={completedTasks.length > 0 ? "up" : undefined}
+          trendValue={completedTasks.length > 0 ? "+12%" : undefined}
+        />
       </div>
 
       {/* Blocked Tasks Alert */}

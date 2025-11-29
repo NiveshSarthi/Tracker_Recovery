@@ -52,15 +52,17 @@ export default function QuickActions() {
         <h3 className="font-semibold text-sm sm:text-base text-slate-900 dark:text-white">Quick Actions</h3>
       </div>
       
-      <div className="grid grid-cols-4 xl:grid-cols-2 gap-2 sm:gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
         {actions.map((action) => (
           <Link key={action.label} to={createPageUrl(action.href)}>
-            <div className="p-2 sm:p-3 rounded-lg sm:rounded-xl border border-slate-100 dark:border-slate-700 hover:border-slate-200 dark:hover:border-slate-600 hover:shadow-sm transition-all group cursor-pointer">
-              <div className={`w-8 h-8 sm:w-9 sm:h-9 rounded-lg ${action.color} flex items-center justify-center mb-1 sm:mb-2 transition-transform group-hover:scale-105`}>
+            <div className="p-2 sm:p-3 rounded-lg sm:rounded-xl border border-slate-100 dark:border-slate-700 hover:border-slate-200 dark:hover:border-slate-600 hover:shadow-sm transition-all group cursor-pointer flex items-center gap-2 sm:gap-3">
+              <div className={`w-8 h-8 sm:w-9 sm:h-9 rounded-lg ${action.color} flex items-center justify-center flex-shrink-0 transition-transform group-hover:scale-105`}>
                 <action.icon className="w-4 h-4 text-white" />
               </div>
-              <p className="font-medium text-xs sm:text-sm text-slate-900 dark:text-white truncate">{action.label}</p>
-              <p className="text-[10px] sm:text-xs text-slate-500 dark:text-slate-400 hidden sm:block">{action.description}</p>
+              <div className="min-w-0">
+                <p className="font-medium text-xs sm:text-sm text-slate-900 dark:text-white truncate">{action.label}</p>
+                <p className="text-[10px] sm:text-xs text-slate-500 dark:text-slate-400 truncate hidden sm:block">{action.description}</p>
+              </div>
             </div>
           </Link>
         ))}
