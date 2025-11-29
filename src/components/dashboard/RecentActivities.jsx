@@ -54,9 +54,9 @@ export default function RecentActivities({ activities = [], users = [] }) {
   };
 
   return (
-    <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 h-full flex flex-col">
+    <div className="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-sm border border-slate-100 dark:border-slate-700 h-full flex flex-col">
       <div className="flex items-center justify-between mb-6">
-        <h3 className="font-semibold text-slate-900">Recent Activity</h3>
+        <h3 className="font-semibold text-slate-900 dark:text-white">Recent Activity</h3>
       </div>
 
       <div className="space-y-4 flex-1 overflow-auto">
@@ -70,7 +70,7 @@ export default function RecentActivities({ activities = [], users = [] }) {
               </div>
               
               <div className="flex-1 min-w-0">
-                <p className="text-sm text-slate-700">
+                <p className="text-sm text-slate-700 dark:text-slate-300">
                   <span className="font-medium">{getUserName(activity.actor_email)}</span>
                   {' '}{description}
                 </p>
@@ -82,7 +82,7 @@ export default function RecentActivities({ activities = [], users = [] }) {
                     View task →
                   </Link>
                 )}
-                <p className="text-xs text-slate-400 mt-1">
+                <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">
                   {formatDistanceToNow(new Date(activity.created_date + 'Z'), { addSuffix: true })}
                 </p>
               </div>
@@ -92,7 +92,7 @@ export default function RecentActivities({ activities = [], users = [] }) {
       </div>
 
       {activities.length === 0 && (
-        <div className="flex-1 flex flex-col items-center justify-center text-slate-400">
+        <div className="flex-1 flex flex-col items-center justify-center text-slate-400 dark:text-slate-500">
           <Activity className="w-10 h-10 mb-2" />
           <p className="text-sm">No recent activity</p>
         </div>

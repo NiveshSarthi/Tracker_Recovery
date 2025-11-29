@@ -29,25 +29,25 @@ export default function UpcomingMeetings({ meetings = [], users = [], currentUse
 
   if (meetings.length === 0) {
     return (
-      <div className="bg-white rounded-2xl border border-slate-200 p-6">
+      <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-6">
         <div className="flex items-center justify-between mb-4">
-          <h3 className="font-semibold text-slate-900 flex items-center gap-2">
+          <h3 className="font-semibold text-slate-900 dark:text-white flex items-center gap-2">
             <Video className="w-4 h-4 text-indigo-600" />
             Upcoming Meetings
           </h3>
         </div>
         <div className="text-center py-8">
-          <Video className="w-10 h-10 text-slate-200 mx-auto mb-3" />
-          <p className="text-sm text-slate-500">No upcoming meetings</p>
+          <Video className="w-10 h-10 text-slate-200 dark:text-slate-600 mx-auto mb-3" />
+          <p className="text-sm text-slate-500 dark:text-slate-400">No upcoming meetings</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 p-6">
+    <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-6">
       <div className="flex items-center justify-between mb-4">
-        <h3 className="font-semibold text-slate-900 flex items-center gap-2">
+        <h3 className="font-semibold text-slate-900 dark:text-white flex items-center gap-2">
           <Video className="w-4 h-4 text-indigo-600" />
           Upcoming Meetings
         </h3>
@@ -68,19 +68,19 @@ export default function UpcomingMeetings({ meetings = [], users = [], currentUse
             <Link 
               key={meeting.id}
               to={createPageUrl(`MeetingRoom?id=${meeting.id}`)}
-              className="block p-3 rounded-lg bg-slate-50 hover:bg-slate-100 transition-colors"
+              className="block p-3 rounded-lg bg-slate-50 dark:bg-slate-700 hover:bg-slate-100 dark:hover:bg-slate-600 transition-colors"
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
-                    <span className="font-medium text-slate-900 truncate text-sm">
+                    <span className="font-medium text-slate-900 dark:text-white truncate text-sm">
                       {meeting.title}
                     </span>
                     {isHost && (
                       <Badge variant="secondary" className="text-[10px] py-0 px-1">Host</Badge>
                     )}
                   </div>
-                  <div className="flex items-center gap-3 mt-1.5 text-xs text-slate-500">
+                  <div className="flex items-center gap-3 mt-1.5 text-xs text-slate-500 dark:text-slate-400">
                     <span className="flex items-center gap-1">
                       <Calendar className="w-3 h-3" />
                       {getDateLabel(meeting.start_date)}

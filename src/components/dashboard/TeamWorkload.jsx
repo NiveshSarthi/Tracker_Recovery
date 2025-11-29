@@ -36,25 +36,25 @@ export default function TeamWorkload({ tasks = [], users = [] }) {
 
   if (teamWorkload.length === 0) {
     return (
-      <div className="bg-white rounded-2xl border border-slate-200 p-6">
+      <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-6">
         <div className="flex items-center gap-2 mb-4">
           <Users className="w-4 h-4 text-indigo-600" />
-          <h3 className="font-semibold text-slate-900">Team Workload</h3>
+          <h3 className="font-semibold text-slate-900 dark:text-white">Team Workload</h3>
         </div>
         <div className="text-center py-8">
-          <Users className="w-10 h-10 text-slate-200 mx-auto mb-3" />
-          <p className="text-sm text-slate-500">No assigned tasks</p>
+          <Users className="w-10 h-10 text-slate-200 dark:text-slate-600 mx-auto mb-3" />
+          <p className="text-sm text-slate-500 dark:text-slate-400">No assigned tasks</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 p-6">
+    <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-6">
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
           <Users className="w-4 h-4 text-indigo-600" />
-          <h3 className="font-semibold text-slate-900">Team Workload</h3>
+          <h3 className="font-semibold text-slate-900 dark:text-white">Team Workload</h3>
         </div>
         <Badge variant="outline" className="text-xs">
           {teamWorkload.length} members
@@ -79,7 +79,7 @@ export default function TeamWorkload({ tasks = [], users = [] }) {
 
               <div className="flex-1 min-w-0">
                 <div className="flex items-center justify-between mb-1">
-                  <span className="text-sm font-medium text-slate-900 truncate">
+                  <span className="text-sm font-medium text-slate-900 dark:text-white truncate">
                     {member.full_name || member.email?.split('@')[0]}
                   </span>
                   <div className="flex items-center gap-2">
@@ -89,7 +89,7 @@ export default function TeamWorkload({ tasks = [], users = [] }) {
                         {member.overdue}
                       </span>
                     )}
-                    <span className="text-xs text-slate-500">
+                    <span className="text-xs text-slate-500 dark:text-slate-400">
                       {member.taskCount} tasks
                     </span>
                   </div>
@@ -98,7 +98,7 @@ export default function TeamWorkload({ tasks = [], users = [] }) {
                   value={loadPercentage} 
                   className={cn("h-1.5", isOverloaded && "[&>div]:bg-red-500")}
                 />
-                <div className="flex items-center gap-2 mt-1 text-xs text-slate-400">
+                <div className="flex items-center gap-2 mt-1 text-xs text-slate-400 dark:text-slate-500">
                   <span>{member.inProgress} in progress</span>
                   {member.totalHours > 0 && (
                     <span>• {member.totalHours}h estimated</span>

@@ -49,25 +49,25 @@ export default function TeamActivityFeed({ activities = [], users = [], tasks = 
 
   if (activities.length === 0) {
     return (
-      <div className="bg-white rounded-2xl border border-slate-200 p-6">
+      <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-6">
         <div className="flex items-center gap-2 mb-4">
           <Activity className="w-4 h-4 text-indigo-600" />
-          <h3 className="font-semibold text-slate-900">Team Activity</h3>
+          <h3 className="font-semibold text-slate-900 dark:text-white">Team Activity</h3>
         </div>
         <div className="text-center py-8">
-          <Activity className="w-10 h-10 text-slate-200 mx-auto mb-3" />
-          <p className="text-sm text-slate-500">No recent activity</p>
+          <Activity className="w-10 h-10 text-slate-200 dark:text-slate-600 mx-auto mb-3" />
+          <p className="text-sm text-slate-500 dark:text-slate-400">No recent activity</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 p-6">
+    <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-6">
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
           <Activity className="w-4 h-4 text-indigo-600" />
-          <h3 className="font-semibold text-slate-900">Team Activity</h3>
+          <h3 className="font-semibold text-slate-900 dark:text-white">Team Activity</h3>
         </div>
       </div>
 
@@ -94,8 +94,8 @@ export default function TeamActivityFeed({ activities = [], users = [], tasks = 
               </div>
 
               <div className="flex-1 min-w-0">
-                <p className="text-sm text-slate-600">
-                  <span className="font-medium text-slate-900">
+                <p className="text-sm text-slate-600 dark:text-slate-300">
+                  <span className="font-medium text-slate-900 dark:text-white">
                     {getUserName(activity.actor_email)}
                   </span>
                   {' '}{config.label}{' '}
@@ -112,12 +112,12 @@ export default function TeamActivityFeed({ activities = [], users = [], tasks = 
                 </p>
                 
                 {activity.field_changed && (
-                  <p className="text-xs text-slate-400 mt-0.5">
+                  <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">
                     {activity.field_changed}: {activity.old_value} → {activity.new_value}
                   </p>
                 )}
                 
-                <p className="text-xs text-slate-400 mt-1">
+                <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">
                   {formatDistanceToNow(new Date(activity.created_date + 'Z'), { addSuffix: true })}
                 </p>
               </div>
