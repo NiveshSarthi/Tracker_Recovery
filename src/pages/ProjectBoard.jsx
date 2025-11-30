@@ -15,7 +15,8 @@ import {
   MoreHorizontal,
   Filter,
   ChevronDown,
-  ArrowLeft
+  ArrowLeft,
+  Zap
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -208,6 +209,13 @@ export default function ProjectBoard() {
                 </div>
               )}
             </div>
+
+            <Link to={createPageUrl(`Sprints?project=${projectId}`)}>
+              <Button variant="outline">
+                <Zap className="w-4 h-4 mr-2" />
+                Sprints
+              </Button>
+            </Link>
 
             <Link to={createPageUrl(`NewTask?project=${projectId}`)}>
               <Button className="bg-indigo-600 hover:bg-indigo-700">
