@@ -80,10 +80,34 @@ export default function GroupManagement() {
     queryFn: () => base44.entities.User.list('-created_date', 1000),
   });
 
+  const { data: invitations = [] } = useQuery({
+    queryKey: ['invitations'],
+    queryFn: () => base44.entities.UserInvitation.list('-created_date', 1000),
+  });
+
   const { data: departments = [] } = useQuery({
     queryKey: ['departments'],
     queryFn: () => base44.entities.Department.list('name'),
   });
+
+  // Combine users and accepted/pending invitations
+  const allMembers = React.useMemo(() => {
+    const members = [...users];
+    invitations.forEach(inv => {
+      // If email not already in users list (avoid duplicates for accepted invites that became users)
+      // And ensure we include pending/accepted invites that might not be in User entity yet
+      if (!members.some(u => u.email === inv.email) && inv.status !== 'revoked') {
+        members.push({
+          id: inv.id,
+          email: inv.email,
+          full_name: inv.full_name || inv.email,
+          department_id: inv.department_id,
+          // Add a flag if needed, but for grouping we just need email and department
+        });
+      }
+    });
+    return members;
+  }, [users, invitations]);
 
   const createGroupMutation = useMutation({
     mutationFn: (data) => base44.entities.Group.create(data),
@@ -153,7 +177,7 @@ export default function GroupManagement() {
 
   const handleAddDepartment = () => {
     if (!selectedDepartment) return;
-    const deptUsers = users.filter(u => u.department_id === selectedDepartment);
+    const deptUsers = allMembers.filter(u => u.department_id === selectedDepartment);
     const newEmails = deptUsers
       .map(u => u.email)
       .filter(email => !formData.members.includes(email));
@@ -173,8 +197,8 @@ export default function GroupManagement() {
   );
 
   const getUserName = (email) => {
-    const user = users.find(u => u.email === email);
-    return user?.full_name || email;
+    const member = allMembers.find(u => u.email === email);
+    return member?.full_name || email;
   };
 
   if (isLoading) {
@@ -352,14 +376,14 @@ export default function GroupManagement() {
                   <div className="flex gap-2">
                     <Select value={memberEmail} onValueChange={setMemberEmail}>
                       <SelectTrigger className="flex-1">
-                        <SelectValue placeholder="Select user" />
+                        <SelectValue placeholder="Select member" />
                       </SelectTrigger>
                       <SelectContent>
-                        {users
+                        {allMembers
                           .filter(u => !formData.members.includes(u.email))
-                          .map(user => (
-                            <SelectItem key={user.email} value={user.email}>
-                              {user.full_name || user.email}
+                          .map(member => (
+                            <SelectItem key={member.email} value={member.email}>
+                              {member.full_name || member.email}
                             </SelectItem>
                           ))}
                       </SelectContent>
