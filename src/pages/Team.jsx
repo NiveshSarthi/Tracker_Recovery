@@ -14,7 +14,9 @@ import {
   Clock,
   AlertTriangle,
   Loader2,
-  Send
+  Send,
+  Copy,
+  ExternalLink
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -69,6 +71,10 @@ export default function Team() {
     department_id: '',
     job_title: ''
   });
+
+  // Manual Link Fallback
+  const [showLinkDialog, setShowLinkDialog] = useState(false);
+  const [generatedLink, setGeneratedLink] = useState('');
   
   const queryClient = useQueryClient();
 
@@ -92,6 +98,8 @@ export default function Team() {
     setInviteError('');
     
     try {
+      const link = `${window.location.origin}/Register?invite=${encodeURIComponent(inviteEmail)}`;
+
       // Send invitation email
       await base44.integrations.Core.SendEmail({
         to: inviteEmail,
@@ -101,7 +109,7 @@ export default function Team() {
 You have been invited to join our project management platform.
 
 Please click the link below to accept the invitation and create your account:
-${window.location.origin}
+${link}
 
 You have been assigned the role: ${inviteRole}
 
@@ -118,7 +126,11 @@ ${currentUser?.full_name || 'The Team'}`
         setInviteSuccess(false);
       }, 2000);
     } catch (err) {
-      setInviteError('Failed to send invitation. Please try again.');
+      console.error(err);
+      setInviteError('Could not send email. System restriction.');
+      setGeneratedLink(`${window.location.origin}/Register?invite=${encodeURIComponent(inviteEmail)}`);
+      setShowLinkDialog(true);
+      setInviteDialogOpen(false);
     } finally {
       setInviteSending(false);
     }
@@ -151,25 +163,33 @@ ${currentUser?.full_name || 'The Team'}`
 
   const createInvitationMutation = useMutation({
     mutationFn: (data) => base44.entities.UserInvitation.create(data),
-    onSuccess: () => {
+    onSuccess: async (data, variables) => {
       queryClient.invalidateQueries({ queryKey: ['invitations'] });
       setAddMemberDialogOpen(false);
       setNewMember({ full_name: '', email: '', role: 'user', department_id: '', job_title: '' });
       
-      // Send email
-      base44.integrations.Core.SendEmail({
-        to: newMember.email,
-        subject: 'You have been added to the team',
-        body: `Hello ${newMember.full_name},
-        
-You have been added to our project management platform as a ${newMember.job_title || 'member'}.
+      const link = `${window.location.origin}/Register?token=${variables.token}`;
+
+      try {
+        // Send email
+        await base44.integrations.Core.SendEmail({
+          to: variables.email,
+          subject: 'You have been added to the team',
+          body: `Hello ${variables.full_name},
+          
+You have been added to our project management platform as a ${variables.job_title || 'member'}.
 
 Please click the link below to set up your account:
-${window.location.origin}
+${link}
 
 Best regards,
 ${currentUser?.full_name || 'The Team'}`
-      });
+        });
+      } catch (error) {
+        console.error("Failed to send email:", error);
+        setGeneratedLink(link);
+        setShowLinkDialog(true);
+      }
     }
   });
 
@@ -179,12 +199,12 @@ ${currentUser?.full_name || 'The Team'}`
     createInvitationMutation.mutate({
       email: newMember.email,
       full_name: newMember.full_name,
-      role_id: newMember.role, // Mapping simple role to role_id for now
+      role_id: newMember.role,
       department_id: newMember.department_id,
       job_title: newMember.job_title,
       invited_by: currentUser?.email,
       status: 'pending',
-      token: Math.random().toString(36).substring(7) // Simple token generation
+      token: Math.random().toString(36).substring(7)
     });
   };
 
@@ -512,6 +532,40 @@ ${currentUser?.full_name || 'The Team'}`
                   Add Member
                 </>
               )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Manual Link Dialog */}
+      <Dialog open={showLinkDialog} onOpenChange={setShowLinkDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Invitation Link</DialogTitle>
+            <DialogDescription>
+              We couldn't send the email directly due to system restrictions. Please copy this link and send it to the member manually.
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="flex items-center gap-2 p-3 bg-slate-100 rounded-lg mt-2">
+            <code className="flex-1 text-xs overflow-hidden text-ellipsis whitespace-nowrap">
+              {generatedLink}
+            </code>
+            <Button
+              size="icon"
+              variant="ghost"
+              className="h-8 w-8"
+              onClick={() => {
+                navigator.clipboard.writeText(generatedLink);
+              }}
+            >
+              <Copy className="w-4 h-4" />
+            </Button>
+          </div>
+
+          <DialogFooter>
+            <Button onClick={() => setShowLinkDialog(false)}>
+              Close
             </Button>
           </DialogFooter>
         </DialogContent>
