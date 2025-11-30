@@ -143,7 +143,7 @@ ${currentUser?.full_name || 'The Team'}`
 
   const { data: invitations = [], isLoading: invitationsLoading } = useQuery({
     queryKey: ['invitations'],
-    queryFn: () => base44.entities.UserInvitation.filter({ status: 'pending' }, '-created_date'),
+    queryFn: () => base44.entities.UserInvitation.list('-created_date', 100),
   });
 
   const { data: tasks = [] } = useQuery({
@@ -210,14 +210,16 @@ ${currentUser?.full_name || 'The Team'}`
 
   const allMembers = [
     ...users.map(u => ({ ...u, type: 'user' })),
-    ...invitations.map(i => ({ 
-      ...i, 
-      type: 'invitation', 
-      id: i.id, 
-      full_name: i.full_name || i.email.split('@')[0],
-      role: 'pending', // Display as pending or use mapped role
-      department_id: i.department_id
-    }))
+    ...invitations
+      .filter(i => !users.some(u => u.email === i.email))
+      .map(i => ({ 
+        ...i, 
+        type: 'invitation', 
+        id: i.id, 
+        full_name: i.full_name || i.email.split('@')[0],
+        role: i.status === 'accepted' ? 'approved' : 'pending',
+        department_id: i.department_id
+      }))
   ];
 
   const filteredUsers = allMembers.filter(member => {
@@ -388,8 +390,19 @@ ${currentUser?.full_name || 'The Team'}`
                 </div>
 
                 <div className="flex gap-2 mb-4">
-                  <Badge className={cn("text-xs", user.type === 'invitation' ? 'bg-amber-100 text-amber-700' : (roleColors[user.role] || roleColors.user))}>
-                    {user.type === 'invitation' ? 'Pending' : (
+                  <Badge className={cn("text-xs", 
+                    user.type === 'invitation' 
+                      ? (user.role === 'approved' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700') 
+                      : (roleColors[user.role] || roleColors.user)
+                  )}>
+                    {user.type === 'invitation' ? (
+                      user.role === 'approved' ? (
+                        <>
+                          <CheckCircle2 className="w-3 h-3 mr-1" />
+                          Approved
+                        </>
+                      ) : 'Pending'
+                    ) : (
                       <>
                         <Shield className="w-3 h-3 mr-1" />
                         {user.role || 'user'}
