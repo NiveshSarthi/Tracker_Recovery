@@ -80,7 +80,7 @@ export default function UserManagement() {
 
   const { data: users = [], isLoading } = useQuery({
     queryKey: ['users'],
-    queryFn: () => base44.entities.User.list(),
+    queryFn: () => base44.entities.User.list('-created_date', 1000),
   });
 
   const { data: roles = [] } = useQuery({
@@ -100,7 +100,7 @@ export default function UserManagement() {
 
   const { data: invitations = [] } = useQuery({
     queryKey: ['invitations'],
-    queryFn: () => base44.entities.UserInvitation.list('-created_date', 100),
+    queryFn: () => base44.entities.UserInvitation.list('-created_date', 1000),
   });
 
   const { data: currentUser } = useQuery({
