@@ -13,7 +13,6 @@ import Profile from './pages/Profile';
 import EditTask from './pages/EditTask';
 import Backlog from './pages/Backlog';
 import Notifications from './pages/Notifications';
-import CustomFields from './pages/CustomFields';
 import TaskCalendar from './pages/TaskCalendar';
 import SprintBoard from './pages/SprintBoard';
 import Sprints from './pages/Sprints';
@@ -45,7 +44,6 @@ export const PAGES = {
     "EditTask": EditTask,
     "Backlog": Backlog,
     "Notifications": Notifications,
-    "CustomFields": CustomFields,
     "TaskCalendar": TaskCalendar,
     "SprintBoard": SprintBoard,
     "Sprints": Sprints,

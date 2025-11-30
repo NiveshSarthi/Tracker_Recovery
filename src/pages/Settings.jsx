@@ -11,8 +11,10 @@ import {
   Mail,
   Save,
   Loader2,
-  Check
+  Check,
+  Sliders
 } from 'lucide-react';
+import CustomFieldsManager from '@/components/admin/CustomFieldsManager';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -114,10 +116,16 @@ export default function Settings() {
             Notifications
           </TabsTrigger>
           {isAdmin && (
-            <TabsTrigger value="organization" className="flex items-center gap-2">
-              <Building2 className="w-4 h-4" />
-              Organization
-            </TabsTrigger>
+            <>
+              <TabsTrigger value="organization" className="flex items-center gap-2">
+                <Building2 className="w-4 h-4" />
+                Organization
+              </TabsTrigger>
+              <TabsTrigger value="custom-fields" className="flex items-center gap-2">
+                <Sliders className="w-4 h-4" />
+                Custom Fields
+              </TabsTrigger>
+            </>
           )}
         </TabsList>
 
@@ -387,6 +395,20 @@ export default function Settings() {
                     Save Settings
                   </Button>
                 </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+        )}
+
+        {isAdmin && (
+          <TabsContent value="custom-fields">
+            <Card>
+              <CardHeader>
+                <CardTitle>Custom Fields</CardTitle>
+                <CardDescription>Manage custom fields across the organization</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <CustomFieldsManager />
               </CardContent>
             </Card>
           </TabsContent>
