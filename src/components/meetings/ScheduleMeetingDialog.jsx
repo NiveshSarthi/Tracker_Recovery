@@ -105,6 +105,13 @@ export default function ScheduleMeetingDialog({
     queryFn: () => base44.entities.User.list(),
   });
 
+  const { data: departments = [] } = useQuery({
+    queryKey: ['departments'],
+    queryFn: () => base44.entities.Department.list('name'),
+  });
+
+  const [selectedDepartment, setSelectedDepartment] = useState('all');
+
   const createMeetingMutation = useMutation({
     mutationFn: async (data) => {
       const meeting = await base44.entities.Meeting.create(data);
@@ -204,6 +211,7 @@ export default function ScheduleMeetingDialog({
 
   const filteredUsers = users.filter(u => 
     !formData.participants.includes(u.email) &&
+    (selectedDepartment === 'all' || u.department_id === selectedDepartment) &&
     (u.full_name?.toLowerCase().includes(participantSearch.toLowerCase()) ||
      u.email.toLowerCase().includes(participantSearch.toLowerCase()))
   );
@@ -346,8 +354,24 @@ export default function ScheduleMeetingDialog({
                   Add Participants
                 </Button>
               </PopoverTrigger>
-              <PopoverContent className="w-72 p-0" align="start">
-                <Command>
+              <PopoverContent className="w-72 p-2" align="start">
+                <div className="mb-2">
+                  <Select 
+                    value={selectedDepartment} 
+                    onValueChange={setSelectedDepartment}
+                  >
+                    <SelectTrigger className="h-8 text-xs">
+                      <SelectValue placeholder="Filter by department" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Departments</SelectItem>
+                      {departments.map(d => (
+                        <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <Command className="rounded-lg border shadow-md">
                   <CommandInput 
                     placeholder="Search users..." 
                     value={participantSearch}

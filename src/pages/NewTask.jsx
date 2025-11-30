@@ -43,6 +43,7 @@ export default function NewTask() {
   const presetProjectId = urlParams.get('project');
   const presetStatus = urlParams.get('status');
 
+  const [selectedDepartment, setSelectedDepartment] = useState('all');
   const [formData, setFormData] = useState({
     title: '',
     description: '',
@@ -91,6 +92,11 @@ export default function NewTask() {
     queryFn: () => base44.entities.CustomField.list('order'),
   });
 
+  const { data: departments = [] } = useQuery({
+    queryKey: ['departments'],
+    queryFn: () => base44.entities.Department.list('name'),
+  });
+
   const { data: taskGroups = [] } = useQuery({
     queryKey: ['task-groups', formData.project_id],
     queryFn: () => base44.entities.TaskGroup.filter({ project_id: formData.project_id }, 'order'),
@@ -101,6 +107,10 @@ export default function NewTask() {
   const projectDomain = selectedProject?.domain || 'generic';
   const relevantCustomFields = customFields.filter(f => 
     f.domain === 'all' || f.domain === projectDomain
+  );
+
+  const filteredUsers = users.filter(u => 
+    selectedDepartment === 'all' || u.department_id === selectedDepartment
   );
 
   const createTaskMutation = useMutation({
@@ -332,27 +342,56 @@ export default function NewTask() {
             </div>
 
             {/* Row: Assignee */}
-            <div className="space-y-2">
-              <Label className="text-sm font-medium">Assignee</Label>
-              <Select 
-                value={formData.assignee_email} 
-                onValueChange={(value) => setFormData(prev => ({ ...prev, assignee_email: value }))}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Select assignee" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={null}>Unassigned</SelectItem>
-                  {users.map(u => (
-                    <SelectItem key={u.email} value={u.email}>
-                      <div className="flex items-center gap-2">
-                        <User className="w-4 h-4" />
-                        {u.full_name || u.email}
-                      </div>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="space-y-2">
+                <Label className="text-sm font-medium">Department Filter</Label>
+                <Select 
+                  value={selectedDepartment} 
+                  onValueChange={(value) => {
+                    setSelectedDepartment(value);
+                    // Reset assignee if they are not in the new department (unless it's 'all')
+                    if (value !== 'all') {
+                      const assignee = users.find(u => u.email === formData.assignee_email);
+                      if (assignee && assignee.department_id !== value) {
+                        setFormData(prev => ({ ...prev, assignee_email: '' }));
+                      }
+                    }
+                  }}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Filter by department" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Departments</SelectItem>
+                    {departments.map(d => (
+                      <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-2">
+                <Label className="text-sm font-medium">Assignee</Label>
+                <Select 
+                  value={formData.assignee_email} 
+                  onValueChange={(value) => setFormData(prev => ({ ...prev, assignee_email: value }))}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select assignee" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={null}>Unassigned</SelectItem>
+                    {filteredUsers.map(u => (
+                      <SelectItem key={u.email} value={u.email}>
+                        <div className="flex items-center gap-2">
+                          <User className="w-4 h-4" />
+                          {u.full_name || u.email}
+                        </div>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
 
             {/* Row: Dates */}

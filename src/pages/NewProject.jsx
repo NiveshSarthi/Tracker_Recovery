@@ -84,6 +84,17 @@ export default function NewProject() {
     queryFn: () => base44.entities.User.list(),
   });
 
+  const { data: departments = [] } = useQuery({
+    queryKey: ['departments'],
+    queryFn: () => base44.entities.Department.list('name'),
+  });
+
+  const [selectedDepartment, setSelectedDepartment] = useState('all');
+
+  const filteredUsers = users.filter(u => 
+    selectedDepartment === 'all' || u.department_id === selectedDepartment
+  );
+
   const createProjectMutation = useMutation({
     mutationFn: (data) => base44.entities.Project.create(data),
     onSuccess: (project) => {
@@ -270,29 +281,47 @@ export default function NewProject() {
             {/* Team Members */}
             <div className="space-y-3">
               <Label className="text-sm font-medium">Team Members</Label>
-              <div className="flex gap-2">
-                <Select 
-                  value="" 
-                  onValueChange={(value) => {
-                    if (value && !formData.members.includes(value)) {
-                      setFormData(prev => ({ ...prev, members: [...prev.members, value] }));
-                    }
-                  }}
-                >
-                  <SelectTrigger className="flex-1">
-                    <SelectValue placeholder="Add team member..." />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {users
-                      .filter(u => !formData.members.includes(u.email))
-                      .map(u => (
-                        <SelectItem key={u.email} value={u.email}>
-                          {u.full_name || u.email}
-                        </SelectItem>
-                      ))
-                    }
-                  </SelectContent>
-                </Select>
+              <div className="flex flex-col md:flex-row gap-2">
+                <div className="w-full md:w-1/3">
+                  <Select 
+                    value={selectedDepartment} 
+                    onValueChange={setSelectedDepartment}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Filter Department" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Departments</SelectItem>
+                      {departments.map(d => (
+                        <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="flex-1">
+                  <Select 
+                    value="" 
+                    onValueChange={(value) => {
+                      if (value && !formData.members.includes(value)) {
+                        setFormData(prev => ({ ...prev, members: [...prev.members, value] }));
+                      }
+                    }}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Add team member..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {filteredUsers
+                        .filter(u => !formData.members.includes(u.email))
+                        .map(u => (
+                          <SelectItem key={u.email} value={u.email}>
+                            {u.full_name || u.email}
+                          </SelectItem>
+                        ))
+                      }
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
               
               {formData.members.length > 0 && (

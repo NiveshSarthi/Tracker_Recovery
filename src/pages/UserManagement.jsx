@@ -73,7 +73,7 @@ export default function UserManagement() {
   const [statusFilter, setStatusFilter] = useState('all');
   const [showInviteDialog, setShowInviteDialog] = useState(false);
   const [editingUser, setEditingUser] = useState(null);
-  const [inviteData, setInviteData] = useState({ email: '', role_id: '', project_ids: [] });
+  const [inviteData, setInviteData] = useState({ email: '', role_id: '', department_id: '', project_ids: [] });
   const [selectedUsers, setSelectedUsers] = useState([]);
 
   const queryClient = useQueryClient();
@@ -91,6 +91,11 @@ export default function UserManagement() {
   const { data: projects = [] } = useQuery({
     queryKey: ['projects'],
     queryFn: () => base44.entities.Project.list(),
+  });
+
+  const { data: departments = [] } = useQuery({
+    queryKey: ['departments'],
+    queryFn: () => base44.entities.Department.list('name'),
   });
 
   const { data: invitations = [] } = useQuery({
@@ -178,7 +183,7 @@ export default function UserManagement() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['invitations'] });
       setShowInviteDialog(false);
-      setInviteData({ email: '', role_id: '', project_ids: [] });
+      setInviteData({ email: '', role_id: '', department_id: '', project_ids: [] });
       toast.success('Invitation sent successfully');
     },
   });
@@ -211,6 +216,10 @@ export default function UserManagement() {
 
   const getRoleName = (roleId) => {
     return roles.find(r => r.id === roleId)?.name || 'No Role';
+  };
+
+  const getDepartmentName = (deptId) => {
+    return departments.find(d => d.id === deptId)?.name || 'No Department';
   };
 
   const filteredUsers = users.filter(user => {
@@ -400,6 +409,7 @@ export default function UserManagement() {
                     </th>
                     <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 uppercase">User</th>
                     <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 uppercase">Role</th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 uppercase">Department</th>
                     <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 uppercase">Status</th>
                     <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 uppercase">Projects</th>
                     <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 uppercase">Last Login</th>
@@ -433,6 +443,11 @@ export default function UserManagement() {
                           <Shield className="w-3 h-3" />
                           {getRoleName(user.role_id)}
                         </Badge>
+                      </td>
+                      <td className="px-4 py-3">
+                        <span className="text-sm text-slate-600">
+                          {getDepartmentName(user.department_id)}
+                        </span>
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-2">
@@ -610,6 +625,24 @@ export default function UserManagement() {
               </div>
 
               <div className="space-y-2">
+                <Label>Department (Optional)</Label>
+                <Select 
+                  value={inviteData.department_id} 
+                  onValueChange={(v) => setInviteData(p => ({ ...p, department_id: v }))}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select a department" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">No Department</SelectItem>
+                    {departments.map(dept => (
+                      <SelectItem key={dept.id} value={dept.id}>{dept.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-2">
                 <Label>Role *</Label>
                 <Select 
                   value={inviteData.role_id} 
@@ -708,6 +741,24 @@ export default function UserManagement() {
                   <p className="font-medium text-slate-900">{editingUser?.full_name || 'No Name'}</p>
                   <p className="text-sm text-slate-500">{editingUser?.email}</p>
                 </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label>Department</Label>
+                <Select 
+                  value={editingUser?.department_id || ''} 
+                  onValueChange={(v) => setEditingUser(u => ({ ...u, department_id: v === 'none' ? '' : v }))}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select a department" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">No Department</SelectItem>
+                    {departments.map(dept => (
+                      <SelectItem key={dept.id} value={dept.id}>{dept.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
 
               <div className="space-y-2">
@@ -810,6 +861,7 @@ export default function UserManagement() {
                     userId: editingUser.id, 
                     data: { 
                       role_id: editingUser.role_id,
+                      department_id: editingUser.department_id,
                       active: editingUser.active,
                       status: editingUser.active ? 'active' : 'inactive',
                       project_ids: editingUser.project_ids || []
