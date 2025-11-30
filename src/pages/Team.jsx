@@ -217,7 +217,7 @@ ${currentUser?.full_name || 'The Team'}`
         type: 'invitation', 
         id: i.id, 
         full_name: i.full_name || i.email.split('@')[0],
-        role: i.status === 'accepted' ? 'approved' : 'pending',
+        role: i.status === 'accepted' ? 'active' : 'pending',
         department_id: i.department_id
       }))
   ];
@@ -392,14 +392,14 @@ ${currentUser?.full_name || 'The Team'}`
                 <div className="flex gap-2 mb-4">
                   <Badge className={cn("text-xs", 
                     user.type === 'invitation' 
-                      ? (user.role === 'approved' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700') 
+                      ? (user.role === 'active' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700') 
                       : (roleColors[user.role] || roleColors.user)
                   )}>
                     {user.type === 'invitation' ? (
-                      user.role === 'approved' ? (
+                      user.role === 'active' ? (
                         <>
                           <CheckCircle2 className="w-3 h-3 mr-1" />
-                          Approved
+                          Active
                         </>
                       ) : 'Pending'
                     ) : (

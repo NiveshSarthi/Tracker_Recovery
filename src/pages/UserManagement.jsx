@@ -231,7 +231,7 @@ export default function UserManagement() {
         type: 'invitation',
         id: i.id,
         active: true, // Treat invited users as active for display purposes
-        status: i.status === 'accepted' ? 'approved' : 'invited',
+        status: i.status === 'accepted' ? 'active' : 'invited',
         last_login: null
       }))
   ];
@@ -466,9 +466,9 @@ export default function UserManagement() {
                       <td className="px-4 py-3">
                         {user.type === 'invitation' ? (
                           <Badge className={cn("text-xs", 
-                            user.status === 'approved' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'
+                            user.status === 'active' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'
                           )}>
-                            {user.status === 'approved' ? 'Approved' : 'Invited'}
+                            {user.status === 'active' ? 'Active' : 'Invited'}
                           </Badge>
                         ) : (
                           <div className="flex items-center gap-2">
