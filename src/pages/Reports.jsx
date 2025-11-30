@@ -34,8 +34,15 @@ import {
   Target,
   Zap,
   ArrowUpRight,
-  ArrowDownRight
+  ArrowDownRight,
+  ChevronDown
 } from 'lucide-react';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -225,34 +232,73 @@ export default function Reports() {
   });
 
   // Export function
-  const exportReportAsCSV = () => {
-    const headers = ['Task Title', 'Status', 'Priority', 'Assignee', 'Project', 'Due Date', 'Created Date', 'Estimated Hours', 'Actual Hours'];
-    
-    const rows = filteredTasks.map(task => {
+  const handleExport = async (exportFormat) => {
+    // Prepare clean data for export
+    const cleanData = filteredTasks.map(task => {
       const project = projects.find(p => p.id === task.project_id);
-      return [
-        `"${task.title?.replace(/"/g, '""') || ''}"`,
-        task.status || '',
-        task.priority || '',
-        task.assignee_email || '',
-        `"${project?.name?.replace(/"/g, '""') || ''}"`,
-        task.due_date || '',
-        task.created_date || '',
-        task.estimated_hours || 0,
-        task.actual_hours || 0
-      ].join(',');
+      return {
+        title: task.title,
+        status: task.status,
+        priority: task.priority,
+        assignee_email: task.assignee_email,
+        project_name: project?.name || '',
+        due_date: task.due_date,
+        created_date: task.created_date,
+        estimated_hours: task.estimated_hours || 0,
+        actual_hours: task.actual_hours || 0
+      };
     });
 
-    const csvContent = [headers.join(','), ...rows].join('\n');
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `report_${format(new Date(), 'yyyy-MM-dd')}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    if (exportFormat === 'csv') {
+      // CSV logic (frontend)
+      const headers = ['Task Title', 'Status', 'Priority', 'Assignee', 'Project', 'Due Date', 'Created Date', 'Estimated Hours', 'Actual Hours'];
+      const rows = cleanData.map(item => [
+        `"${item.title?.replace(/"/g, '""') || ''}"`,
+        item.status || '',
+        item.priority || '',
+        item.assignee_email || '',
+        `"${item.project_name?.replace(/"/g, '""') || ''}"`,
+        item.due_date || '',
+        item.created_date || '',
+        item.estimated_hours,
+        item.actual_hours
+      ].join(','));
+      
+      const csvContent = [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `report_${format(new Date(), 'yyyy-MM-dd')}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    } else {
+      // PDF or Excel logic (backend)
+      try {
+        const { data } = await base44.functions.invoke('generateReport', { 
+          data: cleanData, 
+          format: exportFormat 
+        });
+        
+        const type = exportFormat === 'pdf' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+        const extension = exportFormat === 'pdf' ? 'pdf' : 'xlsx';
+        
+        const blob = new Blob([data], { type });
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `report_${format(new Date(), 'yyyy-MM-dd')}.${extension}`;
+        document.body.appendChild(a);
+        a.click();
+        window.URL.revokeObjectURL(url);
+        a.remove();
+      } catch (error) {
+        console.error('Export failed:', error);
+        // Ideally show a toast notification here
+      }
+    }
   };
 
   // Radial data for completion
@@ -285,13 +331,26 @@ export default function Reports() {
           <h1 className="text-2xl font-bold text-slate-900">Reports</h1>
           <p className="text-slate-500 mt-1">Analytics and insights</p>
         </div>
-        <Button 
-          variant="outline"
-          onClick={() => exportReportAsCSV()}
-        >
-          <Download className="w-4 h-4 mr-2" />
-          Export Report
-        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline">
+              <Download className="w-4 h-4 mr-2" />
+              Export Report
+              <ChevronDown className="w-4 h-4 ml-2 text-slate-500" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onClick={() => handleExport('csv')}>
+              Export as CSV
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => handleExport('excel')}>
+              Export as Excel
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => handleExport('pdf')}>
+              Export as PDF
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
 
       {/* Filters */}
