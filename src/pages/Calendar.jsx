@@ -217,11 +217,11 @@ export default function Calendar() {
             )}
           >
             {/* Add Button (Centered) */}
-            <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity z-10 pointer-events-none">
+            <div className="absolute inset-0 flex items-center justify-center z-10 pointer-events-none">
               <div className="pointer-events-auto">
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="secondary" size="icon" className="h-8 w-8 rounded-full shadow-md bg-white hover:bg-indigo-50 text-indigo-600 border border-indigo-100">
+                    <Button variant="secondary" size="icon" className="h-8 w-8 rounded-full shadow-md bg-white/80 hover:bg-indigo-50 text-indigo-600 border border-indigo-100 opacity-0 group-hover:opacity-100 transition-opacity data-[state=open]:opacity-100">
                       <Plus className="w-5 h-5" />
                     </Button>
                   </DropdownMenuTrigger>
