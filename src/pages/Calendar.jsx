@@ -216,32 +216,34 @@ export default function Calendar() {
               !isSelected && "hover:bg-slate-50 dark:hover:bg-slate-800"
             )}
           >
-            {/* Add Button (Corner) */}
-            <div className="absolute top-1 right-1 opacity-0 group-hover:opacity-100 transition-opacity z-10">
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="icon" className="h-6 w-6 hover:bg-indigo-100 text-indigo-600">
-                    <Plus className="w-4 h-4" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem onClick={(e) => {
-                    e.stopPropagation();
-                    setSelectedDate(currentDay);
-                    setShowScheduleDialog(true);
-                  }}>
-                    <Video className="w-4 h-4 mr-2" />
-                    Schedule Meeting
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={(e) => {
-                    e.stopPropagation();
-                    window.location.href = createPageUrl('NewTask');
-                  }}>
-                    <CheckSquare className="w-4 h-4 mr-2" />
-                    Create Task
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+            {/* Add Button (Centered) */}
+            <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity z-10 pointer-events-none">
+              <div className="pointer-events-auto">
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="secondary" size="icon" className="h-8 w-8 rounded-full shadow-md bg-white hover:bg-indigo-50 text-indigo-600 border border-indigo-100">
+                      <Plus className="w-5 h-5" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="center">
+                    <DropdownMenuItem onClick={(e) => {
+                      e.stopPropagation();
+                      setSelectedDate(currentDay);
+                      setShowScheduleDialog(true);
+                    }}>
+                      <Video className="w-4 h-4 mr-2" />
+                      Meeting Section
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={(e) => {
+                      e.stopPropagation();
+                      window.location.href = createPageUrl('NewTask');
+                    }}>
+                      <CheckSquare className="w-4 h-4 mr-2" />
+                      Task
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
             </div>
 
             {/* Date Number */}
