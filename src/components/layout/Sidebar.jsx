@@ -44,6 +44,7 @@ const domainIcons = {
 
 export default function Sidebar({ projects = [], currentPage, user, collapsed, onToggle }) {
   const [projectsOpen, setProjectsOpen] = useState(true);
+  const [adminOpen, setAdminOpen] = useState(true);
 
   const navItems = [
     { name: 'Dashboard', icon: LayoutDashboard, page: 'Dashboard' },
@@ -143,30 +144,35 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
           {/* Admin Section */}
           {isAdmin && !collapsed && (
             <div className="mt-6 px-3">
-              <p className="px-3 mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
-                Administration
-              </p>
-              <div className="space-y-1">
-                {adminItems.map((item) => {
-                  const Icon = item.icon;
-                  const isActive = currentPage === item.page;
-                  return (
-                    <Link 
-                      key={item.name} 
-                      to={createPageUrl(item.page)}
-                      className={cn(
-                        "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200",
-                        isActive 
-                          ? "bg-indigo-600 text-white shadow-lg shadow-indigo-500/25" 
-                          : "text-slate-400 hover:text-white hover:bg-slate-800"
-                      )}
-                    >
-                      <Icon className="w-5 h-5 flex-shrink-0" />
-                      <span className="font-medium">{item.name}</span>
-                    </Link>
-                  );
-                })}
-              </div>
+              <Collapsible open={adminOpen} onOpenChange={setAdminOpen}>
+                <div className="flex items-center justify-between mb-2">
+                  <CollapsibleTrigger className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-500 hover:text-slate-300 w-full">
+                    {adminOpen ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
+                    Administration
+                  </CollapsibleTrigger>
+                </div>
+                <CollapsibleContent className="space-y-1">
+                  {adminItems.map((item) => {
+                    const Icon = item.icon;
+                    const isActive = currentPage === item.page;
+                    return (
+                      <Link 
+                        key={item.name} 
+                        to={createPageUrl(item.page)}
+                        className={cn(
+                          "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200",
+                          isActive 
+                            ? "bg-indigo-600 text-white shadow-lg shadow-indigo-500/25" 
+                            : "text-slate-400 hover:text-white hover:bg-slate-800"
+                        )}
+                      >
+                        <Icon className="w-5 h-5 flex-shrink-0" />
+                        <span className="font-medium">{item.name}</span>
+                      </Link>
+                    );
+                  })}
+                </CollapsibleContent>
+              </Collapsible>
             </div>
           )}
 
