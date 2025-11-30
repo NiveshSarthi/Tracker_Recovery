@@ -54,11 +54,21 @@ export default function Team() {
   const [searchQuery, setSearchQuery] = useState('');
   const [currentUser, setCurrentUser] = useState(null);
   const [inviteDialogOpen, setInviteDialogOpen] = useState(false);
+  const [addMemberDialogOpen, setAddMemberDialogOpen] = useState(false);
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteRole, setInviteRole] = useState('user');
   const [inviteSending, setInviteSending] = useState(false);
   const [inviteError, setInviteError] = useState('');
   const [inviteSuccess, setInviteSuccess] = useState(false);
+
+  // Add Member Form State
+  const [newMember, setNewMember] = useState({
+    full_name: '',
+    email: '',
+    role: 'user',
+    department_id: '',
+    job_title: ''
+  });
   
   const queryClient = useQueryClient();
 
@@ -114,9 +124,14 @@ ${currentUser?.full_name || 'The Team'}`
     }
   };
 
-  const { data: users = [], isLoading } = useQuery({
+  const { data: users = [], isLoading: usersLoading } = useQuery({
     queryKey: ['users'],
     queryFn: () => base44.entities.User.list('-created_date'),
+  });
+
+  const { data: invitations = [], isLoading: invitationsLoading } = useQuery({
+    queryKey: ['invitations'],
+    queryFn: () => base44.entities.UserInvitation.filter({ status: 'pending' }, '-created_date'),
   });
 
   const { data: tasks = [] } = useQuery({
@@ -128,12 +143,68 @@ ${currentUser?.full_name || 'The Team'}`
     queryKey: ['groups'],
     queryFn: () => base44.entities.Group.list(),
   });
+  
+  const { data: departments = [] } = useQuery({
+    queryKey: ['departments'],
+    queryFn: () => base44.entities.Department.list('name'),
+  });
 
-  const filteredUsers = users.filter(user => {
+  const createInvitationMutation = useMutation({
+    mutationFn: (data) => base44.entities.UserInvitation.create(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['invitations'] });
+      setAddMemberDialogOpen(false);
+      setNewMember({ full_name: '', email: '', role: 'user', department_id: '', job_title: '' });
+      
+      // Send email
+      base44.integrations.Core.SendEmail({
+        to: newMember.email,
+        subject: 'You have been added to the team',
+        body: `Hello ${newMember.full_name},
+        
+You have been added to our project management platform as a ${newMember.job_title || 'member'}.
+
+Please click the link below to set up your account:
+${window.location.origin}
+
+Best regards,
+${currentUser?.full_name || 'The Team'}`
+      });
+    }
+  });
+
+  const handleAddMember = () => {
+    if (!newMember.email || !newMember.full_name) return;
+    
+    createInvitationMutation.mutate({
+      email: newMember.email,
+      full_name: newMember.full_name,
+      role_id: newMember.role, // Mapping simple role to role_id for now
+      department_id: newMember.department_id,
+      job_title: newMember.job_title,
+      invited_by: currentUser?.email,
+      status: 'pending',
+      token: Math.random().toString(36).substring(7) // Simple token generation
+    });
+  };
+
+  const allMembers = [
+    ...users.map(u => ({ ...u, type: 'user' })),
+    ...invitations.map(i => ({ 
+      ...i, 
+      type: 'invitation', 
+      id: i.id, 
+      full_name: i.full_name || i.email.split('@')[0],
+      role: 'pending', // Display as pending or use mapped role
+      department_id: i.department_id
+    }))
+  ];
+
+  const filteredUsers = allMembers.filter(member => {
     if (searchQuery) {
       const query = searchQuery.toLowerCase();
-      return (user.full_name?.toLowerCase().includes(query) || 
-              user.email?.toLowerCase().includes(query));
+      return (member.full_name?.toLowerCase().includes(query) || 
+              member.email?.toLowerCase().includes(query));
     }
     return true;
   });
@@ -159,7 +230,7 @@ ${currentUser?.full_name || 'The Team'}`
     return email?.slice(0, 2).toUpperCase() || '?';
   };
 
-  if (isLoading) {
+  if (usersLoading || invitationsLoading) {
     return (
       <div className="p-6 lg:p-8 space-y-6">
         <Skeleton className="h-10 w-48" />
@@ -181,19 +252,28 @@ ${currentUser?.full_name || 'The Team'}`
           <p className="text-slate-500 mt-1">{users.length} team members</p>
         </div>
         {currentUser?.role === 'admin' && (
-          <Button 
-            className="bg-indigo-600 hover:bg-indigo-700"
-            onClick={() => {
-              setInviteDialogOpen(true);
-              setInviteEmail('');
-              setInviteRole('user');
-              setInviteError('');
-              setInviteSuccess(false);
-            }}
-          >
-            <UserPlus className="w-4 h-4 mr-2" />
-            Invite Member
-          </Button>
+          <div className="flex gap-2">
+            <Button 
+              variant="outline"
+              onClick={() => {
+                setInviteDialogOpen(true);
+                setInviteEmail('');
+                setInviteRole('user');
+                setInviteError('');
+                setInviteSuccess(false);
+              }}
+            >
+              <Mail className="w-4 h-4 mr-2" />
+              Invite via Email
+            </Button>
+            <Button 
+              className="bg-indigo-600 hover:bg-indigo-700"
+              onClick={() => setAddMemberDialogOpen(true)}
+            >
+              <UserPlus className="w-4 h-4 mr-2" />
+              Add Member
+            </Button>
+          </div>
         )}
       </div>
 
@@ -287,10 +367,21 @@ ${currentUser?.full_name || 'The Team'}`
                   </DropdownMenu>
                 </div>
 
-                <Badge className={cn("text-xs mb-4", roleColors[user.role] || roleColors.user)}>
-                  <Shield className="w-3 h-3 mr-1" />
-                  {user.role || 'user'}
-                </Badge>
+                <div className="flex gap-2 mb-4">
+                  <Badge className={cn("text-xs", user.type === 'invitation' ? 'bg-amber-100 text-amber-700' : (roleColors[user.role] || roleColors.user))}>
+                    {user.type === 'invitation' ? 'Pending' : (
+                      <>
+                        <Shield className="w-3 h-3 mr-1" />
+                        {user.role || 'user'}
+                      </>
+                    )}
+                  </Badge>
+                  {user.department_id && (
+                    <Badge variant="outline" className="text-xs">
+                      {departments.find(d => d.id === user.department_id)?.name || 'Department'}
+                    </Badge>
+                  )}
+                </div>
 
                 {/* Stats */}
                 <div className="grid grid-cols-3 gap-2 pt-4 border-t border-slate-100">
@@ -332,6 +423,99 @@ ${currentUser?.full_name || 'The Team'}`
           </div>
         )}
       </div>
+
+      {/* Add Member Dialog */}
+      <Dialog open={addMemberDialogOpen} onOpenChange={setAddMemberDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Add New Team Member</DialogTitle>
+            <DialogDescription>
+              Manually add a member to the team. They will receive an email to claim their account.
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label>Full Name</Label>
+              <Input
+                placeholder="John Doe"
+                value={newMember.full_name}
+                onChange={(e) => setNewMember({...newMember, full_name: e.target.value})}
+              />
+            </div>
+            
+            <div className="space-y-2">
+              <Label>Email Address</Label>
+              <Input
+                placeholder="john@example.com"
+                value={newMember.email}
+                onChange={(e) => setNewMember({...newMember, email: e.target.value})}
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Role</Label>
+                <Select value={newMember.role} onValueChange={(val) => setNewMember({...newMember, role: val})}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="user">User</SelectItem>
+                    <SelectItem value="admin">Admin</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-2">
+                <Label>Department</Label>
+                <Select value={newMember.department_id} onValueChange={(val) => setNewMember({...newMember, department_id: val})}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {departments.map(dept => (
+                      <SelectItem key={dept.id} value={dept.id}>{dept.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label>Job Title (Optional)</Label>
+              <Input
+                placeholder="e.g. Senior Developer"
+                value={newMember.job_title}
+                onChange={(e) => setNewMember({...newMember, job_title: e.target.value})}
+              />
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setAddMemberDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button 
+              onClick={handleAddMember}
+              className="bg-indigo-600 hover:bg-indigo-700"
+              disabled={!newMember.email || !newMember.full_name || createInvitationMutation.isPending}
+            >
+              {createInvitationMutation.isPending ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Adding...
+                </>
+              ) : (
+                <>
+                  <UserPlus className="w-4 h-4 mr-2" />
+                  Add Member
+                </>
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Invite Member Dialog */}
       <Dialog open={inviteDialogOpen} onOpenChange={setInviteDialogOpen}>
