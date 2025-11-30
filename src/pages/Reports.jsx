@@ -58,7 +58,9 @@ export default function Reports() {
   const [reportType, setReportType] = useState('overview');
   const [selectedProject, setSelectedProject] = useState('all');
   const [selectedUser, setSelectedUser] = useState('all');
-  const [selectedGroup, setSelectedGroup] = useState('all');
+  const [selectedGroup, setSelectedGroup] = useState('all'); // Task Group
+  const [selectedDepartment, setSelectedDepartment] = useState('all');
+  const [selectedUserGroup, setSelectedUserGroup] = useState('all'); // User Group
   const [user, setUser] = useState(null);
 
   useEffect(() => {
@@ -91,6 +93,16 @@ export default function Reports() {
     queryFn: () => base44.entities.User.list(),
   });
 
+  const { data: departments = [] } = useQuery({
+    queryKey: ['report-departments'],
+    queryFn: () => base44.entities.Department.list('name'),
+  });
+
+  const { data: userGroups = [] } = useQuery({
+    queryKey: ['report-user-groups'],
+    queryFn: () => base44.entities.Group.list('name'),
+  });
+
   // Filter tasks based on selections
   const filteredTasks = tasks.filter(t => {
     if (selectedProject !== 'all' && t.project_id !== selectedProject) return false;
@@ -101,6 +113,29 @@ export default function Reports() {
       } else if (t.group_id !== selectedGroup) {
         return false;
       }
+    }
+    
+    // Filter by Department
+    if (selectedDepartment !== 'all') {
+      const assignee = users.find(u => u.email === t.assignee_email);
+      if (!assignee || assignee.department_id !== selectedDepartment) return false;
+    }
+
+    // Filter by User Group
+    if (selectedUserGroup !== 'all') {
+      const group = userGroups.find(g => g.id === selectedUserGroup);
+      if (!group || !group.members.includes(t.assignee_email)) return false;
+    }
+
+    return true;
+  });
+
+  // Filter users based on Department and Group selection
+  const filteredUsers = users.filter(u => {
+    if (selectedDepartment !== 'all' && u.department_id !== selectedDepartment) return false;
+    if (selectedUserGroup !== 'all') {
+      const group = userGroups.find(g => g.id === selectedUserGroup);
+      if (!group || !group.members.includes(u.email)) return false;
     }
     return true;
   });
@@ -294,10 +329,32 @@ export default function Reports() {
             onChange={(e) => setSelectedGroup(e.target.value)}
             className="text-sm border border-slate-200 rounded-lg px-3 py-2"
           >
-            <option value="all">All Groups</option>
-            <option value="ungrouped">Ungrouped</option>
+            <option value="all">All Task Groups</option>
+            <option value="ungrouped">Ungrouped Tasks</option>
             {taskGroups.map(g => (
               <option key={g.id} value={g.id}>{g.name}</option>
+            ))}
+          </select>
+
+          <select
+            value={selectedUserGroup}
+            onChange={(e) => setSelectedUserGroup(e.target.value)}
+            className="text-sm border border-slate-200 rounded-lg px-3 py-2"
+          >
+            <option value="all">All User Groups</option>
+            {userGroups.map(g => (
+              <option key={g.id} value={g.id}>{g.name}</option>
+            ))}
+          </select>
+
+          <select
+            value={selectedDepartment}
+            onChange={(e) => setSelectedDepartment(e.target.value)}
+            className="text-sm border border-slate-200 rounded-lg px-3 py-2"
+          >
+            <option value="all">All Departments</option>
+            {departments.map(d => (
+              <option key={d.id} value={d.id}>{d.name}</option>
             ))}
           </select>
 
@@ -306,8 +363,8 @@ export default function Reports() {
             onChange={(e) => setSelectedUser(e.target.value)}
             className="text-sm border border-slate-200 rounded-lg px-3 py-2"
           >
-            <option value="all">All Users</option>
-            {users.map(u => (
+            <option value="all">All Members</option>
+            {filteredUsers.map(u => (
               <option key={u.email} value={u.email}>{u.full_name || u.email}</option>
             ))}
           </select>
