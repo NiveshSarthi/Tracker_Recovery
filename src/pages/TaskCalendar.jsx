@@ -29,7 +29,9 @@ import {
   List,
   Filter,
   Flag,
-  X
+  X,
+  Video,
+  CheckSquare
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -44,8 +46,15 @@ import {
   Dialog,
   DialogContent,
 } from '@/components/ui/dialog';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import CalendarTaskCard from '@/components/calendar/CalendarTaskCard';
 import TaskDetailModal from '@/components/calendar/TaskDetailModal';
+import ScheduleMeetingDialog from '@/components/meetings/ScheduleMeetingDialog';
 
 const priorityIcons = {
   critical: { color: 'text-red-500', bg: 'bg-red-500' },
@@ -69,6 +78,8 @@ export default function TaskCalendar() {
   const [selectedTask, setSelectedTask] = useState(null);
   const [showFilters, setShowFilters] = useState(false);
   const [draggedTask, setDraggedTask] = useState(null);
+  const [showScheduleDialog, setShowScheduleDialog] = useState(false);
+  const [selectedDateForAction, setSelectedDateForAction] = useState(new Date());
   const [filters, setFilters] = useState({
     project: 'all',
     status: 'all',
@@ -408,7 +419,7 @@ export default function TaskCalendar() {
                 <div
                   key={idx}
                   className={cn(
-                    "border-r border-b border-slate-100 p-2 min-h-[120px] transition-colors",
+                    "border-r border-b border-slate-100 p-2 min-h-[120px] transition-colors relative group",
                     !isCurrentMonth && viewMode === 'month' && "bg-slate-50/50",
                     isCurrentDay && "bg-indigo-50/50",
                     draggedTask && "hover:bg-indigo-50"
@@ -416,6 +427,36 @@ export default function TaskCalendar() {
                   onDragOver={handleDragOver}
                   onDrop={(e) => handleDrop(e, day)}
                 >
+                  {/* Add Button (Centered) */}
+                  <div className="absolute inset-0 flex items-center justify-center z-10 pointer-events-none">
+                    <div className="pointer-events-auto">
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="secondary" size="icon" className="h-8 w-8 rounded-full shadow-md bg-white/80 hover:bg-indigo-50 text-indigo-600 border border-indigo-100 opacity-0 group-hover:opacity-100 transition-opacity data-[state=open]:opacity-100">
+                            <Plus className="w-5 h-5" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="center">
+                          <DropdownMenuItem onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedDateForAction(day);
+                            setShowScheduleDialog(true);
+                          }}>
+                            <Video className="w-4 h-4 mr-2" />
+                            Meeting Section
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={(e) => {
+                            e.stopPropagation();
+                            handleCreateTask(day);
+                          }}>
+                            <CheckSquare className="w-4 h-4 mr-2" />
+                            Task
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </div>
+                  </div>
+
                   <div className="flex items-center justify-between mb-2">
                     <span className={cn(
                       "text-sm font-medium",
@@ -425,14 +466,6 @@ export default function TaskCalendar() {
                     )}>
                       {format(day, 'd')}
                     </span>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="w-6 h-6 opacity-0 hover:opacity-100 group-hover:opacity-100"
-                      onClick={() => handleCreateTask(day)}
-                    >
-                      <Plus className="w-3 h-3" />
-                    </Button>
                   </div>
 
                   <div className="space-y-1 overflow-y-auto max-h-[calc(100%-32px)]">
@@ -470,6 +503,12 @@ export default function TaskCalendar() {
         task={selectedTask}
         project={projects.find(p => p.id === selectedTask?.project_id)}
         onClose={() => setSelectedTask(null)}
+      />
+
+      <ScheduleMeetingDialog
+        open={showScheduleDialog}
+        onOpenChange={setShowScheduleDialog}
+        defaultDate={selectedDateForAction}
       />
     </div>
   );
