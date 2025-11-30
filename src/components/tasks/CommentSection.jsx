@@ -11,7 +11,8 @@ import {
   Trash2,
   Reply,
   Smile,
-  Paperclip
+  Paperclip,
+  X
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -89,6 +90,14 @@ export default function CommentSection({ taskId, comments = [], users = [], curr
       queryClient.invalidateQueries({ queryKey: ['task-comments', taskId] });
     },
   });
+
+  const handleDeleteAttachment = (comment, index) => {
+    const newAttachments = comment.attachments.filter((_, i) => i !== index);
+    updateCommentMutation.mutate({
+      id: comment.id,
+      data: { attachments: newAttachments }
+    });
+  };
 
   const extractMentions = (text) => {
     const mentionRegex = /@([^\s]+)/g;
@@ -215,7 +224,7 @@ export default function CommentSection({ taskId, comments = [], users = [], curr
                     
                     if (isAudio) {
                       return (
-                        <div key={i} className="flex items-center gap-2 bg-slate-50 rounded-lg p-2 border border-slate-100">
+                        <div key={i} className="relative group flex items-center gap-2 bg-slate-50 rounded-lg p-2 border border-slate-100 pr-8">
                           <div className="flex items-center gap-2">
                             <div className="bg-indigo-100 p-1.5 rounded-full">
                               <Mic className="w-3 h-3 text-indigo-600" />
@@ -231,21 +240,39 @@ export default function CommentSection({ taskId, comments = [], users = [], curr
                           >
                             <Paperclip className="w-3 h-3" />
                           </a>
+                          {(isOwner || isAdmin) && (
+                            <button
+                              onClick={() => handleDeleteAttachment(comment, i)}
+                              className="absolute top-1/2 -translate-y-1/2 right-2 text-slate-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"
+                              title="Delete voice note"
+                            >
+                              <X className="w-3 h-3" />
+                            </button>
+                          )}
                         </div>
                       );
                     }
 
                     return (
-                      <a 
-                        key={i}
-                        href={att.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex items-center gap-1 px-2 py-1 bg-slate-100 rounded text-xs text-indigo-600 hover:bg-slate-200"
-                      >
-                        <Paperclip className="w-3 h-3" />
-                        {att.name}
-                      </a>
+                      <div key={i} className="relative group">
+                        <a 
+                          href={att.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex items-center gap-1 px-2 py-1 bg-slate-100 rounded text-xs text-indigo-600 hover:bg-slate-200"
+                        >
+                          <Paperclip className="w-3 h-3" />
+                          {att.name}
+                        </a>
+                        {(isOwner || isAdmin) && (
+                          <button
+                            onClick={() => handleDeleteAttachment(comment, i)}
+                            className="absolute -top-1.5 -right-1.5 bg-white rounded-full p-0.5 shadow-sm border border-slate-200 text-slate-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"
+                          >
+                            <X className="w-2.5 h-2.5" />
+                          </button>
+                        )}
+                      </div>
                     );
                   })}
                 </div>
