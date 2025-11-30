@@ -100,7 +100,7 @@ export default function UserManagement() {
 
   const { data: invitations = [] } = useQuery({
     queryKey: ['invitations'],
-    queryFn: () => base44.entities.UserInvitation.list('-created_date'),
+    queryFn: () => base44.entities.UserInvitation.list('-created_date', 100),
   });
 
   const { data: currentUser } = useQuery({
@@ -222,7 +222,21 @@ export default function UserManagement() {
     return departments.find(d => d.id === deptId)?.name || 'No Department';
   };
 
-  const filteredUsers = users.filter(user => {
+  const allUsers = [
+    ...users.map(u => ({ ...u, type: 'user' })),
+    ...invitations
+      .filter(i => !users.some(u => u.email === i.email))
+      .map(i => ({
+        ...i,
+        type: 'invitation',
+        id: i.id,
+        active: true, // Treat invited users as active for display purposes
+        status: i.status === 'accepted' ? 'approved' : 'invited',
+        last_login: null
+      }))
+  ];
+
+  const filteredUsers = allUsers.filter(user => {
     // Search filter
     if (search) {
       const searchLower = search.toLowerCase();
@@ -450,25 +464,33 @@ export default function UserManagement() {
                         </span>
                       </td>
                       <td className="px-4 py-3">
-                        <div className="flex items-center gap-2">
-                          <Switch
-                            checked={user.active !== false}
-                            onCheckedChange={(checked) => 
-                              toggleUserActiveMutation.mutate({ 
-                                userId: user.id, 
-                                active: checked, 
-                                user 
-                              })
-                            }
-                            disabled={user.id === currentUser?.id}
-                          />
-                          <Badge className={cn(
-                            "text-xs",
-                            user.active !== false ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-600"
+                        {user.type === 'invitation' ? (
+                          <Badge className={cn("text-xs", 
+                            user.status === 'approved' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'
                           )}>
-                            {user.active !== false ? 'Active' : 'Inactive'}
+                            {user.status === 'approved' ? 'Approved' : 'Invited'}
                           </Badge>
-                        </div>
+                        ) : (
+                          <div className="flex items-center gap-2">
+                            <Switch
+                              checked={user.active !== false}
+                              onCheckedChange={(checked) => 
+                                toggleUserActiveMutation.mutate({ 
+                                  userId: user.id, 
+                                  active: checked, 
+                                  user 
+                                })
+                              }
+                              disabled={user.id === currentUser?.id}
+                            />
+                            <Badge className={cn(
+                              "text-xs",
+                              user.active !== false ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-600"
+                            )}>
+                              {user.active !== false ? 'Active' : 'Inactive'}
+                            </Badge>
+                          </div>
+                        )}
                       </td>
                       <td className="px-4 py-3">
                         <span className="text-sm text-slate-600">
@@ -484,46 +506,66 @@ export default function UserManagement() {
                         </span>
                       </td>
                       <td className="px-4 py-3 text-right">
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" className="w-8 h-8">
-                              <MoreHorizontal className="w-4 h-4" />
+                        {user.type === 'invitation' ? (
+                          <div className="flex justify-end gap-2">
+                            <Button 
+                              variant="ghost" 
+                              size="sm"
+                              onClick={() => resendInvitationMutation.mutate(user)}
+                            >
+                              <Send className="w-4 h-4 mr-1" />
                             </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuItem onClick={() => setEditingUser(user)}>
-                              <Edit className="w-4 h-4 mr-2" />
-                              Edit User
-                            </DropdownMenuItem>
-                            <DropdownMenuSeparator />
-                            {user.active !== false ? (
-                              <DropdownMenuItem 
-                                onClick={() => toggleUserActiveMutation.mutate({ 
-                                  userId: user.id, 
-                                  active: false, 
-                                  user 
-                                })}
-                                disabled={user.id === currentUser?.id}
-                                className="text-red-600"
-                              >
-                                <PowerOff className="w-4 h-4 mr-2" />
-                                Deactivate
+                            <Button 
+                              variant="ghost" 
+                              size="sm"
+                              className="text-red-600 hover:text-red-700"
+                              onClick={() => revokeInvitationMutation.mutate(user.id)}
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </Button>
+                          </div>
+                        ) : (
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button variant="ghost" size="icon" className="w-8 h-8">
+                                <MoreHorizontal className="w-4 h-4" />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              <DropdownMenuItem onClick={() => setEditingUser(user)}>
+                                <Edit className="w-4 h-4 mr-2" />
+                                Edit User
                               </DropdownMenuItem>
-                            ) : (
-                              <DropdownMenuItem 
-                                onClick={() => toggleUserActiveMutation.mutate({ 
-                                  userId: user.id, 
-                                  active: true, 
-                                  user 
-                                })}
-                                className="text-emerald-600"
-                              >
-                                <Power className="w-4 h-4 mr-2" />
-                                Activate
-                              </DropdownMenuItem>
-                            )}
-                          </DropdownMenuContent>
-                        </DropdownMenu>
+                              <DropdownMenuSeparator />
+                              {user.active !== false ? (
+                                <DropdownMenuItem 
+                                  onClick={() => toggleUserActiveMutation.mutate({ 
+                                    userId: user.id, 
+                                    active: false, 
+                                    user 
+                                  })}
+                                  disabled={user.id === currentUser?.id}
+                                  className="text-red-600"
+                                >
+                                  <PowerOff className="w-4 h-4 mr-2" />
+                                  Deactivate
+                                </DropdownMenuItem>
+                              ) : (
+                                <DropdownMenuItem 
+                                  onClick={() => toggleUserActiveMutation.mutate({ 
+                                    userId: user.id, 
+                                    active: true, 
+                                    user 
+                                  })}
+                                  className="text-emerald-600"
+                                >
+                                  <Power className="w-4 h-4 mr-2" />
+                                  Activate
+                                </DropdownMenuItem>
+                              )}
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        )}
                       </td>
                     </tr>
                   ))}
