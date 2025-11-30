@@ -113,11 +113,11 @@ export default function CommentSection({ taskId, comments = [], users = [], curr
   };
 
   const handleSubmit = () => {
-    if (!newComment.trim()) return;
+    if (!newComment.trim() && attachments.length === 0) return;
     
     addCommentMutation.mutate({
       task_id: taskId,
-      content: newComment,
+      content: newComment || (attachments.length > 0 ? '' : newComment),
       author_email: currentUser?.email,
       parent_comment_id: replyTo?.id || null,
       mentions: extractMentions(newComment),
@@ -412,7 +412,7 @@ export default function CommentSection({ taskId, comments = [], users = [], curr
             <Button 
               size="sm"
               onClick={handleSubmit}
-              disabled={!newComment.trim() || addCommentMutation.isPending}
+              disabled={(!newComment.trim() && attachments.length === 0) || addCommentMutation.isPending}
             >
               <Send className="w-4 h-4 mr-2" />
               Send
