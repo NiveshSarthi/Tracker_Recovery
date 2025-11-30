@@ -38,6 +38,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Table,
   TableBody,
@@ -64,6 +65,8 @@ export default function GroupManagement() {
     members: []
   });
   const [memberEmail, setMemberEmail] = useState('');
+  const [selectedDepartment, setSelectedDepartment] = useState('');
+  const [addMode, setAddMode] = useState('member');
 
   const queryClient = useQueryClient();
 
@@ -75,6 +78,11 @@ export default function GroupManagement() {
   const { data: users = [] } = useQuery({
     queryKey: ['users'],
     queryFn: () => base44.entities.User.list(),
+  });
+
+  const { data: departments = [] } = useQuery({
+    queryKey: ['departments'],
+    queryFn: () => base44.entities.Department.list('name'),
   });
 
   const createGroupMutation = useMutation({
@@ -141,6 +149,19 @@ export default function GroupManagement() {
       setFormData(prev => ({ ...prev, members: [...prev.members, memberEmail] }));
       setMemberEmail('');
     }
+  };
+
+  const handleAddDepartment = () => {
+    if (!selectedDepartment) return;
+    const deptUsers = users.filter(u => u.department_id === selectedDepartment);
+    const newEmails = deptUsers
+      .map(u => u.email)
+      .filter(email => !formData.members.includes(email));
+    
+    if (newEmails.length > 0) {
+      setFormData(prev => ({ ...prev, members: [...prev.members, ...newEmails] }));
+    }
+    setSelectedDepartment('');
   };
 
   const handleRemoveMember = (email) => {
@@ -320,40 +341,77 @@ export default function GroupManagement() {
             </div>
 
             <div className="space-y-2">
-              <Label>Members</Label>
-              <div className="flex gap-2">
-                <Select value={memberEmail} onValueChange={setMemberEmail}>
-                  <SelectTrigger className="flex-1">
-                    <SelectValue placeholder="Select user" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {users
-                      .filter(u => !formData.members.includes(u.email))
-                      .map(user => (
-                        <SelectItem key={user.email} value={user.email}>
-                          {user.full_name || user.email}
-                        </SelectItem>
-                      ))}
-                  </SelectContent>
-                </Select>
-                <Button type="button" variant="outline" onClick={handleAddMember}>
-                  <UserPlus className="w-4 h-4" />
-                </Button>
-              </div>
+              <Label>Add Members</Label>
+              <Tabs value={addMode} onValueChange={setAddMode} className="w-full">
+                <TabsList className="grid w-full grid-cols-2 mb-2">
+                  <TabsTrigger value="member">By Member</TabsTrigger>
+                  <TabsTrigger value="department">By Department</TabsTrigger>
+                </TabsList>
+                
+                <TabsContent value="member" className="mt-0">
+                  <div className="flex gap-2">
+                    <Select value={memberEmail} onValueChange={setMemberEmail}>
+                      <SelectTrigger className="flex-1">
+                        <SelectValue placeholder="Select user" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {users
+                          .filter(u => !formData.members.includes(u.email))
+                          .map(user => (
+                            <SelectItem key={user.email} value={user.email}>
+                              {user.full_name || user.email}
+                            </SelectItem>
+                          ))}
+                      </SelectContent>
+                    </Select>
+                    <Button type="button" variant="outline" onClick={handleAddMember}>
+                      <UserPlus className="w-4 h-4" />
+                    </Button>
+                  </div>
+                </TabsContent>
 
-              {formData.members.length > 0 && (
-                <div className="flex flex-wrap gap-2 mt-2">
-                  {formData.members.map((email) => (
-                    <Badge key={email} variant="secondary" className="gap-1">
-                      {getUserName(email)}
-                      <X
-                        className="w-3 h-3 cursor-pointer"
-                        onClick={() => handleRemoveMember(email)}
-                      />
-                    </Badge>
-                  ))}
-                </div>
-              )}
+                <TabsContent value="department" className="mt-0">
+                  <div className="flex gap-2">
+                    <Select value={selectedDepartment} onValueChange={setSelectedDepartment}>
+                      <SelectTrigger className="flex-1">
+                        <SelectValue placeholder="Select department" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {departments.map(dept => (
+                          <SelectItem key={dept.id} value={dept.id}>
+                            {dept.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <Button type="button" variant="outline" onClick={handleAddDepartment}>
+                      <Plus className="w-4 h-4 mr-2" />
+                      Add All
+                    </Button>
+                  </div>
+                </TabsContent>
+              </Tabs>
+
+              <div className="mt-4">
+                <Label className="text-xs text-slate-500 mb-2 block">
+                  Selected Members ({formData.members.length})
+                </Label>
+                {formData.members.length > 0 ? (
+                  <div className="flex flex-wrap gap-2 p-3 bg-slate-50 rounded-lg border border-slate-100 max-h-32 overflow-y-auto">
+                    {formData.members.map((email) => (
+                      <Badge key={email} variant="secondary" className="gap-1 bg-white border border-slate-200">
+                        {getUserName(email)}
+                        <X
+                          className="w-3 h-3 cursor-pointer hover:text-red-500"
+                          onClick={() => handleRemoveMember(email)}
+                        />
+                      </Badge>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-sm text-slate-400 italic">No members added yet</p>
+                )}
+              </div>
             </div>
           </div>
 
