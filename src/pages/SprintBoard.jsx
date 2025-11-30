@@ -270,9 +270,9 @@ export default function SprintBoard() {
       </div>
 
       {/* Main Content */}
-      <div className="flex-1 flex flex-col lg:flex-row gap-6 p-6 lg:p-8 pt-0 items-start">
+      <div className="flex-1 flex flex-col gap-8 p-6 lg:p-8 pt-0">
         {/* Kanban Board */}
-        <div className="flex-1 min-w-0 w-full">
+        <div className="w-full">
           <SprintKanban 
             tasks={sprintTasks}
             onTaskMove={handleTaskMove}
@@ -280,8 +280,8 @@ export default function SprintBoard() {
           />
         </div>
 
-        {/* Sidebar */}
-        <div className="w-full lg:w-80 flex-shrink-0 space-y-4 lg:sticky lg:top-6">
+        {/* Metrics & Charts Section */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <SprintSummary tasks={sprintTasks} sprint={sprint} />
           <BurndownChart sprint={sprint} tasks={sprintTasks} />
         </div>
