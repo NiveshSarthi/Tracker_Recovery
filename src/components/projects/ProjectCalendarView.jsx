@@ -13,6 +13,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import ScheduleMeetingDialog from '@/components/meetings/ScheduleMeetingDialog';
+import AddExistingTaskDialog from '@/components/projects/AddExistingTaskDialog';
 
 const priorityColors = {
   critical: 'bg-red-500',
@@ -21,9 +22,10 @@ const priorityColors = {
   low: 'bg-slate-400',
 };
 
-export default function ProjectCalendarView({ tasks }) {
+export default function ProjectCalendarView({ tasks, allTasks = [], onTaskUpdate, projectId }) {
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [showScheduleDialog, setShowScheduleDialog] = useState(false);
+  const [showTaskDialog, setShowTaskDialog] = useState(false);
   const [selectedDate, setSelectedDate] = useState(new Date());
 
   const monthStart = startOfMonth(currentMonth);
@@ -108,7 +110,8 @@ export default function ProjectCalendarView({ tasks }) {
                     </DropdownMenuItem>
                     <DropdownMenuItem onClick={(e) => {
                       e.stopPropagation();
-                      window.location.href = createPageUrl(`NewTask?due_date=${format(day, 'yyyy-MM-dd')}`);
+                      setSelectedDate(day);
+                      setShowTaskDialog(true);
                     }}>
                       <CheckSquare className="w-4 h-4 mr-2" />
                       Task
@@ -154,6 +157,15 @@ export default function ProjectCalendarView({ tasks }) {
         open={showScheduleDialog}
         onOpenChange={setShowScheduleDialog}
         defaultDate={selectedDate}
+      />
+      
+      <AddExistingTaskDialog
+        open={showTaskDialog}
+        onClose={() => setShowTaskDialog(false)}
+        date={selectedDate}
+        tasks={allTasks}
+        onAssign={onTaskUpdate}
+        projectId={projectId}
       />
     </div>
   );

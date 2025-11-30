@@ -368,7 +368,12 @@ export default function ProjectBoard() {
           )}
 
           {viewMode === 'calendar' && (
-            <ProjectCalendarView tasks={filteredTasks} />
+            <ProjectCalendarView 
+              tasks={filteredTasks} 
+              allTasks={tasks}
+              onTaskUpdate={handleTaskMove}
+              projectId={projectId}
+            />
           )}
         </div>
       </div>
