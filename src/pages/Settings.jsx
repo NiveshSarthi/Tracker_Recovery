@@ -12,9 +12,11 @@ import {
   Save,
   Loader2,
   Check,
-  Sliders
+  Sliders,
+  Building
 } from 'lucide-react';
 import CustomFieldsManager from '@/components/admin/CustomFieldsManager';
+import DepartmentManager from '@/components/admin/DepartmentManager';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -120,6 +122,10 @@ export default function Settings() {
               <TabsTrigger value="organization" className="flex items-center gap-2">
                 <Building2 className="w-4 h-4" />
                 Organization
+              </TabsTrigger>
+              <TabsTrigger value="departments" className="flex items-center gap-2">
+                <Building className="w-4 h-4" />
+                Departments
               </TabsTrigger>
               <TabsTrigger value="custom-fields" className="flex items-center gap-2">
                 <Sliders className="w-4 h-4" />
@@ -344,6 +350,20 @@ export default function Settings() {
             </CardContent>
           </Card>
         </TabsContent>
+
+        {isAdmin && (
+          <TabsContent value="departments">
+            <Card>
+              <CardHeader>
+                <CardTitle>Department Management</CardTitle>
+                <CardDescription>Manage departments and teams</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <DepartmentManager />
+              </CardContent>
+            </Card>
+          </TabsContent>
+        )}
 
         {/* Organization Tab (Admin only) */}
         {isAdmin && (
