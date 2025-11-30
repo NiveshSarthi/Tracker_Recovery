@@ -342,7 +342,7 @@ export default function UserManagement() {
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-2xl font-bold text-slate-900">User Management</h1>
-            <p className="text-slate-500">{users.length} users</p>
+            <p className="text-slate-500">{allUsers.length} members</p>
           </div>
           <Button 
             onClick={() => setShowInviteDialog(true)}
@@ -355,7 +355,7 @@ export default function UserManagement() {
 
         <Tabs defaultValue="users">
           <TabsList>
-            <TabsTrigger value="users">Users ({users.length})</TabsTrigger>
+            <TabsTrigger value="users">All Members ({allUsers.length})</TabsTrigger>
             <TabsTrigger value="invitations">
               Pending Invitations ({pendingInvitations.length})
             </TabsTrigger>
