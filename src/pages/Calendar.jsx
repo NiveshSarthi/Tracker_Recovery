@@ -244,6 +244,7 @@ export default function Calendar() {
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
+          </div>
 
             {/* Date Number */}
             <div className="flex items-center justify-between mb-1">
