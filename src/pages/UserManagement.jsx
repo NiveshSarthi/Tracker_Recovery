@@ -147,6 +147,18 @@ export default function UserManagement() {
     },
   });
 
+  const toggleInvitationActiveMutation = useMutation({
+    mutationFn: async ({ id, active }) => {
+      // active -> 'accepted' (Approved/Active), inactive -> 'revoked'
+      const newStatus = active ? 'accepted' : 'revoked';
+      await base44.entities.UserInvitation.update(id, { status: newStatus });
+    },
+    onSuccess: (_, { active }) => {
+      queryClient.invalidateQueries({ queryKey: ['invitations'] });
+      toast.success(active ? 'Invitation activated' : 'Invitation revoked');
+    },
+  });
+
   const inviteUserMutation = useMutation({
     mutationFn: async (data) => {
       const token = Math.random().toString(36).substring(2, 15);
@@ -230,8 +242,8 @@ export default function UserManagement() {
         ...i,
         type: 'invitation',
         id: i.id,
-        active: true, // Treat invited users as active for display purposes
-        status: i.status === 'accepted' ? 'active' : 'invited',
+        active: i.status !== 'revoked',
+        status: i.status === 'accepted' ? 'active' : (i.status === 'revoked' ? 'inactive' : 'invited'),
         last_login: null
       }))
   ];
@@ -464,33 +476,34 @@ export default function UserManagement() {
                         </span>
                       </td>
                       <td className="px-4 py-3">
-                        {user.type === 'invitation' ? (
-                          <Badge className={cn("text-xs", 
-                            user.status === 'active' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'
-                          )}>
-                            {user.status === 'active' ? 'Active' : 'Invited'}
-                          </Badge>
-                        ) : (
-                          <div className="flex items-center gap-2">
-                            <Switch
-                              checked={user.active !== false}
-                              onCheckedChange={(checked) => 
+                        <div className="flex items-center gap-2">
+                          <Switch
+                            checked={user.active !== false}
+                            onCheckedChange={(checked) => {
+                              if (user.type === 'invitation') {
+                                toggleInvitationActiveMutation.mutate({ id: user.id, active: checked });
+                              } else {
                                 toggleUserActiveMutation.mutate({ 
                                   userId: user.id, 
                                   active: checked, 
                                   user 
-                                })
+                                });
                               }
-                              disabled={user.id === currentUser?.id}
-                            />
-                            <Badge className={cn(
-                              "text-xs",
-                              user.active !== false ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-600"
-                            )}>
-                              {user.active !== false ? 'Active' : 'Inactive'}
-                            </Badge>
-                          </div>
-                        )}
+                            }}
+                            disabled={user.id === currentUser?.id}
+                          />
+                          <Badge className={cn(
+                            "text-xs",
+                            user.active !== false 
+                              ? (user.status === 'active' || user.status === 'approved' ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700")
+                              : "bg-slate-100 text-slate-600"
+                          )}>
+                            {user.type === 'invitation' 
+                              ? (user.status === 'active' ? 'Active' : (user.status === 'inactive' ? 'Revoked' : 'Invited'))
+                              : (user.active !== false ? 'Active' : 'Inactive')
+                            }
+                          </Badge>
+                        </div>
                       </td>
                       <td className="px-4 py-3">
                         <span className="text-sm text-slate-600">
