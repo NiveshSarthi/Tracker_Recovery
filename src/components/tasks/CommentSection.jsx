@@ -28,6 +28,8 @@ import {
 } from '@/components/ui/popover';
 import MentionInput from '@/components/common/MentionInput';
 import FileUpload from '@/components/common/FileUpload';
+import VoiceRecorder from '@/components/common/VoiceRecorder';
+import { Mic } from 'lucide-react';
 
 const REACTIONS = ['👍', '👎', '❤️', '🎉', '😄', '🤔'];
 
@@ -208,18 +210,44 @@ export default function CommentSection({ taskId, comments = [], users = [], curr
               {/* Attachments */}
               {comment.attachments?.length > 0 && (
                 <div className="flex flex-wrap gap-2 mt-2">
-                  {comment.attachments.map((att, i) => (
-                    <a 
-                      key={i}
-                      href={att.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center gap-1 px-2 py-1 bg-slate-100 rounded text-xs text-indigo-600 hover:bg-slate-200"
-                    >
-                      <Paperclip className="w-3 h-3" />
-                      {att.name}
-                    </a>
-                  ))}
+                  {comment.attachments.map((att, i) => {
+                    const isAudio = att.type?.startsWith('audio/') || att.name.endsWith('.webm') || att.name.endsWith('.mp3') || att.name.endsWith('.wav');
+                    
+                    if (isAudio) {
+                      return (
+                        <div key={i} className="flex items-center gap-2 bg-slate-50 rounded-lg p-2 border border-slate-100">
+                          <div className="flex items-center gap-2">
+                            <div className="bg-indigo-100 p-1.5 rounded-full">
+                              <Mic className="w-3 h-3 text-indigo-600" />
+                            </div>
+                            <span className="text-xs font-medium text-slate-600">Voice Note</span>
+                          </div>
+                          <audio controls src={att.url} className="h-6 w-48" />
+                          <a 
+                            href={att.url} 
+                            download={att.name}
+                            className="text-xs text-slate-400 hover:text-slate-600"
+                            title="Download"
+                          >
+                            <Paperclip className="w-3 h-3" />
+                          </a>
+                        </div>
+                      );
+                    }
+
+                    return (
+                      <a 
+                        key={i}
+                        href={att.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center gap-1 px-2 py-1 bg-slate-100 rounded text-xs text-indigo-600 hover:bg-slate-200"
+                      >
+                        <Paperclip className="w-3 h-3" />
+                        {att.name}
+                      </a>
+                    );
+                  })}
                 </div>
               )}
 
@@ -342,13 +370,18 @@ export default function CommentSection({ taskId, comments = [], users = [], curr
           />
           
           <div className="flex items-center justify-between">
-            <FileUpload
-              compact
-              files={attachments}
-              onUpload={(file) => setAttachments(prev => [...prev, file])}
-              onRemove={(i) => setAttachments(prev => prev.filter((_, idx) => idx !== i))}
-            />
-            
+            <div className="flex items-center gap-2">
+              <FileUpload
+                compact
+                files={attachments}
+                onUpload={(file) => setAttachments(prev => [...prev, file])}
+                onRemove={(i) => setAttachments(prev => prev.filter((_, idx) => idx !== i))}
+              />
+              <VoiceRecorder 
+                onRecordingComplete={(file) => setAttachments(prev => [...prev, file])}
+              />
+            </div>
+
             <Button 
               size="sm"
               onClick={handleSubmit}

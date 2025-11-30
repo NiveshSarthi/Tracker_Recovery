@@ -292,7 +292,7 @@ export default function Dashboard() {
       {/* Third Row - Velocity & Team Workload */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
         <VelocityChart tasks={tasks} />
-        <TeamWorkload tasks={tasks} users={users} />
+        <TeamWorkload tasks={tasks} users={users} taskGroups={taskGroups} />
       </div>
 
       {/* Fourth Row - Activity, Team Feed and Meetings */}
