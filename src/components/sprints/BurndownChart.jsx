@@ -77,10 +77,10 @@ export default function BurndownChart({ sprint, tasks }) {
   }
 
   return (
-    <div className="bg-white rounded-xl border border-slate-200 p-4">
-      <h3 className="font-semibold text-slate-900 mb-4">Burndown Chart</h3>
+    <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+      <h3 className="font-semibold text-slate-900 mb-4 text-sm uppercase tracking-wider">Burndown Chart</h3>
       
-      <div className="h-48">
+      <div className="h-56">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={chartData} margin={{ top: 5, right: 5, left: -20, bottom: 5 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />

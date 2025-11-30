@@ -14,7 +14,9 @@ import {
   Target,
   Calendar,
   Users,
-  TrendingDown
+  TrendingDown,
+  AlertCircle,
+  LayoutDashboard
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -154,6 +156,7 @@ export default function SprintBoard() {
     .filter(t => t.status === 'done')
     .reduce((sum, t) => sum + (t.story_points || 0), 0);
   const progress = totalPoints > 0 ? Math.round((completedPoints / totalPoints) * 100) : 0;
+  const blockedTasks = sprintTasks.filter(t => t.status === 'blocked').length;
 
   return (
     <div className="flex flex-col h-full">
@@ -214,42 +217,54 @@ export default function SprintBoard() {
         </div>
 
         {/* Sprint Stats */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <div className="bg-white rounded-xl border border-slate-200 p-4">
-            <div className="flex items-center gap-2 text-slate-500 text-sm mb-1">
-              <Target className="w-4 h-4" />
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+          <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+            <div className="flex items-center gap-2 text-slate-500 text-sm font-medium mb-2">
+              <Target className="w-4 h-4 text-blue-500" />
               Progress
             </div>
-            <div className="flex items-center gap-3">
-              <span className="text-2xl font-bold">{progress}%</span>
-              <Progress value={progress} className="flex-1 h-2" />
+            <div className="space-y-2">
+              <span className="text-2xl font-bold text-slate-900">{progress}%</span>
+              <Progress value={progress} className="h-1.5 bg-slate-100" />
             </div>
           </div>
 
-          <div className="bg-white rounded-xl border border-slate-200 p-4">
-            <div className="flex items-center gap-2 text-slate-500 text-sm mb-1">
-              <TrendingDown className="w-4 h-4" />
+          <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+            <div className="flex items-center gap-2 text-slate-500 text-sm font-medium mb-2">
+              <TrendingDown className="w-4 h-4 text-indigo-500" />
               Story Points
             </div>
-            <span className="text-2xl font-bold">{completedPoints}/{totalPoints}</span>
+            <span className="text-2xl font-bold text-slate-900">{completedPoints} <span className="text-slate-400 text-lg font-normal">/ {totalPoints}</span></span>
           </div>
 
-          <div className="bg-white rounded-xl border border-slate-200 p-4">
-            <div className="flex items-center gap-2 text-slate-500 text-sm mb-1">
-              <Calendar className="w-4 h-4" />
-              Days Left
+          <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+            <div className="flex items-center gap-2 text-slate-500 text-sm font-medium mb-2">
+              <LayoutDashboard className="w-4 h-4 text-emerald-500" />
+              Tasks
             </div>
-            <span className="text-2xl font-bold">
-              {daysRemaining !== null ? daysRemaining : '-'}
+            <span className="text-2xl font-bold text-slate-900">{sprintTasks.length}</span>
+          </div>
+
+          <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+            <div className="flex items-center gap-2 text-slate-500 text-sm font-medium mb-2">
+              <AlertCircle className="w-4 h-4 text-red-500" />
+              Blocked
+            </div>
+            <span className={cn("text-2xl font-bold", blockedTasks > 0 ? "text-red-600" : "text-slate-900")}>
+              {blockedTasks}
             </span>
           </div>
 
-          <div className="bg-white rounded-xl border border-slate-200 p-4">
-            <div className="flex items-center gap-2 text-slate-500 text-sm mb-1">
-              <Users className="w-4 h-4" />
-              Tasks
+          <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+            <div className="flex items-center gap-2 text-slate-500 text-sm font-medium mb-2">
+              <Calendar className="w-4 h-4 text-slate-500" />
+              Time Remaining
             </div>
-            <span className="text-2xl font-bold">{sprintTasks.length}</span>
+            <span className="text-2xl font-bold text-slate-900">
+              {daysRemaining !== null ? (
+                <>{daysRemaining} <span className="text-slate-400 text-lg font-normal">days</span></>
+              ) : '-'}
+            </span>
           </div>
         </div>
       </div>

@@ -31,10 +31,10 @@ export default function SprintSummary({ tasks, sprint }) {
   const totalTasks = tasks.length;
 
   return (
-    <div className="bg-white rounded-xl border border-slate-200 p-4">
-      <h3 className="font-semibold text-slate-900 mb-4">Tasks by Status</h3>
+    <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+      <h3 className="font-semibold text-slate-900 mb-4 text-sm uppercase tracking-wider">Status Breakdown</h3>
       
-      <div className="space-y-3">
+      <div className="space-y-4">
         {statusConfig.map(status => {
           const count = getCountByStatus(status.id);
           const points = getPointsByStatus(status.id);
