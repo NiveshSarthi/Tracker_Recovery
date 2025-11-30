@@ -84,7 +84,7 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
       
       <aside className={cn(
         "fixed lg:relative z-50 h-full bg-slate-900 text-white transition-all duration-300 flex flex-col",
-        collapsed ? "-translate-x-full lg:translate-x-0 lg:w-20" : "translate-x-0 w-72"
+        collapsed ? "-translate-x-full lg:translate-x-0 lg:w-20" : "translate-x-0 w-full sm:w-72 lg:w-72"
       )}>
         {/* Header */}
         <div className="h-16 flex items-center justify-between px-4 border-b border-slate-800">

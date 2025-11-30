@@ -150,6 +150,7 @@ export default function CommentSection({ taskId, comments = [], users = [], curr
   const renderComment = (comment, isReply = false) => {
     const isEditing = editingId === comment.id;
     const isOwner = comment.author_email === currentUser?.email;
+    const isAdmin = currentUser?.role === 'admin';
     const replies = getReplies(comment.id);
 
     return (
@@ -279,7 +280,7 @@ export default function CommentSection({ taskId, comments = [], users = [], curr
           )}
         </div>
 
-        {isOwner && !isEditing && (
+        {(isOwner || isAdmin) && !isEditing && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="icon" className="w-8 h-8">
@@ -294,13 +295,15 @@ export default function CommentSection({ taskId, comments = [], users = [], curr
                 <Edit className="w-4 h-4 mr-2" />
                 Edit
               </DropdownMenuItem>
-              <DropdownMenuItem 
-                className="text-red-600"
-                onClick={() => deleteCommentMutation.mutate(comment.id)}
-              >
-                <Trash2 className="w-4 h-4 mr-2" />
-                Delete
-              </DropdownMenuItem>
+              {isAdmin && (
+                <DropdownMenuItem 
+                  className="text-red-600"
+                  onClick={() => deleteCommentMutation.mutate(comment.id)}
+                >
+                  <Trash2 className="w-4 h-4 mr-2" />
+                  Delete
+                </DropdownMenuItem>
+              )}
             </DropdownMenuContent>
           </DropdownMenu>
         )}

@@ -58,6 +58,7 @@ export default function Reports() {
   const [reportType, setReportType] = useState('overview');
   const [selectedProject, setSelectedProject] = useState('all');
   const [selectedUser, setSelectedUser] = useState('all');
+  const [selectedGroup, setSelectedGroup] = useState('all');
   const [user, setUser] = useState(null);
 
   useEffect(() => {
@@ -75,6 +76,11 @@ export default function Reports() {
     queryFn: () => base44.entities.Task.list('-created_date', 1000),
   });
 
+  const { data: taskGroups = [] } = useQuery({
+    queryKey: ['report-groups'],
+    queryFn: () => base44.entities.TaskGroup.list('order'),
+  });
+
   const { data: projects = [] } = useQuery({
     queryKey: ['report-projects'],
     queryFn: () => base44.entities.Project.list(),
@@ -89,6 +95,13 @@ export default function Reports() {
   const filteredTasks = tasks.filter(t => {
     if (selectedProject !== 'all' && t.project_id !== selectedProject) return false;
     if (selectedUser !== 'all' && t.assignee_email !== selectedUser) return false;
+    if (selectedGroup !== 'all') {
+      if (selectedGroup === 'ungrouped') {
+        if (t.group_id) return false;
+      } else if (t.group_id !== selectedGroup) {
+        return false;
+      }
+    }
     return true;
   });
 
@@ -273,6 +286,18 @@ export default function Reports() {
             <option value="all">All Projects</option>
             {projects.map(p => (
               <option key={p.id} value={p.id}>{p.name}</option>
+            ))}
+          </select>
+
+          <select
+            value={selectedGroup}
+            onChange={(e) => setSelectedGroup(e.target.value)}
+            className="text-sm border border-slate-200 rounded-lg px-3 py-2"
+          >
+            <option value="all">All Groups</option>
+            <option value="ungrouped">Ungrouped</option>
+            {taskGroups.map(g => (
+              <option key={g.id} value={g.id}>{g.name}</option>
             ))}
           </select>
 

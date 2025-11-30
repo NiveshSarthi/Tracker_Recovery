@@ -31,7 +31,8 @@ import {
   List,
   Filter,
   Eye,
-  EyeOff
+  EyeOff,
+  CheckSquare
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -45,6 +46,7 @@ import {
   DropdownMenuTrigger,
   DropdownMenuSeparator,
   DropdownMenuLabel,
+  DropdownMenuItem,
 } from '@/components/ui/dropdown-menu';
 import CalendarEventCard from '@/components/calendar/CalendarEventCard';
 import DayDetailPanel from '@/components/calendar/DayDetailPanel';
@@ -208,12 +210,40 @@ export default function Calendar() {
             key={currentDay.toString()}
             onClick={() => setSelectedDate(currentDay)}
             className={cn(
-              "min-h-[100px] sm:min-h-[120px] lg:min-h-[140px] p-1 sm:p-2 border-b border-r border-slate-100 dark:border-slate-700 cursor-pointer transition-all",
+              "min-h-[100px] sm:min-h-[120px] lg:min-h-[140px] p-1 sm:p-2 border-b border-r border-slate-100 dark:border-slate-700 cursor-pointer transition-all group relative",
               !isCurrentMonth && "bg-slate-50/50 dark:bg-slate-800/50",
               isSelected && "bg-indigo-50 dark:bg-indigo-900/20 ring-2 ring-indigo-500 ring-inset",
               !isSelected && "hover:bg-slate-50 dark:hover:bg-slate-800"
             )}
           >
+            {/* Add Button (Corner) */}
+            <div className="absolute top-1 right-1 opacity-0 group-hover:opacity-100 transition-opacity z-10">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon" className="h-6 w-6 hover:bg-indigo-100 text-indigo-600">
+                    <Plus className="w-4 h-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onClick={(e) => {
+                    e.stopPropagation();
+                    setSelectedDate(currentDay);
+                    setShowScheduleDialog(true);
+                  }}>
+                    <Video className="w-4 h-4 mr-2" />
+                    Schedule Meeting
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={(e) => {
+                    e.stopPropagation();
+                    window.location.href = createPageUrl('NewTask');
+                  }}>
+                    <CheckSquare className="w-4 h-4 mr-2" />
+                    Create Task
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+
             {/* Date Number */}
             <div className="flex items-center justify-between mb-1">
               <div className={cn(
