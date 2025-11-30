@@ -455,6 +455,7 @@ export default function TaskCalendar() {
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </div>
+                </div>
 
                   <div className="flex items-center justify-between mb-2">
                     <span className={cn(

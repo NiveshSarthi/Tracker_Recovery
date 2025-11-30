@@ -116,6 +116,7 @@ export default function ProjectCalendarView({ tasks }) {
                   </DropdownMenuContent>
                 </DropdownMenu>
               </div>
+            </div>
 
               <div className={cn(
                 "text-xs font-medium mb-1",
