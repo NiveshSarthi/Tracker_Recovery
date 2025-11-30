@@ -68,7 +68,7 @@ export default function SprintKanban({ tasks, onTaskMove, onRemoveTask }) {
   };
 
   return (
-    <div className="flex gap-4 h-full overflow-x-auto pb-4">
+    <div className="flex gap-4 overflow-x-auto pb-4 items-start">
       {columns.map(column => {
         const columnTasks = getTasksByStatus(column.id);
         const totalPoints = columnTasks.reduce((sum, t) => sum + (t.story_points || 0), 0);
@@ -97,7 +97,7 @@ export default function SprintKanban({ tasks, onTaskMove, onRemoveTask }) {
             </div>
 
             {/* Tasks */}
-            <div className="flex-1 overflow-y-auto p-2 space-y-2">
+            <div className="p-2 space-y-2">
               {columnTasks.map(task => (
                 <div
                   key={task.id}

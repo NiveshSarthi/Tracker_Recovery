@@ -159,7 +159,7 @@ export default function SprintBoard() {
   const blockedTasks = sprintTasks.filter(t => t.status === 'blocked').length;
 
   return (
-    <div className="flex flex-col h-full">
+    <div className="flex flex-col min-h-screen">
       {/* Header */}
       <div className="p-6 lg:p-8 pb-4 space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -270,9 +270,9 @@ export default function SprintBoard() {
       </div>
 
       {/* Main Content */}
-      <div className="flex-1 flex gap-6 p-6 lg:p-8 pt-0 overflow-hidden">
+      <div className="flex-1 flex flex-col lg:flex-row gap-6 p-6 lg:p-8 pt-0 items-start">
         {/* Kanban Board */}
-        <div className="flex-1 overflow-hidden">
+        <div className="flex-1 min-w-0 w-full">
           <SprintKanban 
             tasks={sprintTasks}
             onTaskMove={handleTaskMove}
@@ -281,7 +281,7 @@ export default function SprintBoard() {
         </div>
 
         {/* Sidebar */}
-        <div className="w-80 flex-shrink-0 space-y-4 overflow-auto hidden lg:block">
+        <div className="w-full lg:w-80 flex-shrink-0 space-y-4 lg:sticky lg:top-6">
           <SprintSummary tasks={sprintTasks} sprint={sprint} />
           <BurndownChart sprint={sprint} tasks={sprintTasks} />
         </div>
