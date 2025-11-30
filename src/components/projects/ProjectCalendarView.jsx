@@ -3,9 +3,16 @@ import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay, isToday, addMonths, subMonths } from 'date-fns';
 import { cn } from '@/lib/utils';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Plus, Video, CheckSquare } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import ScheduleMeetingDialog from '@/components/meetings/ScheduleMeetingDialog';
 
 const priorityColors = {
   critical: 'bg-red-500',
@@ -16,6 +23,8 @@ const priorityColors = {
 
 export default function ProjectCalendarView({ tasks }) {
   const [currentMonth, setCurrentMonth] = useState(new Date());
+  const [showScheduleDialog, setShowScheduleDialog] = useState(false);
+  const [selectedDate, setSelectedDate] = useState(new Date());
 
   const monthStart = startOfMonth(currentMonth);
   const monthEnd = endOfMonth(currentMonth);
@@ -74,11 +83,41 @@ export default function ProjectCalendarView({ tasks }) {
             <div
               key={day.toISOString()}
               className={cn(
-                "min-h-[80px] p-1 rounded border border-transparent hover:border-slate-200 transition-colors",
+                "min-h-[80px] p-1 rounded border border-transparent hover:border-slate-200 transition-colors relative group",
                 !isSameMonth(day, currentMonth) && "bg-slate-50 text-slate-400",
                 isCurrentDay && "bg-indigo-50 border-indigo-200"
               )}
             >
+              {/* Add Button (Centered) */}
+              <div className="absolute inset-0 flex items-center justify-center z-10 pointer-events-none">
+                <div className="pointer-events-auto">
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="secondary" size="icon" className="h-8 w-8 rounded-full shadow-md bg-white/80 hover:bg-indigo-50 text-indigo-600 border border-indigo-100 opacity-0 group-hover:opacity-100 transition-opacity data-[state=open]:opacity-100">
+                        <Plus className="w-5 h-5" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="center">
+                      <DropdownMenuItem onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedDate(day);
+                        setShowScheduleDialog(true);
+                      }}>
+                        <Video className="w-4 h-4 mr-2" />
+                        Meeting Section
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={(e) => {
+                        e.stopPropagation();
+                        window.location.href = createPageUrl(`NewTask?due_date=${format(day, 'yyyy-MM-dd')}`);
+                      }}>
+                        <CheckSquare className="w-4 h-4 mr-2" />
+                        Task
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
+              </div>
+
               <div className={cn(
                 "text-xs font-medium mb-1",
                 isCurrentDay && "text-indigo-600"
@@ -110,6 +149,12 @@ export default function ProjectCalendarView({ tasks }) {
           );
         })}
       </div>
+      
+      <ScheduleMeetingDialog
+        open={showScheduleDialog}
+        onOpenChange={setShowScheduleDialog}
+        defaultDate={selectedDate}
+      />
     </div>
   );
 }
