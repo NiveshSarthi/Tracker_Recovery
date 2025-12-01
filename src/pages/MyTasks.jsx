@@ -81,7 +81,7 @@ export default function MyTasks() {
 
   const { data: tasks = [], isLoading } = useQuery({
     queryKey: ['my-tasks'],
-    queryFn: () => base44.entities.Task.list('-updated_date', 200),
+    queryFn: () => base44.entities.Task.list('-updated_date', 1000),
     enabled: !!user,
   });
 

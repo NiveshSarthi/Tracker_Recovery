@@ -57,17 +57,21 @@ export default function Projects() {
 
   const { data: projects = [], isLoading } = useQuery({
     queryKey: ['projects'],
-    queryFn: () => base44.entities.Project.list('-updated_date'),
+    queryFn: () => base44.entities.Project.list('-updated_date', 1000),
   });
 
   const { data: tasks = [] } = useQuery({
     queryKey: ['all-tasks'],
-    queryFn: () => base44.entities.Task.list('-updated_date', 500),
+    queryFn: () => base44.entities.Task.list('-updated_date', 2000),
   });
 
   const filteredProjects = projects.filter(project => {
-    if (searchQuery && !project.name.toLowerCase().includes(searchQuery.toLowerCase())) {
-      return false;
+    if (searchQuery) {
+      const searchLower = searchQuery.toLowerCase();
+      if (!project.name.toLowerCase().includes(searchLower) &&
+          !(project.description || '').toLowerCase().includes(searchLower)) {
+        return false;
+      }
     }
     if (statusFilter !== 'all' && project.status !== statusFilter) {
       return false;

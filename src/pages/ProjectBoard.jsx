@@ -63,7 +63,7 @@ export default function ProjectBoard() {
 
   const { data: tasks = [], isLoading: tasksLoading } = useQuery({
     queryKey: ['project-tasks', projectId],
-    queryFn: () => base44.entities.Task.filter({ project_id: projectId }, '-updated_date'),
+    queryFn: () => base44.entities.Task.filter({ project_id: projectId }, '-updated_date', 1000),
     enabled: !!projectId,
   });
 
@@ -97,7 +97,10 @@ export default function ProjectBoard() {
   const filteredTasks = tasks.filter(task => {
     if (filters.search) {
       const searchLower = filters.search.toLowerCase();
-      if (!task.title.toLowerCase().includes(searchLower)) return false;
+      if (!task.title.toLowerCase().includes(searchLower) &&
+          !(task.description || '').toLowerCase().includes(searchLower)) {
+        return false;
+      }
     }
     if (filters.status !== 'all' && task.status !== filters.status) return false;
     if (filters.priority !== 'all' && task.priority !== filters.priority) return false;
