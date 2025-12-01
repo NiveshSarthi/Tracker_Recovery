@@ -122,7 +122,7 @@ export default function TaskDetail() {
     queryFn: () => base44.entities.Sprint.filter({ status: 'active' }),
   });
 
-  const taskSprint = sprints.find(s => s.id === task.sprint_id) || (task.sprint_id ? { id: task.sprint_id, name: 'Unknown Sprint' } : null);
+  const taskSprint = task ? (sprints.find(s => s.id === task.sprint_id) || (task.sprint_id ? { id: task.sprint_id, name: 'Unknown Sprint' } : null)) : null;
 
   const { data: comments = [] } = useQuery({
     queryKey: ['task-comments', taskId],
