@@ -280,9 +280,9 @@ export default function Header({ user, onToggleSidebar, notifications = [] }) {
                             key={p.id} 
                             to={createPageUrl(`ProjectBoard?id=${p.id}`)}
                             onClick={() => setSearchOpen(false)}
-                            className="block p-2 hover:bg-slate-100 rounded-lg"
+                            className="block p-2 hover:bg-slate-100 rounded-lg overflow-hidden"
                           >
-                            <div className="font-medium">{p.name}</div>
+                            <div className="font-medium truncate">{p.name}</div>
                             <div className="text-xs text-slate-500 truncate">{p.description}</div>
                           </Link>
                         ))}
@@ -299,11 +299,11 @@ export default function Header({ user, onToggleSidebar, notifications = [] }) {
                             key={t.id} 
                             to={createPageUrl(`TaskDetail?id=${t.id}`)}
                             onClick={() => setSearchOpen(false)}
-                            className="block p-2 hover:bg-slate-100 rounded-lg"
+                            className="block p-2 hover:bg-slate-100 rounded-lg overflow-hidden"
                           >
-                            <div className="flex items-center justify-between">
-                              <span className="font-medium">{t.title}</span>
-                              <Badge variant="outline" className="text-[10px]">{t.status}</Badge>
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-medium truncate">{t.title}</span>
+                              <Badge variant="outline" className="text-[10px] flex-shrink-0">{t.status}</Badge>
                             </div>
                             <div className="text-xs text-slate-500 truncate">{t.description}</div>
                           </Link>
@@ -317,14 +317,14 @@ export default function Header({ user, onToggleSidebar, notifications = [] }) {
                       <h3 className="text-xs font-semibold text-slate-500 uppercase mb-2">People</h3>
                       <div className="space-y-1">
                         {filteredResults.users.map(u => (
-                          <div key={u.id} className="flex items-center gap-3 p-2 hover:bg-slate-100 rounded-lg">
-                            <Avatar className="w-8 h-8">
+                          <div key={u.id} className="flex items-center gap-3 p-2 hover:bg-slate-100 rounded-lg overflow-hidden">
+                            <Avatar className="w-8 h-8 flex-shrink-0">
                               <AvatarImage src={u.avatar_url} />
                               <AvatarFallback>{getInitials(u.full_name)}</AvatarFallback>
                             </Avatar>
-                            <div>
-                              <div className="font-medium text-sm">{u.full_name}</div>
-                              <div className="text-xs text-slate-500">{u.email}</div>
+                            <div className="min-w-0 flex-1">
+                              <div className="font-medium text-sm truncate">{u.full_name}</div>
+                              <div className="text-xs text-slate-500 truncate">{u.email}</div>
                             </div>
                           </div>
                         ))}
