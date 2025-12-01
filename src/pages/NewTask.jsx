@@ -115,9 +115,12 @@ export default function NewTask() {
     f.domain === 'all' || f.domain === projectDomain
   );
 
-  const filteredUsers = users.filter(u => 
-    selectedDepartment === 'all' || u.department_id === selectedDepartment
-  );
+  const filteredUsers = users.filter(u => {
+    const matchesDepartment = selectedDepartment === 'all' || u.department_id === selectedDepartment;
+    const selectedGroup = userGroups.find(g => g.id === formData.assigned_group_id);
+    const matchesGroup = !formData.assigned_group_id || (selectedGroup?.members?.includes(u.email));
+    return matchesDepartment && matchesGroup;
+  });
 
   const createTaskMutation = useMutation({
     mutationFn: async (data) => {
@@ -236,17 +239,17 @@ export default function NewTask() {
               </div>
 
               <div className="space-y-2">
-                <Label className="text-sm font-medium">Group (Optional)</Label>
+                <Label className="text-sm font-medium">Task Section (Optional)</Label>
                 <Select 
                   value={formData.group_id} 
                   onValueChange={(value) => setFormData(prev => ({ ...prev, group_id: value }))}
                   disabled={!formData.project_id}
                 >
                   <SelectTrigger>
-                    <SelectValue placeholder="Select group" />
+                    <SelectValue placeholder="Select section" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value={null}>No Group</SelectItem>
+                    <SelectItem value={null}>No Section</SelectItem>
                     {taskGroups.map(group => (
                       <SelectItem key={group.id} value={group.id}>
                         <div className="flex items-center gap-2">
@@ -402,16 +405,25 @@ export default function NewTask() {
 
             {/* Row: Team Group Assignment */}
             <div className="space-y-2">
-              <Label className="text-sm font-medium">Assign to Team (Optional)</Label>
+              <Label className="text-sm font-medium">Assign to Group (Optional)</Label>
               <Select 
                 value={formData.assigned_group_id} 
-                onValueChange={(value) => setFormData(prev => ({ ...prev, assigned_group_id: value }))}
+                onValueChange={(value) => {
+                  setFormData(prev => ({ ...prev, assigned_group_id: value }));
+                  // Reset assignee if they are not in the new group
+                  if (value && formData.assignee_email) {
+                    const group = userGroups.find(g => g.id === value);
+                    if (group && !group.members.includes(formData.assignee_email)) {
+                      setFormData(prev => ({ ...prev, assignee_email: '' }));
+                    }
+                  }
+                }}
               >
                 <SelectTrigger>
-                  <SelectValue placeholder="Select team group" />
+                  <SelectValue placeholder="Select group" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value={null}>No Team Assignment</SelectItem>
+                  <SelectItem value={null}>No Group Assignment</SelectItem>
                   {userGroups.map(group => (
                     <SelectItem key={group.id} value={group.id}>
                       <div className="flex items-center gap-2">
