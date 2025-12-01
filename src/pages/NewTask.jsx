@@ -53,6 +53,7 @@ export default function NewTask() {
     priority: 'medium',
     task_type: 'task',
     assignee_email: '',
+    assigned_group_id: '',
     start_date: '',
     due_date: '',
     estimated_hours: '',
@@ -95,6 +96,11 @@ export default function NewTask() {
   const { data: departments = [] } = useQuery({
     queryKey: ['departments'],
     queryFn: () => base44.entities.Department.list('name'),
+  });
+
+  const { data: userGroups = [] } = useQuery({
+    queryKey: ['groups'],
+    queryFn: () => base44.entities.Group.list(),
   });
 
   const { data: taskGroups = [] } = useQuery({
@@ -392,6 +398,33 @@ export default function NewTask() {
                   </SelectContent>
                 </Select>
               </div>
+            </div>
+
+            {/* Row: Team Group Assignment */}
+            <div className="space-y-2">
+              <Label className="text-sm font-medium">Assign to Team (Optional)</Label>
+              <Select 
+                value={formData.assigned_group_id} 
+                onValueChange={(value) => setFormData(prev => ({ ...prev, assigned_group_id: value }))}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select team group" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={null}>No Team Assignment</SelectItem>
+                  {userGroups.map(group => (
+                    <SelectItem key={group.id} value={group.id}>
+                      <div className="flex items-center gap-2">
+                        <div 
+                          className="w-2 h-2 rounded-full"
+                          style={{ backgroundColor: group.color || '#6366F1' }}
+                        />
+                        {group.name}
+                      </div>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
 
             {/* Row: Dates */}

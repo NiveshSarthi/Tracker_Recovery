@@ -20,7 +20,8 @@ import {
   Trash2,
   Edit,
   Eye,
-  GripVertical
+  GripVertical,
+  Zap
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -82,6 +83,11 @@ export default function MyTasks() {
     queryKey: ['my-tasks'],
     queryFn: () => base44.entities.Task.list('-updated_date', 200),
     enabled: !!user,
+  });
+
+  const { data: sprints = [] } = useQuery({
+    queryKey: ['all-sprints'],
+    queryFn: () => base44.entities.Sprint.filter({ status: 'active' }),
   });
 
   const updateTaskMutation = useMutation({
@@ -299,6 +305,7 @@ export default function MyTasks() {
                       const StatusIcon = statusConfig[task.status]?.icon || Circle;
                       const dueLabel = getDueDateLabel(task.due_date);
                       const isOverdue = task.due_date && isPast(new Date(task.due_date)) && !isToday(new Date(task.due_date)) && task.status !== 'done';
+                      const taskSprint = sprints.find(s => s.id === task.sprint_id);
 
                       return (
                         <Draggable key={task.id} draggableId={task.id} index={index}>
@@ -340,6 +347,13 @@ export default function MyTasks() {
                                 <Badge variant="outline" className={cn("text-xs", priorityConfig[task.priority]?.color)}>
                                   {task.priority}
                                 </Badge>
+
+                                {taskSprint && (
+                                  <Badge variant="outline" className="text-xs border-slate-200 text-slate-500">
+                                    <Zap className="w-3 h-3 mr-1" />
+                                    {taskSprint.name}
+                                  </Badge>
+                                )}
 
                                 {dueLabel && (
                                   <span className={cn(

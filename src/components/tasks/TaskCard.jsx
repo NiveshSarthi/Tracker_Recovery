@@ -1,5 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { base44 } from '@/api/base44Client';
+import { useQuery } from '@tanstack/react-query';
 import { createPageUrl } from '@/utils';
 import { format, isPast, isToday, isTomorrow } from 'date-fns';
 import { cn } from '@/lib/utils';
@@ -10,7 +12,8 @@ import {
   MessageSquare,
   CheckCircle2,
   Clock,
-  Flag
+  Flag,
+  Zap
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -61,6 +64,17 @@ export default function TaskCard({ task, isDragging = false, onStatusChange }) {
   const priority = priorityConfig[task.priority] || priorityConfig.medium;
   const taskType = taskTypeConfig[task.task_type] || taskTypeConfig.task;
 
+  const { data: sprint } = useQuery({
+    queryKey: ['sprint', task.sprint_id],
+    queryFn: async () => {
+      if (!task.sprint_id) return null;
+      const sprints = await base44.entities.Sprint.filter({ id: task.sprint_id });
+      return sprints[0];
+    },
+    enabled: !!task.sprint_id,
+    staleTime: 1000 * 60 * 5
+  });
+
   return (
     <Link 
       to={createPageUrl(`TaskDetail?id=${task.id}`)}
@@ -74,9 +88,17 @@ export default function TaskCard({ task, isDragging = false, onStatusChange }) {
       )}>
         {/* Header with type and priority */}
         <div className="flex items-center justify-between mb-1">
-          <Badge className={cn("text-[9px] uppercase tracking-wider font-semibold px-1.5 py-0", taskType.color)}>
-            {task.task_type || 'task'}
-          </Badge>
+          <div className="flex gap-1">
+            <Badge className={cn("text-[9px] uppercase tracking-wider font-semibold px-1.5 py-0", taskType.color)}>
+              {task.task_type || 'task'}
+            </Badge>
+            {sprint && (
+              <Badge variant="outline" className="text-[9px] px-1.5 py-0 border-slate-200 text-slate-500">
+                <Zap className="w-2 h-2 mr-0.5" />
+                {sprint.name}
+              </Badge>
+            )}
+          </div>
           <Flag className={cn("w-3 h-3", priority.icon)} />
         </div>
 

@@ -117,6 +117,16 @@ export default function TaskDetail() {
     enabled: !!task?.project_id,
   });
 
+  const { data: sprint } = useQuery({
+    queryKey: ['task-sprint', task?.sprint_id],
+    queryFn: async () => {
+      if (!task?.sprint_id) return null;
+      const sprints = await base44.entities.Sprint.filter({ id: task.sprint_id });
+      return sprints[0];
+    },
+    enabled: !!task?.sprint_id,
+  });
+
   const { data: comments = [] } = useQuery({
     queryKey: ['task-comments', taskId],
     queryFn: () => base44.entities.Comment.filter({ task_id: taskId }, 'created_date'),
@@ -371,6 +381,21 @@ export default function TaskDetail() {
                 {priorityConfig[task.priority]?.label}
               </Badge>
             </div>
+
+            {sprint && (
+              <>
+                <Separator />
+                <div>
+                  <label className="text-sm font-medium text-slate-500 block mb-2">Sprint</label>
+                  <Link to={createPageUrl(`SprintBoard?id=${sprint.id}`)}>
+                    <Badge variant="outline" className="hover:bg-slate-50 cursor-pointer">
+                      <Clock className="w-3 h-3 mr-1" />
+                      {sprint.name}
+                    </Badge>
+                  </Link>
+                </div>
+              </>
+            )}
 
             <Separator />
 
