@@ -26,8 +26,7 @@ import {
   List,
   Shield,
   History,
-  Video,
-  Database
+  Video
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -63,7 +62,6 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
     { name: 'Users', icon: Users, page: 'UserManagement' },
     { name: 'Groups', icon: Users, page: 'GroupManagement' },
     { name: 'Audit Logs', icon: History, page: 'AuditLogs' },
-    { name: 'Database', icon: Database, page: 'DatabaseAdmin' },
   ];
 
   const bottomItems = [

@@ -25,7 +25,6 @@ import Meetings from './pages/Meetings';
 import ScheduleMeeting from './pages/ScheduleMeeting';
 import MeetingRoom from './pages/MeetingRoom';
 import EditMeeting from './pages/EditMeeting';
-import DatabaseAdmin from './pages/DatabaseAdmin';
 import __Layout from './Layout.jsx';
 
 
@@ -57,7 +56,6 @@ export const PAGES = {
     "ScheduleMeeting": ScheduleMeeting,
     "MeetingRoom": MeetingRoom,
     "EditMeeting": EditMeeting,
-    "DatabaseAdmin": DatabaseAdmin,
 }
 
 export const pagesConfig = {
