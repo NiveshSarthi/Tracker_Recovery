@@ -73,6 +73,16 @@ export default function SprintBoard() {
     enabled: !!sprint?.project_id,
   });
 
+  const { data: users = [] } = useQuery({
+    queryKey: ['users'],
+    queryFn: () => base44.entities.User.list(),
+  });
+
+  const { data: departments = [] } = useQuery({
+    queryKey: ['departments'],
+    queryFn: () => base44.entities.Department.list('name'),
+  });
+
   const updateSprintMutation = useMutation({
     mutationFn: (data) => base44.entities.Sprint.update(sprintId, data),
     onSuccess: () => {
@@ -110,8 +120,10 @@ export default function SprintBoard() {
     updateTaskMutation.mutate({ id: taskId, data: { status: newStatus } });
   };
 
-  const handleAssignTask = (taskId) => {
-    updateTaskMutation.mutate({ id: taskId, data: { sprint_id: sprintId } });
+  const handleAssignTask = (taskId, assigneeEmail = null) => {
+    const data = { sprint_id: sprintId };
+    if (assigneeEmail) data.assignee_email = assigneeEmail;
+    updateTaskMutation.mutate({ id: taskId, data });
   };
 
   const handleRemoveTask = (taskId) => {
@@ -293,6 +305,8 @@ export default function SprintBoard() {
         onClose={() => setShowAddTask(false)}
         backlogTasks={backlogTasks}
         onAssign={handleAssignTask}
+        users={users}
+        departments={departments}
       />
     </div>
   );

@@ -12,6 +12,14 @@ import {
   DialogTitle,
   DialogFooter,
 } from '@/components/ui/dialog';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Label } from '@/components/ui/label';
 
 const priorityConfig = {
   critical: { color: 'text-red-500' },
@@ -20,9 +28,15 @@ const priorityConfig = {
   low: { color: 'text-slate-400' },
 };
 
-export default function AddTaskToSprintDialog({ open, onClose, backlogTasks, onAssign }) {
+export default function AddTaskToSprintDialog({ open, onClose, backlogTasks, onAssign, users = [], departments = [] }) {
   const [search, setSearch] = useState('');
   const [selectedTasks, setSelectedTasks] = useState([]);
+  const [selectedDepartment, setSelectedDepartment] = useState('all');
+  const [selectedAssignee, setSelectedAssignee] = useState(null);
+
+  const filteredUsers = users.filter(u => 
+    selectedDepartment === 'all' || u.department_id === selectedDepartment
+  );
 
   const filteredTasks = backlogTasks.filter(task => {
     if (!task.sprint_id && search) {
@@ -41,16 +55,16 @@ export default function AddTaskToSprintDialog({ open, onClose, backlogTasks, onA
 
   const handleAdd = () => {
     selectedTasks.forEach(taskId => {
-      onAssign(taskId);
+      onAssign(taskId, selectedAssignee);
     });
-    setSelectedTasks([]);
-    setSearch('');
-    onClose();
+    handleClose();
   };
 
   const handleClose = () => {
     setSelectedTasks([]);
     setSearch('');
+    setSelectedDepartment('all');
+    setSelectedAssignee(null);
     onClose();
   };
 
@@ -62,6 +76,53 @@ export default function AddTaskToSprintDialog({ open, onClose, backlogTasks, onA
         </DialogHeader>
 
         <div className="space-y-4">
+          {/* Assignee Selection */}
+          <div className="grid grid-cols-2 gap-4 p-4 bg-slate-50 rounded-lg border border-slate-100">
+            <div className="space-y-2">
+              <Label className="text-xs font-medium text-slate-500">Filter Department</Label>
+              <Select 
+                value={selectedDepartment} 
+                onValueChange={(value) => {
+                  setSelectedDepartment(value);
+                  if (value !== 'all') {
+                    const assignee = users.find(u => u.email === selectedAssignee);
+                    if (assignee && assignee.department_id !== value) {
+                      setSelectedAssignee(null);
+                    }
+                  }
+                }}
+              >
+                <SelectTrigger className="h-9 bg-white">
+                  <SelectValue placeholder="Department" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Departments</SelectItem>
+                  {departments.map(d => (
+                    <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label className="text-xs font-medium text-slate-500">Assign To (Optional)</Label>
+              <Select 
+                value={selectedAssignee || ''} 
+                onValueChange={(value) => setSelectedAssignee(value || null)}
+              >
+                <SelectTrigger className="h-9 bg-white">
+                  <SelectValue placeholder="Unassigned" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={null}>Unassigned</SelectItem>
+                  {filteredUsers.map(u => (
+                    <SelectItem key={u.email} value={u.email}>{u.full_name || u.email}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
             <Input
