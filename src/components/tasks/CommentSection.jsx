@@ -181,7 +181,7 @@ export default function CommentSection({ taskId, comments = [], users = [], curr
               {getUserName(comment.author_email)}
             </span>
             <span className="text-xs text-slate-400">
-              {formatDistanceToNow(new Date(comment.created_date + 'Z'), { addSuffix: true })}
+              {comment.created_date ? formatDistanceToNow(new Date(comment.created_date + 'Z'), { addSuffix: true }) : 'Just now'}
             </span>
             {comment.is_edited && (
               <span className="text-xs text-slate-400">(edited)</span>

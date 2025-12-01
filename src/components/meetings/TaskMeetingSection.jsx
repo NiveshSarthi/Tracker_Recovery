@@ -44,8 +44,8 @@ export default function TaskMeetingSection({ taskId, taskTitle, projectId, curre
     return u?.full_name || email;
   };
 
-  const upcomingMeetings = meetings.filter(m => !isPast(parseISO(m.end_date)) && m.status !== 'cancelled');
-  const pastMeetings = meetings.filter(m => isPast(parseISO(m.end_date)) || m.status === 'completed');
+  const upcomingMeetings = meetings.filter(m => m.end_date && !isPast(parseISO(m.end_date)) && m.status !== 'cancelled');
+  const pastMeetings = meetings.filter(m => m.end_date && (isPast(parseISO(m.end_date)) || m.status === 'completed'));
 
   return (
     <div className="space-y-4">

@@ -208,8 +208,8 @@ export default function TaskDetail() {
           </Link>
           <div className="flex-1">
             <div className="flex items-center gap-3 mb-2">
-              <Badge className={cn("text-xs uppercase", statusConfig[task.task_type]?.color || 'bg-blue-100 text-blue-700')}>
-                {task.task_type}
+              <Badge className={cn("text-xs uppercase", (statusConfig[task.task_type] || statusConfig['backlog'])?.color || 'bg-blue-100 text-blue-700')}>
+                {task.task_type || 'task'}
               </Badge>
               {project && (
                 <Link 
@@ -373,9 +373,9 @@ export default function TaskDetail() {
 
             <div>
               <label className="text-sm font-medium text-slate-500 block mb-2">Priority</label>
-              <Badge className={cn("text-sm", priorityConfig[task.priority]?.color)}>
-                <Flag className={cn("w-3 h-3 mr-1", priorityConfig[task.priority]?.icon)} />
-                {priorityConfig[task.priority]?.label}
+              <Badge className={cn("text-sm", (priorityConfig[task.priority] || priorityConfig['medium'])?.color)}>
+                <Flag className={cn("w-3 h-3 mr-1", (priorityConfig[task.priority] || priorityConfig['medium'])?.icon)} />
+                {(priorityConfig[task.priority] || priorityConfig['medium'])?.label}
               </Badge>
             </div>
 
@@ -453,13 +453,13 @@ export default function TaskDetail() {
             <div className="flex items-center justify-between">
               <label className="text-sm font-medium text-slate-500">Start Date</label>
               <span className="text-sm">
-                {task.start_date ? format(new Date(task.start_date), 'MMM d, yyyy') : '-'}
+                {task.start_date && !isNaN(new Date(task.start_date)) ? format(new Date(task.start_date), 'MMM d, yyyy') : '-'}
               </span>
             </div>
             <div className="flex items-center justify-between">
               <label className="text-sm font-medium text-slate-500">Due Date</label>
               <span className="text-sm">
-                {task.due_date ? format(new Date(task.due_date), 'MMM d, yyyy') : '-'}
+                {task.due_date && !isNaN(new Date(task.due_date)) ? format(new Date(task.due_date), 'MMM d, yyyy') : '-'}
               </span>
             </div>
             {task.story_points && (

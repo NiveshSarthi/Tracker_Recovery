@@ -142,8 +142,8 @@ export default function SubtaskList({ parentTaskId, projectId, subtasks = [], us
             </Link>
 
             <div className="flex items-center gap-2">
-              <Badge className={cn("text-xs", priorityConfig[subtask.priority]?.color)}>
-                {subtask.priority}
+              <Badge className={cn("text-xs", (priorityConfig[subtask.priority] || priorityConfig['medium'])?.color)}>
+                {subtask.priority || 'medium'}
               </Badge>
               
               {subtask.assignee_email && (
