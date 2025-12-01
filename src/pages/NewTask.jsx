@@ -243,10 +243,10 @@ export default function NewTask() {
                 <Select 
                   value={formData.group_id} 
                   onValueChange={(value) => setFormData(prev => ({ ...prev, group_id: value }))}
-                  disabled={!formData.project_id}
+                  disabled={!formData.project_id || taskGroups.length === 0}
                 >
                   <SelectTrigger>
-                    <SelectValue placeholder="Select section" />
+                    <SelectValue placeholder={taskGroups.length === 0 ? "No sections found" : "Select section"} />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value={null}>No Section</SelectItem>
