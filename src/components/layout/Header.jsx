@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import { base44 } from '@/api/base44Client';
+import { useQuery } from '@tanstack/react-query';
 import {
   Menu,
   Search,
@@ -38,6 +39,44 @@ import DarkModeToggle from '@/components/common/DarkModeToggle';
 export default function Header({ user, onToggleSidebar, notifications = [] }) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+
+  const { data: searchTasks = [] } = useQuery({
+    queryKey: ['search-tasks'],
+    queryFn: () => base44.entities.Task.list('-updated_date', 500),
+    enabled: searchOpen,
+  });
+
+  const { data: searchProjects = [] } = useQuery({
+    queryKey: ['search-projects'],
+    queryFn: () => base44.entities.Project.list('-updated_date', 100),
+    enabled: searchOpen,
+  });
+
+  const { data: searchUsers = [] } = useQuery({
+    queryKey: ['search-users'],
+    queryFn: () => base44.entities.User.list(),
+    enabled: searchOpen,
+  });
+
+  const filteredResults = React.useMemo(() => {
+    if (!searchQuery.trim()) return { tasks: [], projects: [], users: [] };
+    
+    const query = searchQuery.toLowerCase();
+    return {
+      tasks: searchTasks.filter(t => 
+        t.title.toLowerCase().includes(query) || 
+        (t.description || '').toLowerCase().includes(query)
+      ).slice(0, 5),
+      projects: searchProjects.filter(p => 
+        p.name.toLowerCase().includes(query) || 
+        (p.description || '').toLowerCase().includes(query)
+      ).slice(0, 3),
+      users: searchUsers.filter(u => 
+        (u.full_name || '').toLowerCase().includes(query) || 
+        (u.email || '').toLowerCase().includes(query)
+      ).slice(0, 3),
+    };
+  }, [searchQuery, searchTasks, searchProjects, searchUsers]);
 
   const unreadCount = notifications.filter(n => !n.read).length;
 
@@ -216,7 +255,7 @@ export default function Header({ user, onToggleSidebar, notifications = [] }) {
           <DialogHeader>
             <DialogTitle>Search</DialogTitle>
           </DialogHeader>
-          <div className="mt-4">
+          <div className="mt-4 space-y-4">
             <Input
               placeholder="Search tasks, projects, or people..."
               value={searchQuery}
@@ -224,8 +263,82 @@ export default function Header({ user, onToggleSidebar, notifications = [] }) {
               className="text-lg"
               autoFocus
             />
-            <div className="mt-4 text-sm text-slate-500 text-center py-8">
-              Start typing to search...
+            
+            <div className="max-h-[60vh] overflow-y-auto space-y-6">
+              {!searchQuery ? (
+                <div className="text-sm text-slate-500 text-center py-8">
+                  Start typing to search...
+                </div>
+              ) : (
+                <>
+                  {filteredResults.projects.length > 0 && (
+                    <div>
+                      <h3 className="text-xs font-semibold text-slate-500 uppercase mb-2">Projects</h3>
+                      <div className="space-y-1">
+                        {filteredResults.projects.map(p => (
+                          <Link 
+                            key={p.id} 
+                            to={createPageUrl(`ProjectBoard?id=${p.id}`)}
+                            onClick={() => setSearchOpen(false)}
+                            className="block p-2 hover:bg-slate-100 rounded-lg"
+                          >
+                            <div className="font-medium">{p.name}</div>
+                            <div className="text-xs text-slate-500 truncate">{p.description}</div>
+                          </Link>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {filteredResults.tasks.length > 0 && (
+                    <div>
+                      <h3 className="text-xs font-semibold text-slate-500 uppercase mb-2">Tasks</h3>
+                      <div className="space-y-1">
+                        {filteredResults.tasks.map(t => (
+                          <Link 
+                            key={t.id} 
+                            to={createPageUrl(`TaskDetail?id=${t.id}`)}
+                            onClick={() => setSearchOpen(false)}
+                            className="block p-2 hover:bg-slate-100 rounded-lg"
+                          >
+                            <div className="flex items-center justify-between">
+                              <span className="font-medium">{t.title}</span>
+                              <Badge variant="outline" className="text-[10px]">{t.status}</Badge>
+                            </div>
+                            <div className="text-xs text-slate-500 truncate">{t.description}</div>
+                          </Link>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {filteredResults.users.length > 0 && (
+                    <div>
+                      <h3 className="text-xs font-semibold text-slate-500 uppercase mb-2">People</h3>
+                      <div className="space-y-1">
+                        {filteredResults.users.map(u => (
+                          <div key={u.id} className="flex items-center gap-3 p-2 hover:bg-slate-100 rounded-lg">
+                            <Avatar className="w-8 h-8">
+                              <AvatarImage src={u.avatar_url} />
+                              <AvatarFallback>{getInitials(u.full_name)}</AvatarFallback>
+                            </Avatar>
+                            <div>
+                              <div className="font-medium text-sm">{u.full_name}</div>
+                              <div className="text-xs text-slate-500">{u.email}</div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {Object.values(filteredResults).every(arr => arr.length === 0) && (
+                    <div className="text-center py-8 text-slate-500">
+                      No results found for "{searchQuery}"
+                    </div>
+                  )}
+                </>
+              )}
             </div>
           </div>
         </DialogContent>
