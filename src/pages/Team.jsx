@@ -45,7 +45,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { Switch } from '@/components/ui/switch';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
+import { toast } from 'sonner';
 
 const roleColors = {
   admin: 'bg-purple-100 text-purple-700',
@@ -62,6 +65,7 @@ export default function Team() {
   const [inviteSending, setInviteSending] = useState(false);
   const [inviteError, setInviteError] = useState('');
   const [inviteSuccess, setInviteSuccess] = useState(false);
+  const [editingUser, setEditingUser] = useState(null);
 
   // Add Member Form State
   const [newMember, setNewMember] = useState({
@@ -163,7 +167,32 @@ ${currentUser?.full_name || 'The Team'}`
 
   const { data: roles = [] } = useQuery({
     queryKey: ['roles'],
-    queryFn: () => base44.entities.Role.list(),
+    queryFn: () => base44.entities.Role.list('priority'),
+  });
+
+  const { data: projects = [] } = useQuery({
+    queryKey: ['projects'],
+    queryFn: () => base44.entities.Project.list(),
+  });
+
+  const updateUserMutation = useMutation({
+    mutationFn: async ({ userId, data, oldUser }) => {
+      await base44.entities.User.update(userId, data);
+      await base44.entities.AuditLog.create({
+        user_email: currentUser?.email,
+        action: 'user_role_changed',
+        target_type: 'user',
+        target_id: userId,
+        target_name: oldUser.email,
+        old_value: { role_id: oldUser.role_id, active: oldUser.active },
+        new_value: data
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['users'] });
+      setEditingUser(null);
+      toast.success('User updated successfully');
+    },
   });
 
   const createInvitationMutation = useMutation({
@@ -384,9 +413,9 @@ ${currentUser?.full_name || 'The Team'}`
                       {currentUser?.role === 'admin' && (
                         <>
                           <DropdownMenuSeparator />
-                          <DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => setEditingUser(user)}>
                             <Shield className="w-4 h-4 mr-2" />
-                            Change Role
+                            Edit User & Role
                           </DropdownMenuItem>
                         </>
                       )}
@@ -593,6 +622,157 @@ ${currentUser?.full_name || 'The Team'}`
           <DialogFooter>
             <Button onClick={() => setShowLinkDialog(false)}>
               Close
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit User Role Dialog */}
+      <Dialog open={!!editingUser} onOpenChange={() => setEditingUser(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Edit User Role</DialogTitle>
+          </DialogHeader>
+          
+          <div className="py-4 space-y-6">
+            <div className="flex items-center gap-3">
+              <Avatar className="w-12 h-12">
+                <AvatarFallback className="bg-indigo-100 text-indigo-600">
+                  {editingUser?.full_name?.[0] || editingUser?.email?.[0]?.toUpperCase()}
+                </AvatarFallback>
+              </Avatar>
+              <div>
+                <p className="font-medium text-slate-900">{editingUser?.full_name || 'No Name'}</p>
+                <p className="text-sm text-slate-500">{editingUser?.email}</p>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label>Department</Label>
+              <Select 
+                value={editingUser?.department_id || ''} 
+                onValueChange={(v) => setEditingUser(u => ({ ...u, department_id: v === 'none' ? '' : v }))}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select a department" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">No Department</SelectItem>
+                  {departments.map(dept => (
+                    <SelectItem key={dept.id} value={dept.id}>{dept.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label>Role *</Label>
+              <Select 
+                value={editingUser?.role_id || ''} 
+                onValueChange={(v) => setEditingUser(u => ({ ...u, role_id: v }))}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select a role" />
+                </SelectTrigger>
+                <SelectContent>
+                  {roles.length === 0 ? (
+                    <>
+                      <SelectItem value="admin">
+                        <div className="flex items-center gap-2">
+                          <Shield className="w-4 h-4" />
+                          Admin
+                        </div>
+                      </SelectItem>
+                      <SelectItem value="user">
+                        <div className="flex items-center gap-2">
+                          <Shield className="w-4 h-4" />
+                          User
+                        </div>
+                      </SelectItem>
+                    </>
+                  ) : (
+                    roles.map(role => (
+                      <SelectItem key={role.id} value={role.id}>
+                        <div className="flex items-center gap-2">
+                          <Shield className="w-4 h-4" />
+                          {role.name}
+                        </div>
+                      </SelectItem>
+                    ))
+                  )}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label>Assign to Projects (Optional)</Label>
+              <div className="border rounded-lg p-3 max-h-40 overflow-y-auto space-y-2">
+                {projects.length === 0 ? (
+                  <p className="text-sm text-slate-500">No projects available</p>
+                ) : (
+                  projects.map(project => (
+                    <div key={project.id} className="flex items-center gap-2">
+                      <Checkbox 
+                        id={`edit-project-${project.id}`}
+                        checked={(editingUser?.project_ids || []).includes(project.id)}
+                        onCheckedChange={(checked) => {
+                          if (checked) {
+                            setEditingUser(u => ({ ...u, project_ids: [...(u.project_ids || []), project.id] }));
+                          } else {
+                            setEditingUser(u => ({ ...u, project_ids: (u.project_ids || []).filter(id => id !== project.id) }));
+                          }
+                        }}
+                      />
+                      <Label 
+                        htmlFor={`edit-project-${project.id}`} 
+                        className="text-sm font-normal cursor-pointer flex items-center gap-2"
+                      >
+                        <div 
+                          className="w-2 h-2 rounded-full"
+                          style={{ backgroundColor: project.color || '#6366F1' }}
+                        />
+                        {project.name}
+                      </Label>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between p-4 bg-slate-50 rounded-lg">
+              <div>
+                <Label className="text-base">Account Active</Label>
+                <p className="text-sm text-slate-500">User can login when active</p>
+              </div>
+              <Switch
+                checked={editingUser?.active !== false}
+                onCheckedChange={(checked) => setEditingUser(u => ({ ...u, active: checked, status: checked ? 'active' : 'inactive' }))}
+              />
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditingUser(null)}>
+              Cancel
+            </Button>
+            <Button 
+              onClick={() => {
+                const originalUser = users.find(u => u.id === editingUser.id);
+                updateUserMutation.mutate({ 
+                  userId: editingUser.id, 
+                  data: { 
+                    role_id: editingUser.role_id,
+                    department_id: editingUser.department_id,
+                    active: editingUser.active,
+                    status: editingUser.active ? 'active' : 'inactive',
+                    project_ids: editingUser.project_ids || []
+                  },
+                  oldUser: originalUser
+                });
+              }}
+              className="bg-indigo-600 hover:bg-indigo-700"
+            >
+              Save Changes
             </Button>
           </DialogFooter>
         </DialogContent>
