@@ -132,9 +132,9 @@ export default function ScheduleMeeting() {
           link: `MeetingRoom?id=${meeting.id}`
         }));
       
-      for (const notif of notifications) {
-        await base44.entities.Notification.create(notif);
-      }
+      await Promise.all(notifications.map(notif => 
+        base44.entities.Notification.create(notif)
+      ));
       
       // Log activity
       await base44.entities.Activity.create({

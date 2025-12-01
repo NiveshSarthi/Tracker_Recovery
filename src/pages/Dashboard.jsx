@@ -70,25 +70,25 @@ export default function Dashboard() {
     enabled: !!user,
   });
 
-  const { data: taskGroups = [] } = useQuery({
+  const { data: taskGroups = [], isLoading: groupsLoading } = useQuery({
     queryKey: ['dashboard-groups'],
     queryFn: () => base44.entities.TaskGroup.list('order'),
     enabled: !!user,
   });
 
-  const { data: activities = [] } = useQuery({
+  const { data: activities = [], isLoading: activitiesLoading } = useQuery({
     queryKey: ['dashboard-activities'],
     queryFn: () => base44.entities.Activity.list('-created_date', 20),
     enabled: !!user,
   });
 
-  const { data: users = [] } = useQuery({
+  const { data: users = [], isLoading: usersLoading } = useQuery({
     queryKey: ['dashboard-users'],
     queryFn: () => base44.entities.User.list(),
     enabled: !!user,
   });
 
-  const { data: meetings = [] } = useQuery({
+  const { data: meetings = [], isLoading: meetingsLoading } = useQuery({
     queryKey: ['dashboard-meetings'],
     queryFn: () => base44.entities.Meeting.list('-start_date', 20),
     enabled: !!user,
@@ -123,7 +123,7 @@ export default function Dashboard() {
     return isFuture(dueDate) && dueDate <= nextWeek;
   });
 
-  const isLoading = tasksLoading || projectsLoading;
+  const isLoading = tasksLoading || projectsLoading || groupsLoading || activitiesLoading || usersLoading || meetingsLoading;
 
   if (isLoading) {
     return (
