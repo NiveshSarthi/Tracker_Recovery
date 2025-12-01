@@ -161,6 +161,11 @@ ${currentUser?.full_name || 'The Team'}`
     queryFn: () => base44.entities.Department.list('name'),
   });
 
+  const { data: roles = [] } = useQuery({
+    queryKey: ['roles'],
+    queryFn: () => base44.entities.Role.list(),
+  });
+
   const createInvitationMutation = useMutation({
     mutationFn: (data) => base44.entities.UserInvitation.create(data),
     onSuccess: async (data, variables) => {
@@ -393,7 +398,7 @@ ${currentUser?.full_name || 'The Team'}`
                   <Badge className={cn("text-xs", 
                     user.type === 'invitation' 
                       ? (user.role === 'active' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700') 
-                      : (user.active === false ? 'bg-slate-100 text-slate-500' : (roleColors[user.role] || roleColors.user))
+                      : (user.active === false ? 'bg-slate-100 text-slate-500' : (roleColors[(roles.find(r => r.id === user.role_id)?.name || user.role || 'user').toLowerCase()] || roleColors.user))
                   )}>
                     {user.type === 'invitation' ? (
                       user.role === 'active' ? (
@@ -412,7 +417,7 @@ ${currentUser?.full_name || 'The Team'}`
                         ) : (
                           <>
                             <Shield className="w-3 h-3 mr-1" />
-                            {user.role || 'user'}
+                            {roles.find(r => r.id === user.role_id)?.name || user.role || 'user'}
                           </>
                         )}
                       </>
