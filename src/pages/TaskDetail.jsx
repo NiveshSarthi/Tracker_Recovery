@@ -117,15 +117,12 @@ export default function TaskDetail() {
     enabled: !!task?.project_id,
   });
 
-  const { data: sprint } = useQuery({
-    queryKey: ['task-sprint', task?.sprint_id],
-    queryFn: async () => {
-      if (!task?.sprint_id) return null;
-      const sprints = await base44.entities.Sprint.filter({ id: task.sprint_id });
-      return sprints[0];
-    },
-    enabled: !!task?.sprint_id,
+  const { data: sprints = [] } = useQuery({
+    queryKey: ['active-sprints'],
+    queryFn: () => base44.entities.Sprint.filter({ status: 'active' }),
   });
+
+  const taskSprint = sprints.find(s => s.id === task.sprint_id) || (task.sprint_id ? { id: task.sprint_id, name: 'Unknown Sprint' } : null);
 
   const { data: comments = [] } = useQuery({
     queryKey: ['task-comments', taskId],
@@ -382,20 +379,27 @@ export default function TaskDetail() {
               </Badge>
             </div>
 
-            {sprint && (
-              <>
-                <Separator />
-                <div>
-                  <label className="text-sm font-medium text-slate-500 block mb-2">Sprint</label>
-                  <Link to={createPageUrl(`SprintBoard?id=${sprint.id}`)}>
-                    <Badge variant="outline" className="hover:bg-slate-50 cursor-pointer">
-                      <Clock className="w-3 h-3 mr-1" />
-                      {sprint.name}
-                    </Badge>
-                  </Link>
-                </div>
-              </>
-            )}
+            <Separator />
+
+            <div>
+              <label className="text-sm font-medium text-slate-500 block mb-2">Sprint</label>
+              <Select 
+                value={task.sprint_id || "none"} 
+                onValueChange={(val) => updateTaskMutation.mutate({ sprint_id: val === "none" ? null : val })}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="No Sprint" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">No Sprint</SelectItem>
+                  {sprints.map(s => (
+                    <SelectItem key={s.id} value={s.id}>
+                      {s.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
 
             <Separator />
 

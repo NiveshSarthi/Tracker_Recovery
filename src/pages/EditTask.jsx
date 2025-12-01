@@ -66,6 +66,7 @@ export default function EditTask() {
         story_points: task.story_points || '',
         tags: task.tags || [],
         blocked_reason: task.blocked_reason || '',
+        sprint_id: task.sprint_id || '',
       });
     }
   }, [task]);
@@ -83,6 +84,11 @@ export default function EditTask() {
   const { data: departments = [] } = useQuery({
     queryKey: ['departments'],
     queryFn: () => base44.entities.Department.list('name'),
+  });
+
+  const { data: sprints = [] } = useQuery({
+    queryKey: ['active-sprints'],
+    queryFn: () => base44.entities.Sprint.filter({ status: 'active' }),
   });
 
   const [user, setUser] = useState(null);
@@ -438,6 +444,27 @@ export default function EditTask() {
                   onChange={(e) => setFormData(prev => ({ ...prev, story_points: e.target.value }))}
                 />
               </div>
+            </div>
+
+            {/* Sprint Assignment */}
+            <div className="space-y-2">
+              <Label className="text-sm font-medium">Sprint</Label>
+              <Select 
+                value={formData.sprint_id || "none"} 
+                onValueChange={(val) => setFormData(prev => ({ ...prev, sprint_id: val === "none" ? null : val }))}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select Sprint" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">No Sprint</SelectItem>
+                  {sprints.map(s => (
+                    <SelectItem key={s.id} value={s.id}>
+                      {s.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
 
             {/* Tags */}

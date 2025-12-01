@@ -87,7 +87,7 @@ export default function MyTasks() {
 
   const { data: sprints = [] } = useQuery({
     queryKey: ['all-sprints'],
-    queryFn: () => base44.entities.Sprint.filter({ status: 'active' }),
+    queryFn: () => base44.entities.Sprint.list(),
   });
 
   const updateTaskMutation = useMutation({
