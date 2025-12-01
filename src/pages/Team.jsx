@@ -138,12 +138,12 @@ ${currentUser?.full_name || 'The Team'}`
 
   const { data: users = [], isLoading: usersLoading } = useQuery({
     queryKey: ['users'],
-    queryFn: () => base44.entities.User.list('-created_date'),
+    queryFn: () => base44.entities.User.list('-created_date', 1000),
   });
 
   const { data: invitations = [], isLoading: invitationsLoading } = useQuery({
     queryKey: ['invitations'],
-    queryFn: () => base44.entities.UserInvitation.list('-created_date', 100),
+    queryFn: () => base44.entities.UserInvitation.list('-created_date', 1000),
   });
 
   const { data: tasks = [] } = useQuery({
@@ -389,11 +389,11 @@ ${currentUser?.full_name || 'The Team'}`
                   </DropdownMenu>
                 </div>
 
-                <div className="flex gap-2 mb-4">
+                <div className="flex gap-2 mb-4 flex-wrap">
                   <Badge className={cn("text-xs", 
                     user.type === 'invitation' 
                       ? (user.role === 'active' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700') 
-                      : (roleColors[user.role] || roleColors.user)
+                      : (user.active === false ? 'bg-slate-100 text-slate-500' : (roleColors[user.role] || roleColors.user))
                   )}>
                     {user.type === 'invitation' ? (
                       user.role === 'active' ? (
@@ -404,8 +404,17 @@ ${currentUser?.full_name || 'The Team'}`
                       ) : 'Pending'
                     ) : (
                       <>
-                        <Shield className="w-3 h-3 mr-1" />
-                        {user.role || 'user'}
+                        {user.active === false ? (
+                          <>
+                            <AlertTriangle className="w-3 h-3 mr-1" />
+                            Inactive
+                          </>
+                        ) : (
+                          <>
+                            <Shield className="w-3 h-3 mr-1" />
+                            {user.role || 'user'}
+                          </>
+                        )}
                       </>
                     )}
                   </Badge>
