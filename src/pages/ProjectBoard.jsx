@@ -199,13 +199,20 @@ export default function ProjectBoard() {
           <div className="flex items-center gap-3">
             {/* Team avatars */}
             <div className="hidden md:flex -space-x-2">
-              {(project.members || []).slice(0, 4).map((email, i) => (
-                <Avatar key={i} className="w-8 h-8 border-2 border-white">
-                  <AvatarFallback className="text-xs bg-indigo-100 text-indigo-600">
-                    {email.slice(0, 2).toUpperCase()}
-                  </AvatarFallback>
-                </Avatar>
-              ))}
+              {(project.members || []).slice(0, 4).map((email, i) => {
+                const user = users.find(u => u.email === email);
+                const initials = user?.full_name 
+                  ? user.full_name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)
+                  : email.slice(0, 2).toUpperCase();
+                
+                return (
+                  <Avatar key={i} className="w-8 h-8 border-2 border-white" title={user?.full_name || email}>
+                    <AvatarFallback className="text-xs bg-indigo-100 text-indigo-600">
+                      {initials}
+                    </AvatarFallback>
+                  </Avatar>
+                );
+              })}
               {(project.members || []).length > 4 && (
                 <div className="w-8 h-8 rounded-full bg-slate-100 border-2 border-white flex items-center justify-center text-xs text-slate-600">
                   +{project.members.length - 4}

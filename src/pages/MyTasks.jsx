@@ -85,6 +85,11 @@ export default function MyTasks() {
     enabled: !!user,
   });
 
+  const { data: users = [] } = useQuery({
+    queryKey: ['users'],
+    queryFn: () => base44.entities.User.list(),
+  });
+
   const { data: sprints = [] } = useQuery({
     queryKey: ['all-sprints'],
     queryFn: () => base44.entities.Sprint.list(),
@@ -271,7 +276,7 @@ export default function MyTasks() {
 
         {/* Filters */}
         <div className="mt-4">
-          <TaskFilters filters={filters} onFilterChange={setFilters} />
+          <TaskFilters filters={filters} onFilterChange={setFilters} users={users} />
         </div>
 
         {/* Task List */}

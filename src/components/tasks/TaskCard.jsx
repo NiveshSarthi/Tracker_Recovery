@@ -75,6 +75,15 @@ export default function TaskCard({ task, isDragging = false, onStatusChange }) {
     staleTime: 1000 * 60 * 5
   });
 
+  const { data: users = [] } = useQuery({
+    queryKey: ['users'],
+    queryFn: () => base44.entities.User.list(),
+    staleTime: 1000 * 60 * 5
+  });
+
+  const assigneeUser = users.find(u => u.email === task.assignee_email);
+  const assigneeName = assigneeUser?.full_name || task.assignee_email;
+
   return (
     <Link 
       to={createPageUrl(`TaskDetail?id=${task.id}`)}
@@ -175,11 +184,20 @@ export default function TaskCard({ task, isDragging = false, onStatusChange }) {
 
           {/* Assignee */}
           {task.assignee_email && (
-            <Avatar className="w-5 h-5">
-              <AvatarFallback className="text-[9px] bg-indigo-100 text-indigo-600 font-medium">
-                {getInitials(task.assignee_email)}
-              </AvatarFallback>
-            </Avatar>
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Avatar className="w-5 h-5">
+                    <AvatarFallback className="text-[9px] bg-indigo-100 text-indigo-600 font-medium">
+                      {assigneeUser ? getInitials(assigneeUser.full_name || task.assignee_email) : getInitials(task.assignee_email)}
+                    </AvatarFallback>
+                  </Avatar>
+                </TooltipTrigger>
+                <TooltipContent>
+                  <p>{assigneeName}</p>
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
           )}
         </div>
 
