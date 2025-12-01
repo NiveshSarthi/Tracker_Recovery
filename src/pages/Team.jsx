@@ -152,7 +152,7 @@ ${currentUser?.full_name || 'The Team'}`
 
   const { data: tasks = [] } = useQuery({
     queryKey: ['all-tasks-team'],
-    queryFn: () => base44.entities.Task.list('-updated_date', 500),
+    queryFn: () => base44.entities.Task.list('-updated_date', 2000),
   });
 
   const { data: groups = [] } = useQuery({
