@@ -72,7 +72,7 @@ export default function GroupManagement() {
 
   const { data: groups = [], isLoading } = useQuery({
     queryKey: ['groups'],
-    queryFn: () => base44.entities.Group.list('-created_date'),
+    queryFn: () => base44.entities.Group.list('-created_date', 1000),
   });
 
   const { data: users = [] } = useQuery({
@@ -192,9 +192,14 @@ export default function GroupManagement() {
     setFormData(prev => ({ ...prev, members: prev.members.filter(m => m !== email) }));
   };
 
-  const filteredGroups = groups.filter(group =>
-    group.name?.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const filteredGroups = groups.filter(group => {
+    if (!searchQuery) return true;
+    const searchLower = searchQuery.toLowerCase();
+    return (
+      group.name?.toLowerCase().includes(searchLower) ||
+      group.description?.toLowerCase().includes(searchLower)
+    );
+  });
 
   const getUserName = (email) => {
     const member = allMembers.find(u => u.email === email);

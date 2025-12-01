@@ -42,7 +42,7 @@ export default function Meetings() {
 
   const { data: meetings = [], isLoading } = useQuery({
     queryKey: ['meetings'],
-    queryFn: () => base44.entities.Meeting.list('-start_date'),
+    queryFn: () => base44.entities.Meeting.list('-start_date', 1000),
   });
 
   const { data: projects = [] } = useQuery({
@@ -61,7 +61,10 @@ export default function Meetings() {
     // Search filter
     if (search) {
       const searchLower = search.toLowerCase();
-      if (!meeting.title.toLowerCase().includes(searchLower)) return false;
+      if (!meeting.title.toLowerCase().includes(searchLower) &&
+          !(meeting.description || '').toLowerCase().includes(searchLower)) {
+        return false;
+      }
     }
 
     // Tab filter

@@ -59,15 +59,15 @@ export default function Sprints() {
   const { data: sprints = [], isLoading } = useQuery({
     queryKey: ['sprints', projectId],
     queryFn: () => projectId 
-      ? base44.entities.Sprint.filter({ project_id: projectId }, '-created_date')
-      : base44.entities.Sprint.list('-created_date'),
+      ? base44.entities.Sprint.filter({ project_id: projectId }, '-created_date', 1000)
+      : base44.entities.Sprint.list('-created_date', 1000),
   });
 
   const { data: allTasks = [] } = useQuery({
     queryKey: ['all-tasks-for-sprints', projectId],
     queryFn: () => projectId
-      ? base44.entities.Task.filter({ project_id: projectId })
-      : base44.entities.Task.list(),
+      ? base44.entities.Task.filter({ project_id: projectId }, '-created_date', 2000)
+      : base44.entities.Task.list('-created_date', 2000),
   });
 
   const createSprintMutation = useMutation({
