@@ -9,11 +9,12 @@ Deno.serve(async (req) => {
             return Response.json({ error: 'Unauthorized' }, { status: 401 });
         }
 
-        // Use service role to fetch all users, bypassing RLS
-        // This allows Managers (who might have 'user' role in Base44) to see the team
+        // Use service role to fetch all users and invitations, bypassing RLS
         const users = await base44.asServiceRole.entities.User.list('-created_date', 2000);
+        // Fetch all invitations for Team page, client will filter as needed
+        const invitations = await base44.asServiceRole.entities.UserInvitation.list('-created_date', 1000);
 
-        return Response.json(users);
+        return Response.json({ users, invitations });
     } catch (error) {
         return Response.json({ error: error.message }, { status: 500 });
     }

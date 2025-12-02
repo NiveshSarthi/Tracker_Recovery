@@ -141,15 +141,17 @@ ${currentUser?.full_name || 'The Team'}`
     }
   };
 
-  const { data: users = [], isLoading: usersLoading } = useQuery({
-    queryKey: ['users'],
-    queryFn: () => base44.entities.User.list('-created_date', 2000),
+  const { data: teamData, isLoading: usersLoading } = useQuery({
+    queryKey: ['team-data'],
+    queryFn: async () => {
+      const response = await base44.functions.invoke('getDashboardUsers');
+      return response.data;
+    },
   });
 
-  const { data: invitations = [], isLoading: invitationsLoading } = useQuery({
-    queryKey: ['invitations'],
-    queryFn: () => base44.entities.UserInvitation.list('-created_date', 1000),
-  });
+  const users = teamData?.users || [];
+  const invitations = teamData?.invitations || [];
+  const invitationsLoading = usersLoading;
 
   const { data: tasks = [] } = useQuery({
     queryKey: ['all-tasks-team'],

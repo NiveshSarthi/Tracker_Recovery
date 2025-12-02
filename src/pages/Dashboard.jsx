@@ -84,21 +84,18 @@ export default function Dashboard() {
     enabled: !!user,
   });
 
-  const { data: users = [], isLoading: usersLoading } = useQuery({
+  const { data: teamData, isLoading: usersLoading } = useQuery({
     queryKey: ['users', 'dashboard'],
     queryFn: async () => {
-      // Use backend function to bypass RLS so Managers can see all users
+      // Use backend function to bypass RLS so Managers can see all users and invitations
       const response = await base44.functions.invoke('getDashboardUsers');
       return response.data;
     },
     enabled: !!user,
   });
 
-  const { data: invitations = [] } = useQuery({
-    queryKey: ['invitations', 'dashboard'],
-    queryFn: () => base44.entities.UserInvitation.filter({ status: 'pending' }, '-created_date', 1000),
-    enabled: !!user,
-  });
+  const users = teamData?.users || [];
+  const invitations = (teamData?.invitations || []).filter(i => i.status === 'pending');
 
   const { data: meetings = [], isLoading: meetingsLoading } = useQuery({
     queryKey: ['meetings'],
