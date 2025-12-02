@@ -62,7 +62,8 @@ export default function TeamWorkload({ tasks = [], users = [], taskGroups = [] }
   });
 
   const activeMembers = teamWorkload.filter(u => u.taskCount > 0).sort((a, b) => b.taskCount - a.taskCount);
-  const inactiveMembers = teamWorkload.filter(u => u.taskCount === 0);
+  // Exclude admins from "No Tasks Assigned" list
+  const inactiveMembers = teamWorkload.filter(u => u.taskCount === 0 && u.role !== 'admin');
 
   const maxTasks = Math.max(...activeMembers.map(u => u.taskCount), 1);
 
