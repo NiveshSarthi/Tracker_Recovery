@@ -9,6 +9,7 @@ import {
   Calendar as CalendarIcon,
   AlertTriangle,
   Trash2,
+  Edit,
   DollarSign,
   User,
   FileText
@@ -52,6 +53,8 @@ export default function SalesActivity() {
   const [logDialogOpen, setLogDialogOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [activityToDelete, setActivityToDelete] = useState(null);
+  const [activityToEdit, setActivityToEdit] = useState(null);
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [activityType, setActivityType] = useState('walk_in');
   const [onBehalfOf, setOnBehalfOf] = useState('self');
   const [formData, setFormData] = useState({
@@ -138,18 +141,19 @@ export default function SalesActivity() {
       queryClient.invalidateQueries({ queryKey: ['sales-activities'] });
       queryClient.invalidateQueries({ queryKey: ['all-sales-activities'] });
       setLogDialogOpen(false);
-      setFormData({ 
-        customer_name: '', 
-        customer_phone: '',
-        customer_email: '',
-        source: 'walk_in',
-        property_interest: '',
-        deal_value: '', 
-        follow_up_date: '',
-        status: 'new',
-        notes: '' 
-      });
-      setOnBehalfOf('self');
+      resetForm();
+    },
+  });
+
+  const updateActivityMutation = useMutation({
+    mutationFn: ({ id, data }) => base44.entities.SalesActivity.update(id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['my-sales-activities'] });
+      queryClient.invalidateQueries({ queryKey: ['sales-activities'] });
+      queryClient.invalidateQueries({ queryKey: ['all-sales-activities'] });
+      setEditDialogOpen(false);
+      setActivityToEdit(null);
+      resetForm();
     },
   });
 
@@ -163,33 +167,88 @@ export default function SalesActivity() {
     },
   });
 
+  const resetForm = () => {
+    setFormData({ 
+      customer_name: '', 
+      customer_phone: '',
+      customer_email: '',
+      source: 'walk_in',
+      property_interest: '',
+      deal_value: '', 
+      follow_up_date: '',
+      status: 'new',
+      notes: '' 
+    });
+    setOnBehalfOf('self');
+  };
+
+  const handleEditClick = (activity) => {
+    setActivityToEdit(activity);
+    setFormData({
+      customer_name: activity.customer_name || '',
+      customer_phone: activity.customer_phone || '',
+      customer_email: activity.customer_email || '',
+      source: activity.source || 'walk_in',
+      property_interest: activity.property_interest || '',
+      deal_value: activity.deal_value || '',
+      follow_up_date: activity.follow_up_date || '',
+      status: activity.status || 'new',
+      notes: activity.notes || ''
+    });
+    setActivityType(activity.type);
+    setEditDialogOpen(true);
+  };
+
   const handleSubmit = () => {
     const targetUserEmail = onBehalfOf === 'self' ? user.email : onBehalfOf;
+    const isClosure = activityType === 'closure' || formData.status === 'closed_won';
 
     createActivityMutation.mutate({
       user_email: targetUserEmail,
       created_on_behalf_of: onBehalfOf !== 'self' ? targetUserEmail : null,
       type: activityType,
       date: new Date().toISOString(),
+      closure_date: isClosure ? new Date().toISOString() : null,
       customer_name: formData.customer_name,
       customer_phone: formData.customer_phone,
       customer_email: formData.customer_email,
       source: formData.source,
       property_interest: formData.property_interest,
-      deal_value: activityType === 'closure' ? parseFloat(formData.deal_value) || 0 : null,
+      deal_value: isClosure ? parseFloat(formData.deal_value) || 0 : null,
       follow_up_date: formData.follow_up_date || null,
-      status: activityType === 'closure' ? 'closed_won' : formData.status,
+      status: formData.status,
       notes: formData.notes
+    });
+  };
+
+  const handleUpdate = () => {
+    const isClosure = formData.status === 'closed_won';
+    
+    updateActivityMutation.mutate({
+      id: activityToEdit.id,
+      data: {
+        ...formData,
+        closure_date: isClosure && !activityToEdit.closure_date ? new Date().toISOString() : activityToEdit.closure_date,
+        deal_value: isClosure ? parseFloat(formData.deal_value) || 0 : null,
+      }
     });
   };
 
   // Calculate KPI stats
   const today = new Date();
   const periodStart = subDays(today, settings.tracking_period_days);
+  // Include all activities in period for walk-in count
   const periodActivities = activities.filter(a => new Date(a.date) >= periodStart);
   
+  // Walk-ins: Any activity created as 'walk_in' in the period
   const walkIns = periodActivities.filter(a => a.type === 'walk_in');
-  const closures = periodActivities.filter(a => a.type === 'closure');
+  
+  // Closures: Any activity with status 'closed_won' (check closure_date if available, else use updated logic)
+  // We count closures that happened in the last 7 days
+  const closures = activities.filter(a => {
+    const closureDate = a.closure_date ? new Date(a.closure_date) : new Date(a.date);
+    return a.status === 'closed_won' && closureDate >= periodStart;
+  });
   
   // Count days with walk-ins
   let daysWithWalkIn = 0;
@@ -205,6 +264,9 @@ export default function SalesActivity() {
   
   const walkInKPIMet = daysWithWalkIn === settings.tracking_period_days;
   const closureKPIMet = closures.length >= settings.min_closures_per_period;
+  
+  const walkInPercentage = Math.round((daysWithWalkIn / settings.tracking_period_days) * 100);
+  const closurePercentage = Math.min(100, Math.round((closures.length / settings.min_closures_per_period) * 100));
 
   // Check permissions
   const isSalesUser = salesDeptIds.includes(user?.department_id);
@@ -260,7 +322,10 @@ export default function SalesActivity() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm font-medium text-slate-500">{settings.tracking_period_days}-Day Walk-Ins</p>
-                <h3 className="text-2xl font-bold text-slate-900 mt-1">{daysWithWalkIn}/{settings.tracking_period_days} Days</h3>
+                <div className="flex items-baseline gap-2">
+                  <h3 className="text-2xl font-bold text-slate-900 mt-1">{daysWithWalkIn}/{settings.tracking_period_days} Days</h3>
+                  <Badge variant="secondary" className="text-xs">{walkInPercentage}%</Badge>
+                </div>
                 <p className="text-xs text-slate-500 mt-1">
                   {walkInKPIMet ? (
                     <span className="text-emerald-600">KPI Met ✓</span>
@@ -281,7 +346,10 @@ export default function SalesActivity() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm font-medium text-slate-500">{settings.tracking_period_days}-Day Closures</p>
-                <h3 className="text-2xl font-bold text-slate-900 mt-1">{closures.length}</h3>
+                <div className="flex items-baseline gap-2">
+                  <h3 className="text-2xl font-bold text-slate-900 mt-1">{closures.length}</h3>
+                  <Badge variant="secondary" className="text-xs">{closurePercentage}%</Badge>
+                </div>
                 <p className="text-xs text-slate-500 mt-1">
                   Target: {settings.min_closures_per_period} per {settings.tracking_period_days} days
                 </p>
@@ -348,6 +416,7 @@ export default function SalesActivity() {
             <TabsContent value="all">
               <ActivityList 
                 activities={periodActivities} 
+                onEdit={handleEditClick}
                 onDelete={(activity) => {
                   setActivityToDelete(activity);
                   setDeleteDialogOpen(true);
@@ -357,6 +426,7 @@ export default function SalesActivity() {
             <TabsContent value="walk_in">
               <ActivityList 
                 activities={walkIns}
+                onEdit={handleEditClick}
                 onDelete={(activity) => {
                   setActivityToDelete(activity);
                   setDeleteDialogOpen(true);
@@ -366,6 +436,7 @@ export default function SalesActivity() {
             <TabsContent value="closure">
               <ActivityList 
                 activities={closures}
+                onEdit={handleEditClick}
                 onDelete={(activity) => {
                   setActivityToDelete(activity);
                   setDeleteDialogOpen(true);
@@ -382,7 +453,7 @@ export default function SalesActivity() {
           <DialogHeader>
             <DialogTitle>Log Sales Activity</DialogTitle>
             <DialogDescription>
-              Record a new walk-in or closure
+              Record a new walk-in
             </DialogDescription>
           </DialogHeader>
 
@@ -407,29 +478,6 @@ export default function SalesActivity() {
                         {u.full_name || u.email}
                       </SelectItem>
                     ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="space-y-2">
-              <Label>Activity Type</Label>
-              <Select value={activityType} onValueChange={setActivityType}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="walk_in">
-                    <div className="flex items-center gap-2">
-                      <Footprints className="w-4 h-4" />
-                      Walk-In
-                    </div>
-                  </SelectItem>
-                  <SelectItem value="closure">
-                    <div className="flex items-center gap-2">
-                      <CheckCircle2 className="w-4 h-4" />
-                      Closure
-                    </div>
-                  </SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -480,21 +528,22 @@ export default function SalesActivity() {
                   </SelectContent>
                 </Select>
               </div>
-              {activityType === 'walk_in' && (
-                <div className="space-y-2">
-                  <Label>Status</Label>
-                  <Select value={formData.status} onValueChange={(v) => setFormData({ ...formData, status: v })}>
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="new">New</SelectItem>
-                      <SelectItem value="follow_up">Follow Up</SelectItem>
-                      <SelectItem value="negotiation">Negotiation</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              )}
+              <div className="space-y-2">
+                <Label>Status</Label>
+                <Select value={formData.status} onValueChange={(v) => setFormData({ ...formData, status: v })}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="new">New</SelectItem>
+                    <SelectItem value="follow_up">Follow Up</SelectItem>
+                    <SelectItem value="negotiation">Negotiation</SelectItem>
+                    <SelectItem value="on_hold">On Hold</SelectItem>
+                    <SelectItem value="closed_won">Closed Won</SelectItem>
+                    <SelectItem value="closed_lost">Closed Lost</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
 
             <div className="space-y-2">
@@ -507,7 +556,7 @@ export default function SalesActivity() {
             </div>
 
             <div className="grid grid-cols-2 gap-4">
-              {activityType === 'closure' && (
+              {formData.status === 'closed_won' && (
                 <div className="space-y-2">
                   <Label>Deal Value ($)</Label>
                   <Input
@@ -553,6 +602,98 @@ export default function SalesActivity() {
         </DialogContent>
       </Dialog>
 
+      {/* Edit Activity Dialog */}
+      <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Update Activity Status</DialogTitle>
+            <DialogDescription>
+              Update the status and details of this walk-in
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4 py-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Customer Name</Label>
+                <Input
+                  value={formData.customer_name}
+                  onChange={(e) => setFormData({ ...formData, customer_name: e.target.value })}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Status</Label>
+                <Select value={formData.status} onValueChange={(v) => setFormData({ ...formData, status: v })}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="new">New</SelectItem>
+                    <SelectItem value="follow_up">Follow Up</SelectItem>
+                    <SelectItem value="negotiation">Negotiation</SelectItem>
+                    <SelectItem value="on_hold">On Hold</SelectItem>
+                    <SelectItem value="closed_won">Closed Won</SelectItem>
+                    <SelectItem value="closed_lost">Closed Lost</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            {formData.status === 'closed_won' && (
+              <div className="space-y-2">
+                <Label>Deal Value ($)</Label>
+                <Input
+                  type="number"
+                  placeholder="Enter deal value"
+                  value={formData.deal_value}
+                  onChange={(e) => setFormData({ ...formData, deal_value: e.target.value })}
+                />
+              </div>
+            )}
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Follow-up Date</Label>
+                <Input
+                  type="date"
+                  value={formData.follow_up_date}
+                  onChange={(e) => setFormData({ ...formData, follow_up_date: e.target.value })}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Property/Interest</Label>
+                <Input
+                  value={formData.property_interest}
+                  onChange={(e) => setFormData({ ...formData, property_interest: e.target.value })}
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label>Notes</Label>
+              <Textarea
+                placeholder="Add any notes..."
+                value={formData.notes}
+                onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+              />
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button 
+              onClick={handleUpdate}
+              disabled={updateActivityMutation.isPending}
+              className="bg-indigo-600 hover:bg-indigo-700"
+            >
+              {updateActivityMutation.isPending ? 'Updating...' : 'Update Status'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       {/* Delete Confirmation Dialog */}
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <AlertDialogContent>
@@ -577,7 +718,7 @@ export default function SalesActivity() {
   );
 }
 
-function ActivityList({ activities, onDelete }) {
+function ActivityList({ activities, onDelete, onEdit }) {
   if (activities.length === 0) {
     return (
       <div className="text-center py-8 text-slate-500">
@@ -602,16 +743,16 @@ function ActivityList({ activities, onDelete }) {
               <div>
                 <div className="flex items-center gap-2">
                   <span className="font-medium text-slate-900">
-                    {activity.type === 'walk_in' ? 'Walk-In' : 'Closure'}
+                    {activity.customer_name || 'Unknown Customer'}
                   </span>
-                  {activity.customer_name && (
-                    <span className="text-slate-500">• {activity.customer_name}</span>
-                  )}
+                  <Badge variant="outline" className="capitalize">
+                    {activity.status?.replace('_', ' ') || 'New'}
+                  </Badge>
                 </div>
                 <div className="flex items-center gap-3 mt-1 text-sm text-slate-500">
                   <span>{format(parseISO(activity.date), 'MMM d, yyyy h:mm a')}</span>
-                  {activity.type === 'closure' && activity.deal_value && (
-                    <Badge variant="outline" className="text-emerald-600">
+                  {activity.status === 'closed_won' && activity.deal_value && (
+                    <Badge variant="outline" className="text-emerald-600 bg-emerald-50">
                       ${activity.deal_value.toLocaleString()}
                     </Badge>
                   )}
@@ -621,14 +762,24 @@ function ActivityList({ activities, onDelete }) {
                 )}
               </div>
             </div>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="text-slate-400 hover:text-red-500"
-              onClick={() => onDelete(activity)}
-            >
-              <Trash2 className="w-4 h-4" />
-            </Button>
+            <div className="flex items-center gap-1">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="text-slate-400 hover:text-indigo-600"
+                onClick={() => onEdit(activity)}
+              >
+                <Edit className="w-4 h-4" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="text-slate-400 hover:text-red-500"
+                onClick={() => onDelete(activity)}
+              >
+                <Trash2 className="w-4 h-4" />
+              </Button>
+            </div>
           </div>
         ))}
       </div>

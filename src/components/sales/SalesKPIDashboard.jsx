@@ -67,7 +67,14 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
       a.user_email?.toLowerCase() === user.email?.toLowerCase()
     );
     const walkIns = userActivities.filter(a => a.type === 'walk_in');
-    const closures = userActivities.filter(a => a.type === 'closure');
+    // Closures logic: Status is 'closed_won' and updated/closed in period
+    const closures = activities.filter(a => {
+      // Case-insensitive email matching
+      if (a.user_email?.toLowerCase() !== user.email?.toLowerCase()) return false;
+      
+      const closureDate = a.closure_date ? new Date(a.closure_date) : new Date(a.date);
+      return a.status === 'closed_won' && closureDate >= periodStart;
+    });
     
     // Check daily walk-in requirement
     let daysWithWalkIn = 0;
@@ -81,6 +88,10 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
 
     const walkInKPI = daysWithWalkIn / settings.tracking_period_days; // Percentage of days met
     const closureKPI = closures.length >= settings.min_closures_per_period;
+    
+    // Calculate Percentages
+    const walkInPercentage = Math.round(walkInKPI * 100);
+    const closurePercentage = Math.min(100, Math.round((closures.length / settings.min_closures_per_period) * 100));
 
     return {
       user,
@@ -88,7 +99,9 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
       closuresCount: closures.length,
       daysWithWalkIn,
       walkInKPI, // 0 to 1
+      walkInPercentage,
       closureKPI,
+      closurePercentage,
       totalValue: closures.reduce((acc, c) => acc + (c.deal_value || 0), 0)
     };
   });
@@ -187,9 +200,14 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
                   
                   <div className="col-span-2 text-center">
                       <div className="flex flex-col items-center">
-                        <span className="font-medium">{stat.daysWithWalkIn}/{trackingPeriod} Days</span>
+                        <div className="flex items-center gap-2">
+                          <span className="font-medium">{stat.daysWithWalkIn}/{trackingPeriod}</span>
+                          <Badge variant={stat.walkInPercentage >= 100 ? "default" : "secondary"} className="text-[10px] h-5">
+                            {stat.walkInPercentage}%
+                          </Badge>
+                        </div>
                         {stat.walkInKPI < 1 && (
-                          <span className="text-xs text-red-500 flex items-center">
+                          <span className="text-xs text-red-500 flex items-center mt-1">
                             <AlertTriangle className="w-3 h-3 mr-1" /> Missed Days
                           </span>
                         )}
@@ -198,9 +216,14 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
                   
                   <div className="col-span-2 text-center">
                     <div className="flex flex-col items-center">
-                      <span className="font-medium">{stat.closuresCount}</span>
+                      <div className="flex items-center gap-2">
+                        <span className="font-medium">{stat.closuresCount}</span>
+                        <Badge variant={stat.closurePercentage >= 100 ? "default" : "secondary"} className="text-[10px] h-5">
+                          {stat.closurePercentage}%
+                        </Badge>
+                      </div>
                       {!stat.closureKPI && (
-                        <span className="text-xs text-red-500">Below Target</span>
+                        <span className="text-xs text-red-500 mt-1">Below Target</span>
                       )}
                     </div>
                   </div>
