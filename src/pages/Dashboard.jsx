@@ -86,7 +86,7 @@ export default function Dashboard() {
 
   const { data: users = [], isLoading: usersLoading } = useQuery({
     queryKey: ['users', 'dashboard'], // Unique key to avoid stale cache with different limits
-    queryFn: () => base44.entities.User.list('-created_date', 1000),
+    queryFn: () => base44.entities.User.list('-created_date', 2000), // Increased limit to match other pages
     enabled: !!user,
   });
 

@@ -123,10 +123,11 @@ export default function UserManagement() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['users'] });
+      queryClient.invalidateQueries({ queryKey: ['users', 'dashboard'] });
       setEditingUser(null);
       toast.success('User updated successfully');
     },
-  });
+    });
 
   const updateInvitationDataMutation = useMutation({
     mutationFn: async ({ id, data }) => {
@@ -159,9 +160,10 @@ export default function UserManagement() {
     },
     onSuccess: (_, { active }) => {
       queryClient.invalidateQueries({ queryKey: ['users'] });
+      queryClient.invalidateQueries({ queryKey: ['users', 'dashboard'] });
       toast.success(active ? 'User activated' : 'User deactivated');
     },
-  });
+    });
 
   const toggleInvitationActiveMutation = useMutation({
     mutationFn: async ({ id, active }) => {

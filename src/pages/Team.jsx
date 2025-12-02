@@ -143,7 +143,7 @@ ${currentUser?.full_name || 'The Team'}`
 
   const { data: users = [], isLoading: usersLoading } = useQuery({
     queryKey: ['users'],
-    queryFn: () => base44.entities.User.list('-created_date', 1000),
+    queryFn: () => base44.entities.User.list('-created_date', 2000),
   });
 
   const { data: invitations = [], isLoading: invitationsLoading } = useQuery({
@@ -191,6 +191,7 @@ ${currentUser?.full_name || 'The Team'}`
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['users'] });
+      queryClient.invalidateQueries({ queryKey: ['users', 'dashboard'] });
       setEditingUser(null);
       toast.success('User updated successfully');
     },
@@ -227,6 +228,7 @@ ${currentUser?.full_name || 'The Team'}`
     },
     onSuccess: (_, { active }) => {
       queryClient.invalidateQueries({ queryKey: ['users'] });
+      queryClient.invalidateQueries({ queryKey: ['users', 'dashboard'] });
       toast.success(active ? 'User activated' : 'User deactivated');
     },
   });
