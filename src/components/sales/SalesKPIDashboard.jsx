@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Users, Footprints, CheckCircle2, AlertTriangle, Trophy, TrendingUp } from 'lucide-react';
-import { format, subDays, isSameDay, parseISO } from 'date-fns';
+import { format, subDays, isSameDay, parseISO, startOfDay } from 'date-fns';
 
 export default function SalesKPIDashboard({ currentUser, users, departments }) {
   // Find All Sales Departments (handle case variations and multiple departments)
@@ -48,23 +48,24 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
     queryFn: () => base44.entities.SalesKPISettings.list('-created_date', 1),
   });
 
-  const settings = kpiSettings[0] || {
-    tracking_period_days: 7,
-    min_walkins_per_day: 1,
-    min_closures_per_period: 1
+  const settings = {
+    tracking_period_days: parseInt(kpiSettings[0]?.tracking_period_days || 7),
+    min_walkins_per_day: parseInt(kpiSettings[0]?.min_walkins_per_day || 1),
+    min_closures_per_period: parseInt(kpiSettings[0]?.min_closures_per_period || 1)
   };
 
   if (salesDepts.length === 0) return null;
 
   // KPI Calculations using configurable settings
   const today = new Date();
-  const periodStart = subDays(today, settings.tracking_period_days);
+  // Use startOfDay to ensure we capture all activities from the start of the tracking period
+  const periodStart = startOfDay(subDays(today, settings.tracking_period_days));
   const periodActivities = activities.filter(a => new Date(a.date) >= periodStart);
 
   const userStats = salesUsers.map(user => {
     // Case-insensitive email matching
     const userActivities = periodActivities.filter(a => 
-      a.user_email?.toLowerCase() === user.email?.toLowerCase()
+      a.user_email?.toLowerCase().trim() === user.email?.toLowerCase().trim()
     );
     const walkIns = userActivities.filter(a => a.type === 'walk_in');
     // Closures logic: Status is 'closed_won' and updated/closed in period
