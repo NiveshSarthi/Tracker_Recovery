@@ -303,6 +303,20 @@ export default function UserManagement() {
     toast.success(`${selectedUsers.length} users deactivated`);
   };
 
+  const activateAllMutation = useMutation({
+    mutationFn: async () => {
+      const response = await base44.functions.invoke('bulkActivateUsers', {});
+      return response.data;
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ['users'] });
+      toast.success(data.message || 'All inactive users activated');
+    },
+    onError: () => {
+      toast.error('Failed to activate users');
+    }
+  });
+
   const exportUsers = () => {
     const csv = [
       ['Name', 'Email', 'Role', 'Status', 'Projects', 'Last Login'].join(','),
@@ -344,13 +358,23 @@ export default function UserManagement() {
             <h1 className="text-2xl font-bold text-slate-900">User Management</h1>
             <p className="text-slate-500">{allUsers.length} members</p>
           </div>
-          <Button 
-            onClick={() => setShowInviteDialog(true)}
-            className="bg-indigo-600 hover:bg-indigo-700"
-          >
-            <UserPlus className="w-4 h-4 mr-2" />
-            Invite User
-          </Button>
+          <div className="flex gap-2">
+            <Button 
+              variant="outline"
+              onClick={() => activateAllMutation.mutate()}
+              disabled={activateAllMutation.isPending}
+            >
+              <Power className="w-4 h-4 mr-2" />
+              Activate All Inactive
+            </Button>
+            <Button 
+              onClick={() => setShowInviteDialog(true)}
+              className="bg-indigo-600 hover:bg-indigo-700"
+            >
+              <UserPlus className="w-4 h-4 mr-2" />
+              Invite User
+            </Button>
+          </div>
         </div>
 
         <Tabs defaultValue="users">
