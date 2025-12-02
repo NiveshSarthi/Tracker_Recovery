@@ -9,18 +9,19 @@ import { Users, Footprints, CheckCircle2, AlertTriangle, Trophy, TrendingUp } fr
 import { format, subDays, isSameDay, parseISO } from 'date-fns';
 
 export default function SalesKPIDashboard({ currentUser, users, departments }) {
-  // Find Sales Department
-  const salesDept = departments.find(d => d.name.toLowerCase().includes('sales'));
+  // Find All Sales Departments (handle case variations and multiple departments)
+  const salesDepts = departments.filter(d => d.name.toLowerCase().includes('sales'));
+  const salesDeptIds = salesDepts.map(d => d.id);
   
-  // Filter Sales Users
-  const salesUsers = users.filter(u => u.department_id === salesDept?.id);
+  // Filter Sales Users (users in any sales department)
+  const salesUsers = users.filter(u => salesDeptIds.includes(u.department_id));
   
   const { data: activities = [] } = useQuery({
     queryKey: ['sales-activities'],
     queryFn: () => base44.entities.SalesActivity.filter({}, '-date', 500), // Fetch last 500 activities
   });
 
-  if (!salesDept) return null;
+  if (salesDepts.length === 0) return null;
 
   // KPI Calculations
   const today = new Date();

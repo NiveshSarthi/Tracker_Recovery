@@ -104,8 +104,12 @@ export default function Dashboard() {
 
   // Calculate stats - filter by group if selected
   const isAdmin = user?.role === 'admin';
-  const salesDept = departments.find(d => d.name.toLowerCase().includes('sales'));
-  const isSalesUser = user?.department_id === salesDept?.id;
+  
+  // Check for any department containing "sales" (case insensitive)
+  const salesDepts = departments.filter(d => d.name.toLowerCase().includes('sales'));
+  const salesDeptIds = salesDepts.map(d => d.id);
+  const isSalesUser = salesDeptIds.includes(user?.department_id);
+  
   const showSalesKPI = isAdmin || isSalesUser;
   
   const baseTasks = viewAllTasks && isAdmin ? tasks : tasks.filter(t => t.assignee_email === user?.email);
