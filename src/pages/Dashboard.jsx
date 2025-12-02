@@ -110,7 +110,7 @@ export default function Dashboard() {
   const salesDeptIds = salesDepts.map(d => d.id);
   const isSalesUser = salesDeptIds.includes(user?.department_id);
   
-  const showSalesKPI = isAdmin || isSalesUser;
+  const showSalesKPI = isAdmin;
   
   const baseTasks = viewAllTasks && isAdmin ? tasks : tasks.filter(t => t.assignee_email === user?.email);
   const allMyTasks = baseTasks;
