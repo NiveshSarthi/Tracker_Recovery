@@ -69,7 +69,7 @@ export default function SalesTeamTable({ userStats, trackingPeriod }) {
               </TableHead>
               <TableHead className="text-center cursor-pointer hover:bg-slate-50" onClick={() => requestSort('walkInCompliance')}>
                 <div className="flex items-center justify-center gap-2">
-                  Performance
+                  Walk-In Perf.
                   <ArrowUpDown className="w-4 h-4" />
                 </div>
               </TableHead>
@@ -140,8 +140,9 @@ export default function SalesTeamTable({ userStats, trackingPeriod }) {
                             : 'bg-red-100 text-red-700 hover:bg-red-100'
                       }
                     >
-                      {stat.walkInCompliance}% Target
+                      {stat.walkInCompliance}%
                     </Badge>
+                    <span className="text-[10px] text-slate-500">of Walk-in Target</span>
                   </div>
                 </TableCell>
               </TableRow>

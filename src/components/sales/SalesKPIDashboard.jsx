@@ -88,10 +88,12 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
       const walkInKPI = daysWithWalkIn / settings.tracking_period_days;
       const closureKPI = closures.length >= settings.min_closures_per_period;
       
-      // Compliance % (Volume based for individual? Or days met?)
-      // User wants "Leaderboard ... based on performance"
-      // Let's use Volume Compliance for the individual leaderboard too, or Days Met %
-      const walkInCompliance = Math.round((daysWithWalkIn / settings.tracking_period_days) * 100); 
+      // Calculate Volume-based Compliance as requested
+      const totalUserTargetWalkIns = settings.tracking_period_days * settings.min_walkins_per_day;
+      const walkInCompliance = Math.round((walkIns.length / (totalUserTargetWalkIns || 1)) * 100); 
+      
+      const totalUserTargetClosures = settings.min_closures_per_period;
+      const closureCompliance = Math.round((closures.length / (totalUserTargetClosures || 1)) * 100);
 
       return {
         user,
@@ -99,7 +101,8 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
         closuresCount: closures.length,
         dailyProgress,
         walkInCompliance, 
-        closureKPI
+        closureKPI,
+        closureCompliance
       };
     });
 
