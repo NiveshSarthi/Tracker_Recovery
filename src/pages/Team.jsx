@@ -196,6 +196,22 @@ ${currentUser?.full_name || 'The Team'}`
     },
   });
 
+  const updateInvitationDataMutation = useMutation({
+    mutationFn: async ({ id, data }) => {
+      await base44.entities.UserInvitation.update(id, {
+        role_id: data.role_id,
+        department_id: data.department_id,
+        project_ids: data.project_ids,
+        active: data.active // Update active status if needed
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['invitations'] });
+      setEditingUser(null);
+      toast.success('Invitation updated successfully');
+    },
+  });
+
   const createInvitationMutation = useMutation({
     mutationFn: (data) => base44.entities.UserInvitation.create(data),
     onSuccess: async (data, variables) => {
@@ -425,6 +441,15 @@ ${currentUser?.full_name || 'The Team'}`
                 </div>
 
                 <div className="flex gap-2 mb-4 flex-wrap">
+                  {user.type === 'invitation' && (
+                    <Badge className={cn("text-xs", 
+                       (roles.find(r => r.id === user.role_id)?.name || 'team member').toLowerCase() === 'admin' ? roleColors.admin : roleColors['team member']
+                    )}>
+                      <Shield className="w-3 h-3 mr-1" />
+                      {roles.find(r => r.id === user.role_id)?.name || 'Team Member'}
+                    </Badge>
+                  )}
+                  
                   <Badge className={cn("text-xs", 
                     user.type === 'invitation' 
                       ? (user.role === 'active' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700') 
@@ -434,7 +459,7 @@ ${currentUser?.full_name || 'The Team'}`
                       user.role === 'active' ? (
                         <>
                           <CheckCircle2 className="w-3 h-3 mr-1" />
-                          Active
+                          Accepted
                         </>
                       ) : 'Pending'
                     ) : (
@@ -758,18 +783,30 @@ ${currentUser?.full_name || 'The Team'}`
             </Button>
             <Button 
               onClick={() => {
-                const originalUser = users.find(u => u.id === editingUser.id);
-                updateUserMutation.mutate({ 
-                  userId: editingUser.id, 
-                  data: { 
-                    role_id: editingUser.role_id,
-                    department_id: editingUser.department_id,
-                    active: editingUser.active,
-                    status: editingUser.active ? 'active' : 'inactive',
-                    project_ids: editingUser.project_ids || []
-                  },
-                  oldUser: originalUser
-                });
+                if (editingUser.type === 'invitation') {
+                  updateInvitationDataMutation.mutate({
+                    id: editingUser.id,
+                    data: {
+                      role_id: editingUser.role_id,
+                      department_id: editingUser.department_id,
+                      project_ids: editingUser.project_ids || [],
+                      active: editingUser.active
+                    }
+                  });
+                } else {
+                  const originalUser = users.find(u => u.id === editingUser.id);
+                  updateUserMutation.mutate({ 
+                    userId: editingUser.id, 
+                    data: { 
+                      role_id: editingUser.role_id,
+                      department_id: editingUser.department_id,
+                      active: editingUser.active,
+                      status: editingUser.active ? 'active' : 'inactive',
+                      project_ids: editingUser.project_ids || []
+                    },
+                    oldUser: originalUser
+                  });
+                }
               }}
               className="bg-indigo-600 hover:bg-indigo-700"
             >
