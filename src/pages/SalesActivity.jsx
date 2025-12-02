@@ -89,6 +89,11 @@ export default function SalesActivity() {
     enabled: !!user?.email,
   });
 
+  const { data: departments = [] } = useQuery({
+    queryKey: ['departments'],
+    queryFn: () => base44.entities.Department.list(),
+  });
+
   const { data: kpiSettings = [] } = useQuery({
     queryKey: ['kpi-settings'],
     queryFn: () => base44.entities.SalesKPISettings.list('-created_date', 1),
@@ -172,6 +177,21 @@ export default function SalesActivity() {
   const closureKPIMet = closures.length >= settings.min_closures_per_period;
 
   const getInitials = (name) => name?.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2) || '??';
+
+  // Check permissions
+  const salesDepts = departments.filter(d => d.name?.toLowerCase().includes('sales'));
+  const salesDeptIds = salesDepts.map(d => d.id);
+  const isSalesUser = salesDeptIds.includes(user?.department_id);
+  const isAdmin = user?.role === 'admin';
+
+  if (user && !isSalesUser && !isAdmin) {
+    return (
+      <div className="p-8 text-center">
+        <h2 className="text-xl font-semibold text-slate-900">Access Denied</h2>
+        <p className="text-slate-500 mt-2">Only sales team members and administrators can access this page.</p>
+      </div>
+    );
+  }
 
   return (
     <div className="p-6 lg:p-8 space-y-6">

@@ -173,7 +173,7 @@ export default function Dashboard() {
         </div>
         <div className="flex flex-wrap gap-2 sm:gap-3 items-center">
           {/* Admin Toggle - View All Tasks */}
-          {isSalesUser && (
+          {(isSalesUser || isAdmin) && (
             <LogActivityDialog 
               user={user} 
               className="bg-emerald-600 hover:bg-emerald-700"
