@@ -61,37 +61,37 @@ export default function Dashboard() {
   }, []);
 
   const { data: tasks = [], isLoading: tasksLoading } = useQuery({
-    queryKey: ['dashboard-tasks'],
-    queryFn: () => base44.entities.Task.list('-updated_date', 100),
+    queryKey: ['tasks'],
+    queryFn: () => base44.entities.Task.list('-updated_date', 1000),
     enabled: !!user,
   });
 
   const { data: projects = [], isLoading: projectsLoading } = useQuery({
-    queryKey: ['dashboard-projects'],
-    queryFn: () => base44.entities.Project.list('-updated_date', 10),
+    queryKey: ['projects'],
+    queryFn: () => base44.entities.Project.list('-updated_date', 20),
     enabled: !!user,
   });
 
   const { data: taskGroups = [], isLoading: groupsLoading } = useQuery({
-    queryKey: ['dashboard-groups'],
+    queryKey: ['task-groups'],
     queryFn: () => base44.entities.TaskGroup.list('order'),
     enabled: !!user,
   });
 
   const { data: activities = [], isLoading: activitiesLoading } = useQuery({
-    queryKey: ['dashboard-activities'],
-    queryFn: () => base44.entities.Activity.list('-created_date', 20),
+    queryKey: ['activities'],
+    queryFn: () => base44.entities.Activity.list('-created_date', 50),
     enabled: !!user,
   });
 
   const { data: users = [], isLoading: usersLoading } = useQuery({
-    queryKey: ['dashboard-users'],
-    queryFn: () => base44.entities.User.list(),
+    queryKey: ['users'],
+    queryFn: () => base44.entities.User.list(null, 1000),
     enabled: !!user,
   });
 
   const { data: meetings = [], isLoading: meetingsLoading } = useQuery({
-    queryKey: ['dashboard-meetings'],
+    queryKey: ['meetings'],
     queryFn: () => base44.entities.Meeting.list('-start_date', 20),
     enabled: !!user,
   });
