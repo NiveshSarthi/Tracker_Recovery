@@ -90,6 +90,12 @@ export default function Dashboard() {
     enabled: !!user,
   });
 
+  const { data: invitations = [] } = useQuery({
+    queryKey: ['invitations', 'dashboard'],
+    queryFn: () => base44.entities.UserInvitation.filter({ status: 'pending' }, '-created_date', 1000),
+    enabled: !!user,
+  });
+
   const { data: meetings = [], isLoading: meetingsLoading } = useQuery({
     queryKey: ['meetings'],
     queryFn: () => base44.entities.Meeting.list('-start_date', 20),
@@ -111,6 +117,17 @@ export default function Dashboard() {
   const isSalesUser = salesDeptIds.includes(user?.department_id);
   
   const showSalesKPI = isAdmin;
+
+  // Combine users and pending invitations for team view
+  const allTeamMembers = [
+    ...users,
+    ...invitations.map(inv => ({
+      ...inv,
+      id: `inv-${inv.id}`, // Ensure unique ID
+      role: 'user', // Default pending invites to user role for display purposes (unless they are admin role_id, but we don't check that deep here)
+      is_invitation: true
+    }))
+  ];
   
   const baseTasks = viewAllTasks && isAdmin ? tasks : tasks.filter(t => t.assignee_email === user?.email);
   const allMyTasks = baseTasks;
@@ -316,7 +333,7 @@ export default function Dashboard() {
       {/* Third Row - Velocity & Team Workload */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
         <VelocityChart tasks={tasks} />
-        <TeamWorkload tasks={tasks} users={users} taskGroups={taskGroups} />
+        <TeamWorkload tasks={tasks} users={allTeamMembers} taskGroups={taskGroups} />
       </div>
 
       {/* Fourth Row - Activity, Team Feed and Meetings */}

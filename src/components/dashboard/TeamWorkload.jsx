@@ -44,7 +44,10 @@ export default function TeamWorkload({ tasks = [], users = [], taskGroups = [] }
 
   // Calculate workload per team member
   const teamWorkload = users.map(user => {
-    const userTasks = filteredTasks.filter(t => t.assignee_email === user.email);
+    // Use case-insensitive email matching
+    const userEmail = user.email?.toLowerCase();
+    const userTasks = filteredTasks.filter(t => t.assignee_email?.toLowerCase() === userEmail);
+    
     const inProgress = userTasks.filter(t => t.status === 'in_progress').length;
     const overdue = userTasks.filter(t => {
       if (!t.due_date || t.status === 'done') return false;
@@ -63,7 +66,11 @@ export default function TeamWorkload({ tasks = [], users = [], taskGroups = [] }
 
   const activeMembers = teamWorkload.filter(u => u.taskCount > 0).sort((a, b) => b.taskCount - a.taskCount);
   // Exclude admins from "No Tasks Assigned" list
-  const inactiveMembers = teamWorkload.filter(u => u.taskCount === 0 && u.role !== 'admin');
+  // Ensure we check for 'admin' role case-insensitively and handle missing roles safely
+  const inactiveMembers = teamWorkload.filter(u => 
+    u.taskCount === 0 && 
+    (u.role?.toLowerCase() !== 'admin')
+  );
 
   const maxTasks = Math.max(...activeMembers.map(u => u.taskCount), 1);
 
