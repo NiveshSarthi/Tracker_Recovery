@@ -186,8 +186,9 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
                   
                   <div className="col-span-2 text-center">
                       <div className="flex flex-col items-center">
+                        <span className="text-xs font-medium text-slate-600 mb-1">{stat.walkInsCount} Total Walk-ins</span>
                         <div className="flex items-center gap-2">
-                          <span className="font-medium">{stat.daysWithWalkIn}/{trackingPeriod}</span>
+                          <span className="font-medium text-xs text-slate-500">{stat.daysWithWalkIn}/{trackingPeriod} Days</span>
                           <Badge variant={stat.walkInPercentage >= 100 ? "default" : "secondary"} className="text-[10px] h-5">
                             {stat.walkInPercentage}%
                           </Badge>
