@@ -128,12 +128,7 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
     const teamClosureCompliance = Math.round((totalClosures / totalExpectedClosures) * 100);
 
     // 3. Chart Data (Aggregation by Date)
-    const daysInterval = eachDayOfInterval({
-      start: periodStart,
-      end: today
-    });
-
-    const chartData = daysInterval.map(day => {
+    const chartData = periodDays.map(day => {
       const dateStr = day.toISOString();
       const dayActs = periodActivities.filter(a => isSameDay(parseISO(a.date), day));
       
