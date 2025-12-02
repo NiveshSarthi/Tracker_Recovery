@@ -83,10 +83,29 @@ export default function NewTask() {
     queryFn: () => base44.entities.Project.list('-updated_date'),
   });
 
-  const { data: users = [] } = useQuery({
+  const { data: usersFromEntity = [] } = useQuery({
     queryKey: ['users'],
     queryFn: () => base44.entities.User.list(),
   });
+
+  const { data: invitations = [] } = useQuery({
+    queryKey: ['user-invitations'],
+    queryFn: () => base44.entities.UserInvitation.filter({ status: 'accepted' }, '-created_date', 500),
+  });
+
+  // Combine users from User entity and accepted invitations
+  const users = [
+    ...usersFromEntity,
+    ...invitations
+      .filter(inv => !usersFromEntity.some(u => u.email?.toLowerCase() === inv.email?.toLowerCase()))
+      .map(inv => ({
+        id: inv.id,
+        email: inv.email,
+        full_name: inv.full_name || inv.email?.split('@')[0],
+        department_id: inv.department_id,
+        role_id: inv.role_id,
+      }))
+  ];
 
   const { data: customFields = [] } = useQuery({
     queryKey: ['custom-fields'],
