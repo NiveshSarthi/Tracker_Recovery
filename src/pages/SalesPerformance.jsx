@@ -207,14 +207,19 @@ export default function SalesPerformance() {
   const getInitials = (name) => name?.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2) || '??';
   const getUserName = (email) => allUsers.find(u => u.email === email)?.full_name || email;
 
-  if (user?.role !== 'admin') {
+  // Allow access to Admins OR Sales Team
+  const isSalesUser = user?.department_id && salesDeptIds.includes(user.department_id);
+
+  if (user && user.role !== 'admin' && !isSalesUser) {
     return (
       <div className="p-8 text-center">
         <h2 className="text-xl font-semibold text-slate-900">Access Denied</h2>
-        <p className="text-slate-500 mt-2">Only administrators can access this page.</p>
+        <p className="text-slate-500 mt-2">Only administrators and sales team members can access this page.</p>
       </div>
     );
   }
+
+  if (!user) return null; // Loading state
 
   return (
     <div className="p-6 lg:p-8 space-y-6">

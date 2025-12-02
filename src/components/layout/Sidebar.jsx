@@ -56,6 +56,7 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
   const navItems = [
     { name: 'Dashboard', icon: LayoutDashboard, page: 'Dashboard' },
     { name: 'My Tasks', icon: CheckSquare, page: 'MyTasks' },
+    { name: 'Sales Performance', icon: TrendingUp, page: 'SalesPerformance', salesOnly: true },
     { name: 'Sales Activity', icon: TrendingUp, page: 'SalesActivity', salesOnly: true },
     { name: 'Task List', icon: List, page: 'TaskList' },
     { name: 'Backlog', icon: Layers, page: 'Backlog' },
@@ -69,7 +70,6 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
     { name: 'Roles', icon: Shield, page: 'RoleManagement' },
     { name: 'Users', icon: Users, page: 'UserManagement' },
     { name: 'Groups', icon: Users, page: 'GroupManagement' },
-    { name: 'Sales Performance', icon: TrendingUp, page: 'SalesPerformance' },
     { name: 'Audit Logs', icon: History, page: 'AuditLogs' },
   ];
 
