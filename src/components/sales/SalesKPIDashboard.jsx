@@ -109,8 +109,14 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
   // Department Stats
   const totalWalkIns = userStats.reduce((acc, s) => acc + s.walkInsCount, 0);
   const totalClosures = userStats.reduce((acc, s) => acc + s.closuresCount, 0);
-  const walkInCompliance = Math.round((userStats.filter(s => s.walkInKPI === 1).length / (salesUsers.length || 1)) * 100);
-  const closureCompliance = Math.round((userStats.filter(s => s.closureKPI).length / (salesUsers.length || 1)) * 100);
+  
+  // Calculate Volume-based Compliance (Total Actual / Total Expected)
+  const totalExpectedWalkIns = (salesUsers.length || 1) * settings.tracking_period_days * settings.min_walkins_per_day;
+  const totalExpectedClosures = (salesUsers.length || 1) * settings.min_closures_per_period;
+  
+  const walkInCompliance = Math.round((totalWalkIns / totalExpectedWalkIns) * 100);
+  const closureCompliance = Math.round((totalClosures / totalExpectedClosures) * 100);
+  
   const trackingPeriod = settings.tracking_period_days;
 
   const getInitials = (name) => name?.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2) || '??';
@@ -126,8 +132,8 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
             </div>
             <div>
               <p className="text-sm font-medium text-slate-500">{trackingPeriod}-Day Walk-Ins</p>
-              <h3 className="text-2xl font-bold text-slate-900">{totalWalkIns}</h3>
-              <p className="text-xs text-slate-500">{walkInCompliance}% Team Compliance</p>
+              <h3 className="text-2xl font-bold text-slate-900">{totalWalkIns} <span className="text-base font-normal text-slate-400">/ {totalExpectedWalkIns}</span></h3>
+              <p className="text-xs text-slate-500">{walkInCompliance}% Target Achieved</p>
             </div>
           </CardContent>
         </Card>
@@ -139,8 +145,8 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
             </div>
             <div>
               <p className="text-sm font-medium text-slate-500">{trackingPeriod}-Day Closures</p>
-              <h3 className="text-2xl font-bold text-slate-900">{totalClosures}</h3>
-              <p className="text-xs text-slate-500">{closureCompliance}% Team Compliance</p>
+              <h3 className="text-2xl font-bold text-slate-900">{totalClosures} <span className="text-base font-normal text-slate-400">/ {totalExpectedClosures}</span></h3>
+              <p className="text-xs text-slate-500">{closureCompliance}% Target Achieved</p>
             </div>
           </CardContent>
         </Card>
