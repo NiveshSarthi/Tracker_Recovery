@@ -33,7 +33,7 @@ import TeamActivityFeed from '@/components/dashboard/TeamActivityFeed';
 import VelocityChart from '@/components/dashboard/VelocityChart';
 import TeamWorkload from '@/components/dashboard/TeamWorkload';
 import AdminTeamOverview from '@/components/dashboard/AdminTeamOverview';
-import SalesKPIDashboard from '@/components/sales/SalesKPIDashboard';
+// import SalesKPIDashboard from '@/components/sales/SalesKPIDashboard'; // Moved to SalesPerformance
 import LogActivityDialog from '@/components/sales/LogActivityDialog';
 import {
   Select,
@@ -227,14 +227,7 @@ export default function Dashboard() {
       {/* Quick Actions */}
       <QuickActions />
 
-      {/* Sales KPI Dashboard */}
-      {showSalesKPI && salesDepts.length > 0 && (
-        <SalesKPIDashboard 
-          currentUser={user} 
-          users={users} 
-          departments={departments}
-        />
-      )}
+      {/* Sales KPI Dashboard - Moved to SalesPerformance page */}
 
       {/* Stats Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
