@@ -52,7 +52,8 @@ import { toast } from 'sonner';
 
 const roleColors = {
   admin: 'bg-purple-100 text-purple-700',
-  user: 'bg-blue-100 text-blue-700'
+  user: 'bg-blue-100 text-blue-700',
+  'team member': 'bg-blue-100 text-blue-700'
 };
 
 export default function Team() {
@@ -446,7 +447,7 @@ ${currentUser?.full_name || 'The Team'}`
                         ) : (
                           <>
                             <Shield className="w-3 h-3 mr-1" />
-                            {roles.find(r => r.id === user.role_id)?.name || user.role || 'user'}
+                            {roles.find(r => r.id === user.role_id)?.name || (user.role === 'admin' ? 'Admin' : 'Team Member')}
                           </>
                         )}
                       </>

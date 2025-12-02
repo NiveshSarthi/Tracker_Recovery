@@ -227,7 +227,7 @@ export default function UserManagement() {
   });
 
   const getRoleName = (roleId) => {
-    return roles.find(r => r.id === roleId)?.name || 'No Role';
+    return roles.find(r => r.id === roleId)?.name || 'Team Member';
   };
 
   const getDepartmentName = (deptId) => {
