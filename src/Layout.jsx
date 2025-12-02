@@ -39,6 +39,12 @@ export default function Layout({ children, currentPageName }) {
     enabled: !!user?.email,
   });
 
+  const { data: departments = [] } = useQuery({
+    queryKey: ['departments'],
+    queryFn: () => base44.entities.Department.list('name'),
+    enabled: !!user,
+  });
+
   const toggleSidebar = () => setSidebarCollapsed(!sidebarCollapsed);
 
   // Pages that should not have layout
@@ -58,6 +64,7 @@ export default function Layout({ children, currentPageName }) {
               user={user}
               collapsed={sidebarCollapsed}
               onToggle={toggleSidebar}
+              departments={departments}
             />
             
             <div className="flex-1 flex flex-col h-full overflow-hidden">

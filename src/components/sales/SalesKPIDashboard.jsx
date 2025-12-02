@@ -43,33 +43,44 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
     queryFn: () => base44.entities.SalesActivity.filter({}, '-date', 1000),
   });
 
+  const { data: kpiSettings = [] } = useQuery({
+    queryKey: ['kpi-settings'],
+    queryFn: () => base44.entities.SalesKPISettings.list('-created_date', 1),
+  });
+
+  const settings = kpiSettings[0] || {
+    tracking_period_days: 7,
+    min_walkins_per_day: 1,
+    min_closures_per_period: 1
+  };
+
   if (salesDepts.length === 0) return null;
 
-  // KPI Calculations
+  // KPI Calculations using configurable settings
   const today = new Date();
-  const sevenDaysAgo = subDays(today, 7);
-  const last7DaysActivities = activities.filter(a => new Date(a.date) >= sevenDaysAgo);
+  const periodStart = subDays(today, settings.tracking_period_days);
+  const periodActivities = activities.filter(a => new Date(a.date) >= periodStart);
 
   const userStats = salesUsers.map(user => {
     // Case-insensitive email matching
-    const userActivities = last7DaysActivities.filter(a => 
+    const userActivities = periodActivities.filter(a => 
       a.user_email?.toLowerCase() === user.email?.toLowerCase()
     );
     const walkIns = userActivities.filter(a => a.type === 'walk_in');
     const closures = userActivities.filter(a => a.type === 'closure');
     
-    // Check daily walk-in (simplified: check if they have avg >= 1/day or total >= 7 for now, 
-    // or strictly check each day. Requirement: "minimum of 1 walk-in per day")
+    // Check daily walk-in requirement
     let daysWithWalkIn = 0;
-    for (let i = 0; i < 7; i++) {
+    for (let i = 0; i < settings.tracking_period_days; i++) {
       const day = subDays(today, i);
-      if (walkIns.some(w => isSameDay(parseISO(w.date), day))) {
+      const dayWalkIns = walkIns.filter(w => isSameDay(parseISO(w.date), day));
+      if (dayWalkIns.length >= settings.min_walkins_per_day) {
         daysWithWalkIn++;
       }
     }
 
-    const walkInKPI = daysWithWalkIn / 7; // Percentage of days met
-    const closureKPI = closures.length >= 1; // At least 1 in 7 days
+    const walkInKPI = daysWithWalkIn / settings.tracking_period_days; // Percentage of days met
+    const closureKPI = closures.length >= settings.min_closures_per_period;
 
     return {
       user,
@@ -88,6 +99,7 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
   const totalValue = userStats.reduce((acc, s) => acc + s.totalValue, 0);
   const walkInCompliance = Math.round((userStats.filter(s => s.walkInKPI === 1).length / (salesUsers.length || 1)) * 100);
   const closureCompliance = Math.round((userStats.filter(s => s.closureKPI).length / (salesUsers.length || 1)) * 100);
+  const trackingPeriod = settings.tracking_period_days;
 
   const getInitials = (name) => name?.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2) || '??';
 
@@ -101,7 +113,7 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
               <Footprints className="w-6 h-6" />
             </div>
             <div>
-              <p className="text-sm font-medium text-slate-500">7-Day Walk-Ins</p>
+              <p className="text-sm font-medium text-slate-500">{trackingPeriod}-Day Walk-Ins</p>
               <h3 className="text-2xl font-bold text-slate-900">{totalWalkIns}</h3>
               <p className="text-xs text-slate-500">{walkInCompliance}% Team Compliance</p>
             </div>
@@ -114,7 +126,7 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
               <CheckCircle2 className="w-6 h-6" />
             </div>
             <div>
-              <p className="text-sm font-medium text-slate-500">7-Day Closures</p>
+              <p className="text-sm font-medium text-slate-500">{trackingPeriod}-Day Closures</p>
               <h3 className="text-2xl font-bold text-slate-900">{totalClosures}</h3>
               <p className="text-xs text-slate-500">{closureCompliance}% Team Compliance</p>
             </div>
@@ -149,7 +161,7 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
       {/* Individual Performance */}
       <Card>
         <CardHeader>
-          <CardTitle>Sales Team Performance (Last 7 Days)</CardTitle>
+          <CardTitle>Sales Team Performance (Last {trackingPeriod} Days)</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="rounded-md border">
@@ -174,15 +186,15 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
                   </div>
                   
                   <div className="col-span-2 text-center">
-                    <div className="flex flex-col items-center">
-                      <span className="font-medium">{stat.daysWithWalkIn}/7 Days</span>
-                      {stat.walkInKPI < 1 && (
-                        <span className="text-xs text-red-500 flex items-center">
-                          <AlertTriangle className="w-3 h-3 mr-1" /> Missed Days
-                        </span>
-                      )}
+                      <div className="flex flex-col items-center">
+                        <span className="font-medium">{stat.daysWithWalkIn}/{trackingPeriod} Days</span>
+                        {stat.walkInKPI < 1 && (
+                          <span className="text-xs text-red-500 flex items-center">
+                            <AlertTriangle className="w-3 h-3 mr-1" /> Missed Days
+                          </span>
+                        )}
+                      </div>
                     </div>
-                  </div>
                   
                   <div className="col-span-2 text-center">
                     <div className="flex flex-col items-center">
