@@ -85,8 +85,8 @@ export default function Dashboard() {
   });
 
   const { data: users = [], isLoading: usersLoading } = useQuery({
-    queryKey: ['users'],
-    queryFn: () => base44.entities.User.list(null, 1000),
+    queryKey: ['users', 'dashboard'], // Unique key to avoid stale cache with different limits
+    queryFn: () => base44.entities.User.list('-created_date', 1000),
     enabled: !!user,
   });
 
@@ -106,7 +106,7 @@ export default function Dashboard() {
   const isAdmin = user?.role === 'admin';
   
   // Check for any department containing "sales" (case insensitive)
-  const salesDepts = departments.filter(d => d.name.toLowerCase().includes('sales'));
+  const salesDepts = departments.filter(d => d.name?.toLowerCase().includes('sales'));
   const salesDeptIds = salesDepts.map(d => d.id);
   const isSalesUser = salesDeptIds.includes(user?.department_id);
   

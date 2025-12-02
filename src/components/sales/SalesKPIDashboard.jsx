@@ -14,11 +14,11 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
   const salesDeptIds = salesDepts.map(d => d.id);
   
   // Filter Sales Users (users in any sales department)
-  const salesUsers = users.filter(u => salesDeptIds.includes(u.department_id));
+  const salesUsers = users.filter(u => u.department_id && salesDeptIds.includes(u.department_id));
   
   const { data: activities = [] } = useQuery({
     queryKey: ['sales-activities'],
-    queryFn: () => base44.entities.SalesActivity.filter({}, '-date', 500), // Fetch last 500 activities
+    queryFn: () => base44.entities.SalesActivity.filter({}, '-date', 1000), // Increased fetch limit
   });
 
   if (salesDepts.length === 0) return null;
@@ -29,7 +29,10 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
   const last7DaysActivities = activities.filter(a => new Date(a.date) >= sevenDaysAgo);
 
   const userStats = salesUsers.map(user => {
-    const userActivities = last7DaysActivities.filter(a => a.user_email === user.email);
+    // Case-insensitive email matching
+    const userActivities = last7DaysActivities.filter(a => 
+      a.user_email?.toLowerCase() === user.email?.toLowerCase()
+    );
     const walkIns = userActivities.filter(a => a.type === 'walk_in');
     const closures = userActivities.filter(a => a.type === 'closure');
     
