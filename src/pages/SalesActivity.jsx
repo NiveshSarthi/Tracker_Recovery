@@ -1,0 +1,471 @@
+import React, { useState, useEffect } from 'react';
+import { base44 } from '@/api/base44Client';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { format, subDays, isSameDay, parseISO, startOfDay } from 'date-fns';
+import {
+  Plus,
+  Footprints,
+  CheckCircle2,
+  Calendar as CalendarIcon,
+  TrendingUp,
+  AlertTriangle,
+  Trash2,
+  DollarSign,
+  User,
+  FileText
+} from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+
+export default function SalesActivity() {
+  const [user, setUser] = useState(null);
+  const [logDialogOpen, setLogDialogOpen] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [activityToDelete, setActivityToDelete] = useState(null);
+  const [activityType, setActivityType] = useState('walk_in');
+  const [formData, setFormData] = useState({
+    customer_name: '',
+    deal_value: '',
+    notes: ''
+  });
+
+  const queryClient = useQueryClient();
+
+  useEffect(() => {
+    const fetchUser = async () => {
+      try {
+        const userData = await base44.auth.me();
+        setUser(userData);
+      } catch (e) {}
+    };
+    fetchUser();
+  }, []);
+
+  const { data: activities = [], isLoading } = useQuery({
+    queryKey: ['my-sales-activities', user?.email],
+    queryFn: () => base44.entities.SalesActivity.filter(
+      { user_email: user.email },
+      '-date',
+      500
+    ),
+    enabled: !!user?.email,
+  });
+
+  const { data: kpiSettings = [] } = useQuery({
+    queryKey: ['kpi-settings'],
+    queryFn: () => base44.entities.SalesKPISettings.list('-created_date', 1),
+  });
+
+  const settings = kpiSettings[0] || {
+    tracking_period_days: 7,
+    min_walkins_per_day: 1,
+    min_closures_per_period: 1
+  };
+
+  const createActivityMutation = useMutation({
+    mutationFn: (data) => base44.entities.SalesActivity.create(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['my-sales-activities'] });
+      queryClient.invalidateQueries({ queryKey: ['sales-activities'] });
+      setLogDialogOpen(false);
+      setFormData({ customer_name: '', deal_value: '', notes: '' });
+    },
+  });
+
+  const deleteActivityMutation = useMutation({
+    mutationFn: (id) => base44.entities.SalesActivity.delete(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['my-sales-activities'] });
+      queryClient.invalidateQueries({ queryKey: ['sales-activities'] });
+      setDeleteDialogOpen(false);
+      setActivityToDelete(null);
+    },
+  });
+
+  const handleSubmit = () => {
+    createActivityMutation.mutate({
+      user_email: user.email,
+      type: activityType,
+      date: new Date().toISOString(),
+      customer_name: formData.customer_name,
+      deal_value: activityType === 'closure' ? parseFloat(formData.deal_value) || 0 : null,
+      notes: formData.notes
+    });
+  };
+
+  // Calculate KPI stats
+  const today = new Date();
+  const periodStart = subDays(today, settings.tracking_period_days);
+  const periodActivities = activities.filter(a => new Date(a.date) >= periodStart);
+  
+  const walkIns = periodActivities.filter(a => a.type === 'walk_in');
+  const closures = periodActivities.filter(a => a.type === 'closure');
+  
+  // Count days with walk-ins
+  let daysWithWalkIn = 0;
+  for (let i = 0; i < settings.tracking_period_days; i++) {
+    const day = subDays(today, i);
+    if (walkIns.some(w => isSameDay(parseISO(w.date), day))) {
+      daysWithWalkIn++;
+    }
+  }
+
+  const todayWalkIns = walkIns.filter(w => isSameDay(parseISO(w.date), today)).length;
+  const totalDealValue = closures.reduce((sum, c) => sum + (c.deal_value || 0), 0);
+  
+  const walkInKPIMet = daysWithWalkIn === settings.tracking_period_days;
+  const closureKPIMet = closures.length >= settings.min_closures_per_period;
+
+  const getInitials = (name) => name?.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2) || '??';
+
+  return (
+    <div className="p-6 lg:p-8 space-y-6">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">My Sales Activity</h1>
+          <p className="text-slate-500 mt-1">Log and track your walk-ins and closures</p>
+        </div>
+        <Button 
+          className="bg-indigo-600 hover:bg-indigo-700"
+          onClick={() => setLogDialogOpen(true)}
+        >
+          <Plus className="w-4 h-4 mr-2" />
+          Log Activity
+        </Button>
+      </div>
+
+      {/* KPI Overview Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <Card>
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-slate-500">Today's Walk-Ins</p>
+                <h3 className="text-2xl font-bold text-slate-900 mt-1">{todayWalkIns}</h3>
+                <p className="text-xs text-slate-500 mt-1">
+                  Target: {settings.min_walkins_per_day} per day
+                </p>
+              </div>
+              <div className={`p-3 rounded-xl ${todayWalkIns >= settings.min_walkins_per_day ? 'bg-emerald-100 text-emerald-600' : 'bg-amber-100 text-amber-600'}`}>
+                <Footprints className="w-6 h-6" />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-slate-500">{settings.tracking_period_days}-Day Walk-Ins</p>
+                <h3 className="text-2xl font-bold text-slate-900 mt-1">{daysWithWalkIn}/{settings.tracking_period_days} Days</h3>
+                <p className="text-xs text-slate-500 mt-1">
+                  {walkInKPIMet ? (
+                    <span className="text-emerald-600">KPI Met ✓</span>
+                  ) : (
+                    <span className="text-red-500">{settings.tracking_period_days - daysWithWalkIn} days missed</span>
+                  )}
+                </p>
+              </div>
+              <div className={`p-3 rounded-xl ${walkInKPIMet ? 'bg-emerald-100 text-emerald-600' : 'bg-red-100 text-red-600'}`}>
+                <CalendarIcon className="w-6 h-6" />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-slate-500">{settings.tracking_period_days}-Day Closures</p>
+                <h3 className="text-2xl font-bold text-slate-900 mt-1">{closures.length}</h3>
+                <p className="text-xs text-slate-500 mt-1">
+                  Target: {settings.min_closures_per_period} per {settings.tracking_period_days} days
+                </p>
+              </div>
+              <div className={`p-3 rounded-xl ${closureKPIMet ? 'bg-emerald-100 text-emerald-600' : 'bg-red-100 text-red-600'}`}>
+                <CheckCircle2 className="w-6 h-6" />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-slate-500">Total Deal Value</p>
+                <h3 className="text-2xl font-bold text-slate-900 mt-1">${totalDealValue.toLocaleString()}</h3>
+                <p className="text-xs text-slate-500 mt-1">Last {settings.tracking_period_days} days</p>
+              </div>
+              <div className="p-3 rounded-xl bg-purple-100 text-purple-600">
+                <DollarSign className="w-6 h-6" />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* KPI Status Banner */}
+      <Card className={walkInKPIMet && closureKPIMet ? 'border-emerald-200 bg-emerald-50' : 'border-amber-200 bg-amber-50'}>
+        <CardContent className="p-4">
+          <div className="flex items-center gap-3">
+            {walkInKPIMet && closureKPIMet ? (
+              <>
+                <CheckCircle2 className="w-5 h-5 text-emerald-600" />
+                <span className="font-medium text-emerald-800">You're on track! All KPIs met for the current period.</span>
+              </>
+            ) : (
+              <>
+                <AlertTriangle className="w-5 h-5 text-amber-600" />
+                <span className="font-medium text-amber-800">
+                  Attention needed: 
+                  {!walkInKPIMet && ` Missing walk-ins on ${settings.tracking_period_days - daysWithWalkIn} day(s).`}
+                  {!closureKPIMet && ` Need ${settings.min_closures_per_period - closures.length} more closure(s).`}
+                </span>
+              </>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Activity History */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Activity History</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <Tabs defaultValue="all">
+            <TabsList className="mb-4">
+              <TabsTrigger value="all">All ({periodActivities.length})</TabsTrigger>
+              <TabsTrigger value="walk_in">Walk-Ins ({walkIns.length})</TabsTrigger>
+              <TabsTrigger value="closure">Closures ({closures.length})</TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="all">
+              <ActivityList 
+                activities={periodActivities} 
+                onDelete={(activity) => {
+                  setActivityToDelete(activity);
+                  setDeleteDialogOpen(true);
+                }}
+              />
+            </TabsContent>
+            <TabsContent value="walk_in">
+              <ActivityList 
+                activities={walkIns}
+                onDelete={(activity) => {
+                  setActivityToDelete(activity);
+                  setDeleteDialogOpen(true);
+                }}
+              />
+            </TabsContent>
+            <TabsContent value="closure">
+              <ActivityList 
+                activities={closures}
+                onDelete={(activity) => {
+                  setActivityToDelete(activity);
+                  setDeleteDialogOpen(true);
+                }}
+              />
+            </TabsContent>
+          </Tabs>
+        </CardContent>
+      </Card>
+
+      {/* Log Activity Dialog */}
+      <Dialog open={logDialogOpen} onOpenChange={setLogDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Log Sales Activity</DialogTitle>
+            <DialogDescription>
+              Record a new walk-in or closure
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label>Activity Type</Label>
+              <Select value={activityType} onValueChange={setActivityType}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="walk_in">
+                    <div className="flex items-center gap-2">
+                      <Footprints className="w-4 h-4" />
+                      Walk-In
+                    </div>
+                  </SelectItem>
+                  <SelectItem value="closure">
+                    <div className="flex items-center gap-2">
+                      <CheckCircle2 className="w-4 h-4" />
+                      Closure
+                    </div>
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label>Customer Name</Label>
+              <Input
+                placeholder="Enter customer name"
+                value={formData.customer_name}
+                onChange={(e) => setFormData({ ...formData, customer_name: e.target.value })}
+              />
+            </div>
+
+            {activityType === 'closure' && (
+              <div className="space-y-2">
+                <Label>Deal Value ($)</Label>
+                <Input
+                  type="number"
+                  placeholder="Enter deal value"
+                  value={formData.deal_value}
+                  onChange={(e) => setFormData({ ...formData, deal_value: e.target.value })}
+                />
+              </div>
+            )}
+
+            <div className="space-y-2">
+              <Label>Notes (Optional)</Label>
+              <Textarea
+                placeholder="Add any notes..."
+                value={formData.notes}
+                onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+              />
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setLogDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button 
+              onClick={handleSubmit}
+              disabled={createActivityMutation.isPending}
+              className="bg-indigo-600 hover:bg-indigo-700"
+            >
+              {createActivityMutation.isPending ? 'Saving...' : 'Log Activity'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Activity</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete this activity? This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-red-600 hover:bg-red-700"
+              onClick={() => deleteActivityMutation.mutate(activityToDelete?.id)}
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}
+
+function ActivityList({ activities, onDelete }) {
+  if (activities.length === 0) {
+    return (
+      <div className="text-center py-8 text-slate-500">
+        <FileText className="w-12 h-12 mx-auto mb-3 text-slate-300" />
+        <p>No activities logged yet</p>
+      </div>
+    );
+  }
+
+  return (
+    <ScrollArea className="h-[400px]">
+      <div className="space-y-3">
+        {activities.map((activity) => (
+          <div 
+            key={activity.id} 
+            className="flex items-center justify-between p-4 bg-slate-50 rounded-lg hover:bg-slate-100 transition-colors"
+          >
+            <div className="flex items-center gap-4">
+              <div className={`p-2 rounded-lg ${activity.type === 'walk_in' ? 'bg-blue-100 text-blue-600' : 'bg-emerald-100 text-emerald-600'}`}>
+                {activity.type === 'walk_in' ? <Footprints className="w-5 h-5" /> : <CheckCircle2 className="w-5 h-5" />}
+              </div>
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="font-medium text-slate-900">
+                    {activity.type === 'walk_in' ? 'Walk-In' : 'Closure'}
+                  </span>
+                  {activity.customer_name && (
+                    <span className="text-slate-500">• {activity.customer_name}</span>
+                  )}
+                </div>
+                <div className="flex items-center gap-3 mt-1 text-sm text-slate-500">
+                  <span>{format(parseISO(activity.date), 'MMM d, yyyy h:mm a')}</span>
+                  {activity.type === 'closure' && activity.deal_value && (
+                    <Badge variant="outline" className="text-emerald-600">
+                      ${activity.deal_value.toLocaleString()}
+                    </Badge>
+                  )}
+                </div>
+                {activity.notes && (
+                  <p className="text-sm text-slate-500 mt-1">{activity.notes}</p>
+                )}
+              </div>
+            </div>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="text-slate-400 hover:text-red-500"
+              onClick={() => onDelete(activity)}
+            >
+              <Trash2 className="w-4 h-4" />
+            </Button>
+          </div>
+        ))}
+      </div>
+    </ScrollArea>
+  );
+}
