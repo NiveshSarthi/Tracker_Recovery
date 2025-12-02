@@ -13,10 +13,12 @@ import {
   Loader2,
   Check,
   Sliders,
-  Building
+  Building,
+  TrendingUp
 } from 'lucide-react';
 import CustomFieldsManager from '@/components/admin/CustomFieldsManager';
 import DepartmentManager from '@/components/admin/DepartmentManager';
+import SalesKPISettingsPanel from '@/components/admin/SalesKPISettings';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -131,8 +133,12 @@ export default function Settings() {
                 <Sliders className="w-4 h-4" />
                 Custom Fields
               </TabsTrigger>
-            </>
-          )}
+              <TabsTrigger value="sales-kpi" className="flex items-center gap-2">
+                <TrendingUp className="w-4 h-4" />
+                Sales KPI
+              </TabsTrigger>
+              </>
+              )}
         </TabsList>
 
         {/* Profile Tab */}
@@ -431,6 +437,12 @@ export default function Settings() {
                 <CustomFieldsManager />
               </CardContent>
             </Card>
+          </TabsContent>
+        )}
+
+        {isAdmin && (
+          <TabsContent value="sales-kpi">
+            <SalesKPISettingsPanel />
           </TabsContent>
         )}
       </Tabs>

@@ -26,7 +26,8 @@ import {
   List,
   Shield,
   History,
-  Video
+  Video,
+  TrendingUp
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -42,13 +43,20 @@ const domainIcons = {
   generic: Layers
 };
 
-export default function Sidebar({ projects = [], currentPage, user, collapsed, onToggle }) {
+export default function Sidebar({ projects = [], currentPage, user, collapsed, onToggle, departments = [] }) {
   const [projectsOpen, setProjectsOpen] = useState(true);
   const [adminOpen, setAdminOpen] = useState(true);
+
+  // Check if user is in a sales department
+  const salesDeptIds = departments
+    .filter(d => d.name?.toLowerCase().includes('sales'))
+    .map(d => d.id);
+  const isSalesUser = user?.department_id && salesDeptIds.includes(user.department_id);
 
   const navItems = [
     { name: 'Dashboard', icon: LayoutDashboard, page: 'Dashboard' },
     { name: 'My Tasks', icon: CheckSquare, page: 'MyTasks' },
+    { name: 'Sales Activity', icon: TrendingUp, page: 'SalesActivity', salesOnly: true },
     { name: 'Task List', icon: List, page: 'TaskList' },
     { name: 'Backlog', icon: Layers, page: 'Backlog' },
     { name: 'Calendar', icon: Calendar, page: 'TaskCalendar' },
@@ -119,6 +127,9 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
           {/* Main Navigation */}
           <div className="px-3 space-y-1">
             {navItems.map((item) => {
+              // Skip sales-only items for non-sales users (unless admin)
+              if (item.salesOnly && !isSalesUser && !isAdmin) return null;
+              
               const Icon = item.icon;
               const isActive = currentPage === item.page;
               return (
