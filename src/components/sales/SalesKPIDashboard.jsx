@@ -51,8 +51,20 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
     if (salesDepts.length === 0) return null;
 
     const today = new Date();
-    const periodStart = startOfDay(subDays(today, settings.tracking_period_days - 1)); // -1 to include today in 7 days
-    const periodActivities = activities.filter(a => new Date(a.date) >= periodStart);
+    const endDate = endOfDay(today);
+    const startDate = startOfDay(subDays(today, settings.tracking_period_days - 1));
+    
+    // Generate exact array of days to iterate over
+    const periodDays = eachDayOfInterval({ start: startDate, end: endDate });
+
+    // Pre-calculate formatted date strings for matching to avoid timezone issues during iteration
+    const periodActivities = activities.filter(a => {
+      const d = new Date(a.date);
+      return d >= startDate && d <= endDate;
+    }).map(a => ({
+      ...a,
+      dateStr: format(new Date(a.date), 'yyyy-MM-dd')
+    }));
 
     // 1. User Stats & Daily Progress
     const userStats = salesUsers.map(user => {
@@ -63,27 +75,26 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
       const closures = activities.filter(a => {
         if (a.user_email?.toLowerCase() !== user.email?.toLowerCase()) return false;
         const closureDate = a.closure_date ? new Date(a.closure_date) : new Date(a.date);
-        return a.status === 'closed_won' && closureDate >= periodStart;
+        return a.status === 'closed_won' && closureDate >= startDate;
       });
 
-      // Daily Progress Array for Visuals
-      const dailyProgress = [];
       let daysWithWalkIn = 0;
-      
-      for (let i = settings.tracking_period_days - 1; i >= 0; i--) {
-        const day = subDays(today, i);
-        const dayWalkIns = walkIns.filter(w => isSameDay(parseISO(w.date), day));
-        const count = dayWalkIns.length;
+
+      // Map strictly over the calculated interval days
+      const dailyProgress = periodDays.map(day => {
+        const currentDayStr = format(day, 'yyyy-MM-dd');
+        // Match by formatted string YYYY-MM-DD to be 100% precise
+        const count = walkIns.filter(w => w.dateStr === currentDayStr).length;
         const status = count >= settings.min_walkins_per_day ? 'met' : (count > 0 ? 'partial' : 'missed');
         
         if (count >= settings.min_walkins_per_day) daysWithWalkIn++;
         
-        dailyProgress.push({
+        return {
           date: day.toISOString(),
           count,
           status
-        });
-      }
+        };
+      });
 
       const walkInKPI = daysWithWalkIn / settings.tracking_period_days;
       const closureKPI = closures.length >= settings.min_closures_per_period;
