@@ -101,15 +101,13 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
       walkInKPI, // 0 to 1
       walkInPercentage,
       closureKPI,
-      closurePercentage,
-      totalValue: closures.reduce((acc, c) => acc + (c.deal_value || 0), 0)
+      closurePercentage
     };
   });
 
   // Department Stats
   const totalWalkIns = userStats.reduce((acc, s) => acc + s.walkInsCount, 0);
   const totalClosures = userStats.reduce((acc, s) => acc + s.closuresCount, 0);
-  const totalValue = userStats.reduce((acc, s) => acc + s.totalValue, 0);
   const walkInCompliance = Math.round((userStats.filter(s => s.walkInKPI === 1).length / (salesUsers.length || 1)) * 100);
   const closureCompliance = Math.round((userStats.filter(s => s.closureKPI).length / (salesUsers.length || 1)) * 100);
   const trackingPeriod = settings.tracking_period_days;
@@ -148,18 +146,6 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
 
         <Card>
           <CardContent className="p-6 flex items-center gap-4">
-            <div className="p-3 bg-amber-100 text-amber-600 rounded-xl">
-              <Trophy className="w-6 h-6" />
-            </div>
-            <div>
-              <p className="text-sm font-medium text-slate-500">Deal Value</p>
-              <h3 className="text-2xl font-bold text-slate-900">${totalValue.toLocaleString()}</h3>
-            </div>
-          </CardContent>
-        </Card>
-        
-        <Card>
-          <CardContent className="p-6 flex items-center gap-4">
             <div className="p-3 bg-purple-100 text-purple-600 rounded-xl">
               <Users className="w-6 h-6" />
             </div>
@@ -178,16 +164,15 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
         </CardHeader>
         <CardContent>
           <div className="rounded-md border">
-            <div className="grid grid-cols-12 gap-4 p-4 bg-slate-50 border-b text-sm font-medium text-slate-500">
+            <div className="grid grid-cols-10 gap-4 p-4 bg-slate-50 border-b text-sm font-medium text-slate-500">
               <div className="col-span-4">Member</div>
               <div className="col-span-2 text-center">Walk-Ins (Daily KPI)</div>
               <div className="col-span-2 text-center">Closures (Weekly KPI)</div>
-              <div className="col-span-2 text-right">Total Value</div>
               <div className="col-span-2 text-center">Status</div>
             </div>
             <ScrollArea className="h-[400px]">
               {userStats.map((stat) => (
-                <div key={stat.user.id} className="grid grid-cols-12 gap-4 p-4 border-b last:border-0 items-center hover:bg-slate-50">
+                <div key={stat.user.id} className="grid grid-cols-10 gap-4 p-4 border-b last:border-0 items-center hover:bg-slate-50">
                   <div className="col-span-4 flex items-center gap-3">
                     <Avatar className="w-8 h-8">
                       <AvatarFallback>{getInitials(stat.user.full_name)}</AvatarFallback>
@@ -226,10 +211,6 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
                         <span className="text-xs text-red-500 mt-1">Below Target</span>
                       )}
                     </div>
-                  </div>
-                  
-                  <div className="col-span-2 text-right font-medium text-slate-600">
-                    ${stat.totalValue.toLocaleString()}
                   </div>
                   
                   <div className="col-span-2 flex justify-center">

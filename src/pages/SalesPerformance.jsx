@@ -183,7 +183,6 @@ export default function SalesPerformance() {
       customer_email: activity.customer_email || '',
       source: activity.source || 'walk_in',
       property_interest: activity.property_interest || '',
-      deal_value: activity.deal_value || '',
       follow_up_date: activity.follow_up_date || '',
       status: activity.status || 'new',
       notes: activity.notes || ''
@@ -201,7 +200,6 @@ export default function SalesPerformance() {
       id: selectedActivity.id,
       data: {
         ...formData,
-        deal_value: formData.deal_value ? parseFloat(formData.deal_value) : null
       }
     });
   };
@@ -299,9 +297,8 @@ export default function SalesPerformance() {
                     <TableHead>Customer</TableHead>
                     <TableHead>Source</TableHead>
                     <TableHead>Status</TableHead>
-                    <TableHead>Value</TableHead>
                     <TableHead>Date</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
+                    <TableHead className="text-right">Actions</TableHead
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -340,9 +337,6 @@ export default function SalesPerformance() {
                             {statusLabels[activity.status]?.label}
                           </Badge>
                         )}
-                      </TableCell>
-                      <TableCell>
-                        {activity.deal_value ? `$${activity.deal_value.toLocaleString()}` : '-'}
                       </TableCell>
                       <TableCell>{format(parseISO(activity.date), 'MMM d, yyyy')}</TableCell>
                       <TableCell className="text-right">
@@ -427,10 +421,6 @@ export default function SalesPerformance() {
                 <div>
                   <Label className="text-slate-500">Property Interest</Label>
                   <p className="font-medium">{selectedActivity.property_interest || '-'}</p>
-                </div>
-                <div>
-                  <Label className="text-slate-500">Deal Value</Label>
-                  <p className="font-medium">{selectedActivity.deal_value ? `$${selectedActivity.deal_value.toLocaleString()}` : '-'}</p>
                 </div>
                 <div>
                   <Label className="text-slate-500">Follow-up Date</Label>
@@ -522,14 +512,6 @@ export default function SalesPerformance() {
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label>Deal Value ($)</Label>
-                <Input
-                  type="number"
-                  value={formData.deal_value}
-                  onChange={(e) => setFormData({ ...formData, deal_value: e.target.value })}
-                />
-              </div>
-              <div className="space-y-2">
                 <Label>Follow-up Date</Label>
                 <Input
                   type="date"
@@ -537,6 +519,7 @@ export default function SalesPerformance() {
                   onChange={(e) => setFormData({ ...formData, follow_up_date: e.target.value })}
                 />
               </div>
+              <div></div>
             </div>
             <div className="space-y-2">
               <Label>Notes</Label>

@@ -63,7 +63,6 @@ export default function SalesActivity() {
     customer_email: '',
     source: 'walk_in',
     property_interest: '',
-    deal_value: '',
     follow_up_date: '',
     status: 'new',
     notes: ''
@@ -174,7 +173,6 @@ export default function SalesActivity() {
       customer_email: '',
       source: 'walk_in',
       property_interest: '',
-      deal_value: '', 
       follow_up_date: '',
       status: 'new',
       notes: '' 
@@ -190,7 +188,6 @@ export default function SalesActivity() {
       customer_email: activity.customer_email || '',
       source: activity.source || 'walk_in',
       property_interest: activity.property_interest || '',
-      deal_value: activity.deal_value || '',
       follow_up_date: activity.follow_up_date || '',
       status: activity.status || 'new',
       notes: activity.notes || ''
@@ -214,7 +211,6 @@ export default function SalesActivity() {
       customer_email: formData.customer_email,
       source: formData.source,
       property_interest: formData.property_interest,
-      deal_value: isClosure ? parseFloat(formData.deal_value) || 0 : null,
       follow_up_date: formData.follow_up_date || null,
       status: formData.status,
       notes: formData.notes
@@ -229,7 +225,6 @@ export default function SalesActivity() {
       data: {
         ...formData,
         closure_date: isClosure && !activityToEdit.closure_date ? new Date().toISOString() : activityToEdit.closure_date,
-        deal_value: isClosure ? parseFloat(formData.deal_value) || 0 : null,
       }
     });
   };
@@ -260,7 +255,6 @@ export default function SalesActivity() {
   }
 
   const todayWalkIns = walkIns.filter(w => isSameDay(parseISO(w.date), today)).length;
-  const totalDealValue = closures.reduce((sum, c) => sum + (c.deal_value || 0), 0);
   
   const walkInKPIMet = daysWithWalkIn === settings.tracking_period_days;
   const closureKPIMet = closures.length >= settings.min_closures_per_period;
@@ -361,20 +355,6 @@ export default function SalesActivity() {
           </CardContent>
         </Card>
 
-        <Card>
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-slate-500">Total Deal Value</p>
-                <h3 className="text-2xl font-bold text-slate-900 mt-1">${totalDealValue.toLocaleString()}</h3>
-                <p className="text-xs text-slate-500 mt-1">Last {settings.tracking_period_days} days</p>
-              </div>
-              <div className="p-3 rounded-xl bg-purple-100 text-purple-600">
-                <DollarSign className="w-6 h-6" />
-              </div>
-            </div>
-          </CardContent>
-        </Card>
       </div>
 
       {/* KPI Status Banner */}
@@ -556,17 +536,6 @@ export default function SalesActivity() {
             </div>
 
             <div className="grid grid-cols-2 gap-4">
-              {formData.status === 'closed_won' && (
-                <div className="space-y-2">
-                  <Label>Deal Value ($)</Label>
-                  <Input
-                    type="number"
-                    placeholder="Enter deal value"
-                    value={formData.deal_value}
-                    onChange={(e) => setFormData({ ...formData, deal_value: e.target.value })}
-                  />
-                </div>
-              )}
               <div className="space-y-2">
                 <Label>Follow-up Date</Label>
                 <Input
@@ -575,6 +544,7 @@ export default function SalesActivity() {
                   onChange={(e) => setFormData({ ...formData, follow_up_date: e.target.value })}
                 />
               </div>
+              <div></div>
             </div>
 
             <div className="space-y-2">
@@ -638,18 +608,6 @@ export default function SalesActivity() {
                 </Select>
               </div>
             </div>
-
-            {formData.status === 'closed_won' && (
-              <div className="space-y-2">
-                <Label>Deal Value ($)</Label>
-                <Input
-                  type="number"
-                  placeholder="Enter deal value"
-                  value={formData.deal_value}
-                  onChange={(e) => setFormData({ ...formData, deal_value: e.target.value })}
-                />
-              </div>
-            )}
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
@@ -751,11 +709,6 @@ function ActivityList({ activities, onDelete, onEdit }) {
                 </div>
                 <div className="flex items-center gap-3 mt-1 text-sm text-slate-500">
                   <span>{format(parseISO(activity.date), 'MMM d, yyyy h:mm a')}</span>
-                  {activity.status === 'closed_won' && activity.deal_value && (
-                    <Badge variant="outline" className="text-emerald-600 bg-emerald-50">
-                      ${activity.deal_value.toLocaleString()}
-                    </Badge>
-                  )}
                 </div>
                 {activity.notes && (
                   <p className="text-sm text-slate-500 mt-1">{activity.notes}</p>
