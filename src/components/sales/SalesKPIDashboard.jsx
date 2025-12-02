@@ -10,15 +10,37 @@ import { format, subDays, isSameDay, parseISO } from 'date-fns';
 
 export default function SalesKPIDashboard({ currentUser, users, departments }) {
   // Find All Sales Departments (handle case variations and multiple departments)
-  const salesDepts = departments.filter(d => d.name.toLowerCase().includes('sales'));
+  const salesDepts = departments.filter(d => d.name?.toLowerCase().includes('sales'));
   const salesDeptIds = salesDepts.map(d => d.id);
   
-  // Filter Sales Users (users in any sales department)
-  const salesUsers = users.filter(u => u.department_id && salesDeptIds.includes(u.department_id));
+  // Fetch invitations to include manually added members who haven't registered yet
+  const { data: invitations = [] } = useQuery({
+    queryKey: ['user-invitations-sales'],
+    queryFn: () => base44.entities.UserInvitation.filter({ status: 'accepted' }, '-created_date', 500),
+  });
+  
+  // Filter Sales Users from User entity
+  const salesUsersFromEntity = users.filter(u => u.department_id && salesDeptIds.includes(u.department_id));
+  
+  // Filter Sales Users from Invitations (that are not already in users list)
+  const salesUsersFromInvitations = invitations
+    .filter(inv => inv.department_id && salesDeptIds.includes(inv.department_id))
+    .filter(inv => !users.some(u => u.email?.toLowerCase() === inv.email?.toLowerCase()))
+    .map(inv => ({
+      id: inv.id,
+      email: inv.email,
+      full_name: inv.full_name || inv.email?.split('@')[0],
+      department_id: inv.department_id,
+      role_id: inv.role_id,
+      type: 'invitation'
+    }));
+  
+  // Combine both sources
+  const salesUsers = [...salesUsersFromEntity, ...salesUsersFromInvitations];
   
   const { data: activities = [] } = useQuery({
     queryKey: ['sales-activities'],
-    queryFn: () => base44.entities.SalesActivity.filter({}, '-date', 1000), // Increased fetch limit
+    queryFn: () => base44.entities.SalesActivity.filter({}, '-date', 1000),
   });
 
   if (salesDepts.length === 0) return null;
