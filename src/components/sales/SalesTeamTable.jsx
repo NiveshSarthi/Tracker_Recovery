@@ -13,6 +13,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ArrowUpDown, Check, X, AlertTriangle, Award, User } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { format } from 'date-fns';
 
 export default function SalesTeamTable({ userStats, trackingPeriod }) {
   const [sortConfig, setSortConfig] = useState({ key: 'walkInCompliance', direction: 'desc' });
