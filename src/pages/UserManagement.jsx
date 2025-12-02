@@ -568,10 +568,10 @@ export default function UserManagement() {
                           <DropdownMenuContent align="end">
                             <DropdownMenuItem onClick={() => setEditingUser(user)}>
                               <Edit className="w-4 h-4 mr-2" />
-                              Edit {user.type === 'invitation' ? 'Invitation' : 'User'}
+                              Edit Member
                             </DropdownMenuItem>
                             
-                            {user.type === 'invitation' && (
+                            {user.type === 'invitation' && user.status === 'invited' && (
                               <DropdownMenuItem onClick={() => resendInvitationMutation.mutate(user)}>
                                 <Send className="w-4 h-4 mr-2" />
                                 Resend Invite
