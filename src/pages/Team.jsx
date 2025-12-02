@@ -202,13 +202,43 @@ ${currentUser?.full_name || 'The Team'}`
         role_id: data.role_id,
         department_id: data.department_id,
         project_ids: data.project_ids,
-        active: data.active // Update active status if needed
+        status: data.active ? 'accepted' : 'revoked'
       });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['invitations'] });
       setEditingUser(null);
       toast.success('Invitation updated successfully');
+    },
+  });
+
+  const toggleUserActiveMutation = useMutation({
+    mutationFn: async ({ userId, active, user }) => {
+      await base44.entities.User.update(userId, { active, status: active ? 'active' : 'inactive' });
+      await base44.entities.AuditLog.create({
+        user_email: currentUser?.email,
+        action: 'user_role_changed',
+        target_type: 'user',
+        target_id: userId,
+        target_name: user.email,
+        old_value: { active: !active },
+        new_value: { active }
+      });
+    },
+    onSuccess: (_, { active }) => {
+      queryClient.invalidateQueries({ queryKey: ['users'] });
+      toast.success(active ? 'User activated' : 'User deactivated');
+    },
+  });
+
+  const toggleInvitationActiveMutation = useMutation({
+    mutationFn: async ({ id, active }) => {
+      const newStatus = active ? 'accepted' : 'revoked';
+      await base44.entities.UserInvitation.update(id, { status: newStatus });
+    },
+    onSuccess: (_, { active }) => {
+      queryClient.invalidateQueries({ queryKey: ['invitations'] });
+      toast.success(active ? 'Invitation accepted (activated)' : 'Invitation revoked');
     },
   });
 
