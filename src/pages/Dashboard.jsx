@@ -33,6 +33,8 @@ import TeamActivityFeed from '@/components/dashboard/TeamActivityFeed';
 import VelocityChart from '@/components/dashboard/VelocityChart';
 import TeamWorkload from '@/components/dashboard/TeamWorkload';
 import AdminTeamOverview from '@/components/dashboard/AdminTeamOverview';
+import SalesKPIDashboard from '@/components/sales/SalesKPIDashboard';
+import LogActivityDialog from '@/components/sales/LogActivityDialog';
 import {
   Select,
   SelectContent,
@@ -94,8 +96,18 @@ export default function Dashboard() {
     enabled: !!user,
   });
 
+  const { data: departments = [] } = useQuery({
+    queryKey: ['departments'],
+    queryFn: () => base44.entities.Department.list(),
+    enabled: !!user,
+  });
+
   // Calculate stats - filter by group if selected
   const isAdmin = user?.role === 'admin';
+  const salesDept = departments.find(d => d.name.toLowerCase().includes('sales'));
+  const isSalesUser = user?.department_id === salesDept?.id;
+  const showSalesKPI = isAdmin || isSalesUser;
+  
   const baseTasks = viewAllTasks && isAdmin ? tasks : tasks.filter(t => t.assignee_email === user?.email);
   const allMyTasks = baseTasks;
   const myTasks = selectedGroup === 'all' 
@@ -157,6 +169,12 @@ export default function Dashboard() {
         </div>
         <div className="flex flex-wrap gap-2 sm:gap-3 items-center">
           {/* Admin Toggle - View All Tasks */}
+          {isSalesUser && (
+            <LogActivityDialog 
+              user={user} 
+              className="bg-emerald-600 hover:bg-emerald-700"
+            />
+          )}
           {isAdmin && (
             <Button
               variant={viewAllTasks ? "default" : "outline"}
@@ -204,6 +222,15 @@ export default function Dashboard() {
 
       {/* Quick Actions */}
       <QuickActions />
+
+      {/* Sales KPI Dashboard */}
+      {showSalesKPI && salesDept && (
+        <SalesKPIDashboard 
+          currentUser={user} 
+          users={users} 
+          departments={departments}
+        />
+      )}
 
       {/* Stats Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
