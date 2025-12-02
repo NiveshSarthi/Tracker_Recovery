@@ -85,8 +85,12 @@ export default function Dashboard() {
   });
 
   const { data: users = [], isLoading: usersLoading } = useQuery({
-    queryKey: ['users', 'dashboard'], // Unique key to avoid stale cache with different limits
-    queryFn: () => base44.entities.User.list('-created_date', 2000), // Increased limit to match other pages
+    queryKey: ['users', 'dashboard'],
+    queryFn: async () => {
+      // Use backend function to bypass RLS so Managers can see all users
+      const response = await base44.functions.invoke('getDashboardUsers');
+      return response.data;
+    },
     enabled: !!user,
   });
 
