@@ -338,11 +338,16 @@ export default function SalesAdmin() {
                       </Badge>
                     </TableCell>
                     <TableCell>
-                      <div className="flex items-center gap-2">
-                        <Avatar className="w-6 h-6">
-                          <AvatarFallback className="text-xs">{getInitials(getUserName(activity.user_email))}</AvatarFallback>
-                        </Avatar>
-                        <span className="text-sm">{getUserName(activity.user_email)}</span>
+                      <div className="flex flex-col">
+                        <div className="flex items-center gap-2">
+                          <Avatar className="w-6 h-6">
+                            <AvatarFallback className="text-xs">{getInitials(getUserName(activity.user_email))}</AvatarFallback>
+                          </Avatar>
+                          <span className="text-sm font-medium">{getUserName(activity.user_email)}</span>
+                        </div>
+                        {activity.created_on_behalf_of && (
+                          <span className="text-xs text-slate-500 ml-8">On behalf of</span>
+                        )}
                       </div>
                     </TableCell>
                     <TableCell>

@@ -55,6 +55,7 @@ export default function SalesActivity() {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [activityToDelete, setActivityToDelete] = useState(null);
   const [activityType, setActivityType] = useState('walk_in');
+  const [onBehalfOf, setOnBehalfOf] = useState('self');
   const [formData, setFormData] = useState({
     customer_name: '',
     customer_phone: '',
@@ -123,6 +124,7 @@ export default function SalesActivity() {
         status: 'new',
         notes: '' 
       });
+      setOnBehalfOf('self');
     },
   });
 
@@ -137,8 +139,11 @@ export default function SalesActivity() {
   });
 
   const handleSubmit = () => {
+    const targetUserEmail = onBehalfOf === 'self' ? user.email : onBehalfOf;
+
     createActivityMutation.mutate({
-      user_email: user.email,
+      user_email: targetUserEmail,
+      created_on_behalf_of: onBehalfOf !== 'self' ? targetUserEmail : null,
       type: activityType,
       date: new Date().toISOString(),
       customer_name: formData.customer_name,
@@ -361,6 +366,30 @@ export default function SalesActivity() {
           </DialogHeader>
 
           <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label>Created on behalf of</Label>
+              <Select value={onBehalfOf} onValueChange={setOnBehalfOf}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select user" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="self">
+                    <div className="flex items-center gap-2">
+                      <User className="w-4 h-4" />
+                      Myself ({user?.full_name})
+                    </div>
+                  </SelectItem>
+                  {salesUsers
+                    .filter(u => u.email !== user?.email)
+                    .map(u => (
+                      <SelectItem key={u.email} value={u.email}>
+                        {u.full_name || u.email}
+                      </SelectItem>
+                    ))}
+                </SelectContent>
+              </Select>
+            </div>
+
             <div className="space-y-2">
               <Label>Activity Type</Label>
               <Select value={activityType} onValueChange={setActivityType}>
