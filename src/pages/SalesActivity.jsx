@@ -57,7 +57,13 @@ export default function SalesActivity() {
   const [activityType, setActivityType] = useState('walk_in');
   const [formData, setFormData] = useState({
     customer_name: '',
+    customer_phone: '',
+    customer_email: '',
+    source: 'walk_in',
+    property_interest: '',
     deal_value: '',
+    follow_up_date: '',
+    status: 'new',
     notes: ''
   });
 
@@ -99,8 +105,19 @@ export default function SalesActivity() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['my-sales-activities'] });
       queryClient.invalidateQueries({ queryKey: ['sales-activities'] });
+      queryClient.invalidateQueries({ queryKey: ['all-sales-activities'] });
       setLogDialogOpen(false);
-      setFormData({ customer_name: '', deal_value: '', notes: '' });
+      setFormData({ 
+        customer_name: '', 
+        customer_phone: '',
+        customer_email: '',
+        source: 'walk_in',
+        property_interest: '',
+        deal_value: '', 
+        follow_up_date: '',
+        status: 'new',
+        notes: '' 
+      });
     },
   });
 
@@ -120,7 +137,13 @@ export default function SalesActivity() {
       type: activityType,
       date: new Date().toISOString(),
       customer_name: formData.customer_name,
+      customer_phone: formData.customer_phone,
+      customer_email: formData.customer_email,
+      source: formData.source,
+      property_interest: formData.property_interest,
       deal_value: activityType === 'closure' ? parseFloat(formData.deal_value) || 0 : null,
+      follow_up_date: formData.follow_up_date || null,
+      status: activityType === 'closure' ? 'closed_won' : formData.status,
       notes: formData.notes
     });
   };
@@ -341,26 +364,99 @@ export default function SalesActivity() {
               </Select>
             </div>
 
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Customer Name *</Label>
+                <Input
+                  placeholder="Enter customer name"
+                  value={formData.customer_name}
+                  onChange={(e) => setFormData({ ...formData, customer_name: e.target.value })}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Phone</Label>
+                <Input
+                  placeholder="Enter phone number"
+                  value={formData.customer_phone}
+                  onChange={(e) => setFormData({ ...formData, customer_phone: e.target.value })}
+                />
+              </div>
+            </div>
+
             <div className="space-y-2">
-              <Label>Customer Name</Label>
+              <Label>Email</Label>
               <Input
-                placeholder="Enter customer name"
-                value={formData.customer_name}
-                onChange={(e) => setFormData({ ...formData, customer_name: e.target.value })}
+                type="email"
+                placeholder="Enter email address"
+                value={formData.customer_email}
+                onChange={(e) => setFormData({ ...formData, customer_email: e.target.value })}
               />
             </div>
 
-            {activityType === 'closure' && (
+            <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label>Deal Value ($)</Label>
+                <Label>Lead Source</Label>
+                <Select value={formData.source} onValueChange={(v) => setFormData({ ...formData, source: v })}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="walk_in">Walk-In</SelectItem>
+                    <SelectItem value="referral">Referral</SelectItem>
+                    <SelectItem value="online">Online</SelectItem>
+                    <SelectItem value="phone">Phone</SelectItem>
+                    <SelectItem value="social_media">Social Media</SelectItem>
+                    <SelectItem value="other">Other</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              {activityType === 'walk_in' && (
+                <div className="space-y-2">
+                  <Label>Status</Label>
+                  <Select value={formData.status} onValueChange={(v) => setFormData({ ...formData, status: v })}>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="new">New</SelectItem>
+                      <SelectItem value="follow_up">Follow Up</SelectItem>
+                      <SelectItem value="negotiation">Negotiation</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <Label>Property/Product Interest</Label>
+              <Input
+                placeholder="Enter property or product interest"
+                value={formData.property_interest}
+                onChange={(e) => setFormData({ ...formData, property_interest: e.target.value })}
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              {activityType === 'closure' && (
+                <div className="space-y-2">
+                  <Label>Deal Value ($)</Label>
+                  <Input
+                    type="number"
+                    placeholder="Enter deal value"
+                    value={formData.deal_value}
+                    onChange={(e) => setFormData({ ...formData, deal_value: e.target.value })}
+                  />
+                </div>
+              )}
+              <div className="space-y-2">
+                <Label>Follow-up Date</Label>
                 <Input
-                  type="number"
-                  placeholder="Enter deal value"
-                  value={formData.deal_value}
-                  onChange={(e) => setFormData({ ...formData, deal_value: e.target.value })}
+                  type="date"
+                  value={formData.follow_up_date}
+                  onChange={(e) => setFormData({ ...formData, follow_up_date: e.target.value })}
                 />
               </div>
-            )}
+            </div>
 
             <div className="space-y-2">
               <Label>Notes (Optional)</Label>

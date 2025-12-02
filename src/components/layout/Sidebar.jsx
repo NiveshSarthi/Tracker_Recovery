@@ -69,6 +69,7 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
     { name: 'Roles', icon: Shield, page: 'RoleManagement' },
     { name: 'Users', icon: Users, page: 'UserManagement' },
     { name: 'Groups', icon: Users, page: 'GroupManagement' },
+    { name: 'Sales Admin', icon: TrendingUp, page: 'SalesAdmin' },
     { name: 'Audit Logs', icon: History, page: 'AuditLogs' },
   ];
 
