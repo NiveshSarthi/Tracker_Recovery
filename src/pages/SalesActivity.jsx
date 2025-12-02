@@ -1,13 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { format, subDays, isSameDay, parseISO, startOfDay } from 'date-fns';
+import { format, subDays, isSameDay, parseISO } from 'date-fns';
 import {
   Plus,
   Footprints,
   CheckCircle2,
   Calendar as CalendarIcon,
-  TrendingUp,
   AlertTriangle,
   Trash2,
   DollarSign,
@@ -21,7 +20,6 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import {
   Dialog,
@@ -80,7 +78,7 @@ export default function SalesActivity() {
     fetchUser();
   }, []);
 
-  const { data: activities = [], isLoading } = useQuery({
+  const { data: activities = [] } = useQuery({
     queryKey: ['my-sales-activities', user?.email],
     queryFn: () => base44.entities.SalesActivity.filter(
       { user_email: user.email },
@@ -95,6 +93,16 @@ export default function SalesActivity() {
     queryFn: () => base44.entities.Department.list(),
   });
 
+  const { data: users = [] } = useQuery({
+    queryKey: ['users'],
+    queryFn: () => base44.entities.User.list(),
+  });
+
+  const { data: invitations = [] } = useQuery({
+    queryKey: ['user-invitations'],
+    queryFn: () => base44.entities.UserInvitation.filter({ status: 'accepted' }, '-created_date', 500),
+  });
+
   const { data: kpiSettings = [] } = useQuery({
     queryKey: ['kpi-settings'],
     queryFn: () => base44.entities.SalesKPISettings.list('-created_date', 1),
@@ -105,6 +113,23 @@ export default function SalesActivity() {
     min_walkins_per_day: 1,
     min_closures_per_period: 1
   };
+
+  // Get sales department users
+  const salesDeptIds = departments.filter(d => d.name?.toLowerCase().includes('sales')).map(d => d.id);
+  
+  const allUsers = [
+    ...users,
+    ...invitations
+      .filter(inv => !users.some(u => u.email?.toLowerCase() === inv.email?.toLowerCase()))
+      .map(inv => ({
+        id: inv.id,
+        email: inv.email,
+        full_name: inv.full_name || inv.email?.split('@')[0],
+        department_id: inv.department_id,
+      }))
+  ];
+
+  const salesUsers = allUsers.filter(u => u.department_id && salesDeptIds.includes(u.department_id));
 
   const createActivityMutation = useMutation({
     mutationFn: (data) => base44.entities.SalesActivity.create(data),
@@ -181,11 +206,7 @@ export default function SalesActivity() {
   const walkInKPIMet = daysWithWalkIn === settings.tracking_period_days;
   const closureKPIMet = closures.length >= settings.min_closures_per_period;
 
-  const getInitials = (name) => name?.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2) || '??';
-
   // Check permissions
-  const salesDepts = departments.filter(d => d.name?.toLowerCase().includes('sales'));
-  const salesDeptIds = salesDepts.map(d => d.id);
   const isSalesUser = salesDeptIds.includes(user?.department_id);
   const isAdmin = user?.role === 'admin';
 
