@@ -128,6 +128,22 @@ export default function UserManagement() {
     },
   });
 
+  const updateInvitationDataMutation = useMutation({
+    mutationFn: async ({ id, data }) => {
+      await base44.entities.UserInvitation.update(id, {
+        role_id: data.role_id,
+        department_id: data.department_id,
+        project_ids: data.project_ids,
+        status: data.active ? 'accepted' : 'revoked'
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['invitations'] });
+      setEditingUser(null);
+      toast.success('Invitation updated successfully');
+    },
+  });
+
   const toggleUserActiveMutation = useMutation({
     mutationFn: async ({ userId, active, user }) => {
       await base44.entities.User.update(userId, { active, status: active ? 'active' : 'inactive' });
@@ -543,66 +559,66 @@ export default function UserManagement() {
                         </span>
                       </td>
                       <td className="px-4 py-3 text-right">
-                        {user.type === 'invitation' ? (
-                          <div className="flex justify-end gap-2">
-                            <Button 
-                              variant="ghost" 
-                              size="sm"
-                              onClick={() => resendInvitationMutation.mutate(user)}
-                            >
-                              <Send className="w-4 h-4 mr-1" />
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon" className="w-8 h-8">
+                              <MoreHorizontal className="w-4 h-4" />
                             </Button>
-                            <Button 
-                              variant="ghost" 
-                              size="sm"
-                              className="text-red-600 hover:text-red-700"
-                              onClick={() => revokeInvitationMutation.mutate(user.id)}
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </Button>
-                          </div>
-                        ) : (
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="icon" className="w-8 h-8">
-                                <MoreHorizontal className="w-4 h-4" />
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                              <DropdownMenuItem onClick={() => setEditingUser(user)}>
-                                <Edit className="w-4 h-4 mr-2" />
-                                Edit User
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem onClick={() => setEditingUser(user)}>
+                              <Edit className="w-4 h-4 mr-2" />
+                              Edit {user.type === 'invitation' ? 'Invitation' : 'User'}
+                            </DropdownMenuItem>
+                            
+                            {user.type === 'invitation' && (
+                              <DropdownMenuItem onClick={() => resendInvitationMutation.mutate(user)}>
+                                <Send className="w-4 h-4 mr-2" />
+                                Resend Invite
                               </DropdownMenuItem>
-                              <DropdownMenuSeparator />
-                              {user.active !== false ? (
-                                <DropdownMenuItem 
-                                  onClick={() => toggleUserActiveMutation.mutate({ 
-                                    userId: user.id, 
-                                    active: false, 
-                                    user 
-                                  })}
-                                  disabled={user.id === currentUser?.id}
-                                  className="text-red-600"
-                                >
-                                  <PowerOff className="w-4 h-4 mr-2" />
-                                  Deactivate
-                                </DropdownMenuItem>
-                              ) : (
-                                <DropdownMenuItem 
-                                  onClick={() => toggleUserActiveMutation.mutate({ 
-                                    userId: user.id, 
-                                    active: true, 
-                                    user 
-                                  })}
-                                  className="text-emerald-600"
-                                >
-                                  <Power className="w-4 h-4 mr-2" />
-                                  Activate
-                                </DropdownMenuItem>
-                              )}
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        )}
+                            )}
+
+                            <DropdownMenuSeparator />
+                            {user.active !== false ? (
+                              <DropdownMenuItem 
+                                onClick={() => {
+                                  if (user.type === 'invitation') {
+                                    toggleInvitationActiveMutation.mutate({ id: user.id, active: false });
+                                  } else {
+                                    toggleUserActiveMutation.mutate({ 
+                                      userId: user.id, 
+                                      active: false, 
+                                      user 
+                                    });
+                                  }
+                                }}
+                                disabled={user.id === currentUser?.id}
+                                className="text-red-600"
+                              >
+                                <PowerOff className="w-4 h-4 mr-2" />
+                                Deactivate
+                              </DropdownMenuItem>
+                            ) : (
+                              <DropdownMenuItem 
+                                onClick={() => {
+                                  if (user.type === 'invitation') {
+                                    toggleInvitationActiveMutation.mutate({ id: user.id, active: true });
+                                  } else {
+                                    toggleUserActiveMutation.mutate({ 
+                                      userId: user.id, 
+                                      active: true, 
+                                      user 
+                                    });
+                                  }
+                                }}
+                                className="text-emerald-600"
+                              >
+                                <Power className="w-4 h-4 mr-2" />
+                                Activate
+                              </DropdownMenuItem>
+                            )}
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       </td>
                     </tr>
                   ))}
@@ -935,18 +951,30 @@ export default function UserManagement() {
               </Button>
               <Button 
                 onClick={() => {
-                  const originalUser = users.find(u => u.id === editingUser.id);
-                  updateUserMutation.mutate({ 
-                    userId: editingUser.id, 
-                    data: { 
-                      role_id: editingUser.role_id,
-                      department_id: editingUser.department_id,
-                      active: editingUser.active,
-                      status: editingUser.active ? 'active' : 'inactive',
-                      project_ids: editingUser.project_ids || []
-                    },
-                    oldUser: originalUser
-                  });
+                  if (editingUser.type === 'invitation') {
+                    updateInvitationDataMutation.mutate({
+                      id: editingUser.id,
+                      data: {
+                        role_id: editingUser.role_id,
+                        department_id: editingUser.department_id,
+                        project_ids: editingUser.project_ids || [],
+                        active: editingUser.active
+                      }
+                    });
+                  } else {
+                    const originalUser = users.find(u => u.id === editingUser.id);
+                    updateUserMutation.mutate({ 
+                      userId: editingUser.id, 
+                      data: { 
+                        role_id: editingUser.role_id,
+                        department_id: editingUser.department_id,
+                        active: editingUser.active,
+                        status: editingUser.active ? 'active' : 'inactive',
+                        project_ids: editingUser.project_ids || []
+                      },
+                      oldUser: originalUser
+                    });
+                  }
                 }}
                 className="bg-indigo-600 hover:bg-indigo-700"
               >
