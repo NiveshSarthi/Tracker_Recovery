@@ -228,7 +228,7 @@ export default function Dashboard() {
       <QuickActions />
 
       {/* Sales KPI Dashboard */}
-      {showSalesKPI && salesDept && (
+      {showSalesKPI && salesDepts.length > 0 && (
         <SalesKPIDashboard 
           currentUser={user} 
           users={users} 
