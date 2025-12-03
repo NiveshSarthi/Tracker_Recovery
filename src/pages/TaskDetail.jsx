@@ -107,6 +107,14 @@ export default function TaskDetail() {
     enabled: !!taskId,
   });
 
+  // Check task visibility
+  const canViewTask = user && task && (
+    user.role === 'admin' ||
+    task.reporter_email === user.email ||
+    task.assignee_email === user.email ||
+    (task.assignees && task.assignees.includes(user.email))
+  );
+
   const { data: project } = useQuery({
     queryKey: ['task-project', task?.project_id],
     queryFn: async () => {
@@ -136,11 +144,21 @@ export default function TaskDetail() {
     enabled: !!taskId,
   });
 
-  const { data: subtasks = [] } = useQuery({
+  const { data: rawSubtasks = [] } = useQuery({
     queryKey: ['subtasks', taskId],
     queryFn: () => base44.entities.Task.filter({ parent_task_id: taskId }),
     enabled: !!taskId,
   });
+
+  const subtasks = React.useMemo(() => {
+    if (!user) return [];
+    if (user.role === 'admin') return rawSubtasks;
+    return rawSubtasks.filter(t => 
+      t.reporter_email === user.email || 
+      t.assignee_email === user.email || 
+      (t.assignees && t.assignees.includes(user.email))
+    );
+  }, [rawSubtasks, user]);
 
   const updateTaskMutation = useMutation({
     mutationFn: (data) => base44.entities.Task.update(taskId, data),
@@ -202,10 +220,11 @@ export default function TaskDetail() {
     );
   }
 
-  if (!task) {
+  if (!task || !canViewTask) {
     return (
       <div className="p-6 lg:p-8 text-center">
-        <h2 className="text-xl font-semibold text-slate-900">Task not found</h2>
+        <h2 className="text-xl font-semibold text-slate-900">{!task ? "Task not found" : "Access Denied"}</h2>
+        <p className="text-slate-500 mt-2">{!task ? "The requested task does not exist." : "You do not have permission to view this task."}</p>
         <Link to={createPageUrl('MyTasks')}>
           <Button className="mt-4">
             <ArrowLeft className="w-4 h-4 mr-2" />

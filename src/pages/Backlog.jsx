@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
@@ -64,10 +64,20 @@ export default function Backlog() {
     fetchUser();
   }, []);
 
-  const { data: tasks = [], isLoading } = useQuery({
+  const { data: rawTasks = [], isLoading } = useQuery({
     queryKey: ['backlog-tasks'],
     queryFn: () => base44.entities.Task.filter({ status: 'backlog' }, 'order'),
   });
+
+  const tasks = useMemo(() => {
+    if (!user) return [];
+    if (user.role === 'admin') return rawTasks;
+    return rawTasks.filter(t => 
+      t.reporter_email === user.email || 
+      t.assignee_email === user.email || 
+      (t.assignees && t.assignees.includes(user.email))
+    );
+  }, [rawTasks, user]);
 
   const { data: projects = [] } = useQuery({
     queryKey: ['projects'],

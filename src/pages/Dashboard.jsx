@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 import { format, isToday, startOfDay, endOfDay, addDays, isPast, isFuture } from 'date-fns';
@@ -60,11 +60,21 @@ export default function Dashboard() {
     fetchUser();
   }, []);
 
-  const { data: tasks = [], isLoading: tasksLoading } = useQuery({
+  const { data: rawTasks = [], isLoading: tasksLoading } = useQuery({
     queryKey: ['tasks'],
     queryFn: () => base44.entities.Task.list('-updated_date', 1000),
     enabled: !!user,
   });
+
+  const tasks = useMemo(() => {
+    if (!user) return [];
+    if (user.role === 'admin') return rawTasks;
+    return rawTasks.filter(t => 
+      t.reporter_email === user.email || 
+      t.assignee_email === user.email || 
+      (t.assignees && t.assignees.includes(user.email))
+    );
+  }, [rawTasks, user]);
 
   const { data: projects = [], isLoading: projectsLoading } = useQuery({
     queryKey: ['projects'],

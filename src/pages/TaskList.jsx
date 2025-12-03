@@ -102,10 +102,25 @@ export default function TaskList() {
 
   const queryClient = useQueryClient();
 
-  const { data: tasks = [], isLoading } = useQuery({
+  const { data: currentUser } = useQuery({
+    queryKey: ['current-user-list'],
+    queryFn: () => base44.auth.me(),
+  });
+
+  const { data: rawTasks = [], isLoading } = useQuery({
     queryKey: ['all-tasks'],
     queryFn: () => base44.entities.Task.list('-updated_date', 500),
   });
+
+  const tasks = useMemo(() => {
+    if (!currentUser) return [];
+    if (currentUser.role === 'admin') return rawTasks;
+    return rawTasks.filter(t => 
+      t.reporter_email === currentUser.email || 
+      t.assignee_email === currentUser.email || 
+      (t.assignees && t.assignees.includes(currentUser.email))
+    );
+  }, [rawTasks, currentUser]);
 
   const { data: projects = [] } = useQuery({
     queryKey: ['projects'],

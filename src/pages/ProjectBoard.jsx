@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
@@ -61,15 +61,30 @@ export default function ProjectBoard() {
     enabled: !!projectId,
   });
 
-  const { data: tasks = [], isLoading: tasksLoading } = useQuery({
+  const { data: rawTasks = [], isLoading: tasksLoading } = useQuery({
     queryKey: ['project-tasks', projectId],
     queryFn: () => base44.entities.Task.filter({ project_id: projectId }, '-updated_date', 1000),
     enabled: !!projectId,
   });
 
+  const { data: currentUser } = useQuery({
+    queryKey: ['current-user-board'],
+    queryFn: () => base44.auth.me(),
+  });
+
+  const tasks = useMemo(() => {
+    if (!currentUser) return [];
+    if (currentUser.role === 'admin') return rawTasks;
+    return rawTasks.filter(t => 
+      t.reporter_email === currentUser.email || 
+      t.assignee_email === currentUser.email || 
+      (t.assignees && t.assignees.includes(currentUser.email))
+    );
+  }, [rawTasks, currentUser]);
+
   const { data: users = [] } = useQuery({
     queryKey: ['users'],
-    queryFn: () => base44.entities.User.list(),
+    queryFn: () => base44.entities.User.list('-created_date', 2000),
   });
 
   const { data: taskGroups = [] } = useQuery({
