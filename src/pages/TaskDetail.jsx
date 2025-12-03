@@ -168,7 +168,22 @@ export default function TaskDetail() {
     },
   });
 
-  const users = teamData?.users || [];
+  const usersFromEntity = teamData?.users || [];
+  const invitations = teamData?.invitations || [];
+
+  const users = [
+    ...usersFromEntity,
+    ...invitations
+      .filter(inv => inv.status === 'accepted')
+      .filter(inv => !usersFromEntity.some(u => u.email?.toLowerCase() === inv.email?.toLowerCase()))
+      .map(inv => ({
+        id: inv.id,
+        email: inv.email,
+        full_name: inv.full_name || inv.email?.split('@')[0],
+        department_id: inv.department_id,
+        role_id: inv.role_id,
+      }))
+  ];
 
   const getInitials = (email) => {
     if (!email) return '?';
