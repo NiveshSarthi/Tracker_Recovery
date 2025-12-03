@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { cn } from '@/lib/utils';
 import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
-import { format, subDays, startOfWeek, endOfWeek, eachDayOfInterval, isToday, isTomorrow, parseISO, startOfDay, endOfDay } from 'date-fns';
+import { format, subDays, addDays, startOfWeek, endOfWeek, eachDayOfInterval, isToday, isTomorrow, parseISO, startOfDay, endOfDay } from 'date-fns';
 import {
   BarChart,
   Bar,
@@ -145,21 +145,26 @@ export default function Reports() {
       if (!group || !group.members.includes(t.assignee_email)) return false;
     }
 
-    // Date Range Filters (using due_date or created_date based on context, default due_date for tasks)
-    if (t.due_date) {
-        const dueDate = new Date(t.due_date);
-        
-        if (timeRange === 'today') {
-            if (!isToday(dueDate)) return false;
-        } else if (timeRange === 'tomorrow') {
-            if (!isTomorrow(dueDate)) return false;
-        } else if (timeRange === 'custom' && customDateRange.from) {
-            if (dueDate < startOfDay(customDateRange.from)) return false;
-            if (customDateRange.to && dueDate > endOfDay(customDateRange.to)) return false;
-        }
-    } else if (timeRange === 'today' || timeRange === 'tomorrow' || timeRange === 'custom') {
-        // If filtering by specific date but task has no due date, exclude it
-        return false;
+    // Date Range Filters
+    if (timeRange === 'today') {
+      if (!t.due_date) return false;
+      if (!isToday(new Date(t.due_date))) return false;
+    } else if (timeRange === 'tomorrow') {
+      if (!t.due_date) return false;
+      if (!isTomorrow(new Date(t.due_date))) return false;
+    } else {
+      // For historical ranges (week, month, quarter, custom), filter by created_date
+      const dateToCompare = new Date(t.created_date);
+      const now = new Date();
+      
+      if (timeRange === 'week' && dateToCompare < subDays(now, 7)) return false;
+      if (timeRange === 'month' && dateToCompare < subDays(now, 30)) return false;
+      if (timeRange === 'quarter' && dateToCompare < subDays(now, 90)) return false;
+      
+      if (timeRange === 'custom' && customDateRange.from) {
+        if (dateToCompare < startOfDay(customDateRange.from)) return false;
+        if (customDateRange.to && dateToCompare > endOfDay(customDateRange.to)) return false;
+      }
     }
 
     return true;
@@ -217,20 +222,42 @@ export default function Reports() {
     { name: 'Low', value: filteredTasks.filter(t => t.priority === 'low').length, color: '#94A3B8' },
   ];
 
-  // Tasks created per day (last 7 days)
-  const last7Days = eachDayOfInterval({
-    start: subDays(new Date(), 6),
-    end: new Date()
-  });
+  // Tasks created per day (Dynamic Range)
+  const getChartInterval = () => {
+    const end = new Date();
+    let start = subDays(end, 6);
 
-  const tasksPerDay = last7Days.map(day => {
+    if (timeRange === 'month') start = subDays(end, 29);
+    if (timeRange === 'quarter') start = subDays(end, 89);
+    if (timeRange === 'custom' && customDateRange.from) {
+      start = customDateRange.from;
+      if (customDateRange.to) end.setTime(customDateRange.to.getTime());
+    }
+    if (timeRange === 'today') start = startOfDay(end);
+    if (timeRange === 'tomorrow') {
+      start = startOfDay(addDays(end, 1));
+      end.setTime(endOfDay(start).getTime());
+    }
+
+    // Ensure start <= end
+    if (start > end) start = end;
+    
+    return { start, end };
+  };
+
+  const chartInterval = getChartInterval();
+  const chartDays = eachDayOfInterval(chartInterval);
+
+  const tasksPerDay = chartDays.map(day => {
     const dayStr = format(day, 'yyyy-MM-dd');
     const created = filteredTasks.filter(t => t.created_date?.startsWith(dayStr)).length;
     const completed = filteredTasks.filter(t => 
       t.status === 'done' && t.updated_date?.startsWith(dayStr)
     ).length;
+    // For today/tomorrow view (due date based), maybe show due tasks instead?
+    // But keeping it consistent (Created/Completed) is safer for "Activity" chart.
     return {
-      date: format(day, 'EEE'),
+      date: chartDays.length > 30 ? format(day, 'MMM d') : format(day, 'EEE'),
       created,
       completed
     };
@@ -701,7 +728,7 @@ export default function Reports() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <TrendingUp className="w-5 h-5 text-indigo-600" />
-            Task Activity (Last 7 Days)
+            Task Activity
           </CardTitle>
         </CardHeader>
         <CardContent>
