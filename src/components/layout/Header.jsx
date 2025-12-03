@@ -58,8 +58,20 @@ export default function Header({ user, onToggleSidebar, notifications = [] }) {
     enabled: searchOpen,
   });
 
+  const { data: searchDepts = [] } = useQuery({
+    queryKey: ['search-depts'],
+    queryFn: () => base44.entities.Department.list('name'),
+    enabled: searchOpen,
+  });
+
+  const { data: searchGroups = [] } = useQuery({
+    queryKey: ['search-groups'],
+    queryFn: () => base44.entities.Group.list('name'),
+    enabled: searchOpen,
+  });
+
   const filteredResults = React.useMemo(() => {
-    if (!searchQuery.trim()) return { tasks: [], projects: [], users: [] };
+    if (!searchQuery.trim()) return { tasks: [], projects: [], users: [], depts: [], groups: [] };
     
     const query = searchQuery.toLowerCase();
     return {
@@ -75,8 +87,14 @@ export default function Header({ user, onToggleSidebar, notifications = [] }) {
         (u.full_name || '').toLowerCase().includes(query) || 
         (u.email || '').toLowerCase().includes(query)
       ).slice(0, 3),
+      depts: searchDepts.filter(d => 
+        d.name.toLowerCase().includes(query)
+      ).slice(0, 3),
+      groups: searchGroups.filter(g => 
+        g.name.toLowerCase().includes(query)
+      ).slice(0, 3),
     };
-  }, [searchQuery, searchTasks, searchProjects, searchUsers]);
+  }, [searchQuery, searchTasks, searchProjects, searchUsers, searchDepts, searchGroups]);
 
   const unreadCount = notifications.filter(n => !n.read).length;
 
@@ -326,6 +344,32 @@ export default function Header({ user, onToggleSidebar, notifications = [] }) {
                               <div className="font-medium text-sm truncate">{u.full_name}</div>
                               <div className="text-xs text-slate-500 truncate">{u.email}</div>
                             </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {filteredResults.depts.length > 0 && (
+                    <div>
+                      <h3 className="text-xs font-semibold text-slate-500 uppercase mb-2">Departments</h3>
+                      <div className="space-y-1">
+                        {filteredResults.depts.map(d => (
+                          <div key={d.id} className="block p-2 hover:bg-slate-100 rounded-lg overflow-hidden">
+                            <div className="font-medium text-sm truncate">{d.name}</div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {filteredResults.groups.length > 0 && (
+                    <div>
+                      <h3 className="text-xs font-semibold text-slate-500 uppercase mb-2">Groups</h3>
+                      <div className="space-y-1">
+                        {filteredResults.groups.map(g => (
+                          <div key={g.id} className="block p-2 hover:bg-slate-100 rounded-lg overflow-hidden">
+                            <div className="font-medium text-sm truncate">{g.name}</div>
                           </div>
                         ))}
                       </div>

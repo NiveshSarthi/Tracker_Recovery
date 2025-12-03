@@ -30,6 +30,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import UserMultiSelect from '@/components/common/UserMultiSelect';
 import {
   Popover,
   PopoverContent,
@@ -53,6 +54,7 @@ export default function NewTask() {
     priority: 'medium',
     task_type: 'task',
     assignee_email: '',
+    assignees: [],
     assigned_group_id: '',
     start_date: '',
     due_date: '',
@@ -170,6 +172,7 @@ export default function NewTask() {
       estimated_hours: formData.estimated_hours ? parseFloat(formData.estimated_hours) : null,
       story_points: formData.story_points ? parseInt(formData.story_points) : null,
       reporter_email: user?.email,
+      assignee_email: formData.assignees.length > 0 ? formData.assignees[0] : null, // Backward compatibility
     };
     createTaskMutation.mutate(dataToSubmit);
   };
@@ -369,93 +372,16 @@ export default function NewTask() {
               </div>
             </div>
 
-            {/* Row: Assignee */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="space-y-2">
-                <Label className="text-sm font-medium">Department Filter</Label>
-                <Select 
-                  value={selectedDepartment} 
-                  onValueChange={(value) => {
-                    setSelectedDepartment(value);
-                    // Reset assignee if they are not in the new department (unless it's 'all')
-                    if (value !== 'all') {
-                      const assignee = users.find(u => u.email === formData.assignee_email);
-                      if (assignee && assignee.department_id !== value) {
-                        setFormData(prev => ({ ...prev, assignee_email: '' }));
-                      }
-                    }
-                  }}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Filter by department" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All Departments</SelectItem>
-                    {departments.map(d => (
-                      <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-2">
-                <Label className="text-sm font-medium">Assignee</Label>
-                <Select 
-                  value={formData.assignee_email} 
-                  onValueChange={(value) => setFormData(prev => ({ ...prev, assignee_email: value }))}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select assignee" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={null}>Unassigned</SelectItem>
-                    {filteredUsers.map(u => (
-                      <SelectItem key={u.email} value={u.email}>
-                        <div className="flex items-center gap-2">
-                          <User className="w-4 h-4" />
-                          {u.full_name || u.email}
-                        </div>
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-
-            {/* Row: Team Group Assignment */}
+            {/* Row: Assignees */}
             <div className="space-y-2">
-              <Label className="text-sm font-medium">Assign to Group (Optional)</Label>
-              <Select 
-                value={formData.assigned_group_id} 
-                onValueChange={(value) => {
-                  setFormData(prev => ({ ...prev, assigned_group_id: value }));
-                  // Reset assignee if they are not in the new group
-                  if (value && formData.assignee_email) {
-                    const group = userGroups.find(g => g.id === value);
-                    if (group && !group.members.includes(formData.assignee_email)) {
-                      setFormData(prev => ({ ...prev, assignee_email: '' }));
-                    }
-                  }
-                }}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Select group" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={null}>No Group Assignment</SelectItem>
-                  {userGroups.map(group => (
-                    <SelectItem key={group.id} value={group.id}>
-                      <div className="flex items-center gap-2">
-                        <div 
-                          className="w-2 h-2 rounded-full"
-                          style={{ backgroundColor: group.color || '#6366F1' }}
-                        />
-                        {group.name}
-                      </div>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Label className="text-sm font-medium">Assignees</Label>
+              <UserMultiSelect
+                users={users}
+                departments={departments}
+                selectedEmails={formData.assignees}
+                onChange={(newAssignees) => setFormData(prev => ({ ...prev, assignees: newAssignees }))}
+                placeholder="Select assignees..."
+              />
             </div>
 
             {/* Row: Dates */}

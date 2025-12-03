@@ -32,6 +32,9 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import FileUpload from '@/components/common/FileUpload';
+import UserMultiSelect from '@/components/common/UserMultiSelect';
+import { useQuery } from '@tanstack/react-query';
+import { base44 } from '@/api/base44Client';
 
 const priorityConfig = {
   critical: { label: 'Critical', color: 'bg-red-100 text-red-700' },
@@ -44,9 +47,14 @@ export default function SubtaskList({ parentTaskId, projectId, subtasks = [], us
   const [isAdding, setIsAdding] = useState(false);
   const [newTitle, setNewTitle] = useState('');
   const [newPriority, setNewPriority] = useState('medium');
-  const [newAssignee, setNewAssignee] = useState('');
+  const [newAssignees, setNewAssignees] = useState([]);
   const [newAttachments, setNewAttachments] = useState([]);
   const queryClient = useQueryClient();
+
+  const { data: departments = [] } = useQuery({
+    queryKey: ['departments'],
+    queryFn: () => base44.entities.Department.list('name'),
+  });
 
   const createSubtaskMutation = useMutation({
     mutationFn: (data) => base44.entities.Task.create(data),
@@ -54,7 +62,7 @@ export default function SubtaskList({ parentTaskId, projectId, subtasks = [], us
       queryClient.invalidateQueries({ queryKey: ['subtasks', parentTaskId] });
       setNewTitle('');
       setNewPriority('medium');
-      setNewAssignee('');
+      setNewAssignees([]);
       setNewAttachments([]);
       setIsAdding(false);
     },
@@ -83,7 +91,8 @@ export default function SubtaskList({ parentTaskId, projectId, subtasks = [], us
       task_type: 'subtask',
       status: 'todo',
       priority: newPriority,
-      assignee_email: newAssignee || null,
+      assignee_email: newAssignees[0] || null,
+      assignees: newAssignees,
       attachments: newAttachments,
     });
   };
@@ -146,9 +155,26 @@ export default function SubtaskList({ parentTaskId, projectId, subtasks = [], us
                 {subtask.priority || 'medium'}
               </Badge>
               
-              {subtask.assignee_email && (
+              {subtask.assignees && subtask.assignees.length > 0 ? (
+                <div className="flex -space-x-2">
+                  {subtask.assignees.slice(0, 3).map((email, idx) => {
+                     const user = users.find(u => u.email === email);
+                     const initials = user?.full_name ? user.full_name.split(' ').map(n => n[0]).join('').slice(0, 2) : email.slice(0, 2);
+                     return (
+                       <div key={idx} className="w-6 h-6 rounded-full bg-indigo-100 border border-white flex items-center justify-center text-[10px] text-indigo-700" title={email}>
+                         {initials.toUpperCase()}
+                       </div>
+                     );
+                  })}
+                  {subtask.assignees.length > 3 && (
+                    <div className="w-6 h-6 rounded-full bg-slate-100 border border-white flex items-center justify-center text-[9px] text-slate-600">
+                      +{subtask.assignees.length - 3}
+                    </div>
+                  )}
+                </div>
+              ) : subtask.assignee_email ? (
                 <span className="text-xs text-slate-400">{subtask.assignee_email.split('@')[0]}</span>
-              )}
+              ) : null}
 
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -202,18 +228,15 @@ export default function SubtaskList({ parentTaskId, projectId, subtasks = [], us
                 <SelectItem value="critical">Critical</SelectItem>
               </SelectContent>
             </Select>
-            <Select value={newAssignee} onValueChange={setNewAssignee}>
-              <SelectTrigger className="flex-1">
-                <SelectValue placeholder="Assignee (optional)" />
-              </SelectTrigger>
-              <SelectContent>
-                {users.map(u => (
-                  <SelectItem key={u.email} value={u.email}>
-                    {u.full_name || u.email}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <div className="flex-1">
+              <UserMultiSelect
+                users={users}
+                departments={departments}
+                selectedEmails={newAssignees}
+                onChange={setNewAssignees}
+                placeholder="Assignees..."
+              />
+            </div>
           </div>
           <FileUpload
             files={newAttachments}

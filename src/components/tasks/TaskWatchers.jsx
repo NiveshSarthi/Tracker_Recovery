@@ -17,11 +17,19 @@ import {
   CommandItem,
   CommandList,
 } from '@/components/ui/command';
+import UserMultiSelect from '@/components/common/UserMultiSelect';
+import { useQuery } from '@tanstack/react-query';
+import { base44 } from '@/api/base44Client';
 
 export default function TaskWatchers({ task, users = [], currentUserEmail }) {
   const [open, setOpen] = useState(false);
   const queryClient = useQueryClient();
   
+  const { data: departments = [] } = useQuery({
+    queryKey: ['departments'],
+    queryFn: () => base44.entities.Department.list('name'),
+  });
+
   const watchers = task.watchers || [];
   const isWatching = watchers.includes(currentUserEmail);
 
@@ -109,39 +117,14 @@ export default function TaskWatchers({ task, users = [], currentUserEmail }) {
           </div>
         ))}
 
-        <Popover open={open} onOpenChange={setOpen}>
-          <PopoverTrigger asChild>
-            <Button variant="outline" size="sm" className="h-7 rounded-full">
-              <Plus className="w-3 h-3 mr-1" />
-              Add
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent className="p-0 w-60" align="start">
-            <Command>
-              <CommandInput placeholder="Search users..." />
-              <CommandList>
-                <CommandEmpty>No users found</CommandEmpty>
-                <CommandGroup>
-                  {users
-                    .filter(u => !watchers.includes(u.email))
-                    .map((user) => (
-                      <CommandItem
-                        key={user.id}
-                        onSelect={() => addWatcher(user.email)}
-                      >
-                        <Avatar className="w-6 h-6 mr-2">
-                          <AvatarFallback className="text-[10px] bg-indigo-100 text-indigo-600">
-                            {getInitials(user.email)}
-                          </AvatarFallback>
-                        </Avatar>
-                        <span className="text-sm">{user.full_name || user.email}</span>
-                      </CommandItem>
-                    ))}
-                </CommandGroup>
-              </CommandList>
-            </Command>
-          </PopoverContent>
-        </Popover>
+        <UserMultiSelect
+          users={users}
+          departments={departments}
+          selectedEmails={watchers}
+          onChange={(newWatchers) => updateMutation.mutate(newWatchers)}
+          placeholder="Add watchers..."
+          className="w-60"
+        />
       </div>
     </div>
   );

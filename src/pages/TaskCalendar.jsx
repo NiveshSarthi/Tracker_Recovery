@@ -409,7 +409,7 @@ export default function TaskCalendar() {
           <div className={cn(
             "grid grid-cols-7",
             viewMode === 'month' ? 'auto-rows-fr' : ''
-          )} style={{ minHeight: viewMode === 'week' ? '500px' : 'calc(100% - 44px)' }}>
+          )} style={{ minHeight: viewMode === 'week' ? '500px' : 'calc(100% - 44px)', overflow: 'visible' }}>
             {calendarDays.map((day, idx) => {
               const dayTasks = getTasksForDate(day);
               const isCurrentMonth = isSameMonth(day, currentDate);
@@ -468,7 +468,7 @@ export default function TaskCalendar() {
                     </span>
                   </div>
 
-                  <div className="space-y-1 overflow-y-auto max-h-[calc(100%-32px)]">
+                  <div className="space-y-1 overflow-y-auto max-h-[150px] lg:max-h-[calc(100%-32px)]">
                     {dayTasks.slice(0, viewMode === 'month' ? 3 : 10).map(task => (
                       <CalendarTaskCard
                         key={task.id}
@@ -490,6 +490,7 @@ export default function TaskCalendar() {
                         +{dayTasks.length - (viewMode === 'month' ? 3 : 10)} more
                       </button>
                     )}
+                  </div>
                   </div>
                 </div>
               );
