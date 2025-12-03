@@ -73,7 +73,7 @@ export default function UserManagement() {
   const [statusFilter, setStatusFilter] = useState('all');
   const [showInviteDialog, setShowInviteDialog] = useState(false);
   const [editingUser, setEditingUser] = useState(null);
-  const [inviteData, setInviteData] = useState({ email: '', role_id: '', department_id: '', project_ids: [] });
+  const [inviteData, setInviteData] = useState({ email: '', role_id: '', department_id: '', project_ids: [], reports_to: '' });
   const [selectedUsers, setSelectedUsers] = useState([]);
 
   const queryClient = useQueryClient();
@@ -124,6 +124,7 @@ export default function UserManagement() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['users'] });
       queryClient.invalidateQueries({ queryKey: ['users', 'dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['team-data'] }); // Sync Team page
       setEditingUser(null);
       toast.success('User updated successfully');
     },
@@ -161,6 +162,7 @@ export default function UserManagement() {
     onSuccess: (_, { active }) => {
       queryClient.invalidateQueries({ queryKey: ['users'] });
       queryClient.invalidateQueries({ queryKey: ['users', 'dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['team-data'] });
       toast.success(active ? 'User activated' : 'User deactivated');
     },
     });
@@ -213,7 +215,7 @@ export default function UserManagement() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['invitations'] });
       setShowInviteDialog(false);
-      setInviteData({ email: '', role_id: '', department_id: '', project_ids: [] });
+      setInviteData({ email: '', role_id: '', department_id: '', project_ids: [], reports_to: '' });
       toast.success('Invitation sent successfully');
     },
   });
@@ -520,7 +522,7 @@ export default function UserManagement() {
                       </td>
                       <td className="px-4 py-3">
                         <span className="text-sm text-slate-600">
-                          {user.reports_to ? (allUsers.find(u => u.email === user.reports_to)?.full_name || user.reports_to) : '-'}
+                          {user.reports_to ? (allUsers.find(u => u.email?.toLowerCase() === user.reports_to?.toLowerCase())?.full_name || user.reports_to) : '-'}
                         </span>
                       </td>
                       <td className="px-4 py-3">
@@ -1000,8 +1002,9 @@ export default function UserManagement() {
                         role_id: editingUser.role_id,
                         department_id: editingUser.department_id,
                         project_ids: editingUser.project_ids || [],
+                        reports_to: editingUser.reports_to,
                         active: editingUser.active
-                      }
+                        }
                     });
                   } else {
                     const originalUser = users.find(u => u.id === editingUser.id);
@@ -1015,7 +1018,7 @@ export default function UserManagement() {
                         project_ids: editingUser.project_ids || [],
                         job_title: editingUser.job_title,
                         reports_to: editingUser.reports_to
-                      },
+                        },
                       oldUser: originalUser
                     });
                   }
