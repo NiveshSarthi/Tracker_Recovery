@@ -132,14 +132,14 @@ Deno.serve(async (req) => {
                     : null;
 
                 if (managerNodeData) {
-                    // Build manager node but force subordinates to ONLY be the current user
-                    // We still calculate manager's *real* total metrics for context
+                    // Build manager node
                     const managerFullNode = buildNode(managerNodeData); 
                     
-                    // Create a restricted version of manager node
+                    // Show manager and all their subordinates (my peers)
                     hierarchy = [{
                         ...managerFullNode,
-                        subordinates: [myNode] // Only show me under my manager
+                        // Use the full list of subordinates calculated in buildNode
+                        subordinates: managerFullNode.subordinates 
                     }];
                 } else {
                     // No manager, just show me as root
