@@ -136,6 +136,7 @@ export default function UserManagement() {
         role_id: data.role_id,
         department_id: data.department_id,
         project_ids: data.project_ids,
+        reports_to: data.reports_to || null,
         status: data.active ? 'accepted' : 'revoked'
       });
     },
@@ -184,6 +185,7 @@ export default function UserManagement() {
       const token = Math.random().toString(36).substring(2, 15);
       const invitation = await base44.entities.UserInvitation.create({
         ...data,
+        reports_to: data.reports_to || null,
         invited_by: currentUser?.email,
         token,
         expires_at: addDays(new Date(), 7).toISOString()
@@ -1037,7 +1039,7 @@ export default function UserManagement() {
                         status: editingUser.active ? 'active' : 'inactive',
                         project_ids: editingUser.project_ids || [],
                         job_title: editingUser.job_title,
-                        reports_to: editingUser.reports_to
+                        reports_to: editingUser.reports_to || null
                         },
                       oldUser: originalUser
                     });
