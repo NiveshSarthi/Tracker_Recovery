@@ -48,7 +48,14 @@ const HierarchyRow = ({ node, level = 0 }) => {
               </Avatar>
               <div>
                 <p className="font-medium text-sm text-slate-900">{node.user.full_name}</p>
-                <p className="text-xs text-slate-500">{node.user.email}</p>
+                <div className="flex items-center gap-2">
+                   <p className="text-xs text-slate-500">{node.user.email}</p>
+                   {node.user.job_title && (
+                     <Badge variant="outline" className="text-[10px] h-4 px-1 py-0 border-indigo-200 text-indigo-700 bg-indigo-50">
+                       {node.user.job_title}
+                     </Badge>
+                   )}
+                </div>
               </div>
             </div>
           </div>

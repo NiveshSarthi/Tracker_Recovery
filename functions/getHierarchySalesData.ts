@@ -10,23 +10,33 @@ Deno.serve(async (req) => {
         }
 
         // Fetch all necessary data
-        const [users, invitations, activities] = await Promise.all([
+        const [departments, users, invitations, activities] = await Promise.all([
+            base44.entities.Department.list(),
             base44.entities.User.list(),
             base44.entities.UserInvitation.filter({ status: 'accepted' }),
             base44.entities.SalesActivity.filter({})
         ]);
 
-        // Combine users and invitations to get full team list
+        // Filter only sales department users
+        const salesDeptIds = departments
+            .filter(d => d.name?.toLowerCase().includes('sales'))
+            .map(d => d.id);
+
+        // Combine users and invitations to get full team list, filtering by sales department
         const allUsers = [
-            ...users,
+            ...users.filter(u => salesDeptIds.includes(u.department_id)),
             ...invitations
-                .filter(inv => !users.some(u => u.email?.toLowerCase() === inv.email?.toLowerCase()))
+                .filter(inv => 
+                    salesDeptIds.includes(inv.department_id) && 
+                    !users.some(u => u.email?.toLowerCase() === inv.email?.toLowerCase())
+                )
                 .map(inv => ({
                     id: inv.id,
                     email: inv.email,
                     full_name: inv.full_name || inv.email?.split('@')[0],
-                    reports_to: null, // Invitations might not have this set yet, or we could add it to invitation schema later
-                    department_id: inv.department_id
+                    reports_to: null,
+                    department_id: inv.department_id,
+                    job_title: inv.job_title
                 }))
         ];
 
@@ -67,7 +77,8 @@ Deno.serve(async (req) => {
                         id: report.id,
                         email: report.email,
                         full_name: report.full_name,
-                        department_id: report.department_id
+                        department_id: report.department_id,
+                        job_title: report.job_title
                     },
                     self_metrics: selfMetrics,
                     team_metrics: teamMetrics,
@@ -96,7 +107,8 @@ Deno.serve(async (req) => {
                     id: root.id,
                     email: root.email,
                     full_name: root.full_name,
-                    department_id: root.department_id
+                    department_id: root.department_id,
+                    job_title: root.job_title
                 },
                 self_metrics: selfMetrics,
                 team_metrics: teamMetrics,

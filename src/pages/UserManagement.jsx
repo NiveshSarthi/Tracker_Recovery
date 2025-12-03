@@ -972,7 +972,9 @@ export default function UserManagement() {
                         department_id: editingUser.department_id,
                         active: editingUser.active,
                         status: editingUser.active ? 'active' : 'inactive',
-                        project_ids: editingUser.project_ids || []
+                        project_ids: editingUser.project_ids || [],
+                        job_title: editingUser.job_title,
+                        reports_to: editingUser.reports_to
                       },
                       oldUser: originalUser
                     });
