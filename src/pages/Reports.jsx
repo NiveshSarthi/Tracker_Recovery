@@ -493,7 +493,7 @@ export default function Reports() {
             <option value="quarter">Last 90 Days</option>
             <option value="today">Today's Tasks</option>
             <option value="tomorrow">Tomorrow's Tasks</option>
-            <option value="custom">Date Range</option>
+            <option value="custom">Custom Range</option>
           </select>
 
           {timeRange === 'custom' && (
