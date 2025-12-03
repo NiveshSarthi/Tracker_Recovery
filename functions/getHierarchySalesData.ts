@@ -17,19 +17,22 @@ Deno.serve(async (req) => {
             base44.entities.SalesActivity.filter({}, '-date', 2000)
         ]);
 
-        // Filter only sales department users
-        const salesDeptIds = departments
-            .filter(d => d.name?.toLowerCase().includes('sales'))
+        // Filter only Admin and Sales department users
+        const relevantDeptIds = departments
+            .filter(d => 
+                d.name?.toLowerCase().includes('sales') || 
+                d.name?.toLowerCase().includes('admin')
+            )
             .map(d => d.id);
 
-        const hasSalesDept = salesDeptIds.length > 0;
-
-        // Combine users and invitations to get full team list
-        // We include all users to ensure hierarchy is complete even across departments
+        // Combine users and invitations, filtering by Admin and Sales departments
         const allUsers = [
-            ...users,
+            ...users.filter(u => relevantDeptIds.includes(u.department_id)),
             ...invitations
-                .filter(inv => !users.some(u => u.email?.toLowerCase() === inv.email?.toLowerCase()))
+                .filter(inv => 
+                    relevantDeptIds.includes(inv.department_id) &&
+                    !users.some(u => u.email?.toLowerCase() === inv.email?.toLowerCase())
+                )
                 .map(inv => ({
                     id: inv.id,
                     email: inv.email,
