@@ -341,9 +341,9 @@ export default function ProjectBoard() {
       </div>
 
       {/* Board Content */}
-      <div className="flex-1 flex gap-6 p-6 lg:p-8 pt-4 overflow-hidden">
+      <div className="flex-1 flex gap-6 p-6 lg:p-8 pt-4 min-h-0 overflow-hidden">
         {/* Task Groups Sidebar */}
-        <div className="w-56 flex-shrink-0 bg-white rounded-xl border border-slate-200 p-4 overflow-auto hidden lg:block">
+        <div className="w-56 flex-shrink-0 bg-white rounded-xl border border-slate-200 p-4 overflow-y-auto hidden lg:block">
           <h4 className="font-medium text-slate-900 mb-3 text-sm">Groups</h4>
           <TaskGroupManager 
             projectId={projectId}
@@ -356,7 +356,7 @@ export default function ProjectBoard() {
           />
         </div>
 
-        <div className="flex-1 overflow-hidden">
+        <div className="flex-1 h-full min-h-0 overflow-hidden relative">
           {viewMode === 'board' && (
             <KanbanBoard 
                   tasks={filteredTasks}
@@ -364,11 +364,12 @@ export default function ProjectBoard() {
                   onTaskMove={handleTaskMove}
                   onAddTask={handleAddTask}
                   users={users}
+                  className="h-full"
                 />
           )}
 
           {viewMode === 'list' && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            <div className="h-full overflow-y-auto pr-2 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 content-start">
               {filteredTasks.map(task => (
                 <TaskCard key={task.id} task={task} />
               ))}
@@ -376,12 +377,14 @@ export default function ProjectBoard() {
           )}
 
           {viewMode === 'calendar' && (
-            <ProjectCalendarView 
-              tasks={filteredTasks} 
-              allTasks={tasks}
-              onTaskUpdate={handleTaskMove}
-              projectId={projectId}
-            />
+            <div className="h-full overflow-y-auto">
+              <ProjectCalendarView 
+                tasks={filteredTasks} 
+                allTasks={tasks}
+                onTaskUpdate={handleTaskMove}
+                projectId={projectId}
+              />
+            </div>
           )}
         </div>
       </div>
