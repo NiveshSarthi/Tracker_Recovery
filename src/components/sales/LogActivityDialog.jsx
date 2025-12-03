@@ -77,9 +77,10 @@ export default function LogActivityDialog({ user, className }) {
     mutationFn: async (data) => {
       const targetUserEmail = onBehalfOf === 'self' ? user.email : onBehalfOf;
       
-      // Check if user reports to someone
-      const currentUserData = allUsers.find(u => u.email === targetUserEmail);
-      const hasManager = !!currentUserData?.reports_to;
+      // Check if user reports to someone (case insensitive email match)
+      const currentUserData = allUsers.find(u => u.email?.toLowerCase() === targetUserEmail?.toLowerCase());
+      // Ensure we treat empty string as no manager
+      const hasManager = currentUserData?.reports_to && currentUserData.reports_to !== '' && currentUserData.reports_to !== 'none';
 
       await base44.entities.SalesActivity.create({
         user_email: targetUserEmail,
@@ -89,7 +90,7 @@ export default function LogActivityDialog({ user, className }) {
         ...data,
         deal_value: data.deal_value ? parseFloat(data.deal_value) : 0,
         status: type === 'closure' ? 'closed_won' : data.status,
-        approval_status: hasManager ? 'pending' : 'approved', // Auto-approve if no manager
+        approval_status: hasManager ? 'pending' : 'approved', 
       });
     },
     onSuccess: () => {

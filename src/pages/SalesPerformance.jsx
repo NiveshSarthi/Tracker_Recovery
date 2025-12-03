@@ -317,8 +317,11 @@ export default function SalesPerformance() {
                     {activities
                       .filter(a => {
                          // Find if the activity creator reports to the current user
-                         const creator = allUsers.find(u => u.email === a.user_email);
-                         return creator?.reports_to === user?.email && a.approval_status === 'pending';
+                         const creator = allUsers.find(u => u.email?.toLowerCase() === a.user_email?.toLowerCase());
+                         const reportsTo = creator?.reports_to?.toLowerCase();
+                         const currentUserEmail = user?.email?.toLowerCase();
+                         
+                         return reportsTo && reportsTo === currentUserEmail && a.approval_status === 'pending';
                       })
                       .map(activity => (
                         <TableRow key={activity.id}>
@@ -366,7 +369,10 @@ export default function SalesPerformance() {
                           </TableCell>
                         </TableRow>
                       ))}
-                      {activities.filter(a => allUsers.find(u => u.email === a.user_email)?.reports_to === user?.email && a.approval_status === 'pending').length === 0 && (
+                      {activities.filter(a => {
+                         const creator = allUsers.find(u => u.email?.toLowerCase() === a.user_email?.toLowerCase());
+                         return creator?.reports_to?.toLowerCase() === user?.email?.toLowerCase() && a.approval_status === 'pending';
+                      }).length === 0 && (
                         <TableRow>
                           <TableCell colSpan={5} className="text-center py-8 text-slate-500">
                             No pending approvals found
