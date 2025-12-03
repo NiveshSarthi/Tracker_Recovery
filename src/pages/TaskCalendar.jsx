@@ -491,7 +491,6 @@ export default function TaskCalendar() {
                       </button>
                     )}
                   </div>
-                  </div>
                 </div>
               );
             })}
