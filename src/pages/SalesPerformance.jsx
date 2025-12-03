@@ -400,7 +400,7 @@ export default function SalesPerformance() {
                               <Button 
                                 size="sm" 
                                 className="bg-emerald-600 hover:bg-emerald-700 h-8"
-                                onClick={() => approvalMutation.mutate({ id: activity.id, status: 'approved' })}
+                                onClick={() => approvalMutation.mutate({ id: activity.id, status: 'approved', activity })}
                               >
                                 Approve
                               </Button>
@@ -411,7 +411,7 @@ export default function SalesPerformance() {
                                 onClick={() => {
                                   const note = prompt("Enter reason for requesting changes:");
                                   if (note) {
-                                     approvalMutation.mutate({ id: activity.id, status: 'changes_requested', note });
+                                     approvalMutation.mutate({ id: activity.id, status: 'changes_requested', note, activity });
                                   }
                                 }}
                               >
