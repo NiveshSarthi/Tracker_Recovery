@@ -574,7 +574,7 @@ export default function UserManagement() {
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
-                            <DropdownMenuItem onClick={() => setEditingUser(user)}>
+                            <DropdownMenuItem onClick={() => setEditingUser({ ...user, reports_to: user.reports_to || '' })}>
                               <Edit className="w-4 h-4 mr-2" />
                               Edit Member
                             </DropdownMenuItem>
@@ -917,7 +917,7 @@ export default function UserManagement() {
                   <Label>Reports To {currentUser?.role !== 'admin' && <span className="text-xs text-slate-400 font-normal">(Admin Only)</span>}</Label>
                   <Select 
                     value={editingUser?.reports_to || 'none'} 
-                    onValueChange={(v) => setEditingUser(u => ({ ...u, reports_to: v === 'none' ? null : v }))}
+                    onValueChange={(v) => setEditingUser(u => ({ ...u, reports_to: v === 'none' ? '' : v }))}
                     disabled={currentUser?.role !== 'admin'}
                   >
                     <SelectTrigger>
