@@ -5,6 +5,7 @@ import { format, subDays, isSameDay, parseISO, startOfDay, eachDayOfInterval, en
 import SalesSummaryCards from '@/components/sales/SalesSummaryCards';
 import SalesTrendChart from '@/components/sales/SalesTrendChart';
 import SalesTeamTable from '@/components/sales/SalesTeamTable';
+import SalesPerformanceBreakdown from '@/components/sales/SalesPerformanceBreakdown';
 
 export default function SalesKPIDashboard({ currentUser, users, departments }) {
   const salesDepts = departments.filter(d => d.name?.toLowerCase().includes('sales'));
@@ -166,20 +167,29 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
 
   return (
     <div className="space-y-8">
-      <SalesSummaryCards 
-        totalWalkIns={dashboardData.totals.walkIns}
-        expectedWalkIns={dashboardData.totals.expectedWalkIns}
-        walkInCompliance={dashboardData.totals.walkInCompliance}
-        totalClosures={dashboardData.totals.closures}
-        expectedClosures={dashboardData.totals.expectedClosures}
-        closureCompliance={dashboardData.totals.closureCompliance}
-        period={dashboardData.period}
-      />
-
-      <SalesTrendChart 
-        data={dashboardData.chartData} 
-        period={dashboardData.period} 
-      />
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="lg:col-span-2 space-y-8">
+          <SalesSummaryCards 
+            totalWalkIns={dashboardData.totals.walkIns}
+            expectedWalkIns={dashboardData.totals.expectedWalkIns}
+            walkInCompliance={dashboardData.totals.walkInCompliance}
+            totalClosures={dashboardData.totals.closures}
+            expectedClosures={dashboardData.totals.expectedClosures}
+            closureCompliance={dashboardData.totals.closureCompliance}
+            period={dashboardData.period}
+          />
+          <SalesTrendChart 
+            data={dashboardData.chartData} 
+            period={dashboardData.period} 
+          />
+        </div>
+        <div>
+          <SalesPerformanceBreakdown 
+            activities={activities} 
+            currentUser={currentUser}
+          />
+        </div>
+      </div>
 
       <SalesTeamTable 
         userStats={dashboardData.userStats} 
