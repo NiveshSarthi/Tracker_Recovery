@@ -124,6 +124,7 @@ export default function UserManagement() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['users'] });
       queryClient.invalidateQueries({ queryKey: ['users', 'dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['team-data'] }); // Sync Team page
       setEditingUser(null);
       toast.success('User updated successfully');
     },
@@ -161,6 +162,7 @@ export default function UserManagement() {
     onSuccess: (_, { active }) => {
       queryClient.invalidateQueries({ queryKey: ['users'] });
       queryClient.invalidateQueries({ queryKey: ['users', 'dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['team-data'] });
       toast.success(active ? 'User activated' : 'User deactivated');
     },
     });
