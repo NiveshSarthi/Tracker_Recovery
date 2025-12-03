@@ -313,7 +313,7 @@ export default function Reports() {
         `"${item.title?.replace(/"/g, '""') || ''}"`,
         item.status || '',
         item.priority || '',
-        item.assignee_email || '',
+        item.assignee_name || '',
         `"${item.project_name?.replace(/"/g, '""') || ''}"`,
         item.due_date || '',
         item.created_date || '',
