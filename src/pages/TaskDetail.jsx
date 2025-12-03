@@ -160,10 +160,15 @@ export default function TaskDetail() {
     updateTaskMutation.mutate({ status });
   };
 
-  const { data: users = [] } = useQuery({
-    queryKey: ['users'],
-    queryFn: () => base44.entities.User.list(),
+  const { data: teamData } = useQuery({
+    queryKey: ['team-data'],
+    queryFn: async () => {
+      const response = await base44.functions.invoke('getDashboardUsers');
+      return response.data;
+    },
   });
+
+  const users = teamData?.users || [];
 
   const getInitials = (email) => {
     if (!email) return '?';
