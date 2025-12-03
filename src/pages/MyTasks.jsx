@@ -37,6 +37,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import TaskFilters from '@/components/tasks/TaskFilters';
 import TaskCard from '@/components/tasks/TaskCard';
+import TeamTasksView from '@/components/tasks/TeamTasksView';
 
 const priorityConfig = {
   critical: { label: 'Critical', color: 'bg-red-100 text-red-700 border-red-200' },
@@ -254,6 +255,11 @@ export default function MyTasks() {
             <TabsTrigger value="overdue" className="data-[state=active]:bg-white text-red-600">
               Overdue ({myTasks.filter(t => t.due_date && t.status !== 'done' && isPast(new Date(t.due_date)) && !isToday(new Date(t.due_date))).length})
             </TabsTrigger>
+            {user?.role === 'admin' && (
+              <TabsTrigger value="team_tasks" className="data-[state=active]:bg-white text-indigo-600">
+                View Members Task
+              </TabsTrigger>
+            )}
           </TabsList>
 
           <div className="flex gap-2">
@@ -274,14 +280,23 @@ export default function MyTasks() {
           </div>
         </div>
 
-        {/* Filters */}
-        <div className="mt-4">
-          <TaskFilters filters={filters} onFilterChange={setFilters} users={users} />
-        </div>
+        {/* Content */}
+        <TabsContent value="team_tasks" className="mt-6">
+          <TeamTasksView />
+        </TabsContent>
 
-        {/* Task List */}
-        <div className="mt-6">
-          {filteredTasks.length === 0 ? (
+        <TabsContent value={activeTab} className="mt-0">
+          {/* Filters (only for personal tabs) */}
+          {activeTab !== 'team_tasks' && (
+            <div className="mt-4">
+              <TaskFilters filters={filters} onFilterChange={setFilters} users={users} />
+            </div>
+          )}
+
+          {/* Task List (only for personal tabs) */}
+          {activeTab !== 'team_tasks' && (
+            <div className="mt-6">
+              {filteredTasks.length === 0 ? (
             <div className="text-center py-16 bg-slate-50 rounded-2xl">
               <CheckCircle2 className="w-12 h-12 text-slate-300 mx-auto mb-4" />
               <h3 className="text-lg font-medium text-slate-900 mb-2">No tasks found</h3>
@@ -418,6 +433,8 @@ export default function MyTasks() {
             </div>
           )}
         </div>
+        )}
+        </TabsContent>
       </Tabs>
     </div>
   );
