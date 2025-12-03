@@ -17,7 +17,7 @@ Deno.serve(async (req) => {
             base44.entities.SalesActivity.filter({}, '-date', 2000)
         ]);
 
-        // Filter only Admin and Sales department users
+        // Identify Admin and Sales departments for filtering roots later
         const relevantDeptIds = departments
             .filter(d => 
                 d.name?.toLowerCase().includes('sales') || 
@@ -25,14 +25,13 @@ Deno.serve(async (req) => {
             )
             .map(d => d.id);
 
-        // Combine users and invitations, filtering by Admin and Sales departments
+        // Combine ALL users and invitations to ensure the hierarchy tree is fully connected
+        // We do NOT filter by department here to prevent breaking parent-child relationships
+        // if a subordinate has a missing or different department.
         const allUsers = [
-            ...users.filter(u => relevantDeptIds.includes(u.department_id)),
+            ...users,
             ...invitations
-                .filter(inv => 
-                    relevantDeptIds.includes(inv.department_id) &&
-                    !users.some(u => u.email?.toLowerCase() === inv.email?.toLowerCase())
-                )
+                .filter(inv => !users.some(u => u.email?.toLowerCase() === inv.email?.toLowerCase()))
                 .map(inv => ({
                     id: inv.id,
                     email: inv.email,
@@ -121,7 +120,19 @@ Deno.serve(async (req) => {
         if (user.role === 'admin') {
             // Admins see the full tree from top-level roots
             const rootUsers = allUsers.filter(u => !u.reports_to || !allUsers.some(parent => parent.email?.toLowerCase() === u.reports_to?.toLowerCase()));
+            
+            // Build the full hierarchy first
             hierarchy = rootUsers.map(buildNode);
+
+            // Filter the roots to display only Sales/Admin trees
+            // Note: We include roots if they are in relevant departments OR if they have subordinates (managers usually relevant)
+            if (relevantDeptIds.length > 0) {
+                hierarchy = hierarchy.filter(node => 
+                    relevantDeptIds.includes(node.user.department_id) || 
+                    // Also include if they have relevant subordinates, to avoid hiding mixed teams
+                    node.subordinates.some(sub => relevantDeptIds.includes(sub.user.department_id))
+                );
+            }
         } else {
             // Regular users see: Manager -> Me -> Subordinates
             const currentUserNode = allUsers.find(u => u.email === user.email);
