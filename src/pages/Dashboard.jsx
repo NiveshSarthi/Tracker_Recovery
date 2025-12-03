@@ -367,23 +367,25 @@ export default function Dashboard() {
         </div>
       )}
 
-      {/* Main Content Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 items-stretch">
-        {/* Tasks by Status */}
-        <div className="md:col-span-1">
-          <TasksByStatus tasks={myTasks} />
+      {/* Main Content Grid - Prioritized Info */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 items-start">
+        <div className="md:col-span-1 space-y-6">
+           <RecentTasks 
+             tasks={todaysTasks.length > 0 ? todaysTasks : myTasks.filter(t => t.status !== 'done').slice(0, 5)} 
+             title={todaysTasks.length > 0 ? "Due Today" : "Your Tasks"}
+           />
+           <TasksByStatus tasks={myTasks} />
         </div>
-
-        {/* Recent Tasks Preview */}
-        <div className="md:col-span-2">
-          <RecentTasks 
-            tasks={myTasks.filter(t => t.status !== 'done').slice(0, 5)} 
-            title="Active Tasks"
-          />
+        <div className="md:col-span-2 space-y-6">
+           <TeamWorkload tasks={tasks} users={allTeamMembers} taskGroups={taskGroups} />
+           <RecentTasks 
+             tasks={myTasks.filter(t => t.status !== 'done').slice(0, 5)} 
+             title="Active Tasks"
+           />
         </div>
       </div>
 
-      {/* Second Row - Workload View */}
+      {/* Workload & Priority */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 items-stretch">
         <div className="md:col-span-2">
           <WorkloadView tasks={myTasks} />
@@ -393,13 +395,16 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {/* Third Row - Velocity & Team Workload */}
+      {/* Velocity & Upcoming */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
         <VelocityChart tasks={tasks} />
-        <TeamWorkload tasks={tasks} users={allTeamMembers} taskGroups={taskGroups} />
+        <RecentTasks 
+          tasks={upcomingTasks.slice(0, 5)} 
+          title="Upcoming This Week"
+        />
       </div>
 
-      {/* Fourth Row - Activity, Team Feed and Meetings */}
+      {/* Activity, Feed and Meetings */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
         <div className="sm:col-span-1">
           <TeamActivityFeed activities={activities} users={users} tasks={tasks} />
@@ -418,18 +423,6 @@ export default function Dashboard() {
             currentUserEmail={user?.email}
           />
         </div>
-      </div>
-
-      {/* Fifth Row - Upcoming Tasks */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
-        <RecentTasks 
-          tasks={upcomingTasks.slice(0, 5)} 
-          title="Upcoming This Week"
-        />
-        <RecentTasks 
-          tasks={todaysTasks.length > 0 ? todaysTasks : myTasks.filter(t => t.status !== 'done').slice(0, 5)} 
-          title={todaysTasks.length > 0 ? "Due Today" : "Your Tasks"}
-        />
       </div>
 
       {/* Admin Team Overview */}
