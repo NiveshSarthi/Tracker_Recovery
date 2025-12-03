@@ -69,7 +69,7 @@ export default function ProjectBoard() {
 
   const { data: users = [] } = useQuery({
     queryKey: ['users'],
-    queryFn: () => base44.entities.User.list('-created_date', 2000),
+    queryFn: () => base44.entities.User.list(),
   });
 
   const { data: taskGroups = [] } = useQuery({

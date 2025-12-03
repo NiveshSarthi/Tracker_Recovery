@@ -87,7 +87,7 @@ export default function MyTasks() {
 
   const { data: users = [] } = useQuery({
     queryKey: ['users'],
-    queryFn: () => base44.entities.User.list('-created_date', 2000),
+    queryFn: () => base44.entities.User.list(),
   });
 
   const { data: sprints = [] } = useQuery({

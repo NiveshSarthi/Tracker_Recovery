@@ -115,8 +115,7 @@ export default function EditTask() {
   const [selectedDepartment, setSelectedDepartment] = useState('all');
 
   const filteredUsers = users.filter(u => 
-    (selectedDepartment === 'all' || u.department_id === selectedDepartment) &&
-    (u.active !== false) // Only show active users
+    selectedDepartment === 'all' || u.department_id === selectedDepartment
   );
 
   useEffect(() => {

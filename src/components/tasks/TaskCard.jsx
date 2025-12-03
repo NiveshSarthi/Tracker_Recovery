@@ -77,7 +77,7 @@ export default function TaskCard({ task, isDragging = false, onStatusChange }) {
 
   const { data: users = [] } = useQuery({
     queryKey: ['users'],
-    queryFn: () => base44.entities.User.list('-created_date', 2000),
+    queryFn: () => base44.entities.User.list(),
     staleTime: 1000 * 60 * 5
   });
 
