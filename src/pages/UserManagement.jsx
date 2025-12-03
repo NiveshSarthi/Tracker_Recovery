@@ -897,6 +897,39 @@ export default function UserManagement() {
                 </Select>
               </div>
 
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Job Title</Label>
+                  <Input 
+                    placeholder="e.g. Sales Head"
+                    value={editingUser?.job_title || ''}
+                    onChange={(e) => setEditingUser(u => ({ ...u, job_title: e.target.value }))}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Reports To</Label>
+                  <Select 
+                    value={editingUser?.reports_to || 'none'} 
+                    onValueChange={(v) => setEditingUser(u => ({ ...u, reports_to: v === 'none' ? null : v }))}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select manager" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">No Manager</SelectItem>
+                      {users
+                        .filter(u => u.id !== editingUser?.id) // Prevent selecting self
+                        .map(u => (
+                        <SelectItem key={u.id} value={u.email}>
+                          {u.full_name || u.email}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
               <div className="space-y-2">
                 <Label>Assign to Projects (Optional)</Label>
                 <div className="border rounded-lg p-3 max-h-40 overflow-y-auto space-y-2">
