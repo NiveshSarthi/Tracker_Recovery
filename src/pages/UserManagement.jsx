@@ -478,6 +478,7 @@ export default function UserManagement() {
                     <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 uppercase">User</th>
                     <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 uppercase">Role</th>
                     <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 uppercase">Department</th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 uppercase">Reports To</th>
                     <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 uppercase">Status</th>
                     <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 uppercase">Projects</th>
                     <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 uppercase">Last Login</th>
@@ -515,6 +516,11 @@ export default function UserManagement() {
                       <td className="px-4 py-3">
                         <span className="text-sm text-slate-600">
                           {getDepartmentName(user.department_id)}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3">
+                        <span className="text-sm text-slate-600">
+                          {user.reports_to ? (allUsers.find(u => u.email === user.reports_to)?.full_name || user.reports_to) : '-'}
                         </span>
                       </td>
                       <td className="px-4 py-3">
