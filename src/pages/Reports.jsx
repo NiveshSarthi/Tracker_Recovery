@@ -291,11 +291,13 @@ export default function Reports() {
     // Prepare clean data for export
     const cleanData = filteredTasks.map(task => {
       const project = projects.find(p => p.id === task.project_id);
+      const assignee = users.find(u => u.email === task.assignee_email);
       return {
         title: task.title,
         status: task.status,
         priority: task.priority,
         assignee_email: task.assignee_email,
+        assignee_name: assignee ? (assignee.full_name || assignee.email.split('@')[0]) : (task.assignee_email || 'Unassigned'),
         project_name: project?.name || '',
         due_date: task.due_date,
         created_date: task.created_date,
