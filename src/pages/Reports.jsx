@@ -332,7 +332,7 @@ export default function Reports() {
     } else {
       // PDF or Excel logic (backend)
       try {
-        const { data } = await base44.functions.invoke('generateReport', { 
+        const response = await base44.functions.invoke('generateReport', { 
           data: cleanData, 
           format: exportFormat 
         });
@@ -340,7 +340,8 @@ export default function Reports() {
         const type = exportFormat === 'pdf' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
         const extension = exportFormat === 'pdf' ? 'pdf' : 'xlsx';
         
-        const blob = new Blob([data], { type });
+        // Handle ArrayBuffer response
+        const blob = new Blob([response.data], { type });
         const url = window.URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
@@ -351,7 +352,7 @@ export default function Reports() {
         a.remove();
       } catch (error) {
         console.error('Export failed:', error);
-        // Ideally show a toast notification here
+        alert('Export failed. Please try again.');
       }
     }
   };
