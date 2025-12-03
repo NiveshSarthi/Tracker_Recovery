@@ -13,7 +13,7 @@ Deno.serve(async (req) => {
         const [departments, users, invitations, activities] = await Promise.all([
             base44.entities.Department.list(),
             base44.entities.User.list('-created_date', 2000),
-            base44.entities.UserInvitation.filter({ status: 'accepted' }),
+            base44.entities.UserInvitation.list('-created_date', 1000),
             base44.entities.SalesActivity.filter({}, '-date', 2000)
         ]);
 
@@ -36,7 +36,7 @@ Deno.serve(async (req) => {
                     id: inv.id,
                     email: inv.email,
                     full_name: inv.full_name || inv.email?.split('@')[0],
-                    reports_to: null,
+                    reports_to: inv.reports_to,
                     department_id: inv.department_id,
                     job_title: inv.job_title
                 }))
