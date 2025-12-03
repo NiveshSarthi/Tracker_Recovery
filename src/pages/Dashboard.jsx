@@ -267,6 +267,13 @@ export default function Dashboard() {
           color="indigo"
         />
         <StatsCard
+          title="Meeting Aligned"
+          value={meetings.filter(m => isToday(new Date(m.start_date))).length}
+          subtitle={`${meetings.filter(m => new Date(m.start_date) > new Date()).length} upcoming`}
+          icon={Calendar}
+          color="purple"
+        />
+        <StatsCard
           title="Due Today"
           value={todaysTasks.length}
           subtitle={todaysTasks.length > 0 ? "Focus on these" : "All clear!"}

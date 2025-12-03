@@ -68,6 +68,10 @@ export default function Reports() {
   const [selectedGroup, setSelectedGroup] = useState('all'); // Task Group
   const [selectedDepartment, setSelectedDepartment] = useState('all');
   const [selectedUserGroup, setSelectedUserGroup] = useState('all'); // User Group
+  const [dateRange, setDateRange] = useState({ start: '', end: '' });
+  const [taskFilter, setTaskFilter] = useState('all'); // all, today, tomorrow
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [priorityFilter, setPriorityFilter] = useState('all');
   const [user, setUser] = useState(null);
 
   useEffect(() => {
@@ -133,6 +137,28 @@ export default function Reports() {
       const group = userGroups.find(g => g.id === selectedUserGroup);
       if (!group || !group.members.includes(t.assignee_email)) return false;
     }
+
+    // Date Range Filter
+    if (dateRange.start && t.created_date && new Date(t.created_date) < new Date(dateRange.start)) return false;
+    if (dateRange.end && t.created_date && new Date(t.created_date) > new Date(dateRange.end)) return false;
+
+    // Task Filters (Today/Tomorrow based on due date)
+    if (taskFilter === 'today') {
+      if (!t.due_date) return false;
+      const today = new Date().toISOString().split('T')[0];
+      if (t.due_date !== today) return false;
+    }
+    if (taskFilter === 'tomorrow') {
+      if (!t.due_date) return false;
+      const tomorrow = new Date();
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      const tomorrowStr = tomorrow.toISOString().split('T')[0];
+      if (t.due_date !== tomorrowStr) return false;
+    }
+
+    // Status & Priority Filters
+    if (statusFilter !== 'all' && t.status !== statusFilter) return false;
+    if (priorityFilter !== 'all' && t.priority !== priorityFilter) return false;
 
     return true;
   });
@@ -437,6 +463,67 @@ export default function Reports() {
             <option value="month">Last 30 Days</option>
             <option value="quarter">Last 90 Days</option>
           </select>
+        </div>
+
+        {/* Additional Filters Row */}
+        <div className="flex flex-wrap items-center gap-4 mt-4 pt-4 border-t border-slate-100">
+          <div className="flex items-center gap-2">
+            <Calendar className="w-4 h-4 text-slate-400" />
+            <span className="text-sm font-medium text-slate-600">Date Range:</span>
+          </div>
+          <input 
+            type="date" 
+            value={dateRange.start}
+            onChange={(e) => setDateRange(prev => ({ ...prev, start: e.target.value }))}
+            className="text-sm border border-slate-200 rounded-lg px-3 py-2"
+          />
+          <span className="text-slate-400">-</span>
+          <input 
+            type="date" 
+            value={dateRange.end}
+            onChange={(e) => setDateRange(prev => ({ ...prev, end: e.target.value }))}
+            className="text-sm border border-slate-200 rounded-lg px-3 py-2"
+          />
+
+          <div className="flex gap-2">
+            <Button 
+              variant={taskFilter === 'today' ? 'secondary' : 'outline'} 
+              size="sm"
+              onClick={() => setTaskFilter(taskFilter === 'today' ? 'all' : 'today')}
+            >
+              Today's Tasks
+            </Button>
+            <Button 
+              variant={taskFilter === 'tomorrow' ? 'secondary' : 'outline'} 
+              size="sm"
+              onClick={() => setTaskFilter(taskFilter === 'tomorrow' ? 'all' : 'tomorrow')}
+            >
+              Tomorrow's Tasks
+            </Button>
+          </div>
+
+          <div className="ml-auto flex gap-2">
+             <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="text-sm border border-slate-200 rounded-lg px-3 py-2"
+            >
+              <option value="all">All Status</option>
+              <option value="todo">To Do</option>
+              <option value="in_progress">In Progress</option>
+              <option value="done">Done</option>
+            </select>
+             <select
+              value={priorityFilter}
+              onChange={(e) => setPriorityFilter(e.target.value)}
+              className="text-sm border border-slate-200 rounded-lg px-3 py-2"
+            >
+              <option value="all">All Priority</option>
+              <option value="high">High</option>
+              <option value="medium">Medium</option>
+              <option value="low">Low</option>
+            </select>
+          </div>
         </div>
       </div>
 
