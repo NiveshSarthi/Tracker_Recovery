@@ -56,6 +56,7 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
   const navItems = [
     { name: 'Dashboard', icon: LayoutDashboard, page: 'Dashboard' },
     { name: 'My Tasks', icon: CheckSquare, page: 'MyTasks' },
+    { name: 'Team Tasks', icon: Users, page: 'TeamTasks', adminOnly: true },
     { name: 'Sales Performance', icon: TrendingUp, page: 'SalesPerformance', salesOnly: true },
     { name: 'Sales Activity', icon: TrendingUp, page: 'SalesActivity', salesOnly: true },
     { name: 'Task List', icon: List, page: 'TaskList' },
@@ -130,6 +131,8 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
             {navItems.map((item) => {
               // Skip sales-only items for non-sales users (unless admin)
               if (item.salesOnly && !isSalesUser && !isAdmin) return null;
+              // Skip admin-only items for non-admins
+              if (item.adminOnly && !isAdmin) return null;
               
               const Icon = item.icon;
               const isActive = currentPage === item.page;
