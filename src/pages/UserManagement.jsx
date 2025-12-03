@@ -774,6 +774,26 @@ export default function UserManagement() {
               </div>
 
               <div className="space-y-2">
+                <Label>Reports To (Optional)</Label>
+                <Select 
+                  value={inviteData.reports_to || 'none'} 
+                  onValueChange={(v) => setInviteData(p => ({ ...p, reports_to: v === 'none' ? '' : v }))}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select manager" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">No Manager</SelectItem>
+                    {allUsers.map(u => (
+                      <SelectItem key={u.id} value={u.email}>
+                        {u.full_name || u.email}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-2">
                 <Label>Assign to Projects (Optional)</Label>
                 <div className="border rounded-lg p-3 max-h-40 overflow-y-auto space-y-2">
                   {projects.length === 0 ? (
