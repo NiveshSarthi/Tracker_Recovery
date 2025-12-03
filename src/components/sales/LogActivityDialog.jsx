@@ -82,6 +82,9 @@ export default function LogActivityDialog({ user, className }) {
       // Ensure we treat empty string as no manager
       const hasManager = currentUserData?.reports_to && currentUserData.reports_to !== '' && currentUserData.reports_to !== 'none';
 
+      // If no manager, route to admins (pending_assignment), otherwise pending review
+      const initialStatus = hasManager ? 'pending' : 'pending_assignment';
+
       await base44.entities.SalesActivity.create({
         user_email: targetUserEmail,
         created_on_behalf_of: onBehalfOf !== 'self' ? targetUserEmail : null,
@@ -90,7 +93,15 @@ export default function LogActivityDialog({ user, className }) {
         ...data,
         deal_value: data.deal_value ? parseFloat(data.deal_value) : 0,
         status: type === 'closure' ? 'closed_won' : data.status,
-        approval_status: hasManager ? 'pending' : 'approved', 
+        approval_status: initialStatus,
+        workflow_logs: [
+          {
+            action: 'submitted',
+            actor_email: user.email,
+            timestamp: new Date().toISOString(),
+            note: 'Activity created'
+          }
+        ]
       });
     },
     onSuccess: () => {

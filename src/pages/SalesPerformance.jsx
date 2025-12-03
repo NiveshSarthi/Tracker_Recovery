@@ -153,15 +153,25 @@ export default function SalesPerformance() {
   });
 
   const approvalMutation = useMutation({
-    mutationFn: async ({ id, status, note }) => {
+    mutationFn: async ({ id, status, note, activity }) => {
+       const newLog = {
+          action: status,
+          actor_email: user.email,
+          timestamp: new Date().toISOString(),
+          note: note || ''
+       };
+       
+       const updatedLogs = [...(activity.workflow_logs || []), newLog];
+
        await base44.entities.SalesActivity.update(id, {
          approval_status: status,
          reviewer_note: note,
          reviewed_by: user.email,
-         reviewed_at: new Date().toISOString()
+         reviewed_at: new Date().toISOString(),
+         workflow_logs: updatedLogs
        });
 
-       // Log approval history
+       // Also log to generic activity stream for audit
        await base44.entities.Activity.create({
           action: 'status_changed',
           task_id: id,
@@ -175,6 +185,33 @@ export default function SalesPerformance() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['all-sales-activities'] });
+    }
+  });
+
+  const assignManagerMutation = useMutation({
+    mutationFn: async ({ activity, managerEmail }) => {
+       // 1. Update the User's reporting officer
+       const targetUser = allUsers.find(u => u.email === activity.user_email);
+       if (targetUser) {
+         await base44.entities.User.update(targetUser.id, { reports_to: managerEmail });
+       }
+
+       // 2. Forward activity to new manager (set to pending)
+       const newLog = {
+          action: 'manager_assigned',
+          actor_email: user.email,
+          timestamp: new Date().toISOString(),
+          note: `Assigned to ${managerEmail}`
+       };
+       
+       await base44.entities.SalesActivity.update(activity.id, {
+         approval_status: 'pending',
+         workflow_logs: [...(activity.workflow_logs || []), newLog]
+       });
+    },
+    onSuccess: () => {
+       queryClient.invalidateQueries({ queryKey: ['all-sales-activities'] });
+       queryClient.invalidateQueries({ queryKey: ['users'] }); // Refresh users to see new reports_to
     }
   });
 
@@ -225,21 +262,35 @@ export default function SalesPerformance() {
 
   const handleSave = () => {
     const shouldResetApproval = selectedActivity.approval_status === 'changes_requested';
+    
+    let updatedLogs = selectedActivity.workflow_logs || [];
+    if (shouldResetApproval) {
+      updatedLogs = [
+        ...updatedLogs, 
+        {
+          action: 'resubmitted',
+          actor_email: user.email,
+          timestamp: new Date().toISOString(),
+          note: 'Changes made and resubmitted'
+        }
+      ];
+    }
 
     updateMutation.mutate({
       id: selectedActivity.id,
       data: {
         ...formData,
         // Resubmit for approval if changes were requested
-        approval_status: shouldResetApproval ? 'pending' : selectedActivity.approval_status
+        approval_status: shouldResetApproval ? 'pending' : selectedActivity.approval_status,
+        workflow_logs: shouldResetApproval ? updatedLogs : selectedActivity.workflow_logs
       }
     });
 
     if (shouldResetApproval) {
-       // Log the resubmission
+       // Log the resubmission to generic activity stream too
        base44.entities.Activity.create({
           action: 'status_changed',
-          task_id: selectedActivity.id, // Using task_id to link to activity ID for generic logging
+          task_id: selectedActivity.id,
           actor_email: user.email,
           new_value: 'pending',
           old_value: 'changes_requested',
@@ -281,6 +332,7 @@ export default function SalesPerformance() {
           <TabsTrigger value="hierarchy">Hierarchy View</TabsTrigger>
           <TabsTrigger value="approvals">Approvals</TabsTrigger>
           <TabsTrigger value="activities">Activity Logs</TabsTrigger>
+          {user.role === 'admin' && <TabsTrigger value="monitor" className="text-indigo-600">Workflow Monitor</TabsTrigger>}
         </TabsList>
 
         <TabsContent value="overview">
@@ -384,7 +436,179 @@ export default function SalesPerformance() {
               </CardContent>
             </Card>
           </div>
+
+          {/* Admin Section: Unassigned Activities */}
+          {user.role === 'admin' && (
+            <div className="mb-6">
+              <h2 className="text-lg font-semibold text-slate-900 mb-4 flex items-center gap-2">
+                 <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse"/>
+                 Action Required: Missing Reporting Officer
+              </h2>
+              <Card className="border-red-200 bg-red-50/30">
+                <CardContent className="p-0">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Sales Member</TableHead>
+                        <TableHead>Activity Date</TableHead>
+                        <TableHead>Action Required</TableHead>
+                        <TableHead>Assign Manager</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {activities.filter(a => a.approval_status === 'pending_assignment').map(activity => (
+                         <TableRow key={activity.id}>
+                           <TableCell>
+                             <div className="flex items-center gap-2">
+                               <Avatar className="w-6 h-6">
+                                 <AvatarFallback className="text-xs">{getInitials(getUserName(activity.user_email))}</AvatarFallback>
+                               </Avatar>
+                               <div>
+                                 <div className="font-medium">{getUserName(activity.user_email)}</div>
+                                 <div className="text-xs text-slate-500">Has no reporting officer</div>
+                               </div>
+                             </div>
+                           </TableCell>
+                           <TableCell>{format(parseISO(activity.date), 'MMM d, p')}</TableCell>
+                           <TableCell className="text-amber-600 text-sm">
+                             Assign manager to forward this activity
+                           </TableCell>
+                           <TableCell>
+                             <div className="flex gap-2 items-center max-w-xs">
+                               <Select onValueChange={(managerEmail) => assignManagerMutation.mutate({ activity, managerEmail })}>
+                                 <SelectTrigger className="bg-white">
+                                   <SelectValue placeholder="Select Manager" />
+                                 </SelectTrigger>
+                                 <SelectContent>
+                                   {salesUsers.filter(u => u.email !== activity.user_email).map(u => (
+                                     <SelectItem key={u.email} value={u.email}>
+                                       {u.full_name || u.email}
+                                     </SelectItem>
+                                   ))}
+                                 </SelectContent>
+                               </Select>
+                             </div>
+                           </TableCell>
+                         </TableRow>
+                      ))}
+                      {activities.filter(a => a.approval_status === 'pending_assignment').length === 0 && (
+                         <TableRow>
+                           <TableCell colSpan={4} className="text-center py-4 text-slate-500">
+                             No unassigned activities
+                           </TableCell>
+                         </TableRow>
+                      )}
+                    </TableBody>
+                  </Table>
+                </CardContent>
+              </Card>
+            </div>
+          )}
         </TabsContent>
+
+        {user.role === 'admin' && (
+          <TabsContent value="monitor">
+            <div className="space-y-6">
+               <div>
+                  <h2 className="text-lg font-semibold text-slate-900 mb-2">Workflow Monitor</h2>
+                  <p className="text-slate-500 mb-4">Track approval delays and audit trails.</p>
+               </div>
+
+               <Card>
+                 <CardContent className="p-0">
+                   <Table>
+                     <TableHeader>
+                       <TableRow>
+                         <TableHead>Activity</TableHead>
+                         <TableHead>Current Status</TableHead>
+                         <TableHead>Pending With</TableHead>
+                         <TableHead>Time Pending</TableHead>
+                         <TableHead>Workflow History</TableHead>
+                       </TableRow>
+                     </TableHeader>
+                     <TableBody>
+                       {activities
+                         .filter(a => a.approval_status !== 'approved')
+                         .sort((a, b) => new Date(a.date) - new Date(b.date)) // Oldest pending first
+                         .map(activity => {
+                           const createdDate = new Date(activity.date);
+                           const hoursPending = Math.floor((new Date() - createdDate) / (1000 * 60 * 60));
+                           const isDelayed = hoursPending > 24;
+                           
+                           // Determine who it is pending with
+                           let pendingWith = 'Unknown';
+                           let pendingEmail = '';
+                           
+                           if (activity.approval_status === 'pending_assignment') {
+                             pendingWith = 'Admins (Needs Assignment)';
+                           } else if (activity.approval_status === 'changes_requested') {
+                             pendingWith = `Sales Member (${getUserName(activity.user_email)})`;
+                             pendingEmail = activity.user_email;
+                           } else if (activity.approval_status === 'pending') {
+                             const creator = allUsers.find(u => u.email === activity.user_email);
+                             const managerEmail = creator?.reports_to;
+                             pendingWith = managerEmail ? `Manager (${getUserName(managerEmail)})` : 'System Error';
+                             pendingEmail = managerEmail;
+                           }
+
+                           return (
+                             <TableRow key={activity.id} className={isDelayed ? "bg-red-50/50" : ""}>
+                               <TableCell>
+                                 <div className="font-medium">
+                                   {activity.type === 'walk_in' ? 'Walk-In' : 'Closure'}
+                                 </div>
+                                 <div className="text-xs text-slate-500">by {getUserName(activity.user_email)}</div>
+                               </TableCell>
+                               <TableCell>
+                                 <Badge variant="outline" className="capitalize">
+                                   {activity.approval_status.replace('_', ' ')}
+                                 </Badge>
+                               </TableCell>
+                               <TableCell>
+                                 <div className="flex items-center gap-2">
+                                    <span className="text-sm">{pendingWith}</span>
+                                    {pendingEmail && (
+                                      <a href={`mailto:${pendingEmail}`} title="Send Reminder">
+                                        <Mail className="w-3 h-3 text-slate-400 hover:text-indigo-600" />
+                                      </a>
+                                    )}
+                                 </div>
+                               </TableCell>
+                               <TableCell>
+                                 <div className={`font-mono ${isDelayed ? "text-red-600 font-bold" : "text-slate-600"}`}>
+                                   {hoursPending}h
+                                   {isDelayed && <span className="ml-2 text-xs bg-red-100 text-red-600 px-1 rounded">DELAYED</span>}
+                                 </div>
+                               </TableCell>
+                               <TableCell>
+                                 <div className="text-xs space-y-1 max-h-24 overflow-y-auto">
+                                   {activity.workflow_logs?.map((log, i) => (
+                                     <div key={i} className="text-slate-600">
+                                       <span className="font-semibold">{format(parseISO(log.timestamp), 'MM/dd HH:mm')}</span>: 
+                                       <span className="ml-1 capitalize">{log.action}</span>
+                                       {log.note && <span className="italic text-slate-400"> - "{log.note}"</span>}
+                                     </div>
+                                   )) || <span className="text-slate-400">No logs</span>}
+                                 </div>
+                               </TableCell>
+                             </TableRow>
+                           );
+                         })}
+                         {activities.filter(a => a.approval_status !== 'approved').length === 0 && (
+                           <TableRow>
+                             <TableCell colSpan={5} className="text-center py-8 text-emerald-600 font-medium">
+                               <CheckCircle2 className="w-6 h-6 mx-auto mb-2" />
+                               All activities approved! No backlog.
+                             </TableCell>
+                           </TableRow>
+                         )}
+                     </TableBody>
+                   </Table>
+                 </CardContent>
+               </Card>
+            </div>
+          </TabsContent>
+        )}
 
         <TabsContent value="activities">
           {/* Detailed Activity Log Section */}
