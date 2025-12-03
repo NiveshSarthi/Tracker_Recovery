@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { format, isToday, startOfDay, endOfDay, addDays, isPast, isFuture } from 'date-fns';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
+import { cn } from '@/lib/utils';
 import {
   CheckSquare,
   Clock,
