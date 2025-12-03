@@ -48,7 +48,7 @@ export default function LogActivityDialog({ user, className }) {
 
   const { data: users = [] } = useQuery({
     queryKey: ['users'],
-    queryFn: () => base44.entities.User.list(),
+    queryFn: () => base44.entities.User.list('-created_date', 2000),
   });
 
   const { data: invitations = [] } = useQuery({
@@ -71,7 +71,11 @@ export default function LogActivityDialog({ user, className }) {
       }))
   ];
 
-  const salesUsers = allUsers.filter(u => u.department_id && salesDeptIds.includes(u.department_id));
+  const salesUsers = allUsers.filter(u => 
+    u.department_id && 
+    salesDeptIds.includes(u.department_id) &&
+    u.active !== false // Only show active users
+  );
 
   const logActivityMutation = useMutation({
     mutationFn: async (data) => {

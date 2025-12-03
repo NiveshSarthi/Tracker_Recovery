@@ -142,7 +142,8 @@ export default function NewTask() {
     const matchesDepartment = selectedDepartment === 'all' || u.department_id === selectedDepartment;
     const selectedGroup = userGroups.find(g => g.id === formData.assigned_group_id);
     const matchesGroup = !formData.assigned_group_id || (selectedGroup?.members?.includes(u.email));
-    return matchesDepartment && matchesGroup;
+    const isActive = u.active !== false && u.status !== 'revoked'; // Filter out inactive users
+    return matchesDepartment && matchesGroup && isActive;
   });
 
   const createTaskMutation = useMutation({
