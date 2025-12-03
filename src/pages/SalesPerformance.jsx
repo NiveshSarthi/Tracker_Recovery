@@ -117,7 +117,7 @@ export default function SalesPerformance() {
 
   const { data: usersFromEntity = [] } = useQuery({
     queryKey: ['users'],
-    queryFn: () => base44.entities.User.list(),
+    queryFn: () => base44.entities.User.list('-created_date', 2000),
   });
 
   const { data: invitations = [] } = useQuery({
@@ -305,14 +305,8 @@ export default function SalesPerformance() {
   // Allow access to Admins OR Sales Team
   const isSalesUser = user?.department_id && salesDeptIds.includes(user.department_id);
 
-  if (user && user.role !== 'admin' && !isSalesUser) {
-    return (
-      <div className="p-8 text-center">
-        <h2 className="text-xl font-semibold text-slate-900">Access Denied</h2>
-        <p className="text-slate-500 mt-2">Only administrators and sales team members can access this page.</p>
-      </div>
-    );
-  }
+  // Access check removed to allow all users to view hierarchy
+
 
   if (!user) return null; // Loading state
 

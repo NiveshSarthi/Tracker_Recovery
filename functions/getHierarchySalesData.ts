@@ -12,9 +12,9 @@ Deno.serve(async (req) => {
         // Fetch all necessary data
         const [departments, users, invitations, activities] = await Promise.all([
             base44.entities.Department.list(),
-            base44.entities.User.list(),
+            base44.entities.User.list('-created_date', 2000),
             base44.entities.UserInvitation.filter({ status: 'accepted' }),
-            base44.entities.SalesActivity.filter({})
+            base44.entities.SalesActivity.filter({}, '-date', 2000)
         ]);
 
         // Filter only sales department users
@@ -88,16 +88,12 @@ Deno.serve(async (req) => {
             });
         };
 
-        // Find top-level managers (those who report to no one, or whose manager is not in the list)
-        // In a real scenario, you might want to start from a specific root or show all roots.
-        // Here we find users whose 'reports_to' is empty.
-        const rootUsers = allUsers.filter(u => !u.reports_to);
-
-        const hierarchy = rootUsers.map(root => {
-            const selfMetrics = calculateMetrics(root.email);
-            const subordinates = buildHierarchy(root.email);
+        // Helper to build a complete node with metrics
+        const buildNode = (u) => {
+            const selfMetrics = calculateMetrics(u.email);
+            const subordinatesList = buildHierarchy(u.email); // This builds full recursive children
             
-            const teamMetrics = subordinates.reduce((acc, sub) => ({
+            const teamMetrics = subordinatesList.reduce((acc, sub) => ({
                 walk_ins: acc.walk_ins + sub.team_metrics.walk_ins,
                 closures: acc.closures + sub.team_metrics.closures,
                 total_revenue: acc.total_revenue + sub.team_metrics.total_revenue
@@ -105,17 +101,52 @@ Deno.serve(async (req) => {
 
             return {
                 user: {
-                    id: root.id,
-                    email: root.email,
-                    full_name: root.full_name,
-                    department_id: root.department_id,
-                    job_title: root.job_title
+                    id: u.id,
+                    email: u.email,
+                    full_name: u.full_name,
+                    department_id: u.department_id,
+                    job_title: u.job_title
                 },
                 self_metrics: selfMetrics,
                 team_metrics: teamMetrics,
-                subordinates: subordinates
+                subordinates: subordinatesList
             };
-        });
+        };
+
+        let hierarchy = [];
+
+        if (user.role === 'admin') {
+            // Admins see the full tree from top-level roots
+            const rootUsers = allUsers.filter(u => !u.reports_to || !allUsers.some(parent => parent.email?.toLowerCase() === u.reports_to?.toLowerCase()));
+            hierarchy = rootUsers.map(buildNode);
+        } else {
+            // Regular users see: Manager -> Me -> Subordinates
+            const currentUserNode = allUsers.find(u => u.email === user.email);
+            
+            if (currentUserNode) {
+                const myNode = buildNode(currentUserNode);
+                
+                // Check for manager
+                const managerNodeData = currentUserNode.reports_to 
+                    ? allUsers.find(u => u.email?.toLowerCase() === currentUserNode.reports_to?.toLowerCase()) 
+                    : null;
+
+                if (managerNodeData) {
+                    // Build manager node but force subordinates to ONLY be the current user
+                    // We still calculate manager's *real* total metrics for context
+                    const managerFullNode = buildNode(managerNodeData); 
+                    
+                    // Create a restricted version of manager node
+                    hierarchy = [{
+                        ...managerFullNode,
+                        subordinates: [myNode] // Only show me under my manager
+                    }];
+                } else {
+                    // No manager, just show me as root
+                    hierarchy = [myNode];
+                }
+            }
+        }
 
         return Response.json({ hierarchy });
 
