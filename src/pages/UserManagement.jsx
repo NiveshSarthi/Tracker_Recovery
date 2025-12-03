@@ -919,8 +919,8 @@ export default function UserManagement() {
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="none">No Manager</SelectItem>
-                      {users
-                        .filter(u => u.id !== editingUser?.id) // Prevent selecting self
+                      {allUsers
+                        .filter(u => u.email !== editingUser?.email) // Prevent selecting self
                         .map(u => (
                         <SelectItem key={u.id} value={u.email}>
                           {u.full_name || u.email}
