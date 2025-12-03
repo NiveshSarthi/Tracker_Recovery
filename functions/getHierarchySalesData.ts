@@ -43,7 +43,8 @@ Deno.serve(async (req) => {
         // Helper to calculate metrics for a specific user
         const calculateMetrics = (userEmail) => {
             const userActivities = activities.filter(a => 
-                a.user_email?.toLowerCase() === userEmail?.toLowerCase()
+                a.user_email?.toLowerCase() === userEmail?.toLowerCase() &&
+                a.approval_status === 'approved' // Only count approved activities for KPI
             );
             
             return {

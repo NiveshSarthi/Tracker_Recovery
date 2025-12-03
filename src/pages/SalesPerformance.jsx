@@ -152,6 +152,20 @@ export default function SalesPerformance() {
     },
   });
 
+  const approvalMutation = useMutation({
+    mutationFn: async ({ id, status, note }) => {
+       await base44.entities.SalesActivity.update(id, {
+         approval_status: status,
+         reviewer_note: note,
+         reviewed_by: user.email,
+         reviewed_at: new Date().toISOString()
+       });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['all-sales-activities'] });
+    }
+  });
+
   const deleteMutation = useMutation({
     mutationFn: (id) => base44.entities.SalesActivity.delete(id),
     onSuccess: () => {
@@ -237,6 +251,7 @@ export default function SalesPerformance() {
         <TabsList className="mb-6">
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="hierarchy">Hierarchy View</TabsTrigger>
+          <TabsTrigger value="approvals">Approvals</TabsTrigger>
           <TabsTrigger value="activities">Activity Logs</TabsTrigger>
         </TabsList>
 
@@ -253,6 +268,88 @@ export default function SalesPerformance() {
 
         <TabsContent value="hierarchy">
           <SalesHierarchyView />
+        </TabsContent>
+
+        <TabsContent value="approvals">
+          <div className="mb-6">
+            <h2 className="text-lg font-semibold text-slate-900 mb-4">Pending Approvals</h2>
+            <Card>
+              <CardContent className="p-0">
+                <Table>
+                  <TableHeader>
+                     <TableRow>
+                       <TableHead>Sales Member</TableHead>
+                       <TableHead>Activity</TableHead>
+                       <TableHead>Customer</TableHead>
+                       <TableHead>Date</TableHead>
+                       <TableHead>Actions</TableHead>
+                     </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {activities
+                      .filter(a => {
+                         // Find if the activity creator reports to the current user
+                         const creator = allUsers.find(u => u.email === a.user_email);
+                         return creator?.reports_to === user?.email && a.approval_status === 'pending';
+                      })
+                      .map(activity => (
+                        <TableRow key={activity.id}>
+                          <TableCell>
+                            <div className="flex items-center gap-2">
+                              <Avatar className="w-6 h-6">
+                                <AvatarFallback className="text-xs">{getInitials(getUserName(activity.user_email))}</AvatarFallback>
+                              </Avatar>
+                              <span className="text-sm font-medium">{getUserName(activity.user_email)}</span>
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant="outline">{activity.type === 'walk_in' ? 'Walk-In' : 'Closure'}</Badge>
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex flex-col">
+                              <span className="font-medium">{activity.customer_name}</span>
+                              <span className="text-xs text-slate-500">{activity.customer_email}</span>
+                            </div>
+                          </TableCell>
+                          <TableCell>{format(parseISO(activity.date), 'MMM d, p')}</TableCell>
+                          <TableCell>
+                            <div className="flex gap-2">
+                              <Button 
+                                size="sm" 
+                                className="bg-emerald-600 hover:bg-emerald-700 h-8"
+                                onClick={() => approvalMutation.mutate({ id: activity.id, status: 'approved' })}
+                              >
+                                Approve
+                              </Button>
+                              <Button 
+                                size="sm" 
+                                variant="destructive" 
+                                className="h-8"
+                                onClick={() => {
+                                  const note = prompt("Enter reason for requesting changes:");
+                                  if (note) {
+                                     approvalMutation.mutate({ id: activity.id, status: 'changes_requested', note });
+                                  }
+                                }}
+                              >
+                                Request Changes
+                              </Button>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                      {activities.filter(a => allUsers.find(u => u.email === a.user_email)?.reports_to === user?.email && a.approval_status === 'pending').length === 0 && (
+                        <TableRow>
+                          <TableCell colSpan={5} className="text-center py-8 text-slate-500">
+                            No pending approvals found
+                          </TableCell>
+                        </TableRow>
+                      )}
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
+          </div>
         </TabsContent>
 
         <TabsContent value="activities">
@@ -314,6 +411,7 @@ export default function SalesPerformance() {
                     <TableHead>Sales Member</TableHead>
                     <TableHead>Customer</TableHead>
                     <TableHead>Source</TableHead>
+                    <TableHead>Approval</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead>Date</TableHead>
                     <TableHead className="text-right">Actions</TableHead>
@@ -349,6 +447,11 @@ export default function SalesPerformance() {
                         </div>
                       </TableCell>
                       <TableCell>{sourceLabels[activity.source] || '-'}</TableCell>
+                      <TableCell>
+                         {activity.approval_status === 'pending' && <Badge variant="outline" className="bg-amber-50 text-amber-600 border-amber-200">Pending Review</Badge>}
+                         {activity.approval_status === 'approved' && <Badge variant="outline" className="bg-emerald-50 text-emerald-600 border-emerald-200">Approved</Badge>}
+                         {activity.approval_status === 'changes_requested' && <Badge variant="outline" className="bg-red-50 text-red-600 border-red-200">Changes Requested</Badge>}
+                      </TableCell>
                       <TableCell>
                         {activity.status && (
                           <Badge className={statusLabels[activity.status]?.color}>
@@ -452,6 +555,16 @@ export default function SalesPerformance() {
                 <div>
                   <Label className="text-slate-500">Notes</Label>
                   <p className="mt-1 p-3 bg-slate-50 rounded-lg text-sm">{selectedActivity.notes}</p>
+                </div>
+              )}
+
+              {selectedActivity.reviewer_note && (
+                <div className="border-t pt-4 mt-4">
+                  <Label className="text-red-600 font-semibold">Reviewer Feedback</Label>
+                  <p className="mt-1 p-3 bg-red-50 border border-red-100 rounded-lg text-sm text-red-800">
+                    {selectedActivity.reviewer_note}
+                  </p>
+                  <p className="text-xs text-slate-400 mt-1">Reviewed by {selectedActivity.reviewed_by}</p>
                 </div>
               )}
             </div>

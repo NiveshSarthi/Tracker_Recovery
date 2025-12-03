@@ -77,6 +77,10 @@ export default function LogActivityDialog({ user, className }) {
     mutationFn: async (data) => {
       const targetUserEmail = onBehalfOf === 'self' ? user.email : onBehalfOf;
       
+      // Check if user reports to someone
+      const currentUserData = allUsers.find(u => u.email === targetUserEmail);
+      const hasManager = !!currentUserData?.reports_to;
+
       await base44.entities.SalesActivity.create({
         user_email: targetUserEmail,
         created_on_behalf_of: onBehalfOf !== 'self' ? targetUserEmail : null,
@@ -85,6 +89,7 @@ export default function LogActivityDialog({ user, className }) {
         ...data,
         deal_value: data.deal_value ? parseFloat(data.deal_value) : 0,
         status: type === 'closure' ? 'closed_won' : data.status,
+        approval_status: hasManager ? 'pending' : 'approved', // Auto-approve if no manager
       });
     },
     onSuccess: () => {
