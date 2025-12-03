@@ -62,6 +62,8 @@ import {
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import SalesKPIDashboard from '@/components/sales/SalesKPIDashboard';
+import SalesHierarchyView from '@/components/sales/SalesHierarchyView';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 const sourceLabels = {
   walk_in: 'Walk-In',
@@ -231,24 +233,35 @@ export default function SalesPerformance() {
         </div>
       </div>
 
-      {/* KPI Dashboard Section */}
-      <div className="mb-8">
-        <h2 className="text-lg font-semibold text-slate-900 mb-4">Overview</h2>
-        <SalesKPIDashboard 
-          currentUser={user} 
-          users={allUsers} 
-          departments={departments}
-        />
-      </div>
+      <Tabs defaultValue="overview" className="w-full">
+        <TabsList className="mb-6">
+          <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="hierarchy">Hierarchy View</TabsTrigger>
+          <TabsTrigger value="activities">Activity Logs</TabsTrigger>
+        </TabsList>
 
-      <div className="border-t border-slate-200 my-6" />
+        <TabsContent value="overview">
+          <div className="mb-8">
+            <h2 className="text-lg font-semibold text-slate-900 mb-4">Overview</h2>
+            <SalesKPIDashboard 
+              currentUser={user} 
+              users={allUsers} 
+              departments={departments}
+            />
+          </div>
+        </TabsContent>
 
-      {/* Detailed Activity Log Section */}
-      <div>
-        <h2 className="text-lg font-semibold text-slate-900 mb-4">Activity Logs</h2>
-        
-        {/* Filters */}
-        <Card className="mb-6">
+        <TabsContent value="hierarchy">
+          <SalesHierarchyView />
+        </TabsContent>
+
+        <TabsContent value="activities">
+          {/* Detailed Activity Log Section */}
+          <div>
+            <h2 className="text-lg font-semibold text-slate-900 mb-4">Activity Logs</h2>
+            
+            {/* Filters */}
+            <Card className="mb-6">
           <CardContent className="p-4">
             <div className="flex flex-wrap gap-4">
               <div className="flex-1 min-w-[200px]">
@@ -380,6 +393,8 @@ export default function SalesPerformance() {
           </CardContent>
         </Card>
       </div>
+      </TabsContent>
+      </Tabs>
 
       {/* View Dialog */}
       <Dialog open={viewDialogOpen} onOpenChange={setViewDialogOpen}>
