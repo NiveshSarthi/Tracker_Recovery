@@ -25,14 +25,11 @@ Deno.serve(async (req) => {
         const hasSalesDept = salesDeptIds.length > 0;
 
         // Combine users and invitations to get full team list
-        // If sales department exists, filter by it. Otherwise, include all users.
+        // We include all users to ensure hierarchy is complete even across departments
         const allUsers = [
-            ...users.filter(u => !hasSalesDept || salesDeptIds.includes(u.department_id)),
+            ...users,
             ...invitations
-                .filter(inv => 
-                    (!hasSalesDept || salesDeptIds.includes(inv.department_id)) && 
-                    !users.some(u => u.email?.toLowerCase() === inv.email?.toLowerCase())
-                )
+                .filter(inv => !users.some(u => u.email?.toLowerCase() === inv.email?.toLowerCase()))
                 .map(inv => ({
                     id: inv.id,
                     email: inv.email,
