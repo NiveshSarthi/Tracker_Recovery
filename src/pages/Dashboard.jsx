@@ -258,7 +258,7 @@ export default function Dashboard() {
       {/* Sales KPI Dashboard - Moved to SalesPerformance page */}
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
+      <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-6">
         <StatsCard
           title={viewAllTasks && isAdmin ? "Team Tasks" : "My Tasks"}
           value={myTasks.length}
@@ -289,6 +289,56 @@ export default function Dashboard() {
           trend={completedTasks.length > 0 ? "up" : undefined}
           trendValue={completedTasks.length > 0 ? "+12%" : undefined}
         />
+        
+        {/* Meeting Status Card */}
+        <div className="bg-white dark:bg-slate-800 rounded-2xl p-4 border border-slate-100 dark:border-slate-700 shadow-sm flex flex-col justify-between">
+          <div>
+            <p className="text-sm font-medium text-slate-500 dark:text-slate-400">Meeting Status</p>
+            {(() => {
+              const now = new Date();
+              const currentMeeting = meetings.find(m => {
+                const start = new Date(m.start_date);
+                const end = new Date(m.end_date);
+                return (m.participants?.includes(user?.email) || m.created_by === user?.email) && 
+                       now >= start && now <= end && m.status !== 'cancelled';
+              });
+              
+              if (currentMeeting) {
+                return (
+                  <>
+                    <h3 className="text-xl font-bold text-red-600 mt-1 truncate" title={currentMeeting.title}>Busy</h3>
+                    <p className="text-xs text-slate-500 mt-1 truncate">In: {currentMeeting.title}</p>
+                  </>
+                );
+              }
+              
+              const nextMeeting = meetings
+                .filter(m => (m.participants?.includes(user?.email) || m.created_by === user?.email) && new Date(m.start_date) > now && m.status !== 'cancelled')
+                .sort((a, b) => new Date(a.start_date) - new Date(b.start_date))[0];
+                
+              if (nextMeeting) {
+                 return (
+                  <>
+                    <h3 className="text-xl font-bold text-emerald-600 mt-1">Available</h3>
+                    <p className="text-xs text-slate-500 mt-1 truncate">Next: {format(new Date(nextMeeting.start_date), 'h:mm a')}</p>
+                  </>
+                );
+              }
+              
+              return (
+                <>
+                  <h3 className="text-xl font-bold text-emerald-600 mt-1">Available</h3>
+                  <p className="text-xs text-slate-500 mt-1">No meetings today</p>
+                </>
+              );
+            })()}
+          </div>
+          <div className="mt-3 flex justify-end">
+             <div className={cn("p-2 rounded-lg bg-slate-100 text-slate-600")}>
+               <Video className="w-4 h-4" />
+             </div>
+          </div>
+        </div>
       </div>
 
       {/* Blocked Tasks Alert */}

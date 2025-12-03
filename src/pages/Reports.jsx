@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { cn } from '@/lib/utils';
 import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
-import { format, subDays, startOfWeek, endOfWeek, eachDayOfInterval } from 'date-fns';
+import { format, subDays, startOfWeek, endOfWeek, eachDayOfInterval, isToday, isTomorrow, parseISO, startOfDay, endOfDay } from 'date-fns';
 import {
   BarChart,
   Bar,
@@ -43,6 +44,12 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover';
+import { Calendar as CalendarComponent } from '@/components/ui/calendar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -62,6 +69,7 @@ const STATUS_COLORS = {
 
 export default function Reports() {
   const [timeRange, setTimeRange] = useState('week');
+  const [customDateRange, setCustomDateRange] = useState({ from: null, to: null });
   const [reportType, setReportType] = useState('overview');
   const [selectedProject, setSelectedProject] = useState('all');
   const [selectedUser, setSelectedUser] = useState('all');
@@ -69,6 +77,9 @@ export default function Reports() {
   const [selectedDepartment, setSelectedDepartment] = useState('all');
   const [selectedUserGroup, setSelectedUserGroup] = useState('all'); // User Group
   const [user, setUser] = useState(null);
+  
+  // Date Range Popover State
+  const [datePopoverOpen, setDatePopoverOpen] = useState(false);
 
   useEffect(() => {
     const fetchUser = async () => {
@@ -132,6 +143,23 @@ export default function Reports() {
     if (selectedUserGroup !== 'all') {
       const group = userGroups.find(g => g.id === selectedUserGroup);
       if (!group || !group.members.includes(t.assignee_email)) return false;
+    }
+
+    // Date Range Filters (using due_date or created_date based on context, default due_date for tasks)
+    if (t.due_date) {
+        const dueDate = new Date(t.due_date);
+        
+        if (timeRange === 'today') {
+            if (!isToday(dueDate)) return false;
+        } else if (timeRange === 'tomorrow') {
+            if (!isTomorrow(dueDate)) return false;
+        } else if (timeRange === 'custom' && customDateRange.from) {
+            if (dueDate < startOfDay(customDateRange.from)) return false;
+            if (customDateRange.to && dueDate > endOfDay(customDateRange.to)) return false;
+        }
+    } else if (timeRange === 'today' || timeRange === 'tomorrow' || timeRange === 'custom') {
+        // If filtering by specific date but task has no due date, exclude it
+        return false;
     }
 
     return true;
@@ -436,7 +464,48 @@ export default function Reports() {
             <option value="week">Last 7 Days</option>
             <option value="month">Last 30 Days</option>
             <option value="quarter">Last 90 Days</option>
+            <option value="today">Today's Tasks</option>
+            <option value="tomorrow">Tomorrow's Tasks</option>
+            <option value="custom">Custom Range</option>
           </select>
+
+          {timeRange === 'custom' && (
+            <Popover open={datePopoverOpen} onOpenChange={setDatePopoverOpen}>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="outline"
+                  className={cn(
+                    "justify-start text-left font-normal h-9 px-3",
+                    !customDateRange.from && "text-muted-foreground"
+                  )}
+                >
+                  <Calendar className="mr-2 h-4 w-4" />
+                  {customDateRange.from ? (
+                    customDateRange.to ? (
+                      <>
+                        {format(customDateRange.from, "LLL dd, y")} -{" "}
+                        {format(customDateRange.to, "LLL dd, y")}
+                      </>
+                    ) : (
+                      format(customDateRange.from, "LLL dd, y")
+                    )
+                  ) : (
+                    <span>Pick a date</span>
+                  )}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0" align="start">
+                <CalendarComponent
+                  initialFocus
+                  mode="range"
+                  defaultMonth={customDateRange.from}
+                  selected={customDateRange}
+                  onSelect={setCustomDateRange}
+                  numberOfMonths={2}
+                />
+              </PopoverContent>
+            </Popover>
+          )}
         </div>
       </div>
 
