@@ -60,7 +60,8 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
     // Pre-calculate formatted date strings for matching to avoid timezone issues during iteration
     const periodActivities = activities.filter(a => {
       const d = new Date(a.date);
-      return d >= startDate && d <= endDate;
+      // Ensure we only count approved activities for KPIs
+      return d >= startDate && d <= endDate && a.approval_status === 'approved';
     }).map(a => ({
       ...a,
       dateStr: format(new Date(a.date), 'yyyy-MM-dd')
