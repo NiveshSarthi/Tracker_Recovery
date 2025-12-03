@@ -1,6 +1,4 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.4';
-import { jsPDF } from 'npm:jspdf@2.5.1';
-import autoTable from 'npm:jspdf-autotable@3.5.29';
 
 Deno.serve(async (req) => {
     try {
@@ -22,9 +20,12 @@ Deno.serve(async (req) => {
         }
 
         const body = await req.json();
-        const { data, format = 'pdf', title = 'Report' } = body;
+        const { data, format = 'pdf', title = 'Task Report' } = body;
 
         if (format === 'pdf') {
+            const { jsPDF } = await import('npm:jspdf@2.5.1');
+            const autoTableModule = await import('npm:jspdf-autotable@3.8.2');
+            
             const doc = new jsPDF();
 
             // Title
@@ -46,12 +47,13 @@ Deno.serve(async (req) => {
                     return String(val);
                 }));
 
-                autoTable(doc, {
+                autoTableModule.default(doc, {
                     head: [headers],
                     body: rows,
                     startY: 40,
-                    styles: { fontSize: 8 },
-                    headStyles: { fillColor: [79, 70, 229] }, // Indigo-600
+                    styles: { fontSize: 8, cellPadding: 2 },
+                    headStyles: { fillColor: [79, 70, 229] },
+                    alternateRowStyles: { fillColor: [245, 247, 250] },
                 });
             } else {
                 doc.text("No data available for this report.", 14, 40);
@@ -62,8 +64,7 @@ Deno.serve(async (req) => {
             return new Response(pdfBytes, {
                 headers: {
                     'Content-Type': 'application/pdf',
-                    'Content-Disposition': `attachment; filename="${title.toLowerCase().replace(/\s/g, '_')}.pdf"`,
-                    'Access-Control-Allow-Origin': '*',
+                    'Content-Disposition': `attachment; filename="report.pdf"`,
                 }
             });
         }
@@ -72,6 +73,6 @@ Deno.serve(async (req) => {
 
     } catch (error) {
         console.error('Report generation error:', error);
-        return Response.json({ error: error.message }, { status: 500, headers: { 'Access-Control-Allow-Origin': '*' } });
+        return Response.json({ error: error.message }, { status: 500 });
     }
 });
