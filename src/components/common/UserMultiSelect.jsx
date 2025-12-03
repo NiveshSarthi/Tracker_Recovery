@@ -121,6 +121,7 @@ export default function UserMultiSelect({
                 {filteredUsers.map((user) => (
                   <CommandItem
                     key={user.email}
+                    value={`${user.full_name || ''} ${user.email}`}
                     onSelect={() => toggleSelection(user.email)}
                     className="cursor-pointer"
                   >
@@ -132,12 +133,15 @@ export default function UserMultiSelect({
                     )}>
                       <Check className={cn("h-4 w-4")} />
                     </div>
-                    <Avatar className="h-6 w-6 mr-2">
-                      <AvatarFallback className="text-[10px]">
+                    <Avatar className="h-8 w-8 mr-2">
+                      <AvatarFallback className="text-xs bg-indigo-50 text-indigo-600">
                         {getInitials(user.full_name)}
                       </AvatarFallback>
                     </Avatar>
-                    <span>{user.full_name || user.email}</span>
+                    <div className="flex flex-col">
+                      <span className="font-medium text-sm">{user.full_name || user.email.split('@')[0]}</span>
+                      {user.full_name && <span className="text-xs text-muted-foreground">{user.email}</span>}
+                    </div>
                   </CommandItem>
                 ))}
               </CommandGroup>
