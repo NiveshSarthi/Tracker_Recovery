@@ -160,6 +160,18 @@ export default function SalesPerformance() {
          reviewed_by: user.email,
          reviewed_at: new Date().toISOString()
        });
+
+       // Log approval history
+       await base44.entities.Activity.create({
+          action: 'status_changed',
+          task_id: id,
+          actor_email: user.email,
+          new_value: status,
+          metadata: { 
+            type: 'sales_activity_approval', 
+            note: note 
+          }
+       });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['all-sales-activities'] });
@@ -212,12 +224,28 @@ export default function SalesPerformance() {
   };
 
   const handleSave = () => {
+    const shouldResetApproval = selectedActivity.approval_status === 'changes_requested';
+
     updateMutation.mutate({
       id: selectedActivity.id,
       data: {
         ...formData,
+        // Resubmit for approval if changes were requested
+        approval_status: shouldResetApproval ? 'pending' : selectedActivity.approval_status
       }
     });
+
+    if (shouldResetApproval) {
+       // Log the resubmission
+       base44.entities.Activity.create({
+          action: 'status_changed',
+          task_id: selectedActivity.id, // Using task_id to link to activity ID for generic logging
+          actor_email: user.email,
+          new_value: 'pending',
+          old_value: 'changes_requested',
+          metadata: { type: 'sales_activity_resubmitted' }
+       });
+    }
   };
 
   const getInitials = (name) => name?.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2) || '??';
