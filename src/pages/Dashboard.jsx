@@ -17,7 +17,8 @@ import {
   Plus,
   ArrowRight,
   Zap,
-  Eye
+  Eye,
+  Video
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
