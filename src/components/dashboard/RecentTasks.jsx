@@ -30,7 +30,7 @@ const statusConfig = {
   blocked: { label: 'Blocked', color: 'bg-red-100 text-red-600' },
 };
 
-export default function RecentTasks({ tasks = [], title = "Recent Tasks" }) {
+export default function RecentTasks({ tasks = [], title = "Recent Tasks", viewAllLink = "MyTasks" }) {
   const getInitials = (email) => {
     if (!email) return '?';
     return email.slice(0, 2).toUpperCase();
@@ -49,7 +49,7 @@ export default function RecentTasks({ tasks = [], title = "Recent Tasks" }) {
     <div className="bg-white dark:bg-slate-800 rounded-xl sm:rounded-2xl p-4 sm:p-6 shadow-sm border border-slate-100 dark:border-slate-700 h-full flex flex-col">
       <div className="flex items-center justify-between mb-4 sm:mb-6">
         <h3 className="font-semibold text-sm sm:text-base text-slate-900 dark:text-white">{title}</h3>
-        <Link to={createPageUrl('MyTasks')}>
+        <Link to={createPageUrl(viewAllLink)}>
           <Button variant="ghost" size="sm" className="text-slate-500 hover:text-indigo-600">
             View all
             <ArrowRight className="w-4 h-4 ml-1" />

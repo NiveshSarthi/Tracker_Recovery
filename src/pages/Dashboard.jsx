@@ -381,6 +381,7 @@ export default function Dashboard() {
            <RecentTasks 
              tasks={myTasks.filter(t => t.status !== 'done').slice(0, 5)} 
              title="Active Tasks"
+             viewAllLink={viewAllTasks && isAdmin ? 'TeamTasks' : 'MyTasks'}
            />
         </div>
       </div>
