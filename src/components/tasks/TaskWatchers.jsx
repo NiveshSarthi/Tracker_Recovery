@@ -19,7 +19,6 @@ import {
 } from '@/components/ui/command';
 import UserMultiSelect from '@/components/common/UserMultiSelect';
 import { useQuery } from '@tanstack/react-query';
-import { base44 } from '@/api/base44Client';
 
 export default function TaskWatchers({ task, users = [], currentUserEmail }) {
   const [open, setOpen] = useState(false);

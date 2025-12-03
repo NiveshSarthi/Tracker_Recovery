@@ -34,7 +34,6 @@ import {
 import FileUpload from '@/components/common/FileUpload';
 import UserMultiSelect from '@/components/common/UserMultiSelect';
 import { useQuery } from '@tanstack/react-query';
-import { base44 } from '@/api/base44Client';
 
 const priorityConfig = {
   critical: { label: 'Critical', color: 'bg-red-100 text-red-700' },
