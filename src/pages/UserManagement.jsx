@@ -908,10 +908,11 @@ export default function UserManagement() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label>Reports To</Label>
+                  <Label>Reports To {currentUser?.role !== 'admin' && <span className="text-xs text-slate-400 font-normal">(Admin Only)</span>}</Label>
                   <Select 
                     value={editingUser?.reports_to || 'none'} 
                     onValueChange={(v) => setEditingUser(u => ({ ...u, reports_to: v === 'none' ? null : v }))}
+                    disabled={currentUser?.role !== 'admin'}
                   >
                     <SelectTrigger>
                       <SelectValue placeholder="Select manager" />
