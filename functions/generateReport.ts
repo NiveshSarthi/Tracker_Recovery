@@ -64,7 +64,7 @@ Deno.serve(async (req) => {
                         (item.title || '').substring(0, 28),
                         item.status || '',
                         item.priority || '',
-                        (item.assignee_email || '').split('@')[0].substring(0, 18),
+                        (item.assignee_name || '').substring(0, 18),
                         (item.project_name || '').substring(0, 15),
                         item.due_date ? item.due_date.split('T')[0] : ''
                     ];
