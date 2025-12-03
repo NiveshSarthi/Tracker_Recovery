@@ -12,9 +12,9 @@ Deno.serve(async (req) => {
         // Fetch all necessary data
         const [departments, users, invitations, activities] = await Promise.all([
             base44.entities.Department.list(),
-            base44.entities.User.list(),
+            base44.entities.User.list('-created_date', 2000),
             base44.entities.UserInvitation.filter({ status: 'accepted' }),
-            base44.entities.SalesActivity.filter({})
+            base44.entities.SalesActivity.filter({}, '-date', 2000)
         ]);
 
         // Filter only sales department users

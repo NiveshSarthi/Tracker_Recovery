@@ -48,7 +48,7 @@ export default function LogActivityDialog({ user, className }) {
 
   const { data: users = [] } = useQuery({
     queryKey: ['users'],
-    queryFn: () => base44.entities.User.list(),
+    queryFn: () => base44.entities.User.list('-created_date', 2000),
   });
 
   const { data: invitations = [] } = useQuery({
