@@ -22,12 +22,15 @@ Deno.serve(async (req) => {
             .filter(d => d.name?.toLowerCase().includes('sales'))
             .map(d => d.id);
 
-        // Combine users and invitations to get full team list, filtering by sales department
+        const hasSalesDept = salesDeptIds.length > 0;
+
+        // Combine users and invitations to get full team list
+        // If sales department exists, filter by it. Otherwise, include all users.
         const allUsers = [
-            ...users.filter(u => salesDeptIds.includes(u.department_id)),
+            ...users.filter(u => !hasSalesDept || salesDeptIds.includes(u.department_id)),
             ...invitations
                 .filter(inv => 
-                    salesDeptIds.includes(inv.department_id) && 
+                    (!hasSalesDept || salesDeptIds.includes(inv.department_id)) && 
                     !users.some(u => u.email?.toLowerCase() === inv.email?.toLowerCase())
                 )
                 .map(inv => ({
