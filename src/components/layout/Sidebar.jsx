@@ -46,7 +46,6 @@ const domainIcons = {
 export default function Sidebar({ projects = [], currentPage, user, collapsed, onToggle, departments = [] }) {
   const [projectsOpen, setProjectsOpen] = useState(true);
   const [adminOpen, setAdminOpen] = useState(true);
-  const [teamsOpen, setTeamsOpen] = useState(true);
 
   // Check if user is in a sales department
   const salesDeptIds = departments
@@ -60,7 +59,7 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
     { name: 'Team Tasks', icon: Users, page: 'TeamTasks', adminOnly: true },
     { name: 'Sales Performance', icon: TrendingUp, page: 'SalesPerformance' },
     { name: 'Sales Activity', icon: TrendingUp, page: 'SalesActivity', salesOnly: true },
-    // Task List moved to Teams
+    { name: 'Task List', icon: List, page: 'TaskList' },
     { name: 'Backlog', icon: Layers, page: 'Backlog' },
     { name: 'Calendar', icon: Calendar, page: 'TaskCalendar' },
     { name: 'Meetings', icon: Video, page: 'Meetings' },
@@ -76,6 +75,7 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
   ];
 
   const bottomItems = [
+    { name: 'Team', icon: Users, page: 'Team' },
     { name: 'Settings', icon: Settings, page: 'Settings' },
   ];
 
@@ -153,46 +153,6 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
               );
             })}
           </div>
-
-          {/* Teams Section */}
-          {!collapsed && (
-            <div className="mt-6 px-3">
-              <Collapsible open={teamsOpen} onOpenChange={setTeamsOpen}>
-                <div className="flex items-center justify-between mb-2">
-                  <CollapsibleTrigger className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-500 hover:text-slate-300 w-full">
-                    {teamsOpen ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
-                    Teams
-                  </CollapsibleTrigger>
-                </div>
-                <CollapsibleContent className="space-y-1">
-                  <Link 
-                    to={createPageUrl('Team')}
-                    className={cn(
-                      "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200",
-                      currentPage === 'Team' 
-                        ? "bg-indigo-600 text-white shadow-lg shadow-indigo-500/25" 
-                        : "text-slate-400 hover:text-white hover:bg-slate-800"
-                    )}
-                  >
-                    <Users className="w-5 h-5 flex-shrink-0" />
-                    <span className="font-medium">Team Directory</span>
-                  </Link>
-                  <Link 
-                    to={createPageUrl('TaskList')}
-                    className={cn(
-                      "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200",
-                      currentPage === 'TaskList' 
-                        ? "bg-indigo-600 text-white shadow-lg shadow-indigo-500/25" 
-                        : "text-slate-400 hover:text-white hover:bg-slate-800"
-                    )}
-                  >
-                    <List className="w-5 h-5 flex-shrink-0" />
-                    <span className="font-medium">Tasks</span>
-                  </Link>
-                </CollapsibleContent>
-              </Collapsible>
-            </div>
-          )}
 
           {/* Admin Section */}
           {isAdmin && !collapsed && (
