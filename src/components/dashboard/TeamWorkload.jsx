@@ -14,10 +14,12 @@ import {
 } from '@/components/ui/select';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
-export default function TeamWorkload({ tasks = [], users = [], taskGroups = [] }) {
+export default function TeamWorkload({ tasks = [], users = [], taskGroups = [], departments = [], userGroups = [] }) {
   const [dateFilter, setDateFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('active'); // active (not done), all, done
   const [groupFilter, setGroupFilter] = useState('all');
+  const [deptFilter, setDeptFilter] = useState('all');
+  const [teamFilter, setTeamFilter] = useState('all');
 
   // Filter tasks first
   const filteredTasks = tasks.filter(task => {
@@ -42,8 +44,19 @@ export default function TeamWorkload({ tasks = [], users = [], taskGroups = [] }
     return true;
   });
 
+  // Filter users based on Department and Team
+  const filteredUsers = users.filter(user => {
+    if (deptFilter !== 'all' && user.department_id !== deptFilter) return false;
+    
+    if (teamFilter !== 'all') {
+      const group = userGroups.find(g => g.id === teamFilter);
+      if (!group || !group.members?.includes(user.email)) return false;
+    }
+    return true;
+  });
+
   // Calculate workload per team member
-  const teamWorkload = users.map(user => {
+  const teamWorkload = filteredUsers.map(user => {
     // Use case-insensitive email matching
     const userEmail = user.email?.toLowerCase();
     const userTasks = filteredTasks.filter(t => t.assignee_email?.toLowerCase() === userEmail);
@@ -116,12 +129,40 @@ export default function TeamWorkload({ tasks = [], users = [], taskGroups = [] }
           {taskGroups.length > 0 && (
             <Select value={groupFilter} onValueChange={setGroupFilter}>
               <SelectTrigger className="w-[120px] h-8 text-xs">
-                <SelectValue placeholder="Group" />
+                <SelectValue placeholder="Task Group" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All Groups</SelectItem>
+                <SelectItem value="all">All Task Groups</SelectItem>
                 <SelectItem value="ungrouped">Ungrouped</SelectItem>
                 {taskGroups.map(g => (
+                  <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+
+          {departments.length > 0 && (
+            <Select value={deptFilter} onValueChange={setDeptFilter}>
+              <SelectTrigger className="w-[120px] h-8 text-xs">
+                <SelectValue placeholder="Department" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Departments</SelectItem>
+                {departments.map(d => (
+                  <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+
+          {userGroups.length > 0 && (
+            <Select value={teamFilter} onValueChange={setTeamFilter}>
+              <SelectTrigger className="w-[120px] h-8 text-xs">
+                <SelectValue placeholder="Team" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Teams</SelectItem>
+                {userGroups.map(g => (
                   <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>
                 ))}
               </SelectContent>

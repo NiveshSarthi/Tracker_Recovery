@@ -122,6 +122,12 @@ export default function Dashboard() {
     enabled: !!user,
   });
 
+  const { data: userGroups = [] } = useQuery({
+    queryKey: ['user-groups'],
+    queryFn: () => base44.entities.Group.list('name'),
+    enabled: !!user,
+  });
+
   // Calculate stats - filter by group if selected
   const isAdmin = user?.role === 'admin';
   
@@ -409,7 +415,13 @@ export default function Dashboard() {
            />
         </div>
         <div className="md:col-span-2 space-y-6">
-           <TeamWorkload tasks={tasks} users={allTeamMembers} taskGroups={taskGroups} />
+           <TeamWorkload 
+             tasks={tasks} 
+             users={allTeamMembers} 
+             taskGroups={taskGroups} 
+             departments={departments}
+             userGroups={userGroups}
+           />
            <RecentTasks 
              tasks={myTasks.filter(t => t.status !== 'done').slice(0, 5)} 
              title="Active Tasks"
