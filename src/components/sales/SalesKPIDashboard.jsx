@@ -60,8 +60,8 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
   });
 
   const settings = {
-    tracking_period_days: parseInt(kpiSettings[0]?.tracking_period_days || 7), // Changed default to 7 days
-    min_walkins_per_day: parseInt(kpiSettings[0]?.min_walkins_per_day || 1),
+    tracking_period_days: 7, // Fixed to 7 days as requested
+    min_walkins_per_day: 1, // Fixed to 1 walkin per day as requested
     min_closures_per_period: parseInt(kpiSettings[0]?.min_closures_per_period || 1)
   };
 
