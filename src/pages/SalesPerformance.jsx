@@ -132,6 +132,47 @@ export default function SalesPerformance() {
         followups: myTodayPerformance?.followups_count || 0,
     };
 
+    // Prepare Team Stats for Table
+    const teamStats = salesUsers.map(u => {
+        const userLogs = monthPerformance.filter(d => d.user_email === u.email);
+        const totalWalkins = userLogs.reduce((acc, l) => acc + (l.walkins_count || 0), 0);
+        const totalBookings = userLogs.reduce((acc, l) => acc + (l.bookings_count || 0), 0);
+        
+        // Get user target for compliance
+        const uTarget = targets.find(t => t.user_email === u.email && t.period_key === selectedMonth);
+        // Default target if not set (to avoid division by zero or massive percentages)
+        const walkinTarget = uTarget?.walkin_target || 1; // Avoid 0
+        
+        const compliance = Math.round((totalWalkins / walkinTarget) * 100);
+
+        // Daily Progress (Last 7 Days)
+        const last7Days = [];
+        for (let i = 6; i >= 0; i--) {
+            const d = new Date();
+            d.setDate(d.getDate() - i);
+            const dStr = format(d, 'yyyy-MM-dd');
+            const log = dailyPerformance.find(l => l.user_email === u.email && l.date === dStr);
+            const count = log?.walkins_count || 0;
+            // Simple threshold for visual: >0 is partial, >= daily_avg_target is met
+            // Assuming daily target is roughly monthly / 30
+            const dailyTarget = Math.ceil(walkinTarget / 30) || 1;
+            
+            last7Days.push({
+                date: dStr,
+                count,
+                status: count >= dailyTarget ? 'met' : (count > 0 ? 'partial' : 'missed')
+            });
+        }
+
+        return {
+            user: u,
+            walkInsCount: totalWalkins,
+            closuresCount: totalBookings,
+            walkInCompliance: compliance,
+            dailyProgress: last7Days
+        };
+    });
+
     return {
         myTotals,
         teamTotals,
@@ -141,9 +182,10 @@ export default function SalesPerformance() {
         forecast: {
              // Simple linear forecast: (current / days_passed) * total_days
              bookingValue: (myTotals.bookingValue / (today.getDate() || 1)) * 30
-        }
+        },
+        teamStats
     };
-  }, [dailyPerformance, targets, user, selectedMonth]);
+  }, [dailyPerformance, targets, user, selectedMonth, salesUsers]);
 
   if (!user) return <div className="p-8">Loading...</div>;
 
@@ -309,14 +351,9 @@ export default function SalesPerformance() {
 
         <TabsContent value="team">
              <SalesTeamTable 
-                 userStats={[]} // TODO: Calculate stats for table if needed, or refactor SalesTeamTable to take dailyPerformance
+                 userStats={metrics?.teamStats || []}
                  trackingPeriod={30}
-                 // Passing raw data might be better if refactoring SalesTeamTable
              />
-             <div className="mt-4 p-4 bg-slate-50 rounded-lg text-center text-slate-500 text-sm">
-                 Team performance table needs refactoring to use aggregate data. 
-                 (Currently using legacy SalesActivity data structure)
-             </div>
         </TabsContent>
 
         <TabsContent value="hierarchy">
