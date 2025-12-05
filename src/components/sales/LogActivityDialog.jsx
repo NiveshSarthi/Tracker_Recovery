@@ -89,9 +89,9 @@ export default function LogActivityDialog({ user, className }) {
       // If no manager, route to admins (pending_assignment), otherwise pending review
       const initialStatus = hasManager ? 'pending' : 'pending_assignment';
 
-      await base44.functions.invoke('logSalesActivity', {
-        target_user_email: targetUserEmail,
-        created_on_behalf_of: onBehalfOf !== 'self' ? user.email : null,
+      await base44.entities.SalesActivity.create({
+        user_email: targetUserEmail,
+        created_on_behalf_of: onBehalfOf !== 'self' ? targetUserEmail : null,
         type: type,
         date: new Date().toISOString(),
         ...data,

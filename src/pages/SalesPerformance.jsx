@@ -1,31 +1,99 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
-import { useQuery } from '@tanstack/react-query';
-import { format, startOfMonth, endOfMonth, isSameMonth, isSameDay, addDays } from 'date-fns';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { format, parseISO } from 'date-fns';
 import {
-  TrendingUp,
-  Users,
-  Calendar,
-  Target,
+  Search,
+  Filter,
   Footprints,
-  Phone,
-  Briefcase,
   CheckCircle2,
-  AlertTriangle
+  Trash2,
+  Edit,
+  Eye,
+  Download,
+  Plus,
+  Phone,
+  Mail,
+  Calendar as CalendarIcon,
+  User,
+  DollarSign,
+  Building,
+  TrendingUp
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Progress } from '@/components/ui/progress';
-import SalesTargetsManager from '@/components/sales/SalesTargetsManager';
-import DailyPerformanceUpdate from '@/components/sales/DailyPerformanceUpdate';
+import { Badge } from '@/components/ui/badge';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import SalesKPIDashboard from '@/components/sales/SalesKPIDashboard';
 import SalesHierarchyView from '@/components/sales/SalesHierarchyView';
-import SalesTeamTable from '@/components/sales/SalesTeamTable';
-import SalesAnalyticsCharts from '@/components/sales/SalesAnalyticsCharts';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+
+const sourceLabels = {
+  walk_in: 'Walk-In',
+  referral: 'Referral',
+  online: 'Online',
+  phone: 'Phone',
+  social_media: 'Social Media',
+  other: 'Other'
+};
+
+const statusLabels = {
+  new: { label: 'New', color: 'bg-blue-100 text-blue-700' },
+  follow_up: { label: 'Follow Up', color: 'bg-amber-100 text-amber-700' },
+  negotiation: { label: 'Negotiation', color: 'bg-purple-100 text-purple-700' },
+  closed_won: { label: 'Closed Won', color: 'bg-emerald-100 text-emerald-700' },
+  closed_lost: { label: 'Closed Lost', color: 'bg-red-100 text-red-700' }
+};
 
 export default function SalesPerformance() {
   const [user, setUser] = useState(null);
-  const [selectedMonth, setSelectedMonth] = useState(format(new Date(), 'yyyy-MM'));
+  const [searchQuery, setSearchQuery] = useState('');
+  const [typeFilter, setTypeFilter] = useState('all');
+  const [memberFilter, setMemberFilter] = useState('all');
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [viewDialogOpen, setViewDialogOpen] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [selectedActivity, setSelectedActivity] = useState(null);
+  const [formData, setFormData] = useState({});
+
+  const queryClient = useQueryClient();
 
   useEffect(() => {
     const fetchUser = async () => {
@@ -37,389 +105,844 @@ export default function SalesPerformance() {
     fetchUser();
   }, []);
 
-  // Fetch Users & Departments
+  const { data: activities = [], isLoading } = useQuery({
+    queryKey: ['all-sales-activities'],
+    queryFn: () => base44.entities.SalesActivity.filter({}, '-date', 1000),
+  });
+
   const { data: departments = [] } = useQuery({
     queryKey: ['departments'],
-    queryFn: () => base44.entities.Department.list('name', 100),
+    queryFn: () => base44.entities.Department.list('name'),
   });
-  
-  const { data: users = [] } = useQuery({
+
+  const { data: usersFromEntity = [] } = useQuery({
     queryKey: ['users'],
     queryFn: () => base44.entities.User.list('-created_date', 2000),
   });
-  
-  const { data: projects = [] } = useQuery({
-    queryKey: ['projects'],
-    queryFn: () => base44.entities.Project.list(),
-  });
 
-  const { data: groups = [] } = useQuery({
-    queryKey: ['groups'],
-    queryFn: () => base44.entities.Group.list(),
-  });
-
-  // Fetch Invitations (to include pending members)
   const { data: invitations = [] } = useQuery({
-    queryKey: ['user-invitations-sales'],
-    queryFn: () => base44.entities.UserInvitation.filter({}, '-created_date', 500),
+    queryKey: ['user-invitations'],
+    queryFn: () => base44.entities.UserInvitation.filter({ status: 'accepted' }, '-created_date', 500),
   });
 
-  // Fetch Targets for Month
-  const { data: targets = [] } = useQuery({
-    queryKey: ['sales-targets', selectedMonth],
-    queryFn: () => base44.entities.SalesTarget.filter({ period_key: selectedMonth }, '-created_date', 200),
+  // Get sales department users
+  const salesDeptIds = departments.filter(d => d.name?.toLowerCase().includes('sales')).map(d => d.id);
+  
+  const allUsers = [
+    ...usersFromEntity,
+    ...invitations
+      .filter(inv => !usersFromEntity.some(u => u.email?.toLowerCase() === inv.email?.toLowerCase()))
+      .map(inv => ({
+        id: inv.id,
+        email: inv.email,
+        full_name: inv.full_name || inv.email?.split('@')[0],
+        department_id: inv.department_id,
+      }))
+  ];
+
+  const salesUsers = allUsers.filter(u => u.department_id && salesDeptIds.includes(u.department_id));
+
+  const updateMutation = useMutation({
+    mutationFn: ({ id, data }) => base44.entities.SalesActivity.update(id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['all-sales-activities'] });
+      queryClient.invalidateQueries({ queryKey: ['sales-activities'] });
+      setEditDialogOpen(false);
+      setSelectedActivity(null);
+    },
   });
 
-  // Fetch Daily Performance
-  // Note: Fetching 1000 records to ensure we cover the team. In production, might need better filtering.
-  const { data: dailyPerformance = [] } = useQuery({
-    queryKey: ['daily-sales-performance'],
-    queryFn: () => base44.entities.DailySalesPerformance.filter({}, '-date', 2000),
+  const approvalMutation = useMutation({
+    mutationFn: async ({ id, status, note, activity }) => {
+       const newLog = {
+          action: status,
+          actor_email: user.email,
+          timestamp: new Date().toISOString(),
+          note: note || ''
+       };
+       
+       const updatedLogs = [...(activity.workflow_logs || []), newLog];
+
+       await base44.entities.SalesActivity.update(id, {
+         approval_status: status,
+         reviewer_note: note,
+         reviewed_by: user.email,
+         reviewed_at: new Date().toISOString(),
+         workflow_logs: updatedLogs
+       });
+
+       // Also log to generic activity stream for audit
+       await base44.entities.Activity.create({
+          action: 'status_changed',
+          task_id: id,
+          actor_email: user.email,
+          new_value: status,
+          metadata: { 
+            type: 'sales_activity_approval', 
+            note: note 
+          }
+       });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['all-sales-activities'] });
+    }
   });
 
-  // Helper to check for sales-related terms
-  const isSalesRelated = (text) => {
-    if (!text) return false;
-    const lower = text.toLowerCase();
-    return lower.includes('sales') || 
-           lower.includes('business') || 
-           lower.includes('bd') || 
-           lower.includes('account') ||
-           lower.includes('revenue') ||
-           lower.includes('growth');
+  const assignManagerMutation = useMutation({
+    mutationFn: async ({ activity, managerEmail }) => {
+       // 1. Update the User's reporting officer
+       const targetUser = allUsers.find(u => u.email === activity.user_email);
+       if (targetUser) {
+         await base44.entities.User.update(targetUser.id, { reports_to: managerEmail });
+       }
+
+       // 2. Forward activity to new manager (set to pending)
+       const newLog = {
+          action: 'manager_assigned',
+          actor_email: user.email,
+          timestamp: new Date().toISOString(),
+          note: `Assigned to ${managerEmail}`
+       };
+       
+       await base44.entities.SalesActivity.update(activity.id, {
+         approval_status: 'pending',
+         workflow_logs: [...(activity.workflow_logs || []), newLog]
+       });
+    },
+    onSuccess: () => {
+       queryClient.invalidateQueries({ queryKey: ['all-sales-activities'] });
+       queryClient.invalidateQueries({ queryKey: ['users'] }); // Refresh users to see new reports_to
+    }
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id) => base44.entities.SalesActivity.delete(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['all-sales-activities'] });
+      queryClient.invalidateQueries({ queryKey: ['sales-activities'] });
+      setDeleteDialogOpen(false);
+      setSelectedActivity(null);
+    },
+  });
+
+  const filteredActivities = activities.filter(activity => {
+    if (typeFilter !== 'all' && activity.type !== typeFilter) return false;
+    if (memberFilter !== 'all' && activity.user_email !== memberFilter) return false;
+    if (searchQuery) {
+      const query = searchQuery.toLowerCase();
+      return (
+        activity.customer_name?.toLowerCase().includes(query) ||
+        activity.customer_phone?.includes(query) ||
+        activity.customer_email?.toLowerCase().includes(query) ||
+        activity.user_email?.toLowerCase().includes(query)
+      );
+    }
+    return true;
+  });
+
+  const handleEdit = (activity) => {
+    setSelectedActivity(activity);
+    setFormData({
+      customer_name: activity.customer_name || '',
+      customer_phone: activity.customer_phone || '',
+      customer_email: activity.customer_email || '',
+      source: activity.source || 'walk_in',
+      property_interest: activity.property_interest || '',
+      follow_up_date: activity.follow_up_date || '',
+      status: activity.status || 'new',
+      notes: activity.notes || ''
+    });
+    setEditDialogOpen(true);
   };
 
-  const salesDeptIds = departments
-    .filter(d => isSalesRelated(d.name))
-    .map(d => d.id);
-  
-  // Merge Users and Invitations
-  const allPotentialMembers = useMemo(() => {
-    const mappedInvitations = invitations
-      .filter(inv => inv.status === 'pending') // Only pending, accepted ones should be in users list
-      .filter(inv => !users.some(u => u.email?.toLowerCase() === inv.email?.toLowerCase()))
-      .map(inv => ({
-        ...inv,
-        id: `inv-${inv.id}`,
-        is_invitation: true,
-        role: 'user' // Default for display
-      }));
-    return [...users, ...mappedInvitations];
-  }, [users, invitations]);
+  const handleView = (activity) => {
+    setSelectedActivity(activity);
+    setViewDialogOpen(true);
+  };
 
-  // Filter users: Only Sales Department members OR those with active sales data/targets
-  const salesUsers = useMemo(() => allPotentialMembers.filter(u => {
-     // 1. Check Department (broadened match)
-     const inSalesDept = u.department_id && salesDeptIds.includes(u.department_id);
-     
-     // 2. Check Job Title (fallback if department match fails)
-     const hasSalesTitle = isSalesRelated(u.job_title);
-
-     // 3. Check Active Data/Targets
-     const hasData = dailyPerformance.some(d => d.user_email === u.email);
-     const hasTarget = targets.some(t => t.user_email === u.email);
-     
-     // Include if any condition is met
-     return inSalesDept || hasSalesTitle || hasData || hasTarget;
-  }), [allPotentialMembers, salesDeptIds, dailyPerformance, targets]);
-
-  const isSalesUser = user?.department_id && salesDeptIds.includes(user.department_id);
-  const isAdmin = user?.role === 'admin';
-
-  // Calculate Metrics
-  const metrics = useMemo(() => {
-    if (!user) return null;
-
-    const monthStart = startOfMonth(new Date(selectedMonth));
-    const monthEnd = endOfMonth(new Date(selectedMonth));
-    const today = new Date();
-    const todayStr = format(today, 'yyyy-MM-dd');
-
-    // Filter performance for this month
-    const monthPerformance = dailyPerformance.filter(d => {
-       const date = new Date(d.date);
-       return date >= monthStart && date <= monthEnd;
-    });
-
-    // Filter for specific user
-    const myPerformance = monthPerformance.filter(d => d.user_email === user.email);
-    const myTodayPerformance = myPerformance.find(d => d.date === todayStr);
-
-    // Targets
-    const myTarget = targets.find(t => t.user_email === user.email && t.period_key === selectedMonth);
-    // Team Target (if user is in a group)
-    // Assuming user belongs to one primary group for now or we check all
-    // Just summing up all team targets for simplicity or finding relevant group target
-    const teamTargets = targets.filter(t => t.group_id); // All team targets
+  const handleSave = () => {
+    const shouldResetApproval = selectedActivity.approval_status === 'changes_requested';
     
-    // Totals MTD
-    const myTotals = myPerformance.reduce((acc, curr) => ({
-        walkins: acc.walkins + (curr.walkins_count || 0),
-        meetings: acc.meetings + (curr.meetings_count || 0),
-        followups: acc.followups + (curr.followups_count || 0),
-        bookings: acc.bookings + (curr.bookings_count || 0),
-        bookingValue: acc.bookingValue + (curr.booking_value || 0),
-    }), { walkins: 0, meetings: 0, followups: 0, bookings: 0, bookingValue: 0 });
-
-    // Team Totals MTD (All Sales Users)
-    const teamTotals = monthPerformance.reduce((acc, curr) => ({
-        walkins: acc.walkins + (curr.walkins_count || 0),
-        meetings: acc.meetings + (curr.meetings_count || 0),
-        bookings: acc.bookings + (curr.bookings_count || 0),
-        bookingValue: acc.bookingValue + (curr.booking_value || 0),
-    }), { walkins: 0, meetings: 0, bookings: 0, bookingValue: 0 });
-
-    // Targets Sums
-    const myBookingTarget = myTarget?.booking_count_target || 0;
-    const myBookingValueTarget = myTarget?.booking_value_target || 0;
-
-    const teamBookingTarget = targets.reduce((acc, t) => acc + (t.booking_count_target || 0), 0);
-    const teamBookingValueTarget = targets.reduce((acc, t) => acc + (t.booking_value_target || 0), 0);
-
-    // Today's Stats
-    const todayStats = {
-        walkins: myTodayPerformance?.walkins_count || 0,
-        meetings: myTodayPerformance?.meetings_count || 0,
-        followups: myTodayPerformance?.followups_count || 0,
-    };
-
-    // Prepare Team Stats for Table
-    const teamStats = salesUsers.map(u => {
-        const userLogs = monthPerformance.filter(d => d.user_email === u.email);
-        const totalWalkins = userLogs.reduce((acc, l) => acc + (l.walkins_count || 0), 0);
-        const totalBookings = userLogs.reduce((acc, l) => acc + (l.bookings_count || 0), 0);
-        
-        // Get user target for compliance
-        const uTarget = targets.find(t => t.user_email === u.email && t.period_key === selectedMonth);
-        // Default target if not set (to avoid division by zero or massive percentages)
-        const walkinTarget = uTarget?.walkin_target || 1; // Avoid 0
-        
-        const compliance = Math.round((totalWalkins / walkinTarget) * 100);
-
-        // Daily Progress (Last 7 Days)
-        const last7Days = [];
-        for (let i = 6; i >= 0; i--) {
-            const d = new Date();
-            d.setDate(d.getDate() - i);
-            const dStr = format(d, 'yyyy-MM-dd');
-            const log = dailyPerformance.find(l => l.user_email === u.email && l.date === dStr);
-            const count = log?.walkins_count || 0;
-            // Simple threshold for visual: >0 is partial, >= daily_avg_target is met
-            // Assuming daily target is roughly monthly / 30
-            const dailyTarget = Math.ceil(walkinTarget / 30) || 1;
-            
-            last7Days.push({
-                date: dStr,
-                count,
-                status: count >= dailyTarget ? 'met' : (count > 0 ? 'partial' : 'missed')
-            });
+    let updatedLogs = selectedActivity.workflow_logs || [];
+    if (shouldResetApproval) {
+      updatedLogs = [
+        ...updatedLogs, 
+        {
+          action: 'resubmitted',
+          actor_email: user.email,
+          timestamp: new Date().toISOString(),
+          note: 'Changes made and resubmitted'
         }
+      ];
+    }
 
-        return {
-            user: u,
-            walkInsCount: totalWalkins,
-            closuresCount: totalBookings,
-            walkInCompliance: compliance,
-            dailyProgress: last7Days
-        };
+    updateMutation.mutate({
+      id: selectedActivity.id,
+      data: {
+        ...formData,
+        // Resubmit for approval if changes were requested
+        approval_status: shouldResetApproval ? 'pending' : selectedActivity.approval_status,
+        workflow_logs: shouldResetApproval ? updatedLogs : selectedActivity.workflow_logs
+      }
     });
 
-    return {
-        myTotals,
-        teamTotals,
-        myTarget: { bookingCount: myBookingTarget, bookingValue: myBookingValueTarget },
-        teamTarget: { bookingCount: teamBookingTarget, bookingValue: teamBookingValueTarget },
-        todayStats,
-        forecast: {
-             // Simple linear forecast: (current / days_passed) * total_days
-             bookingValue: (myTotals.bookingValue / (today.getDate() || 1)) * 30
-        },
-        teamStats
-    };
-  }, [dailyPerformance, targets, user, selectedMonth, salesUsers]);
+    if (shouldResetApproval) {
+       // Log the resubmission to generic activity stream too
+       base44.entities.Activity.create({
+          action: 'status_changed',
+          task_id: selectedActivity.id,
+          actor_email: user.email,
+          new_value: 'pending',
+          old_value: 'changes_requested',
+          metadata: { type: 'sales_activity_resubmitted' }
+       });
+    }
+  };
 
-  if (!user) return <div className="p-8">Loading...</div>;
+  const getInitials = (name) => name?.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2) || '??';
+  const getUserName = (email) => allUsers.find(u => u.email === email)?.full_name || email;
+
+  // Allow access to Admins OR Sales Team
+  const isSalesUser = user?.department_id && salesDeptIds.includes(user.department_id);
+
+  // Access check removed to allow all users to view hierarchy
+
+
+  if (!user) return null; // Loading state
 
   return (
-    <div className="p-6 lg:p-8 space-y-8">
+    <div className="p-6 lg:p-8 space-y-6">
+      {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Sales Dashboard</h1>
-          <p className="text-slate-500 mt-1">Performance Overview & Targets</p>
-        </div>
-        <div className="flex items-center gap-2">
-            <DailyPerformanceUpdate user={user} projects={projects} />
+          <h1 className="text-2xl font-bold text-slate-900">Sales Performance</h1>
+          <p className="text-slate-500 mt-1">Track KPIs and manage sales activities</p>
         </div>
       </div>
 
       <Tabs defaultValue="overview" className="w-full">
         <TabsList className="mb-6">
           <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="targets">Targets</TabsTrigger>
-          <TabsTrigger value="team">Team Performance</TabsTrigger>
-          <TabsTrigger value="hierarchy">Hierarchy</TabsTrigger>
+          <TabsTrigger value="hierarchy">Hierarchy View</TabsTrigger>
+          <TabsTrigger value="approvals">Approvals</TabsTrigger>
+          <TabsTrigger value="activities">Activity Logs</TabsTrigger>
+          {user.role === 'admin' && <TabsTrigger value="monitor" className="text-indigo-600">Workflow Monitor</TabsTrigger>}
         </TabsList>
 
         <TabsContent value="overview">
-            {/* Top Panel - Targets & Today */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-                {/* MTD Booking Target vs Achieved */}
-                <Card>
-                    <CardHeader className="pb-2">
-                        <CardTitle className="text-sm font-medium text-slate-500">MTD Booking Value</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        <div className="text-2xl font-bold text-indigo-600">
-                            ${metrics?.myTotals.bookingValue.toLocaleString()}
-                        </div>
-                        <div className="text-xs text-slate-500 mt-1">
-                            Target: ${metrics?.myTarget.bookingValue.toLocaleString()}
-                        </div>
-                        <Progress 
-                            value={metrics?.myTarget.bookingValue ? (metrics.myTotals.bookingValue / metrics.myTarget.bookingValue) * 100 : 0} 
-                            className="h-2 mt-3" 
-                        />
-                    </CardContent>
-                </Card>
-
-                {/* Team Target vs Achieved */}
-                <Card>
-                    <CardHeader className="pb-2">
-                        <CardTitle className="text-sm font-medium text-slate-500">Team Booking Value</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        <div className="text-2xl font-bold text-purple-600">
-                            ${metrics?.teamTotals.bookingValue.toLocaleString()}
-                        </div>
-                        <div className="text-xs text-slate-500 mt-1">
-                            Total Target: ${metrics?.teamTarget.bookingValue.toLocaleString()}
-                        </div>
-                         <Progress 
-                            value={metrics?.teamTarget.bookingValue ? (metrics.teamTotals.bookingValue / metrics.teamTarget.bookingValue) * 100 : 0} 
-                            className="h-2 mt-3" 
-                        />
-                    </CardContent>
-                </Card>
-
-                {/* Forecast */}
-                <Card>
-                    <CardHeader className="pb-2">
-                        <CardTitle className="text-sm font-medium text-slate-500">Month Forecast</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        <div className="text-2xl font-bold text-emerald-600">
-                             ${Math.round(metrics?.forecast.bookingValue || 0).toLocaleString()}
-                        </div>
-                        <div className="text-xs text-slate-500 mt-1 flex items-center gap-1">
-                             <TrendingUp className="w-3 h-3" /> Projected based on current pace
-                        </div>
-                    </CardContent>
-                </Card>
-
-                {/* Today's Effort Summary */}
-                <Card className="bg-slate-50 border-slate-200">
-                    <CardHeader className="pb-2">
-                        <CardTitle className="text-sm font-medium text-slate-500">Today's Efforts</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                         <div className="grid grid-cols-3 gap-2 text-center">
-                             <div>
-                                 <div className="text-lg font-bold text-blue-600">{metrics?.todayStats.walkins}</div>
-                                 <div className="text-[10px] text-slate-500 uppercase">Walk-ins</div>
-                             </div>
-                             <div>
-                                 <div className="text-lg font-bold text-purple-600">{metrics?.todayStats.meetings}</div>
-                                 <div className="text-[10px] text-slate-500 uppercase">Meetings</div>
-                             </div>
-                             <div>
-                                 <div className="text-lg font-bold text-amber-600">{metrics?.todayStats.followups}</div>
-                                 <div className="text-[10px] text-slate-500 uppercase">Follow-ups</div>
-                             </div>
-                         </div>
-                    </CardContent>
-                </Card>
-            </div>
-
-            {/* Visual Analytics Section */}
-            <div className="mb-8">
-                <SalesAnalyticsCharts 
-                    dailyData={dailyPerformance} 
-                    projects={projects} 
-                    selectedMonth={selectedMonth} 
-                />
-            </div>
-
-            {/* Reports Section */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                <Card>
-                    <CardHeader>
-                        <CardTitle>Daily Walk-in Report</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        <div className="space-y-4">
-                           {dailyPerformance.slice(0, 5).map((log, i) => (
-                               <div key={i} className="flex items-center justify-between border-b border-slate-100 pb-2 last:border-0 last:pb-0">
-                                   <div className="flex items-center gap-3">
-                                       <div className="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 text-xs font-bold">
-                                           {log.walkins_count}
-                                       </div>
-                                       <div>
-                                           <div className="text-sm font-medium">{log.user_email}</div>
-                                           <div className="text-xs text-slate-500">{format(new Date(log.date), 'MMM d')}</div>
-                                       </div>
-                                   </div>
-                                   <div className="text-sm font-semibold">{log.walkins_count} Walk-ins</div>
-                               </div>
-                           ))}
-                           {dailyPerformance.length === 0 && <div className="text-center text-slate-500 py-4">No data available</div>}
-                        </div>
-                    </CardContent>
-                </Card>
-
-                <Card>
-                    <CardHeader>
-                        <CardTitle>Underperformer Alert (Low Walk-ins)</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                         <div className="space-y-3">
-                             {salesUsers.map(u => {
-                                 // Check if user has logged any walkins recently
-                                 const userLogs = dailyPerformance.filter(d => d.user_email === u.email);
-                                 const totalWalkins = userLogs.reduce((acc, l) => acc + (l.walkins_count || 0), 0);
-                                 if (totalWalkins < 5 && userLogs.length > 0) { // Threshold example
-                                     return (
-                                         <div key={u.id} className="flex items-center gap-3 p-3 bg-red-50 rounded-lg border border-red-100">
-                                             <AlertTriangle className="w-5 h-5 text-red-600" />
-                                             <div>
-                                                 <div className="text-sm font-medium text-red-900">{u.full_name}</div>
-                                                 <div className="text-xs text-red-700">Only {totalWalkins} walk-ins this month</div>
-                                             </div>
-                                         </div>
-                                     );
-                                 }
-                                 return null;
-                             })}
-                         </div>
-                    </CardContent>
-                </Card>
-            </div>
-        </TabsContent>
-
-        <TabsContent value="targets">
-             <SalesTargetsManager users={salesUsers} projects={projects} />
-        </TabsContent>
-
-        <TabsContent value="team">
-             <SalesTeamTable 
-                 userStats={metrics?.teamStats || []}
-                 trackingPeriod={30}
-             />
+          <div className="mb-8">
+            <h2 className="text-lg font-semibold text-slate-900 mb-4">Overview</h2>
+            <SalesKPIDashboard 
+              currentUser={user} 
+              users={allUsers} 
+              departments={departments}
+            />
+          </div>
         </TabsContent>
 
         <TabsContent value="hierarchy">
-            <SalesHierarchyView />
+          <SalesHierarchyView />
         </TabsContent>
+
+        <TabsContent value="approvals">
+          <div className="mb-6">
+            <h2 className="text-lg font-semibold text-slate-900 mb-4">Pending Approvals</h2>
+            <Card>
+              <CardContent className="p-0">
+                <Table>
+                  <TableHeader>
+                     <TableRow>
+                       <TableHead>Sales Member</TableHead>
+                       <TableHead>Activity</TableHead>
+                       <TableHead>Customer</TableHead>
+                       <TableHead>Date</TableHead>
+                       <TableHead>Actions</TableHead>
+                     </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {activities
+                      .filter(a => {
+                         // Find if the activity creator reports to the current user
+                         const creator = allUsers.find(u => u.email?.toLowerCase() === a.user_email?.toLowerCase());
+                         const reportsTo = creator?.reports_to?.toLowerCase();
+                         const currentUserEmail = user?.email?.toLowerCase();
+                         
+                         return reportsTo && reportsTo === currentUserEmail && a.approval_status === 'pending';
+                      })
+                      .map(activity => (
+                        <TableRow key={activity.id}>
+                          <TableCell>
+                            <div className="flex items-center gap-2">
+                              <Avatar className="w-6 h-6">
+                                <AvatarFallback className="text-xs">{getInitials(getUserName(activity.user_email))}</AvatarFallback>
+                              </Avatar>
+                              <span className="text-sm font-medium">{getUserName(activity.user_email)}</span>
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant="outline">{activity.type === 'walk_in' ? 'Walk-In' : 'Closure'}</Badge>
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex flex-col">
+                              <span className="font-medium">{activity.customer_name}</span>
+                              <span className="text-xs text-slate-500">{activity.customer_email}</span>
+                            </div>
+                          </TableCell>
+                          <TableCell>{format(parseISO(activity.date), 'MMM d, p')}</TableCell>
+                          <TableCell>
+                            <div className="flex gap-2">
+                              <Button 
+                                size="sm" 
+                                className="bg-emerald-600 hover:bg-emerald-700 h-8"
+                                onClick={() => approvalMutation.mutate({ id: activity.id, status: 'approved', activity })}
+                              >
+                                Approve
+                              </Button>
+                              <Button 
+                                size="sm" 
+                                variant="destructive" 
+                                className="h-8"
+                                onClick={() => {
+                                  const note = prompt("Enter reason for requesting changes:");
+                                  if (note) {
+                                     approvalMutation.mutate({ id: activity.id, status: 'changes_requested', note, activity });
+                                  }
+                                }}
+                              >
+                                Request Changes
+                              </Button>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                      {activities.filter(a => {
+                         const creator = allUsers.find(u => u.email?.toLowerCase() === a.user_email?.toLowerCase());
+                         return creator?.reports_to?.toLowerCase() === user?.email?.toLowerCase() && a.approval_status === 'pending';
+                      }).length === 0 && (
+                        <TableRow>
+                          <TableCell colSpan={5} className="text-center py-8 text-slate-500">
+                            No pending approvals found
+                          </TableCell>
+                        </TableRow>
+                      )}
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Admin Section: Unassigned Activities */}
+          {user.role === 'admin' && (
+            <div className="mb-6">
+              <h2 className="text-lg font-semibold text-slate-900 mb-4 flex items-center gap-2">
+                 <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse"/>
+                 Action Required: Missing Reporting Officer
+              </h2>
+              <Card className="border-red-200 bg-red-50/30">
+                <CardContent className="p-0">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Sales Member</TableHead>
+                        <TableHead>Activity Date</TableHead>
+                        <TableHead>Action Required</TableHead>
+                        <TableHead>Assign Manager</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {activities.filter(a => a.approval_status === 'pending_assignment').map(activity => (
+                         <TableRow key={activity.id}>
+                           <TableCell>
+                             <div className="flex items-center gap-2">
+                               <Avatar className="w-6 h-6">
+                                 <AvatarFallback className="text-xs">{getInitials(getUserName(activity.user_email))}</AvatarFallback>
+                               </Avatar>
+                               <div>
+                                 <div className="font-medium">{getUserName(activity.user_email)}</div>
+                                 <div className="text-xs text-slate-500">Has no reporting officer</div>
+                               </div>
+                             </div>
+                           </TableCell>
+                           <TableCell>{format(parseISO(activity.date), 'MMM d, p')}</TableCell>
+                           <TableCell className="text-amber-600 text-sm">
+                             Assign manager to forward this activity
+                           </TableCell>
+                           <TableCell>
+                             <div className="flex gap-2 items-center max-w-xs">
+                               <Select onValueChange={(managerEmail) => assignManagerMutation.mutate({ activity, managerEmail })}>
+                                 <SelectTrigger className="bg-white">
+                                   <SelectValue placeholder="Select Manager" />
+                                 </SelectTrigger>
+                                 <SelectContent>
+                                   {salesUsers.filter(u => u.email !== activity.user_email).map(u => (
+                                     <SelectItem key={u.email} value={u.email}>
+                                       {u.full_name || u.email}
+                                     </SelectItem>
+                                   ))}
+                                 </SelectContent>
+                               </Select>
+                             </div>
+                           </TableCell>
+                         </TableRow>
+                      ))}
+                      {activities.filter(a => a.approval_status === 'pending_assignment').length === 0 && (
+                         <TableRow>
+                           <TableCell colSpan={4} className="text-center py-4 text-slate-500">
+                             No unassigned activities
+                           </TableCell>
+                         </TableRow>
+                      )}
+                    </TableBody>
+                  </Table>
+                </CardContent>
+              </Card>
+            </div>
+          )}
+        </TabsContent>
+
+        {user.role === 'admin' && (
+          <TabsContent value="monitor">
+            <div className="space-y-6">
+               <div>
+                  <h2 className="text-lg font-semibold text-slate-900 mb-2">Workflow Monitor</h2>
+                  <p className="text-slate-500 mb-4">Track approval delays and audit trails.</p>
+               </div>
+
+               <Card>
+                 <CardContent className="p-0">
+                   <Table>
+                     <TableHeader>
+                       <TableRow>
+                         <TableHead>Activity</TableHead>
+                         <TableHead>Current Status</TableHead>
+                         <TableHead>Pending With</TableHead>
+                         <TableHead>Time Pending</TableHead>
+                         <TableHead>Workflow History</TableHead>
+                       </TableRow>
+                     </TableHeader>
+                     <TableBody>
+                       {activities
+                         .filter(a => a.approval_status !== 'approved')
+                         .sort((a, b) => new Date(a.date) - new Date(b.date)) // Oldest pending first
+                         .map(activity => {
+                           const createdDate = new Date(activity.date);
+                           const hoursPending = Math.floor((new Date() - createdDate) / (1000 * 60 * 60));
+                           const isDelayed = hoursPending > 24;
+                           
+                           // Determine who it is pending with
+                           let pendingWith = 'Unknown';
+                           let pendingEmail = '';
+                           
+                           if (activity.approval_status === 'pending_assignment') {
+                             pendingWith = 'Admins (Needs Assignment)';
+                           } else if (activity.approval_status === 'changes_requested') {
+                             pendingWith = `Sales Member (${getUserName(activity.user_email)})`;
+                             pendingEmail = activity.user_email;
+                           } else if (activity.approval_status === 'pending') {
+                             const creator = allUsers.find(u => u.email === activity.user_email);
+                             const managerEmail = creator?.reports_to;
+                             pendingWith = managerEmail ? `Manager (${getUserName(managerEmail)})` : 'System Error';
+                             pendingEmail = managerEmail;
+                           }
+
+                           return (
+                             <TableRow key={activity.id} className={isDelayed ? "bg-red-50/50" : ""}>
+                               <TableCell>
+                                 <div className="font-medium">
+                                   {activity.type === 'walk_in' ? 'Walk-In' : 'Closure'}
+                                 </div>
+                                 <div className="text-xs text-slate-500">by {getUserName(activity.user_email)}</div>
+                               </TableCell>
+                               <TableCell>
+                                 <Badge variant="outline" className="capitalize">
+                                   {activity.approval_status.replace('_', ' ')}
+                                 </Badge>
+                               </TableCell>
+                               <TableCell>
+                                 <div className="flex items-center gap-2">
+                                    <span className="text-sm">{pendingWith}</span>
+                                    {pendingEmail && (
+                                      <a href={`mailto:${pendingEmail}`} title="Send Reminder">
+                                        <Mail className="w-3 h-3 text-slate-400 hover:text-indigo-600" />
+                                      </a>
+                                    )}
+                                 </div>
+                               </TableCell>
+                               <TableCell>
+                                 <div className={`font-mono ${isDelayed ? "text-red-600 font-bold" : "text-slate-600"}`}>
+                                   {hoursPending}h
+                                   {isDelayed && <span className="ml-2 text-xs bg-red-100 text-red-600 px-1 rounded">DELAYED</span>}
+                                 </div>
+                               </TableCell>
+                               <TableCell>
+                                 <div className="text-xs space-y-1 max-h-24 overflow-y-auto">
+                                   {activity.workflow_logs?.map((log, i) => (
+                                     <div key={i} className="text-slate-600">
+                                       <span className="font-semibold">{format(parseISO(log.timestamp), 'MM/dd HH:mm')}</span>: 
+                                       <span className="ml-1 capitalize">{log.action}</span>
+                                       {log.note && <span className="italic text-slate-400"> - "{log.note}"</span>}
+                                     </div>
+                                   )) || <span className="text-slate-400">No logs</span>}
+                                 </div>
+                               </TableCell>
+                             </TableRow>
+                           );
+                         })}
+                         {activities.filter(a => a.approval_status !== 'approved').length === 0 && (
+                           <TableRow>
+                             <TableCell colSpan={5} className="text-center py-8 text-emerald-600 font-medium">
+                               <CheckCircle2 className="w-6 h-6 mx-auto mb-2" />
+                               All activities approved! No backlog.
+                             </TableCell>
+                           </TableRow>
+                         )}
+                     </TableBody>
+                   </Table>
+                 </CardContent>
+               </Card>
+            </div>
+          </TabsContent>
+        )}
+
+        <TabsContent value="activities">
+          {/* Detailed Activity Log Section */}
+          <div>
+            <h2 className="text-lg font-semibold text-slate-900 mb-4">Activity Logs</h2>
+            
+            {/* Filters */}
+            <Card className="mb-6">
+          <CardContent className="p-4">
+            <div className="flex flex-wrap gap-4">
+              <div className="flex-1 min-w-[200px]">
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                  <Input
+                    placeholder="Search by customer name, phone, email..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="pl-10"
+                  />
+                </div>
+              </div>
+              <Select value={typeFilter} onValueChange={setTypeFilter}>
+                <SelectTrigger className="w-[150px]">
+                  <SelectValue placeholder="Activity Type" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Types</SelectItem>
+                  <SelectItem value="walk_in">Walk-Ins</SelectItem>
+                  <SelectItem value="closure">Closures</SelectItem>
+                </SelectContent>
+              </Select>
+              <Select value={memberFilter} onValueChange={setMemberFilter}>
+                <SelectTrigger className="w-[200px]">
+                  <SelectValue placeholder="Team Member" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Members</SelectItem>
+                  {salesUsers.map(u => (
+                    <SelectItem key={u.email} value={u.email}>{u.full_name || u.email}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Activities Table */}
+        <Card>
+          <CardHeader>
+            <CardTitle>All Activities ({filteredActivities.length})</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ScrollArea className="h-[500px]">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Type</TableHead>
+                    <TableHead>Sales Member</TableHead>
+                    <TableHead>Customer</TableHead>
+                    <TableHead>Source</TableHead>
+                    <TableHead>Approval</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Date</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {filteredActivities.map((activity) => (
+                    <TableRow key={activity.id}>
+                      <TableCell>
+                        <Badge className={activity.type === 'walk_in' ? 'bg-blue-100 text-blue-700' : 'bg-emerald-100 text-emerald-700'}>
+                          {activity.type === 'walk_in' ? 'Walk-In' : 'Closure'}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex flex-col">
+                          <div className="flex items-center gap-2">
+                            <Avatar className="w-6 h-6">
+                              <AvatarFallback className="text-xs">{getInitials(getUserName(activity.user_email))}</AvatarFallback>
+                            </Avatar>
+                            <span className="text-sm font-medium">{getUserName(activity.user_email)}</span>
+                          </div>
+                          {activity.created_on_behalf_of && (
+                            <span className="text-xs text-slate-500 ml-8">On behalf of</span>
+                          )}
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <div>
+                          <p className="font-medium">{activity.customer_name || '-'}</p>
+                          {activity.customer_phone && (
+                            <p className="text-xs text-slate-500">{activity.customer_phone}</p>
+                          )}
+                        </div>
+                      </TableCell>
+                      <TableCell>{sourceLabels[activity.source] || '-'}</TableCell>
+                      <TableCell>
+                         {activity.approval_status === 'pending' && <Badge variant="outline" className="bg-amber-50 text-amber-600 border-amber-200">Pending Review</Badge>}
+                         {activity.approval_status === 'approved' && <Badge variant="outline" className="bg-emerald-50 text-emerald-600 border-emerald-200">Approved</Badge>}
+                         {activity.approval_status === 'changes_requested' && <Badge variant="outline" className="bg-red-50 text-red-600 border-red-200">Changes Requested</Badge>}
+                      </TableCell>
+                      <TableCell>
+                        {activity.status && (
+                          <Badge className={statusLabels[activity.status]?.color}>
+                            {statusLabels[activity.status]?.label}
+                          </Badge>
+                        )}
+                      </TableCell>
+                      <TableCell>{format(parseISO(activity.date), 'MMM d, yyyy')}</TableCell>
+                      <TableCell className="text-right">
+                        <div className="flex justify-end gap-1">
+                          <Button variant="ghost" size="icon" onClick={() => handleView(activity)}>
+                            <Eye className="w-4 h-4" />
+                          </Button>
+                          <Button variant="ghost" size="icon" onClick={() => handleEdit(activity)}>
+                            <Edit className="w-4 h-4" />
+                          </Button>
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            className="text-red-500 hover:text-red-700"
+                            onClick={() => {
+                              setSelectedActivity(activity);
+                              setDeleteDialogOpen(true);
+                            }}
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                  {filteredActivities.length === 0 && (
+                    <TableRow>
+                      <TableCell colSpan={8} className="text-center py-8 text-slate-500">
+                        No activities found
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </TableBody>
+              </Table>
+            </ScrollArea>
+          </CardContent>
+        </Card>
+      </div>
+      </TabsContent>
       </Tabs>
+
+      {/* View Dialog */}
+      <Dialog open={viewDialogOpen} onOpenChange={setViewDialogOpen}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Activity Details</DialogTitle>
+          </DialogHeader>
+          {selectedActivity && (
+            <div className="space-y-4">
+              <div className="flex items-center gap-3 p-4 bg-slate-50 rounded-lg">
+                <Badge className={selectedActivity.type === 'walk_in' ? 'bg-blue-100 text-blue-700' : 'bg-emerald-100 text-emerald-700'}>
+                  {selectedActivity.type === 'walk_in' ? 'Walk-In' : 'Closure'}
+                </Badge>
+                <span className="text-sm text-slate-500">
+                  {format(parseISO(selectedActivity.date), 'PPP p')}
+                </span>
+              </div>
+              
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label className="text-slate-500">Sales Member</Label>
+                  <p className="font-medium">{getUserName(selectedActivity.user_email)}</p>
+                </div>
+                <div>
+                  <Label className="text-slate-500">Customer Name</Label>
+                  <p className="font-medium">{selectedActivity.customer_name || '-'}</p>
+                </div>
+                <div>
+                  <Label className="text-slate-500">Phone</Label>
+                  <p className="font-medium">{selectedActivity.customer_phone || '-'}</p>
+                </div>
+                <div>
+                  <Label className="text-slate-500">Email</Label>
+                  <p className="font-medium">{selectedActivity.customer_email || '-'}</p>
+                </div>
+                <div>
+                  <Label className="text-slate-500">Source</Label>
+                  <p className="font-medium">{sourceLabels[selectedActivity.source] || '-'}</p>
+                </div>
+                <div>
+                  <Label className="text-slate-500">Status</Label>
+                  <p className="font-medium">{statusLabels[selectedActivity.status]?.label || '-'}</p>
+                </div>
+                <div>
+                  <Label className="text-slate-500">Property Interest</Label>
+                  <p className="font-medium">{selectedActivity.property_interest || '-'}</p>
+                </div>
+                <div>
+                  <Label className="text-slate-500">Follow-up Date</Label>
+                  <p className="font-medium">{selectedActivity.follow_up_date ? format(parseISO(selectedActivity.follow_up_date), 'PPP') : '-'}</p>
+                </div>
+              </div>
+              
+              {selectedActivity.notes && (
+                <div>
+                  <Label className="text-slate-500">Notes</Label>
+                  <p className="mt-1 p-3 bg-slate-50 rounded-lg text-sm">{selectedActivity.notes}</p>
+                </div>
+              )}
+
+              {selectedActivity.reviewer_note && (
+                <div className="border-t pt-4 mt-4">
+                  <Label className="text-red-600 font-semibold">Reviewer Feedback</Label>
+                  <p className="mt-1 p-3 bg-red-50 border border-red-100 rounded-lg text-sm text-red-800">
+                    {selectedActivity.reviewer_note}
+                  </p>
+                  <p className="text-xs text-slate-400 mt-1">Reviewed by {selectedActivity.reviewed_by}</p>
+                </div>
+              )}
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Dialog */}
+      <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Edit Activity</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Customer Name</Label>
+                <Input
+                  value={formData.customer_name}
+                  onChange={(e) => setFormData({ ...formData, customer_name: e.target.value })}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Phone</Label>
+                <Input
+                  value={formData.customer_phone}
+                  onChange={(e) => setFormData({ ...formData, customer_phone: e.target.value })}
+                />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label>Email</Label>
+              <Input
+                type="email"
+                value={formData.customer_email}
+                onChange={(e) => setFormData({ ...formData, customer_email: e.target.value })}
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Source</Label>
+                <Select value={formData.source} onValueChange={(v) => setFormData({ ...formData, source: v })}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="walk_in">Walk-In</SelectItem>
+                    <SelectItem value="referral">Referral</SelectItem>
+                    <SelectItem value="online">Online</SelectItem>
+                    <SelectItem value="phone">Phone</SelectItem>
+                    <SelectItem value="social_media">Social Media</SelectItem>
+                    <SelectItem value="other">Other</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label>Status</Label>
+                <Select value={formData.status} onValueChange={(v) => setFormData({ ...formData, status: v })}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="new">New</SelectItem>
+                    <SelectItem value="follow_up">Follow Up</SelectItem>
+                    <SelectItem value="negotiation">Negotiation</SelectItem>
+                    <SelectItem value="closed_won">Closed Won</SelectItem>
+                    <SelectItem value="closed_lost">Closed Lost</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label>Property/Product Interest</Label>
+              <Input
+                value={formData.property_interest}
+                onChange={(e) => setFormData({ ...formData, property_interest: e.target.value })}
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Follow-up Date</Label>
+                <Input
+                  type="date"
+                  value={formData.follow_up_date}
+                  onChange={(e) => setFormData({ ...formData, follow_up_date: e.target.value })}
+                />
+              </div>
+              <div></div>
+            </div>
+            <div className="space-y-2">
+              <Label>Notes</Label>
+              <Textarea
+                value={formData.notes}
+                onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditDialogOpen(false)}>Cancel</Button>
+            <Button onClick={handleSave} disabled={updateMutation.isPending} className="bg-indigo-600 hover:bg-indigo-700">
+              {updateMutation.isPending ? 'Saving...' : 'Save Changes'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Dialog */}
+      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Activity</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete this activity? This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-red-600 hover:bg-red-700"
+              onClick={() => deleteMutation.mutate(selectedActivity?.id)}
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
