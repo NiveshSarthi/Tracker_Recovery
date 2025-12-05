@@ -155,14 +155,17 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
       // If using a monthly target but viewing a shorter period (like 7 days), scale the target
       const isShortPeriod = settings.tracking_period_days < 20;
       
-      let walkInTarget = 0;
-      if (userTarget?.walkin_target) {
-        walkInTarget = isShortPeriod 
-          ? Math.ceil(userTarget.walkin_target * (settings.tracking_period_days / 30)) 
-          : userTarget.walkin_target;
-      }
-        
-      const closureTarget = userTarget?.booking_count_target || 0;
+      // Use assigned target if exists (even if 0), otherwise defaults (30 walk-ins, 3 closures)
+      const monthlyWalkinTarget = userTarget ? (userTarget.walkin_target || 0) : 30;
+      const monthlyClosureTarget = userTarget ? (userTarget.booking_count_target || 0) : 3;
+
+      const walkInTarget = isShortPeriod 
+        ? Math.ceil(monthlyWalkinTarget * (settings.tracking_period_days / 30)) 
+        : monthlyWalkinTarget;
+
+      const closureTarget = isShortPeriod
+        ? Math.ceil(monthlyClosureTarget * (settings.tracking_period_days / 30))
+        : monthlyClosureTarget;
 
       // If target is 0, consider it 100% compliant (no target = no underperformance)
       const walkInCompliance = walkInTarget > 0 ? Math.round((walkInsCount / walkInTarget) * 100) : 100;
