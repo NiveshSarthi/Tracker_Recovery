@@ -214,44 +214,62 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
     return {
       userStats,
       totals: {
+        mtdBookings,
+        teamBookingTarget,
+        mtdPerformancePct,
+        forecastBookings,
+        todayWalkIns,
+        todayMeetings,
+        todayFollowups,
+        // Kept for backward compat or other uses
         walkIns: totalWalkIns,
         meetings: totalMeetings,
         followups: totalFollowups,
-        closures: totalClosures,
-        expectedWalkIns: totalExpectedWalkIns,
-        expectedClosures: totalExpectedClosures,
-        walkInCompliance: teamWalkInCompliance,
-        closureCompliance: teamClosureCompliance
+        closures: totalClosures
       },
       chartData,
       period: settings.tracking_period_days
     };
 
-  }, [salesUsers, dailyPerformance, settings.tracking_period_days, settings.min_walkins_per_day, settings.min_closures_per_period]);
+  }, [salesUsers, dailyPerformance, salesActivities, targets, settings.tracking_period_days, settings.min_walkins_per_day, settings.min_closures_per_period]);
 
   if (!dashboardData) return null;
 
   return (
     <div className="space-y-8">
+      {/* Top Summary Panel */}
+      <SalesSummaryCards 
+        mtdBookings={dashboardData.totals.mtdBookings}
+        teamBookingTarget={dashboardData.totals.teamBookingTarget}
+        mtdPerformancePct={dashboardData.totals.mtdPerformancePct}
+        forecastBookings={dashboardData.totals.forecastBookings}
+        todayWalkIns={dashboardData.totals.todayWalkIns}
+        todayMeetings={dashboardData.totals.todayMeetings}
+        todayFollowups={dashboardData.totals.todayFollowups}
+      />
+
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <div className="lg:col-span-2 space-y-8">
-          <SalesSummaryCards 
-            totalWalkIns={dashboardData.totals.walkIns}
-            expectedWalkIns={dashboardData.totals.expectedWalkIns}
-            walkInCompliance={dashboardData.totals.walkInCompliance}
-            totalMeetings={dashboardData.totals.meetings}
-            totalFollowups={dashboardData.totals.followups}
-            totalClosures={dashboardData.totals.closures}
-            expectedClosures={dashboardData.totals.expectedClosures}
-            closureCompliance={dashboardData.totals.closureCompliance}
-            period={dashboardData.period}
-          />
-          <SalesTrendChart 
-            data={dashboardData.chartData} 
-            period={dashboardData.period} 
-          />
+          {/* Detailed Reports Section */}
+          <div className="space-y-6">
+            <h3 className="text-lg font-semibold text-slate-900">Performance Trends</h3>
+            <SalesTrendChart 
+              data={dashboardData.chartData} 
+              period={dashboardData.period} 
+            />
+            
+            {/* Project-wise Effort Report */}
+            <SalesProjectReport 
+              activities={salesActivities} // Ideally filtered by period, but passing all for now as component handles aggregation
+              projects={projects}
+            />
+          </div>
         </div>
-        <div>
+        
+        <div className="space-y-8">
+          {/* Underperformer Alerts */}
+          <SalesUnderperformers userStats={dashboardData.userStats} />
+          
           <SalesPerformanceBreakdown 
             activities={dailyPerformance} 
             currentUser={currentUser}
@@ -259,10 +277,13 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
         </div>
       </div>
 
-      <SalesTeamTable 
-        userStats={dashboardData.userStats} 
-        trackingPeriod={dashboardData.period} 
-      />
+      <div className="mt-8">
+        <h3 className="text-lg font-semibold text-slate-900 mb-4">Team Target Performance</h3>
+        <SalesTeamTable 
+          userStats={dashboardData.userStats} 
+          trackingPeriod={dashboardData.period} 
+        />
+      </div>
     </div>
   );
 }
