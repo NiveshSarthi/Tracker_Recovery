@@ -183,6 +183,8 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
             totalWalkIns={dashboardData.totals.walkIns}
             expectedWalkIns={dashboardData.totals.expectedWalkIns}
             walkInCompliance={dashboardData.totals.walkInCompliance}
+            totalMeetings={dashboardData.totals.meetings}
+            totalFollowups={dashboardData.totals.followups}
             totalClosures={dashboardData.totals.closures}
             expectedClosures={dashboardData.totals.expectedClosures}
             closureCompliance={dashboardData.totals.closureCompliance}
@@ -195,7 +197,7 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
         </div>
         <div>
           <SalesPerformanceBreakdown 
-            activities={activities} 
+            activities={dailyPerformance} 
             currentUser={currentUser}
           />
         </div>
