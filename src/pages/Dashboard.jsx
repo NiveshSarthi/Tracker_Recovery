@@ -399,7 +399,14 @@ export default function Dashboard() {
              }
              viewAllLink={viewAllTasks && isAdmin ? 'TeamTasks' : 'MyTasks'}
            />
-           <TasksByStatus tasks={myTasks} />
+           <TasksByStatus 
+             tasks={myTasks} 
+             projects={projects}
+             taskGroups={taskGroups}
+             departments={departments}
+             users={allTeamMembers}
+             viewAllLink={viewAllTasks && isAdmin ? 'TeamTasks' : 'MyTasks'}
+           />
         </div>
         <div className="md:col-span-2 space-y-6">
            <TeamWorkload tasks={tasks} users={allTeamMembers} taskGroups={taskGroups} />
