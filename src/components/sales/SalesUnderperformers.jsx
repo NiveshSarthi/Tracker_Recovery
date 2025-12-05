@@ -30,12 +30,14 @@ export default function SalesUnderperformers({ userStats }) {
                   <div className="flex gap-2 text-xs text-slate-500">
                     {stat.walkInCompliance < 50 && (
                       <span className="text-red-600 flex items-center gap-1">
-                         Walk-ins: {stat.walkInCompliance}%
+                         Walk-ins: {stat.walkInCompliance}% 
+                         <span className="text-slate-400 font-normal">({stat.walkInsCount}/{stat.targets.walkInTarget})</span>
                       </span>
                     )}
                     {stat.closureCompliance < 50 && (
                       <span className="text-red-600 flex items-center gap-1">
                          Closures: {stat.closureCompliance}%
+                         <span className="text-slate-400 font-normal">({stat.closuresCount}/{stat.targets.closureTarget})</span>
                       </span>
                     )}
                   </div>
