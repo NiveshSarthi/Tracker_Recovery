@@ -59,6 +59,11 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
     queryFn: () => base44.entities.Project.list(),
   });
 
+  const { data: groups = [] } = useQuery({
+    queryKey: ['groups-dashboard'],
+    queryFn: () => base44.entities.Group.list(),
+  });
+
   const settings = {
     tracking_period_days: 7, // Fixed to 7 days as requested
     min_walkins_per_day: 1, // Fixed to 1 walkin per day as requested
@@ -160,13 +165,25 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
       });
 
       // Target Calculation for User
-      const userTarget = targets.find(t => t.user_email === user.email);
+      let assignedTarget = targets.find(t => t.user_email === user.email);
+      
+      // If no individual target, look for group target (Department/Team)
+      if (!assignedTarget) {
+        const userGroupIds = groups
+          .filter(g => g.members?.includes(user.email))
+          .map(g => g.id);
+        
+        if (userGroupIds.length > 0) {
+          assignedTarget = targets.find(t => t.group_id && userGroupIds.includes(t.group_id));
+        }
+      }
+
       // If using a monthly target but viewing a shorter period (like 7 days), scale the target
       const isShortPeriod = settings.tracking_period_days < 20;
       
       // Use assigned target if exists (even if 0), otherwise defaults (30 walk-ins, 3 closures)
-      const monthlyWalkinTarget = userTarget ? (userTarget.walkin_target || 0) : 30;
-      const monthlyClosureTarget = userTarget ? (userTarget.booking_count_target || 0) : 3;
+      const monthlyWalkinTarget = assignedTarget ? (assignedTarget.walkin_target || 0) : 30;
+      const monthlyClosureTarget = assignedTarget ? (assignedTarget.booking_count_target || 0) : 3;
 
       const walkInTarget = isShortPeriod 
         ? Math.ceil(monthlyWalkinTarget * (settings.tracking_period_days / 30)) 
