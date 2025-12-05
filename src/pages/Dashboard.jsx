@@ -56,6 +56,9 @@ export default function Dashboard() {
       try {
         const userData = await base44.auth.me();
         setUser(userData);
+        if (userData?.role === 'admin') {
+          setViewAllTasks(true);
+        }
       } catch (e) {
         console.log('User not logged in');
       }
@@ -227,15 +230,18 @@ export default function Dashboard() {
             />
           )}
           {isAdmin && (
-            <Button
-              variant={viewAllTasks ? "default" : "outline"}
-              size="sm"
-              onClick={() => setViewAllTasks(!viewAllTasks)}
-              className={viewAllTasks ? "bg-indigo-600 hover:bg-indigo-700" : ""}
+            <Select 
+              value={viewAllTasks ? "team" : "my_tasks"} 
+              onValueChange={(val) => setViewAllTasks(val === "team")}
             >
-              <Eye className="w-4 h-4 sm:mr-2" />
-              <span className="hidden sm:inline">{viewAllTasks ? "All Team" : "My Tasks"}</span>
-            </Button>
+              <SelectTrigger className="w-[140px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="my_tasks">My Tasks</SelectItem>
+                <SelectItem value="team">All Team</SelectItem>
+              </SelectContent>
+            </Select>
           )}
           {taskGroups.length > 0 && (
             <Select value={selectedGroup} onValueChange={setSelectedGroup}>
