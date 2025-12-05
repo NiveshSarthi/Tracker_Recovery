@@ -58,6 +58,12 @@ export default function SalesPerformance() {
     queryFn: () => base44.entities.Group.list(),
   });
 
+  // Fetch Invitations (to include pending members)
+  const { data: invitations = [] } = useQuery({
+    queryKey: ['user-invitations-sales'],
+    queryFn: () => base44.entities.UserInvitation.filter({}, '-created_date', 500),
+  });
+
   // Fetch Targets for Month
   const { data: targets = [] } = useQuery({
     queryKey: ['sales-targets', selectedMonth],
@@ -73,16 +79,33 @@ export default function SalesPerformance() {
 
   const salesDeptIds = departments.filter(d => d.name?.toLowerCase().includes('sales')).map(d => d.id);
   
-  // Filter users: Only Sales Department members, Administrators, or those with active sales data/targets
-  const salesUsers = users.filter(u => {
+  // Merge Users and Invitations
+  const allPotentialMembers = useMemo(() => {
+    const mappedInvitations = invitations
+      .filter(inv => inv.status === 'pending') // Only pending, accepted ones should be in users list
+      .filter(inv => !users.some(u => u.email?.toLowerCase() === inv.email?.toLowerCase()))
+      .map(inv => ({
+        ...inv,
+        id: `inv-${inv.id}`,
+        is_invitation: true,
+        role: 'user' // Default for display
+      }));
+    return [...users, ...mappedInvitations];
+  }, [users, invitations]);
+
+  // Filter users: Only Sales Department members OR those with active sales data/targets
+  // EXCLUDED: Admins who are not in sales department and have no sales data
+  const salesUsers = useMemo(() => allPotentialMembers.filter(u => {
      const inSalesDept = u.department_id && salesDeptIds.includes(u.department_id);
-     const isAdmin = u.role === 'admin';
-     // Also include users who have sales data or targets, ensuring we don't miss anyone active
+     
+     // Include users who have sales data or targets
      const hasData = dailyPerformance.some(d => d.user_email === u.email);
      const hasTarget = targets.some(t => t.user_email === u.email);
      
-     return inSalesDept || isAdmin || hasData || hasTarget;
-  });
+     // Strict inclusion: Must be explicitly Sales Dept OR Have Data OR Have Target
+     // Removed 'isAdmin' to prevent non-sales admins from cluttering the view
+     return inSalesDept || hasData || hasTarget;
+  }), [allPotentialMembers, salesDeptIds, dailyPerformance, targets]);
 
   const isSalesUser = user?.department_id && salesDeptIds.includes(user.department_id);
   const isAdmin = user?.role === 'admin';
