@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { cn } from '@/lib/utils';
 import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
-import { format, subDays, addDays, startOfWeek, endOfWeek, eachDayOfInterval, isToday, isTomorrow, parseISO, startOfDay, endOfDay } from 'date-fns';
+import { format, subDays, addDays, startOfWeek, endOfWeek, eachDayOfInterval, isToday, isTomorrow, isYesterday, parseISO, startOfDay, endOfDay } from 'date-fns';
 import {
   BarChart,
   Bar,
@@ -152,6 +152,9 @@ export default function Reports() {
     } else if (timeRange === 'tomorrow') {
       if (!t.due_date) return false;
       if (!isTomorrow(new Date(t.due_date))) return false;
+    } else if (timeRange === 'yesterday') {
+      if (!t.due_date) return false;
+      if (!isYesterday(new Date(t.due_date))) return false;
     } else {
       // For historical ranges (week, month, quarter, custom), filter by created_date
       const dateToCompare = new Date(t.created_date);
@@ -234,6 +237,10 @@ export default function Reports() {
       if (customDateRange.to) end.setTime(customDateRange.to.getTime());
     }
     if (timeRange === 'today') start = startOfDay(end);
+    if (timeRange === 'yesterday') {
+      start = startOfDay(subDays(end, 1));
+      end.setTime(endOfDay(start).getTime());
+    }
     if (timeRange === 'tomorrow') {
       start = startOfDay(addDays(end, 1));
       end.setTime(endOfDay(start).getTime());
@@ -494,6 +501,7 @@ export default function Reports() {
             <option value="week">Last 7 Days</option>
             <option value="month">Last 30 Days</option>
             <option value="quarter">Last 90 Days</option>
+            <option value="yesterday">Yesterday's Tasks</option>
             <option value="today">Today's Tasks</option>
             <option value="tomorrow">Tomorrow's Tasks</option>
             <option value="custom">Custom Range</option>
