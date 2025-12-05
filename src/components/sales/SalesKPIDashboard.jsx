@@ -109,23 +109,32 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
 
     // 1. User Stats & Daily Progress
     const userStats = salesUsers.map(user => {
+      // Filter for Tracking Period (7 Days) - Used for Effort Metrics
       const userPerf = periodPerformance.filter(p => 
         p.user_email?.toLowerCase().trim() === user.email?.toLowerCase().trim()
       );
-      
       const userActivities = periodActivities.filter(a => 
         a.user_email?.toLowerCase().trim() === user.email?.toLowerCase().trim()
       );
-      
-      // Sum up metrics (Combine Daily Performance + Individual Activities)
+
+      // Filter for MTD (Month to Date) - Used for Outcome Metrics (Closures)
+      const userPerfMTD = mtdPerformance.filter(p => 
+        p.user_email?.toLowerCase().trim() === user.email?.toLowerCase().trim()
+      );
+      const userActivitiesMTD = mtdActivities.filter(a => 
+        a.user_email?.toLowerCase().trim() === user.email?.toLowerCase().trim()
+      );
+
+      // Effort Metrics (Walk-ins, Meetings, Follow-ups) -> Use Tracking Period (7 Days)
       const walkInsCount = userPerf.reduce((acc, p) => acc + (p.walkins_count || 0), 0) + 
                            userActivities.filter(a => a.type === 'walk_in').length;
-                           
+
       const meetingsCount = userPerf.reduce((acc, p) => acc + (p.meetings_count || 0), 0);
       const followupsCount = userPerf.reduce((acc, p) => acc + (p.followups_count || 0), 0);
-      
-      const closuresCount = userPerf.reduce((acc, p) => acc + (p.bookings_count || 0), 0) + 
-                            userActivities.filter(a => (a.type === 'closure' || a.status === 'closed_won')).length;
+
+      // Outcome Metrics (Closures) -> Use MTD (Month to Date)
+      const closuresCount = userPerfMTD.reduce((acc, p) => acc + (p.bookings_count || 0), 0) + 
+                            userActivitiesMTD.filter(a => (a.type === 'closure' || a.status === 'closed_won')).length;
 
       let daysWithWalkIn = 0;
 
@@ -163,9 +172,8 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
         ? Math.ceil(monthlyWalkinTarget * (settings.tracking_period_days / 30)) 
         : monthlyWalkinTarget;
 
-      const closureTarget = isShortPeriod
-        ? Math.ceil(monthlyClosureTarget * (settings.tracking_period_days / 30))
-        : monthlyClosureTarget;
+      // Closure Target is always Monthly (MTD)
+      const closureTarget = monthlyClosureTarget;
 
       // If target is 0, consider it 100% compliant (no target = no underperformance)
       const walkInCompliance = walkInTarget > 0 ? Math.round((walkInsCount / walkInTarget) * 100) : 100;
