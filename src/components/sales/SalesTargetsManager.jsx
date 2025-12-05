@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { format } from 'date-fns';
-import { Plus, Save, Target } from 'lucide-react';
+import { Plus, Save, Target, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -60,6 +60,13 @@ export default function SalesTargetsManager({ users = [], projects = [] }) {
   const { data: targets = [] } = useQuery({
     queryKey: ['sales-targets', selectedMonth],
     queryFn: () => base44.entities.SalesTarget.filter({ month: selectedMonth }, '-created_date', 100),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id) => base44.entities.SalesTarget.delete(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['sales-targets'] });
+    },
   });
 
   const createMutation = useMutation({
@@ -285,7 +292,10 @@ export default function SalesTargetsManager({ users = [], projects = [] }) {
             </div>
 
             <DialogFooter>
-              <Button onClick={() => createMutation.mutate(formData)} disabled={createMutation.isPending}>
+              <Button 
+                onClick={() => createMutation.mutate(formData)} 
+                disabled={createMutation.isPending || (targetType === 'user' ? !formData.user_email : !formData.group_id)}
+              >
                 {createMutation.isPending ? 'Saving...' : 'Save Target'}
               </Button>
             </DialogFooter>
@@ -313,8 +323,10 @@ export default function SalesTargetsManager({ users = [], projects = [] }) {
                      <Badge className="bg-indigo-100 text-indigo-700 hover:bg-indigo-200">
                        Team: {getGroupName(target.group_id)}
                      </Badge>
-                  ) : (
+                  ) : target.user_email ? (
                      getUserName(target.user_email)
+                  ) : (
+                     <span className="text-red-500 italic text-sm">Unassigned (Invalid)</span>
                   )}
                 </TableCell>
                 <TableCell>
@@ -333,9 +345,19 @@ export default function SalesTargetsManager({ users = [], projects = [] }) {
                    </div>
                 </TableCell>
                 <TableCell className="text-right">
-                  <Button variant="ghost" size="sm" onClick={() => handleEdit(target)}>
-                    Edit
-                  </Button>
+                  <div className="flex justify-end items-center gap-1">
+                    <Button variant="ghost" size="sm" onClick={() => handleEdit(target)}>
+                      Edit
+                    </Button>
+                    <Button 
+                      variant="ghost" 
+                      size="icon" 
+                      className="h-8 w-8 text-red-500 hover:text-red-700 hover:bg-red-50" 
+                      onClick={() => deleteMutation.mutate(target.id)}
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  </div>
                 </TableCell>
               </TableRow>
             ))}
