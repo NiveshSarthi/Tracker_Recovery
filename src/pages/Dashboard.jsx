@@ -386,8 +386,8 @@ export default function Dashboard() {
              title={
                <div className="flex items-center gap-2">
                  <Select value={dueFilter} onValueChange={setDueFilter}>
-                   <SelectTrigger className="h-8 border-none shadow-none p-0 text-lg font-semibold bg-transparent focus:ring-0 hover:bg-transparent data-[placeholder]:text-slate-900">
-                     <SelectValue prefix="Due " />
+                   <SelectTrigger className="h-auto border-none shadow-none p-0 text-sm sm:text-base font-semibold bg-transparent focus:ring-0 hover:bg-transparent text-slate-900 dark:text-white">
+                     <SelectValue />
                    </SelectTrigger>
                    <SelectContent>
                      <SelectItem value="today">Due Today</SelectItem>
