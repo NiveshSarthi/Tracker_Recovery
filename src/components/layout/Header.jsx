@@ -269,165 +269,121 @@ export default function Header({ user, onToggleSidebar, notifications = [] }) {
 
       {/* Search Dialog */}
       <Dialog open={searchOpen} onOpenChange={setSearchOpen}>
-        <DialogContent className="sm:max-w-2xl p-0 gap-0 bg-slate-50/50 backdrop-blur-xl border-slate-200 shadow-2xl overflow-hidden">
-          <DialogHeader className="sr-only">
+        <DialogContent className="sm:max-w-xl">
+          <DialogHeader>
             <DialogTitle>Search</DialogTitle>
           </DialogHeader>
-          
-          {/* Search Input Area */}
-          <div className="flex items-center border-b border-slate-200 bg-white px-4 py-3">
-            <Search className="w-5 h-5 text-slate-400 mr-3" />
-            <input
-              placeholder="Type to search tasks, projects, or people..."
+          <div className="mt-4 space-y-4">
+            <Input
+              placeholder="Search tasks, projects, or people..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="flex-1 bg-transparent border-none outline-none text-lg text-slate-900 placeholder:text-slate-400 h-8"
+              className="text-lg"
               autoFocus
             />
-            <div className="hidden sm:flex items-center gap-1">
-               <kbd className="pointer-events-none inline-flex h-5 select-none items-center gap-1 rounded border bg-slate-100 px-1.5 font-mono text-[10px] font-medium text-slate-500 opacity-100">
-                 ESC
-               </kbd>
-            </div>
-          </div>
-          
-          <div className="max-h-[60vh] overflow-y-auto p-2">
-            {!searchQuery ? (
-              <div className="flex flex-col items-center justify-center py-12 text-slate-400">
-                <div className="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center mb-3">
-                  <Command className="w-6 h-6 text-slate-400" />
+            
+            <div className="max-h-[60vh] overflow-y-auto space-y-6">
+              {!searchQuery ? (
+                <div className="text-sm text-slate-500 text-center py-8">
+                  Start typing to search...
                 </div>
-                <p className="text-sm font-medium">Search for anything...</p>
-                <p className="text-xs mt-1">Tasks, Projects, People, and more</p>
-              </div>
-            ) : (
-              <div className="space-y-4">
-                {filteredResults.projects.length > 0 && (
-                  <div className="px-2">
-                    <h3 className="text-xs font-semibold text-slate-500 px-2 mb-2 mt-2">Projects</h3>
-                    <div className="space-y-1">
-                      {filteredResults.projects.map(p => (
-                        <Link 
-                          key={p.id} 
-                          to={createPageUrl(`ProjectBoard?id=${p.id}`)}
-                          onClick={() => setSearchOpen(false)}
-                          className="flex items-center gap-3 px-3 py-2.5 hover:bg-white hover:shadow-sm hover:ring-1 hover:ring-slate-200 rounded-lg group transition-all"
-                        >
-                          <div className="w-8 h-8 rounded-lg bg-indigo-100 flex items-center justify-center flex-shrink-0 text-indigo-600">
-                             <Settings className="w-4 h-4" />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <div className="font-medium text-sm text-slate-900 group-hover:text-indigo-600 truncate">{p.name}</div>
-                            <div className="text-xs text-slate-500 truncate">{p.description || 'No description'}</div>
-                          </div>
-                          <Keyboard className="w-3 h-3 text-slate-300 opacity-0 group-hover:opacity-100 transition-opacity" />
-                        </Link>
-                      ))}
+              ) : (
+                <>
+                  {filteredResults.projects.length > 0 && (
+                    <div>
+                      <h3 className="text-xs font-semibold text-slate-500 uppercase mb-2">Projects</h3>
+                      <div className="space-y-1">
+                        {filteredResults.projects.map(p => (
+                          <Link 
+                            key={p.id} 
+                            to={createPageUrl(`ProjectBoard?id=${p.id}`)}
+                            onClick={() => setSearchOpen(false)}
+                            className="block p-2 hover:bg-slate-100 rounded-lg overflow-hidden group"
+                          >
+                            <div className="font-medium truncate text-slate-900 group-hover:text-indigo-600">{p.name}</div>
+                            <div className="text-xs text-slate-500 truncate">{p.description}</div>
+                          </Link>
+                        ))}
+                      </div>
                     </div>
-                  </div>
-                )}
+                  )}
 
-                {filteredResults.tasks.length > 0 && (
-                  <div className="px-2">
-                    <h3 className="text-xs font-semibold text-slate-500 px-2 mb-2 mt-2">Tasks</h3>
-                    <div className="space-y-1">
-                      {filteredResults.tasks.map(t => (
-                        <Link 
-                          key={t.id} 
-                          to={createPageUrl(`TaskDetail?id=${t.id}`)}
-                          onClick={() => setSearchOpen(false)}
-                          className="flex items-center gap-3 px-3 py-2.5 hover:bg-white hover:shadow-sm hover:ring-1 hover:ring-slate-200 rounded-lg group transition-all"
-                        >
-                          <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${
-                             t.status === 'done' ? 'bg-emerald-100 text-emerald-600' : 'bg-blue-100 text-blue-600'
-                          }`}>
-                             {t.status === 'done' ? <Settings className="w-4 h-4" /> : <Command className="w-4 h-4" />}
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-2">
-                               <span className="font-medium text-sm text-slate-900 group-hover:text-indigo-600 truncate">{t.title}</span>
-                               {t.priority === 'high' || t.priority === 'critical' ? (
-                                  <span className="w-2 h-2 rounded-full bg-red-500" />
-                               ) : null}
+                  {filteredResults.tasks.length > 0 && (
+                    <div>
+                      <h3 className="text-xs font-semibold text-slate-500 uppercase mb-2">Tasks</h3>
+                      <div className="space-y-1">
+                        {filteredResults.tasks.map(t => (
+                          <Link 
+                            key={t.id} 
+                            to={createPageUrl(`TaskDetail?id=${t.id}`)}
+                            onClick={() => setSearchOpen(false)}
+                            className="block p-2 hover:bg-slate-100 rounded-lg overflow-hidden group"
+                          >
+                            <div className="flex items-center justify-between gap-2 w-full">
+                              <span className="font-medium truncate flex-1 min-w-0 text-slate-900 group-hover:text-indigo-600">{t.title}</span>
+                              <Badge variant="outline" className="text-[10px] flex-shrink-0">{t.status}</Badge>
                             </div>
-                            <div className="flex items-center gap-2 mt-0.5">
-                               <Badge variant="secondary" className="text-[10px] px-1 py-0 h-4 font-normal text-slate-500">{t.status}</Badge>
-                               <span className="text-xs text-slate-400 truncate max-w-[200px]">{t.description || 'No description'}</span>
+                            <div className="text-xs text-slate-500 truncate">{t.description}</div>
+                          </Link>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {filteredResults.users.length > 0 && (
+                    <div>
+                      <h3 className="text-xs font-semibold text-slate-500 uppercase mb-2">People</h3>
+                      <div className="space-y-1">
+                        {filteredResults.users.map(u => (
+                          <div key={u.id} className="flex items-center gap-3 p-2 hover:bg-slate-100 rounded-lg overflow-hidden">
+                            <Avatar className="w-8 h-8 flex-shrink-0">
+                              <AvatarImage src={u.avatar_url} />
+                              <AvatarFallback>{getInitials(u.full_name)}</AvatarFallback>
+                            </Avatar>
+                            <div className="min-w-0 flex-1">
+                              <div className="font-medium text-sm truncate">{u.full_name}</div>
+                              <div className="text-xs text-slate-500 truncate">{u.email}</div>
                             </div>
                           </div>
-                          <Keyboard className="w-3 h-3 text-slate-300 opacity-0 group-hover:opacity-100 transition-opacity" />
-                        </Link>
-                      ))}
+                        ))}
+                      </div>
                     </div>
-                  </div>
-                )}
+                  )}
 
-                {filteredResults.users.length > 0 && (
-                  <div className="px-2">
-                    <h3 className="text-xs font-semibold text-slate-500 px-2 mb-2 mt-2">People</h3>
-                    <div className="space-y-1">
-                      {filteredResults.users.map(u => (
-                        <div key={u.id} className="flex items-center gap-3 px-3 py-2.5 hover:bg-white hover:shadow-sm hover:ring-1 hover:ring-slate-200 rounded-lg group transition-all cursor-pointer">
-                          <Avatar className="w-8 h-8 flex-shrink-0">
-                            <AvatarImage src={u.avatar_url} />
-                            <AvatarFallback className="bg-slate-100 text-slate-600">{getInitials(u.full_name)}</AvatarFallback>
-                          </Avatar>
-                          <div className="min-w-0 flex-1">
-                            <div className="font-medium text-sm text-slate-900 group-hover:text-indigo-600 truncate">{u.full_name}</div>
-                            <div className="text-xs text-slate-500 truncate">{u.email}</div>
+                  {filteredResults.depts.length > 0 && (
+                    <div>
+                      <h3 className="text-xs font-semibold text-slate-500 uppercase mb-2">Departments</h3>
+                      <div className="space-y-1">
+                        {filteredResults.depts.map(d => (
+                          <div key={d.id} className="block p-2 hover:bg-slate-100 rounded-lg overflow-hidden">
+                            <div className="font-medium text-sm truncate">{d.name}</div>
                           </div>
-                        </div>
-                      ))}
+                        ))}
+                      </div>
                     </div>
-                  </div>
-                )}
+                  )}
 
-                {filteredResults.depts.length > 0 && (
-                  <div className="px-2">
-                    <h3 className="text-xs font-semibold text-slate-500 px-2 mb-2 mt-2">Departments</h3>
-                    <div className="space-y-1">
-                      {filteredResults.depts.map(d => (
-                        <div key={d.id} className="flex items-center gap-3 px-3 py-2 hover:bg-white hover:shadow-sm hover:ring-1 hover:ring-slate-200 rounded-lg group transition-all cursor-default">
-                          <Settings className="w-4 h-4 text-slate-400" />
-                          <div className="font-medium text-sm text-slate-700">{d.name}</div>
-                        </div>
-                      ))}
+                  {filteredResults.groups.length > 0 && (
+                    <div>
+                      <h3 className="text-xs font-semibold text-slate-500 uppercase mb-2">Groups</h3>
+                      <div className="space-y-1">
+                        {filteredResults.groups.map(g => (
+                          <div key={g.id} className="block p-2 hover:bg-slate-100 rounded-lg overflow-hidden">
+                            <div className="font-medium text-sm truncate">{g.name}</div>
+                          </div>
+                        ))}
+                      </div>
                     </div>
-                  </div>
-                )}
+                  )}
 
-                {filteredResults.groups.length > 0 && (
-                  <div className="px-2">
-                    <h3 className="text-xs font-semibold text-slate-500 px-2 mb-2 mt-2">Groups</h3>
-                    <div className="space-y-1">
-                      {filteredResults.groups.map(g => (
-                        <div key={g.id} className="flex items-center gap-3 px-3 py-2 hover:bg-white hover:shadow-sm hover:ring-1 hover:ring-slate-200 rounded-lg group transition-all cursor-default">
-                          <User className="w-4 h-4 text-slate-400" />
-                          <div className="font-medium text-sm text-slate-700">{g.name}</div>
-                        </div>
-                      ))}
+                  {Object.values(filteredResults).every(arr => arr.length === 0) && (
+                    <div className="text-center py-8 text-slate-500">
+                      No results found for "{searchQuery}"
                     </div>
-                  </div>
-                )}
-
-                {Object.values(filteredResults).every(arr => arr.length === 0) && (
-                  <div className="flex flex-col items-center justify-center py-12 text-slate-500">
-                    <Search className="w-8 h-8 text-slate-300 mb-2" />
-                    <p className="text-sm">No results found for "{searchQuery}"</p>
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-          
-          <div className="border-t border-slate-200 bg-slate-50/50 p-2 text-[10px] text-slate-400 flex items-center justify-between px-4">
-             <div className="flex gap-3">
-                <span><kbd className="font-sans font-bold">↑↓</kbd> Navigate</span>
-                <span><kbd className="font-sans font-bold">↵</kbd> Select</span>
-             </div>
-             <div>
-                <span>Base44 Search</span>
-             </div>
+                  )}
+                </>
+              )}
+            </div>
           </div>
         </DialogContent>
       </Dialog>
