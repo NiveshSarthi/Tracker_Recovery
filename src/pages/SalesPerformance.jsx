@@ -342,15 +342,6 @@ export default function SalesPerformance() {
         </TabsList>
 
         <TabsContent value="overview">
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
-             <div className="lg:col-span-2">
-                <TargetVsActual user={user} allUsers={salesUsers} />
-             </div>
-             <div className="lg:col-span-1">
-                {/* Placeholder for future mini widgets */}
-             </div>
-          </div>
-
           <div className="mb-8">
             <h2 className="text-lg font-semibold text-slate-900 mb-4">Deep Dive Analytics</h2>
             <SalesKPIDashboard 
