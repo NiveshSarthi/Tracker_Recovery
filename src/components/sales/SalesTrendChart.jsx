@@ -19,6 +19,14 @@ export default function SalesTrendChart({ data, period }) {
                     <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.3}/>
                     <stop offset="95%" stopColor="#3b82f6" stopOpacity={0}/>
                   </linearGradient>
+                  <linearGradient id="colorMeetings" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#a855f7" stopOpacity={0.3}/>
+                    <stop offset="95%" stopColor="#a855f7" stopOpacity={0}/>
+                  </linearGradient>
+                  <linearGradient id="colorFollowups" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#f59e0b" stopOpacity={0.3}/>
+                    <stop offset="95%" stopColor="#f59e0b" stopOpacity={0}/>
+                  </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} />
                 <XAxis 
@@ -40,7 +48,27 @@ export default function SalesTrendChart({ data, period }) {
                   fillOpacity={1} 
                   fill="url(#colorWalkIns)" 
                   name="Walk-Ins"
+                  stackId="1"
                 />
+                <Area 
+                  type="monotone" 
+                  dataKey="meetings" 
+                  stroke="#a855f7" 
+                  fillOpacity={1} 
+                  fill="url(#colorMeetings)" 
+                  name="Meetings"
+                  stackId="2"
+                />
+                <Area 
+                  type="monotone" 
+                  dataKey="followups" 
+                  stroke="#f59e0b" 
+                  fillOpacity={1} 
+                  fill="url(#colorFollowups)" 
+                  name="Follow-ups"
+                  stackId="3"
+                />
+                <Legend />
               </AreaChart>
             </ResponsiveContainer>
           </div>
