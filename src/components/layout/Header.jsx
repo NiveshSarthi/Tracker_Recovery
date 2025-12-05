@@ -298,13 +298,18 @@ export default function Header({ user, onToggleSidebar, notifications = [] }) {
       </header>
 
       {/* Search Dialog */}
-      <CommandDialog open={searchOpen} onOpenChange={setSearchOpen}>
-        <CommandInput 
-          placeholder="Type to search tasks, projects, or people..." 
-          value={searchQuery}
-          onValueChange={setSearchQuery}
-        />
-        <CommandList className="max-h-[60vh]">
+      <Dialog open={searchOpen} onOpenChange={setSearchOpen}>
+        <DialogContent className="p-0 overflow-hidden shadow-2xl sm:max-w-2xl">
+          <Command 
+            shouldFilter={false} 
+            className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-slate-500 dark:[&_[cmdk-group-heading]]:text-slate-400 [&_[cmdk-group]:not([hidden])_~[cmdk-group]]:pt-0 [&_[cmdk-group]]:px-2 [&_[cmdk-input-wrapper]_svg]:h-5 [&_[cmdk-input-wrapper]_svg]:w-5 [&_[cmdk-input]]:h-12 [&_[cmdk-item]]:px-2 [&_[cmdk-item]]:py-3 [&_[cmdk-item]_svg]:h-5 [&_[cmdk-item]_svg]:w-5"
+          >
+            <CommandInput 
+              placeholder="Type to search tasks, projects, or people..." 
+              value={searchQuery}
+              onValueChange={setSearchQuery}
+            />
+            <CommandList className="max-h-[60vh]">
           <CommandEmpty>
             <div className="flex flex-col items-center justify-center py-6 text-slate-500">
               <Search className="w-8 h-8 text-slate-300 mb-2" />
@@ -462,7 +467,9 @@ export default function Header({ user, onToggleSidebar, notifications = [] }) {
               )}
 
             </CommandList>
-      </CommandDialog>
+          </Command>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }
