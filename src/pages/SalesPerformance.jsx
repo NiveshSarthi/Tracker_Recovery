@@ -63,6 +63,9 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import SalesKPIDashboard from '@/components/sales/SalesKPIDashboard';
 import SalesHierarchyView from '@/components/sales/SalesHierarchyView';
+import SalesTargetsManager from '@/components/sales/SalesTargetsManager';
+import DailyPerformanceUpdate from '@/components/sales/DailyPerformanceUpdate';
+import TargetVsActual from '@/components/sales/TargetVsActual';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 const sourceLabels = {
@@ -118,6 +121,11 @@ export default function SalesPerformance() {
   const { data: usersFromEntity = [] } = useQuery({
     queryKey: ['users'],
     queryFn: () => base44.entities.User.list('-created_date', 2000),
+  });
+
+  const { data: projects = [] } = useQuery({
+    queryKey: ['projects'],
+    queryFn: () => base44.entities.Project.list(),
   });
 
   const { data: invitations = [] } = useQuery({
@@ -316,13 +324,17 @@ export default function SalesPerformance() {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Sales Performance</h1>
-          <p className="text-slate-500 mt-1">Track KPIs and manage sales activities</p>
+          <p className="text-slate-500 mt-1">Track targets, daily efforts, and achievements</p>
+        </div>
+        <div className="flex items-center gap-2">
+           <DailyPerformanceUpdate user={user} projects={projects} />
         </div>
       </div>
 
       <Tabs defaultValue="overview" className="w-full">
-        <TabsList className="mb-6">
+        <TabsList className="mb-6 flex-wrap h-auto gap-2">
           <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="targets">Targets & Achievements</TabsTrigger>
           <TabsTrigger value="hierarchy">Hierarchy View</TabsTrigger>
           <TabsTrigger value="approvals">Approvals</TabsTrigger>
           <TabsTrigger value="activities">Activity Logs</TabsTrigger>
@@ -330,14 +342,38 @@ export default function SalesPerformance() {
         </TabsList>
 
         <TabsContent value="overview">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
+             <div className="lg:col-span-2">
+                <TargetVsActual user={user} allUsers={salesUsers} />
+             </div>
+             <div className="lg:col-span-1">
+                {/* Placeholder for future mini widgets */}
+             </div>
+          </div>
+
           <div className="mb-8">
-            <h2 className="text-lg font-semibold text-slate-900 mb-4">Overview</h2>
+            <h2 className="text-lg font-semibold text-slate-900 mb-4">Deep Dive Analytics</h2>
             <SalesKPIDashboard 
               currentUser={user} 
               users={allUsers} 
               departments={departments}
             />
           </div>
+        </TabsContent>
+
+        <TabsContent value="targets">
+           <div className="space-y-8">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                 <TargetVsActual user={user} allUsers={salesUsers} />
+              </div>
+
+              {user.role === 'admin' && (
+                 <div>
+                    <h2 className="text-lg font-semibold text-slate-900 mb-4">Assign Targets</h2>
+                    <SalesTargetsManager users={salesUsers} projects={projects} />
+                 </div>
+              )}
+           </div>
         </TabsContent>
 
         <TabsContent value="hierarchy">
