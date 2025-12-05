@@ -165,11 +165,16 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
       const dayStrFormatted = format(day, 'yyyy-MM-dd');
       
       const dayPerfs = periodPerformance.filter(p => p.dateStr === dayStrFormatted);
+      const dayActs = periodActivities.filter(a => a.dateStr === dayStrFormatted);
       
-      const dayWalkIns = dayPerfs.reduce((acc, p) => acc + (p.walkins_count || 0), 0);
+      const dayWalkIns = dayPerfs.reduce((acc, p) => acc + (p.walkins_count || 0), 0) + 
+                         dayActs.filter(a => a.type === 'walk_in').length;
+                         
       const dayMeetings = dayPerfs.reduce((acc, p) => acc + (p.meetings_count || 0), 0);
       const dayFollowups = dayPerfs.reduce((acc, p) => acc + (p.followups_count || 0), 0);
-      const dayClosures = dayPerfs.reduce((acc, p) => acc + (p.bookings_count || 0), 0);
+      
+      const dayClosures = dayPerfs.reduce((acc, p) => acc + (p.bookings_count || 0), 0) + 
+                          dayActs.filter(a => a.type === 'closure').length;
 
       return {
         date: dateStr,
