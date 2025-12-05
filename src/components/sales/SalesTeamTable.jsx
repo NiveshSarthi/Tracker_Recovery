@@ -116,7 +116,7 @@ export default function SalesTeamTable({ userStats, trackingPeriod }) {
                 <TableCell>
                   <div className="flex justify-center gap-1">
                     <TooltipProvider>
-                      {stat.dailyProgress.map((day, i) => (
+                      {stat.dailyProgress.slice(-7).map((day, i) => (
                         <Tooltip key={i}>
                           <TooltipTrigger>
                             <div 
