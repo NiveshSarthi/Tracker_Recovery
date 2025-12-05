@@ -60,13 +60,16 @@ export default function Header({ user, onToggleSidebar, notifications = [] }) {
 
   const { data: searchProjects = [] } = useQuery({
     queryKey: ['search-projects'],
-    queryFn: () => base44.entities.Project.list('-updated_date', 100),
+    queryFn: () => base44.entities.Project.list('-updated_date', 500),
     enabled: searchOpen,
   });
 
   const { data: searchUsers = [] } = useQuery({
     queryKey: ['search-users'],
-    queryFn: () => base44.entities.User.list(),
+    queryFn: async () => {
+      const res = await base44.functions.invoke('getDashboardUsers');
+      return res.data?.users || [];
+    },
     enabled: searchOpen,
   });
 
