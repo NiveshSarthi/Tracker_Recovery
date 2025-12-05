@@ -90,6 +90,20 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
       ...a,
       dateStr: format(new Date(a.date), 'yyyy-MM-dd')
     }));
+    
+    // MTD Calculations
+    const startOfMonthDate = new Date(today.getFullYear(), today.getMonth(), 1);
+    const mtdPerformance = dailyPerformance.filter(p => new Date(p.date) >= startOfMonthDate && new Date(p.date) <= endDate);
+    const mtdActivities = salesActivities.filter(a => new Date(a.date) >= startOfMonthDate && new Date(a.date) <= endDate);
+    
+    // Today's Stats
+    const todayStr = format(today, 'yyyy-MM-dd');
+    const todayPerformance = dailyPerformance.filter(p => format(new Date(p.date), 'yyyy-MM-dd') === todayStr);
+    const todayActivities = salesActivities.filter(a => format(new Date(a.date), 'yyyy-MM-dd') === todayStr);
+    
+    const todayWalkIns = todayPerformance.reduce((acc, p) => acc + (p.walkins_count || 0), 0) + todayActivities.filter(a => a.type === 'walk_in').length;
+    const todayMeetings = todayPerformance.reduce((acc, p) => acc + (p.meetings_count || 0), 0);
+    const todayFollowups = todayPerformance.reduce((acc, p) => acc + (p.followups_count || 0), 0);
 
     // 1. User Stats & Daily Progress
     const userStats = salesUsers.map(user => {
@@ -134,15 +148,13 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
         };
       });
 
-      const walkInKPI = daysWithWalkIn / settings.tracking_period_days;
-      const closureKPI = closuresCount >= settings.min_closures_per_period;
-      
-      // Calculate Volume-based Compliance as requested
-      const totalUserTargetWalkIns = settings.tracking_period_days * settings.min_walkins_per_day;
-      const walkInCompliance = Math.round((walkInsCount / (totalUserTargetWalkIns || 1)) * 100); 
-      
-      const totalUserTargetClosures = settings.min_closures_per_period;
-      const closureCompliance = Math.round((closuresCount / (totalUserTargetClosures || 1)) * 100);
+      // Target Calculation for User
+      const userTarget = targets.find(t => t.user_email === user.email);
+      const walkInTarget = userTarget?.walkin_target || (settings.tracking_period_days * settings.min_walkins_per_day);
+      const closureTarget = userTarget?.booking_count_target || settings.min_closures_per_period;
+
+      const walkInCompliance = Math.round((walkInsCount / (walkInTarget || 1)) * 100); 
+      const closureCompliance = Math.round((closuresCount / (closureTarget || 1)) * 100);
 
       return {
         user,
@@ -152,8 +164,8 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
         closuresCount,
         dailyProgress,
         walkInCompliance, 
-        closureKPI,
-        closureCompliance
+        closureCompliance,
+        targets: { walkInTarget, closureTarget }
       };
     });
 
@@ -163,11 +175,15 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
     const totalFollowups = userStats.reduce((acc, s) => acc + s.followupsCount, 0);
     const totalClosures = userStats.reduce((acc, s) => acc + s.closuresCount, 0);
     
-    const totalExpectedWalkIns = (salesUsers.length || 1) * settings.tracking_period_days * settings.min_walkins_per_day;
-    const totalExpectedClosures = (salesUsers.length || 1) * settings.min_closures_per_period;
+    // MTD & Target Aggregations
+    const teamBookingTarget = targets.reduce((acc, t) => acc + (t.booking_count_target || 0), 0);
+    const mtdBookings = mtdPerformance.reduce((acc, p) => acc + (p.bookings_count || 0), 0) + mtdActivities.filter(a => a.type === 'closure').length;
+    const mtdPerformancePct = teamBookingTarget > 0 ? Math.round((mtdBookings / teamBookingTarget) * 100) : 0;
     
-    const teamWalkInCompliance = Math.round((totalWalkIns / totalExpectedWalkIns) * 100);
-    const teamClosureCompliance = Math.round((totalClosures / totalExpectedClosures) * 100);
+    // Forecast (Linear Projection)
+    const dayOfMonth = today.getDate();
+    const daysInMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
+    const forecastBookings = dayOfMonth > 0 ? Math.round((mtdBookings / dayOfMonth) * daysInMonth) : 0;
 
     // 3. Chart Data (Aggregation by Date)
     const chartData = periodDays.map(day => {
