@@ -402,6 +402,7 @@ export default function Header({ user, onToggleSidebar, notifications = [] }) {
                       key={u.id}
                       value={`user-${u.id}-${u.full_name}`}
                       onSelect={() => {
+                        navigate(createPageUrl('Team'));
                         setSearchOpen(false);
                       }}
                     >
@@ -426,7 +427,10 @@ export default function Header({ user, onToggleSidebar, notifications = [] }) {
                     <CommandItem
                       key={d.id}
                       value={`dept-${d.id}-${d.name}`}
-                      onSelect={() => setSearchOpen(false)}
+                      onSelect={() => {
+                        navigate(createPageUrl('UserManagement'));
+                        setSearchOpen(false);
+                      }}
                     >
                       <div className="flex items-center gap-3 w-full">
                         <Settings className="w-4 h-4 text-slate-400" />
@@ -443,7 +447,10 @@ export default function Header({ user, onToggleSidebar, notifications = [] }) {
                     <CommandItem
                       key={g.id}
                       value={`group-${g.id}-${g.name}`}
-                      onSelect={() => setSearchOpen(false)}
+                      onSelect={() => {
+                        navigate(createPageUrl('GroupManagement'));
+                        setSearchOpen(false);
+                      }}
                     >
                       <div className="flex items-center gap-3 w-full">
                         <User className="w-4 h-4 text-slate-400" />
