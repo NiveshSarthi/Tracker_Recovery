@@ -38,6 +38,11 @@ export default function TargetVsActual({ user, allUsers = [] }) {
     }
   });
 
+  const { data: salesActivities = [] } = useQuery({
+    queryKey: ['sales-activities', selectedMonth],
+    queryFn: () => base44.entities.SalesActivity.list('-date', 2000),
+  });
+
   const metrics = useMemo(() => {
     // Filter Daily Performance by Month
     const start = startOfMonth(parseISO(`${selectedMonth}-01`));
@@ -46,6 +51,11 @@ export default function TargetVsActual({ user, allUsers = [] }) {
     const periodPerformance = dailyPerformance.filter(p => {
        const d = new Date(p.date);
        return d >= start && d <= end;
+    });
+
+    const periodActivities = salesActivities.filter(a => {
+      const d = new Date(a.date);
+      return d >= start && d <= end;
     });
 
     // Determine the list of relevant users if a Group is selected
