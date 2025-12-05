@@ -37,6 +37,11 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
     queryFn: () => base44.entities.DailySalesPerformance.filter({}, '-date', 1000),
   });
 
+  const { data: salesActivities = [] } = useQuery({
+    queryKey: ['sales-activities-dashboard'],
+    queryFn: () => base44.entities.SalesActivity.filter({}, '-date', 1000),
+  });
+
   const { data: kpiSettings = [] } = useQuery({
     queryKey: ['kpi-settings'],
     queryFn: () => base44.entities.SalesKPISettings.list('-created_date', 1),
