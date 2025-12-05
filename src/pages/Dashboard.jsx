@@ -280,24 +280,11 @@ export default function Dashboard() {
           color="indigo"
         />
         <StatsCard
-          title={`Due ${dueFilter === 'week' ? 'Week' : dueFilter.charAt(0).toUpperCase() + dueFilter.slice(1)}`}
+          title="Due Today"
           value={dueTasks.length}
           subtitle={dueTasks.length > 0 ? "Focus on these" : "All clear!"}
           icon={Calendar}
           color="blue"
-          action={
-            <Select value={dueFilter} onValueChange={setDueFilter}>
-              <SelectTrigger className="h-6 w-[90px] text-[10px] px-2">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="yesterday">Yesterday</SelectItem>
-                <SelectItem value="today">Today</SelectItem>
-                <SelectItem value="tomorrow">Tomorrow</SelectItem>
-                <SelectItem value="week">This Week</SelectItem>
-              </SelectContent>
-            </Select>
-          }
         />
         <StatsCard
           title="Overdue"
