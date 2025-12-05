@@ -72,7 +72,24 @@ export default function SalesPerformance() {
   });
 
   const salesDeptIds = departments.filter(d => d.name?.toLowerCase().includes('sales')).map(d => d.id);
-  const salesUsers = users.filter(u => u.department_id && salesDeptIds.includes(u.department_id));
+  
+  // More robust sales user selection:
+  // 1. Users in Sales Department
+  // 2. Users who have logged daily performance data
+  // 3. Users who have sales targets assigned
+  // 4. If no departments defined yet, show all users (fallback for small teams)
+  const salesUsers = users.filter(u => {
+     const inSalesDept = u.department_id && salesDeptIds.includes(u.department_id);
+     const hasData = dailyPerformance.some(d => d.user_email === u.email);
+     const hasTarget = targets.some(t => t.user_email === u.email);
+     const isMyself = u.email === user?.email;
+     
+     if (salesDeptIds.length > 0) {
+         return inSalesDept || hasData || hasTarget || isMyself;
+     }
+     return true; // Fallback: show all if no sales structure defined
+  });
+
   const isSalesUser = user?.department_id && salesDeptIds.includes(user.department_id);
   const isAdmin = user?.role === 'admin';
 
