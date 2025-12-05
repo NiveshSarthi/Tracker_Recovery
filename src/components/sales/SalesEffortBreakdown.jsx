@@ -46,14 +46,11 @@ export default function SalesEffortBreakdown({ userStats }) {
               <TableHead className="text-center cursor-pointer hover:bg-slate-50" onClick={() => requestSort('meetingsCount')}>
                 <div className="flex items-center justify-center gap-2">Meetings <ArrowUpDown className="w-4 h-4" /></div>
               </TableHead>
-              <TableHead className="text-center cursor-pointer hover:bg-slate-50" onClick={() => requestSort('followupsCount')}>
-                <div className="flex items-center justify-center gap-2">Follow-ups <ArrowUpDown className="w-4 h-4" /></div>
-              </TableHead>
               <TableHead className="text-center cursor-pointer hover:bg-slate-50" onClick={() => requestSort('siteVisitsCount')}>
                 <div className="flex items-center justify-center gap-2">Site Visits <ArrowUpDown className="w-4 h-4" /></div>
               </TableHead>
               <TableHead className="text-center cursor-pointer hover:bg-slate-50" onClick={() => requestSort('bookingsCount')}>
-                <div className="flex items-center justify-center gap-2">Bookings <ArrowUpDown className="w-4 h-4" /></div>
+                <div className="flex items-center justify-center gap-2">Closures <ArrowUpDown className="w-4 h-4" /></div>
               </TableHead>
             </TableRow>
           </TableHeader>
@@ -78,10 +75,6 @@ export default function SalesEffortBreakdown({ userStats }) {
                 <TableCell className="text-center">
                    <div className="font-medium">{stat.meetingsCount}</div>
                    {stat.targets.meetings > 0 && <div className="text-[10px] text-slate-400">Target: {stat.targets.meetings}</div>}
-                </TableCell>
-                <TableCell className="text-center">
-                   <div className="font-medium">{stat.followupsCount}</div>
-                   {stat.targets.followups > 0 && <div className="text-[10px] text-slate-400">Target: {stat.targets.followups}</div>}
                 </TableCell>
                 <TableCell className="text-center">
                    <div className="font-medium">{stat.siteVisitsCount}</div>

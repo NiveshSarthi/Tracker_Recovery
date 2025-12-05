@@ -250,14 +250,6 @@ export default function SalesTargetsManager({ users = [], projects = [] }) {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-amber-600">Follow-ups</Label>
-                  <Input 
-                    type="number" 
-                    value={formData.followup_target} 
-                    onChange={(e) => setFormData(prev => ({ ...prev, followup_target: parseInt(e.target.value) || 0 }))}
-                  />
-                </div>
-                <div className="space-y-2">
                   <Label className="text-indigo-600">Site Visits</Label>
                   <Input 
                     type="number" 
@@ -269,7 +261,7 @@ export default function SalesTargetsManager({ users = [], projects = [] }) {
 
               <div className="grid grid-cols-2 gap-4 border-t pt-4 bg-slate-50 p-2 rounded-md">
                 <div className="space-y-2">
-                  <Label className="text-emerald-600 font-semibold">Monthly Booking Count</Label>
+                  <Label className="text-emerald-600 font-semibold">Closures (Monthly)</Label>
                   <Input 
                     type="number" 
                     value={formData.booking_count_target} 
@@ -277,7 +269,7 @@ export default function SalesTargetsManager({ users = [], projects = [] }) {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-emerald-600 font-semibold">Monthly Booking Value</Label>
+                  <Label className="text-emerald-600 font-semibold">Closures Value (Monthly)</Label>
                   <Input 
                     type="number" 
                     value={formData.booking_value_target} 
@@ -288,7 +280,7 @@ export default function SalesTargetsManager({ users = [], projects = [] }) {
               
               <div className="grid grid-cols-2 gap-4 pt-2">
                  <div className="space-y-2">
-                    <Label className="text-blue-600 font-semibold">Weekly Booking Target</Label>
+                    <Label className="text-blue-600 font-semibold">Weekly Closures Target</Label>
                     <Input 
                       type="number" 
                       value={formData.weekly_booking_target} 
@@ -315,8 +307,8 @@ export default function SalesTargetsManager({ users = [], projects = [] }) {
               <TableHead>Project</TableHead>
               <TableHead className="text-center">Walk-ins</TableHead>
               <TableHead className="text-center">Meetings</TableHead>
-              <TableHead className="text-center">Follow-ups</TableHead>
-              <TableHead className="text-center">Bookings (M/W)</TableHead>
+              <TableHead className="text-center">Site Visits</TableHead>
+              <TableHead className="text-center">Closures (M/W)</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
             </TableHeader>
@@ -337,7 +329,7 @@ export default function SalesTargetsManager({ users = [], projects = [] }) {
                 </TableCell>
                 <TableCell className="text-center">{target.walkin_target}</TableCell>
                 <TableCell className="text-center">{target.meeting_target}</TableCell>
-                <TableCell className="text-center">{target.followup_target}</TableCell>
+                <TableCell className="text-center">{target.site_visit_target}</TableCell>
                 <TableCell className="text-center">
                    <div className="flex flex-col items-center">
                      <span>{target.booking_count_target} / mo</span>
