@@ -427,6 +427,7 @@ export default function Dashboard() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 items-start">
         <div className="md:col-span-1 space-y-6">
            <RecentTasks 
+             users={allTeamMembers}
              tasks={dueTasks} 
              title={
                <div className="flex items-center gap-2">
@@ -462,6 +463,7 @@ export default function Dashboard() {
              userGroups={userGroups}
            />
            <RecentTasks 
+             users={allTeamMembers}
              tasks={filteredActiveTasks.slice(0, 5)} 
              title="Active Tasks"
              viewAllLink={viewAllTasks && isAdmin ? 'TeamTasks' : 'MyTasks'}
@@ -531,6 +533,7 @@ export default function Dashboard() {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
         <VelocityChart tasks={tasks} />
         <RecentTasks 
+          users={allTeamMembers}
           tasks={upcomingTasks.slice(0, 5)} 
           title="Upcoming This Week"
         />

@@ -30,10 +30,14 @@ const statusConfig = {
   blocked: { label: 'Blocked', color: 'bg-red-100 text-red-600' },
 };
 
-export default function RecentTasks({ tasks = [], title = "Recent Tasks", viewAllLink = "MyTasks", extraControls }) {
-  const getInitials = (email) => {
-    if (!email) return '?';
-    return email.slice(0, 2).toUpperCase();
+export default function RecentTasks({ tasks = [], users = [], title = "Recent Tasks", viewAllLink = "MyTasks", extraControls }) {
+  const getFirstName = (email) => {
+    if (!email) return '';
+    const user = users.find(u => u.email === email);
+    if (user && user.full_name) {
+      return user.full_name.split(' ')[0];
+    }
+    return email.split('@')[0]; // Fallback to part of email if user not found
   };
 
   const getDueDateLabel = (dateStr) => {
@@ -123,11 +127,9 @@ export default function RecentTasks({ tasks = [], title = "Recent Tasks", viewAl
                       
                       {task.assignee_email && (
                         <div className="flex items-center gap-1">
-                          <Avatar className="w-4 h-4">
-                            <AvatarFallback className="text-[8px] bg-indigo-100 text-indigo-600">
-                              {getInitials(task.assignee_email)}
-                            </AvatarFallback>
-                          </Avatar>
+                          <span className="text-xs font-medium text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-slate-700 px-1.5 py-0.5 rounded-md">
+                            {getFirstName(task.assignee_email)}
+                          </span>
                         </div>
                       )}
                     </div>
