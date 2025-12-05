@@ -7,6 +7,7 @@ import { Progress } from '@/components/ui/progress';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 import { Target, TrendingUp, Trophy, CalendarDays } from 'lucide-react';
+import SalesEffortBreakdown from './SalesEffortBreakdown';
 
 export default function TargetVsActual({ user, allUsers = [] }) {
   const [selectedMonth, setSelectedMonth] = useState(format(new Date(), 'yyyy-MM'));
@@ -105,15 +106,45 @@ export default function TargetVsActual({ user, allUsers = [] }) {
     const currentWeekPerformance = filteredPerformance.filter(p => isSameWeek(parseISO(p.date), today));
     const weeklyActualBookings = currentWeekPerformance.reduce((acc, p) => acc + (p.bookings_count || 0), 0);
 
+    // Calculate User-wise Breakdown
+    const breakdown = allUsers.map(u => {
+       // Get user's actuals
+       const userPerf = dailyPerformances.filter(p => p.user_email === u.email);
+       
+       // Get user's targets (direct + group)
+       // Note: Group targets are usually shared, so we might not want to sum them into user's personal target unless user has a share.
+       // For simplicity, we only show DIRECT user targets in breakdown, or we show "Group Target" if this user is part of a group with a target?
+       // Let's stick to Direct User Targets for breakdown to avoid confusion.
+       const userTargets = targets.filter(t => t.user_email === u.email);
+       
+       return {
+         email: u.email,
+         name: u.full_name || u.email,
+         walkInsCount: userPerf.reduce((acc, p) => acc + (p.walkins_count || 0), 0),
+         meetingsCount: userPerf.reduce((acc, p) => acc + (p.meetings_count || 0), 0),
+         followupsCount: userPerf.reduce((acc, p) => acc + (p.followups_count || 0), 0),
+         siteVisitsCount: userPerf.reduce((acc, p) => acc + (p.site_visits_count || 0), 0),
+         bookingsCount: userPerf.reduce((acc, p) => acc + (p.bookings_count || 0), 0),
+         targets: userTargets.reduce((acc, t) => ({
+            walkins: acc.walkins + (t.walkin_target || 0),
+            meetings: acc.meetings + (t.meeting_target || 0),
+            followups: acc.followups + (t.followup_target || 0),
+            site_visits: acc.site_visits + (t.site_visit_target || 0),
+            bookings: acc.bookings + (t.booking_count_target || 0),
+         }), { walkins: 0, meetings: 0, followups: 0, site_visits: 0, bookings: 0 })
+       };
+    });
+
     return { 
       target: totalTarget, 
       actual: totalActual,
       weekly: {
         target: totalTarget.weekly_bookings,
         actual: weeklyActualBookings
-      }
+      },
+      breakdown
     };
-  }, [targets, dailyPerformances, selectedUserEmail, selectedGroupId, selectedProjectId, groups]);
+  }, [targets, dailyPerformances, selectedUserEmail, selectedGroupId, selectedProjectId, groups, allUsers]);
 
   const renderProgress = (label, actual, target, colorClass) => {
     const percentage = target > 0 ? Math.min(Math.round((actual / target) * 100), 100) : 0;
@@ -217,6 +248,10 @@ export default function TargetVsActual({ user, allUsers = [] }) {
               </div>
            )}
         </div>
+
+        {user?.role === 'admin' && selectedUserEmail === 'all' && (
+           <SalesEffortBreakdown userStats={metrics.breakdown} />
+        )}
       </CardContent>
     </Card>
   );
