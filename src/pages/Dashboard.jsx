@@ -42,7 +42,6 @@ import {
   SalesMonthlyReports 
 } from '@/components/dashboard/SalesDashboardWidgets';
 import LogActivityDialog from '@/components/sales/LogActivityDialog';
-import { format } from 'date-fns';
 import {
   Select,
   SelectContent,
