@@ -46,9 +46,19 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
     queryKey: ['kpi-settings'],
     queryFn: () => base44.entities.SalesKPISettings.list('-created_date', 1),
   });
+  
+  const { data: targets = [] } = useQuery({
+    queryKey: ['sales-targets-dashboard'],
+    queryFn: () => base44.entities.SalesTarget.filter({ month: format(new Date(), 'yyyy-MM') }),
+  });
+
+  const { data: projects = [] } = useQuery({
+    queryKey: ['projects-dashboard'],
+    queryFn: () => base44.entities.Project.list(),
+  });
 
   const settings = {
-    tracking_period_days: parseInt(kpiSettings[0]?.tracking_period_days || 7),
+    tracking_period_days: parseInt(kpiSettings[0]?.tracking_period_days || 30), // Changed default to 30 for MTD view
     min_walkins_per_day: parseInt(kpiSettings[0]?.min_walkins_per_day || 1),
     min_closures_per_period: parseInt(kpiSettings[0]?.min_closures_per_period || 1)
   };
