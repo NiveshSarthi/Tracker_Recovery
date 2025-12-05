@@ -248,20 +248,54 @@ export default function TargetVsActual({ user, allUsers = [] }) {
           {renderProgress('Site Visits', metrics.actual.site_visits, metrics.target.site_visits, 'bg-indigo-500')}
         </div>
         
-        <div className="mt-6 pt-6 border-t border-slate-100 dark:border-slate-700 grid grid-cols-1 md:grid-cols-2 gap-8">
-           {renderProgress('Monthly Bookings', metrics.actual.bookings, metrics.target.bookings, 'bg-emerald-500')}
-           {metrics.weekly.target > 0 && (
-              <div className="relative">
-                 <div className="absolute -top-3 left-0 bg-blue-50 text-blue-600 text-[10px] px-2 py-0.5 rounded-full font-medium border border-blue-100 flex items-center gap-1">
-                    <CalendarDays className="w-3 h-3" /> Current Week
-                 </div>
-                 {renderProgress('Weekly Bookings', metrics.weekly.actual, metrics.weekly.target, 'bg-cyan-500')}
-              </div>
-           )}
+        <div className="mt-8 pt-6 border-t border-slate-100 dark:border-slate-700">
+           <h3 className="text-sm font-semibold text-slate-900 mb-4 flex items-center gap-2">
+             <Target className="w-4 h-4" /> Sales Targets (Bookings)
+           </h3>
+           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+             {renderProgress('Monthly Bookings', metrics.actual.bookings, metrics.target.bookings, 'bg-emerald-500')}
+             {metrics.weekly.target > 0 && (
+                <div className="relative">
+                   <div className="absolute -top-3 left-0 bg-blue-50 text-blue-600 text-[10px] px-2 py-0.5 rounded-full font-medium border border-blue-100 flex items-center gap-1">
+                      <CalendarDays className="w-3 h-3" /> Current Week
+                   </div>
+                   {renderProgress('Weekly Bookings', metrics.weekly.actual, metrics.weekly.target, 'bg-cyan-500')}
+                </div>
+             )}
+           </div>
         </div>
 
+        {/* Forecast Section */}
+        {metrics.target.bookings > 0 && (
+           <div className="mt-6 p-4 bg-slate-50 rounded-lg border border-slate-100">
+              <h4 className="text-xs font-semibold text-slate-500 uppercase mb-2">End of Month Forecast</h4>
+              <div className="flex justify-between items-center">
+                 <div>
+                   <p className="text-2xl font-bold text-slate-900">
+                     {Math.round(metrics.actual.bookings / (new Date().getDate() / new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).getDate()))}
+                   </p>
+                   <p className="text-xs text-slate-500">Projected Bookings</p>
+                 </div>
+                 <div className="text-right">
+                   <p className={`text-sm font-medium ${
+                      Math.round(metrics.actual.bookings / (new Date().getDate() / new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).getDate())) >= metrics.target.bookings 
+                      ? 'text-emerald-600' 
+                      : 'text-amber-600'
+                   }`}>
+                      {Math.round(metrics.actual.bookings / (new Date().getDate() / new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).getDate())) >= metrics.target.bookings 
+                        ? 'On Track to Hit Target' 
+                        : 'Action Required to Hit Target'}
+                   </p>
+                 </div>
+              </div>
+           </div>
+        )}
+
         {user?.role === 'admin' && selectedUserEmail === 'all' && (
-           <SalesEffortBreakdown userStats={metrics.breakdown} />
+           <div className="mt-8">
+             <h3 className="text-sm font-semibold text-slate-900 mb-4">Team Efforts Breakdown</h3>
+             <SalesEffortBreakdown userStats={metrics.breakdown} />
+           </div>
         )}
       </CardContent>
     </Card>
