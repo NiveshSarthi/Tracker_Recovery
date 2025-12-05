@@ -60,7 +60,7 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
   });
 
   const settings = {
-    tracking_period_days: parseInt(kpiSettings[0]?.tracking_period_days || 30), // Changed default to 30 for MTD view
+    tracking_period_days: parseInt(kpiSettings[0]?.tracking_period_days || 7), // Changed default to 7 days
     min_walkins_per_day: parseInt(kpiSettings[0]?.min_walkins_per_day || 1),
     min_closures_per_period: parseInt(kpiSettings[0]?.min_closures_per_period || 1)
   };
@@ -152,7 +152,13 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
 
       // Target Calculation for User
       const userTarget = targets.find(t => t.user_email === user.email);
-      const walkInTarget = userTarget?.walkin_target || (settings.tracking_period_days * settings.min_walkins_per_day);
+      // If using a monthly target but viewing a shorter period (like 7 days), scale the target
+      const isShortPeriod = settings.tracking_period_days < 20;
+      const effectiveWalkInTarget = userTarget?.walkin_target 
+        ? (isShortPeriod ? Math.ceil(userTarget.walkin_target * (settings.tracking_period_days / 30)) : userTarget.walkin_target)
+        : (settings.tracking_period_days * settings.min_walkins_per_day);
+        
+      const walkInTarget = effectiveWalkInTarget;
       const closureTarget = userTarget?.booking_count_target || settings.min_closures_per_period;
 
       const walkInCompliance = Math.round((walkInsCount / (walkInTarget || 1)) * 100); 
