@@ -280,7 +280,7 @@ export default function Dashboard() {
           color="indigo"
         />
         <StatsCard
-          title="Due Today"
+          title={dueFilter === 'week' ? "Due This Week" : `Due ${dueFilter.charAt(0).toUpperCase() + dueFilter.slice(1)}`}
           value={dueTasks.length}
           subtitle={dueTasks.length > 0 ? "Focus on these" : "All clear!"}
           icon={Calendar}
