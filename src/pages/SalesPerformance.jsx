@@ -363,7 +363,7 @@ export default function SalesPerformance() {
 
         <TabsContent value="targets">
            <div className="space-y-8">
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+              <div className="w-full">
                  <TargetVsActual user={user} allUsers={salesUsers} />
               </div>
 
