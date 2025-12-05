@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
-import { format, isToday, isTomorrow, startOfDay, endOfDay, addDays, isPast, isFuture } from 'date-fns';
+import { format, isToday, isTomorrow, isYesterday, startOfDay, endOfDay, addDays, isPast, isFuture } from 'date-fns';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import { cn } from '@/lib/utils';
@@ -155,6 +155,7 @@ export default function Dashboard() {
     const date = new Date(t.due_date);
     if (dueFilter === 'today') return isToday(date);
     if (dueFilter === 'tomorrow') return isTomorrow(date);
+    if (dueFilter === 'yesterday') return isYesterday(date);
     if (dueFilter === 'week') {
       const today = new Date();
       const nextWeek = addDays(today, 7);
@@ -290,6 +291,7 @@ export default function Dashboard() {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
+                <SelectItem value="yesterday">Yesterday</SelectItem>
                 <SelectItem value="today">Today</SelectItem>
                 <SelectItem value="tomorrow">Tomorrow</SelectItem>
                 <SelectItem value="week">This Week</SelectItem>
