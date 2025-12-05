@@ -250,6 +250,9 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
         todayFollowups={dashboardData.totals.todayFollowups}
       />
 
+      {/* Underperformer Alerts - Moved to top row */}
+      <SalesUnderperformers userStats={dashboardData.userStats} />
+
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <div className="lg:col-span-2 space-y-8">
           {/* Detailed Reports Section */}
@@ -269,9 +272,6 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
         </div>
         
         <div className="space-y-8">
-          {/* Underperformer Alerts */}
-          <SalesUnderperformers userStats={dashboardData.userStats} />
-          
           <SalesPerformanceBreakdown 
             activities={dailyPerformance} 
             currentUser={currentUser}
