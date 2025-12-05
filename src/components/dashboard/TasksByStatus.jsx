@@ -152,6 +152,28 @@ export default function TasksByStatus({
           percentage: (noDeptCount / total) * 100
         });
       }
+    } else if (filterType === 'team') {
+      items = users.map(u => {
+        const count = tasks.filter(t => t.assignee_email === u.email).length;
+        return {
+          key: u.email,
+          label: u.full_name || u.email.split('@')[0],
+          color: 'bg-cyan-500',
+          count,
+          percentage: (count / total) * 100
+        };
+      }).filter(i => i.count > 0).sort((a, b) => b.count - a.count);
+
+      const unassignedCount = tasks.filter(t => !t.assignee_email).length;
+      if (unassignedCount > 0) {
+        items.push({
+          key: 'unassigned',
+          label: 'Unassigned',
+          color: 'bg-slate-400',
+          count: unassignedCount,
+          percentage: (unassignedCount / total) * 100
+        });
+      }
     }
 
     return items;
@@ -171,6 +193,7 @@ export default function TasksByStatus({
               <SelectItem value="project">Tasks by Project</SelectItem>
               <SelectItem value="group">Tasks by Group</SelectItem>
               <SelectItem value="department">Tasks by Department</SelectItem>
+              <SelectItem value="team">Tasks by Team</SelectItem>
             </SelectContent>
           </Select>
         </div>
