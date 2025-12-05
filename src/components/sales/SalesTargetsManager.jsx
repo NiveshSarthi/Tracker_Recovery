@@ -268,14 +268,7 @@ export default function SalesTargetsManager({ users = [], projects = [] }) {
                     onChange={(e) => setFormData(prev => ({ ...prev, booking_count_target: parseInt(e.target.value) || 0 }))}
                   />
                 </div>
-                <div className="space-y-2">
-                  <Label className="text-emerald-600 font-semibold">Closures Value (Monthly)</Label>
-                  <Input 
-                    type="number" 
-                    value={formData.booking_value_target} 
-                    onChange={(e) => setFormData(prev => ({ ...prev, booking_value_target: parseInt(e.target.value) || 0 }))}
-                  />
-                </div>
+
               </div>
               
               <div className="grid grid-cols-2 gap-4 pt-2">
@@ -336,9 +329,7 @@ export default function SalesTargetsManager({ users = [], projects = [] }) {
                      {target.weekly_booking_target > 0 && (
                        <span className="text-xs text-emerald-600 font-medium">{target.weekly_booking_target} / wk</span>
                      )}
-                     {target.booking_value_target > 0 && (
-                       <span className="text-xs text-slate-500 mt-1">(${target.booking_value_target.toLocaleString()})</span>
-                     )}
+
                    </div>
                 </TableCell>
                 <TableCell className="text-right">
