@@ -393,8 +393,8 @@ export default function Dashboard() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 items-start">
         <div className="md:col-span-1 space-y-6">
            <RecentTasks 
-             tasks={todaysTasks.length > 0 ? todaysTasks : myTasks.filter(t => t.status !== 'done').slice(0, 5)} 
-             title={todaysTasks.length > 0 ? "Due Today" : "Your Tasks"}
+             tasks={dueTasks.length > 0 ? dueTasks : myTasks.filter(t => t.status !== 'done').slice(0, 5)} 
+             title={dueTasks.length > 0 ? `Due ${dueFilter === 'week' ? 'This Week' : dueFilter.charAt(0).toUpperCase() + dueFilter.slice(1)}` : "Your Tasks"}
            />
            <TasksByStatus tasks={myTasks} />
         </div>
