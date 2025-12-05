@@ -40,7 +40,7 @@ export default function SalesPerformance() {
   // Fetch Users & Departments
   const { data: departments = [] } = useQuery({
     queryKey: ['departments'],
-    queryFn: () => base44.entities.Department.list('name'),
+    queryFn: () => base44.entities.Department.list('name', 100),
   });
   
   const { data: users = [] } = useQuery({
@@ -73,15 +73,15 @@ export default function SalesPerformance() {
 
   const salesDeptIds = departments.filter(d => d.name?.toLowerCase().includes('sales')).map(d => d.id);
   
-  // Filter users: Only Sales Department members and Administrators
+  // Filter users: Only Sales Department members, Administrators, or those with active sales data/targets
   const salesUsers = users.filter(u => {
      const inSalesDept = u.department_id && salesDeptIds.includes(u.department_id);
      const isAdmin = u.role === 'admin';
+     // Also include users who have sales data or targets, ensuring we don't miss anyone active
+     const hasData = dailyPerformance.some(d => d.user_email === u.email);
+     const hasTarget = targets.some(t => t.user_email === u.email);
      
-     if (salesDeptIds.length > 0) {
-         return inSalesDept || isAdmin;
-     }
-     return true; // Fallback if no sales department exists yet
+     return inSalesDept || isAdmin || hasData || hasTarget;
   });
 
   const isSalesUser = user?.department_id && salesDeptIds.includes(user.department_id);
