@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
-import { format, isToday, isTomorrow, isYesterday, startOfDay, endOfDay, addDays, isPast, isFuture } from 'date-fns';
+import { format, isToday, isTomorrow, isYesterday, isThisWeek, startOfDay, endOfDay, addDays, isPast, isFuture } from 'date-fns';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import { cn } from '@/lib/utils';
@@ -50,6 +50,11 @@ export default function Dashboard() {
   const [selectedGroup, setSelectedGroup] = useState('all');
   const [viewAllTasks, setViewAllTasks] = useState(false);
   const [dueFilter, setDueFilter] = useState('today');
+  const [activeTaskFilters, setActiveTaskFilters] = useState({
+    status: 'active',
+    date: 'all',
+    priority: 'all'
+  });
 
   useEffect(() => {
     const fetchUser = async () => {
@@ -180,6 +185,26 @@ export default function Dashboard() {
   const inProgressTasks = myTasks.filter(t => t.status === 'in_progress');
   const completedTasks = myTasks.filter(t => t.status === 'done');
   const blockedTasks = myTasks.filter(t => t.status === 'blocked');
+
+  const filteredActiveTasks = myTasks.filter(t => {
+    // Status
+    if (activeTaskFilters.status === 'active' && t.status === 'done') return false;
+    if (activeTaskFilters.status === 'inactive' && t.status !== 'done') return false;
+    
+    // Priority
+    if (activeTaskFilters.priority !== 'all' && t.priority !== activeTaskFilters.priority) return false;
+    
+    // Date
+    if (activeTaskFilters.date !== 'all') {
+       if (!t.due_date) return false;
+       const date = new Date(t.due_date);
+       if (activeTaskFilters.date === 'today' && !isToday(date)) return false;
+       if (activeTaskFilters.date === 'tomorrow' && !isTomorrow(date)) return false;
+       if (activeTaskFilters.date === 'week' && !isThisWeek(date)) return false;
+    }
+    
+    return true;
+  });
   
   // Upcoming tasks (next 7 days)
   const upcomingTasks = myTasks.filter(t => {
@@ -437,9 +462,57 @@ export default function Dashboard() {
              userGroups={userGroups}
            />
            <RecentTasks 
-             tasks={myTasks.filter(t => t.status !== 'done').slice(0, 5)} 
+             tasks={filteredActiveTasks.slice(0, 5)} 
              title="Active Tasks"
              viewAllLink={viewAllTasks && isAdmin ? 'TeamTasks' : 'MyTasks'}
+             extraControls={
+               <div className="flex items-center gap-2">
+                 <Select 
+                   value={activeTaskFilters.status} 
+                   onValueChange={(v) => setActiveTaskFilters(prev => ({ ...prev, status: v }))}
+                 >
+                   <SelectTrigger className="h-7 text-xs w-[90px]">
+                     <SelectValue placeholder="Status" />
+                   </SelectTrigger>
+                   <SelectContent>
+                     <SelectItem value="active">Active</SelectItem>
+                     <SelectItem value="inactive">Inactive</SelectItem>
+                     <SelectItem value="all">All</SelectItem>
+                   </SelectContent>
+                 </Select>
+
+                 <Select 
+                   value={activeTaskFilters.date} 
+                   onValueChange={(v) => setActiveTaskFilters(prev => ({ ...prev, date: v }))}
+                 >
+                   <SelectTrigger className="h-7 text-xs w-[90px]">
+                     <SelectValue placeholder="Date" />
+                   </SelectTrigger>
+                   <SelectContent>
+                     <SelectItem value="all">Any Date</SelectItem>
+                     <SelectItem value="today">Today</SelectItem>
+                     <SelectItem value="tomorrow">Tomorrow</SelectItem>
+                     <SelectItem value="week">This Week</SelectItem>
+                   </SelectContent>
+                 </Select>
+
+                 <Select 
+                   value={activeTaskFilters.priority} 
+                   onValueChange={(v) => setActiveTaskFilters(prev => ({ ...prev, priority: v }))}
+                 >
+                   <SelectTrigger className="h-7 text-xs w-[90px]">
+                     <SelectValue placeholder="Priority" />
+                   </SelectTrigger>
+                   <SelectContent>
+                     <SelectItem value="all">Priority</SelectItem>
+                     <SelectItem value="critical">Critical</SelectItem>
+                     <SelectItem value="high">High</SelectItem>
+                     <SelectItem value="medium">Medium</SelectItem>
+                     <SelectItem value="low">Low</SelectItem>
+                   </SelectContent>
+                 </Select>
+               </div>
+             }
            />
         </div>
       </div>
