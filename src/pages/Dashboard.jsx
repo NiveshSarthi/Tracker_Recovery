@@ -382,8 +382,22 @@ export default function Dashboard() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 items-start">
         <div className="md:col-span-1 space-y-6">
            <RecentTasks 
-             tasks={dueTasks.length > 0 ? dueTasks : myTasks.filter(t => t.status !== 'done').slice(0, 5)} 
-             title={dueTasks.length > 0 ? `Due ${dueFilter === 'week' ? 'This Week' : dueFilter.charAt(0).toUpperCase() + dueFilter.slice(1)}` : "Your Tasks"}
+             tasks={dueTasks} 
+             title={
+               <div className="flex items-center gap-2">
+                 <Select value={dueFilter} onValueChange={setDueFilter}>
+                   <SelectTrigger className="h-8 border-none shadow-none p-0 text-lg font-semibold bg-transparent focus:ring-0 hover:bg-transparent data-[placeholder]:text-slate-900">
+                     <SelectValue prefix="Due " />
+                   </SelectTrigger>
+                   <SelectContent>
+                     <SelectItem value="today">Due Today</SelectItem>
+                     <SelectItem value="tomorrow">Due Tomorrow</SelectItem>
+                     <SelectItem value="yesterday">Due Yesterday</SelectItem>
+                   </SelectContent>
+                 </Select>
+               </div>
+             }
+             viewAllLink={viewAllTasks && isAdmin ? 'TeamTasks' : 'MyTasks'}
            />
            <TasksByStatus tasks={myTasks} />
         </div>
