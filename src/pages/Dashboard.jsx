@@ -392,7 +392,7 @@ export default function Dashboard() {
                    <SelectContent>
                      <SelectItem value="today">Due Today</SelectItem>
                      <SelectItem value="tomorrow">Due Tomorrow</SelectItem>
-                     <SelectItem value="yesterday">Due Yesterday</SelectItem>
+                     <SelectItem value="week">Due Week</SelectItem>
                    </SelectContent>
                  </Select>
                </div>
