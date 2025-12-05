@@ -96,19 +96,7 @@ export default function TargetVsActual({ user, allUsers = [] }) {
       return true; // All targets
     });
 
-    // Filter Actuals (Daily Performance)
-    const filteredPerformance = periodPerformance.filter(p => {
-      // 1. Project Filter
-      if (selectedProjectId !== 'all' && p.project_id !== selectedProjectId) return false;
 
-      // 2. User/Group Filter
-      if (selectedUserEmail !== 'all') {
-        return p.user_email === selectedUserEmail;
-      } else if (selectedGroupId !== 'all') {
-        return groupMemberEmails.includes(p.user_email);
-      }
-      return true;
-    });
 
     // Aggregate Targets (Raw Monthly)
     const rawTotalTarget = filteredTargets.reduce((acc, t) => ({
