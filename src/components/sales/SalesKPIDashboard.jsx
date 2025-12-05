@@ -32,9 +32,9 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
   
   const salesUsers = [...salesUsersFromEntity, ...salesUsersFromInvitations];
   
-  const { data: activities = [] } = useQuery({
-    queryKey: ['sales-activities'],
-    queryFn: () => base44.entities.SalesActivity.filter({}, '-date', 1000),
+  const { data: dailyPerformance = [] } = useQuery({
+    queryKey: ['daily-sales-performance'],
+    queryFn: () => base44.entities.DailySalesPerformance.filter({}, '-date', 1000),
   });
 
   const { data: kpiSettings = [] } = useQuery({
@@ -58,35 +58,36 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
     // Generate exact array of days to iterate over
     const periodDays = eachDayOfInterval({ start: startDate, end: endDate });
 
-    // Pre-calculate formatted date strings for matching to avoid timezone issues during iteration
-    const periodActivities = activities.filter(a => {
-      const d = new Date(a.date);
-      // Ensure we only count approved activities for KPIs
-      return d >= startDate && d <= endDate && a.approval_status === 'approved';
-    }).map(a => ({
-      ...a,
-      dateStr: format(new Date(a.date), 'yyyy-MM-dd')
+    // Filter Daily Performance by Date Range
+    const periodPerformance = dailyPerformance.filter(p => {
+      const d = new Date(p.date);
+      return d >= startDate && d <= endDate;
+    }).map(p => ({
+      ...p,
+      dateStr: format(new Date(p.date), 'yyyy-MM-dd')
     }));
 
     // 1. User Stats & Daily Progress
     const userStats = salesUsers.map(user => {
-      const userActs = periodActivities.filter(a => 
-        a.user_email?.toLowerCase().trim() === user.email?.toLowerCase().trim()
+      const userPerf = periodPerformance.filter(p => 
+        p.user_email?.toLowerCase().trim() === user.email?.toLowerCase().trim()
       );
-      const walkIns = userActs.filter(a => a.type === 'walk_in');
-      const closures = activities.filter(a => {
-        if (a.user_email?.toLowerCase() !== user.email?.toLowerCase()) return false;
-        const closureDate = a.closure_date ? new Date(a.closure_date) : new Date(a.date);
-        return a.status === 'closed_won' && closureDate >= startDate;
-      });
+      
+      // Sum up metrics
+      const walkInsCount = userPerf.reduce((acc, p) => acc + (p.walkins_count || 0), 0);
+      const meetingsCount = userPerf.reduce((acc, p) => acc + (p.meetings_count || 0), 0);
+      const followupsCount = userPerf.reduce((acc, p) => acc + (p.followups_count || 0), 0);
+      const closuresCount = userPerf.reduce((acc, p) => acc + (p.bookings_count || 0), 0);
 
       let daysWithWalkIn = 0;
 
       // Map strictly over the calculated interval days
       const dailyProgress = periodDays.map(day => {
         const currentDayStr = format(day, 'yyyy-MM-dd');
-        // Match by formatted string YYYY-MM-DD to be 100% precise
-        const count = walkIns.filter(w => w.dateStr === currentDayStr).length;
+        // Find performance for this day
+        const dayPerf = userPerf.find(p => p.dateStr === currentDayStr);
+        const count = dayPerf ? (dayPerf.walkins_count || 0) : 0;
+        
         const status = count >= settings.min_walkins_per_day ? 'met' : (count > 0 ? 'partial' : 'missed');
         
         if (count >= settings.min_walkins_per_day) daysWithWalkIn++;
@@ -99,19 +100,21 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
       });
 
       const walkInKPI = daysWithWalkIn / settings.tracking_period_days;
-      const closureKPI = closures.length >= settings.min_closures_per_period;
+      const closureKPI = closuresCount >= settings.min_closures_per_period;
       
       // Calculate Volume-based Compliance as requested
       const totalUserTargetWalkIns = settings.tracking_period_days * settings.min_walkins_per_day;
-      const walkInCompliance = Math.round((walkIns.length / (totalUserTargetWalkIns || 1)) * 100); 
+      const walkInCompliance = Math.round((walkInsCount / (totalUserTargetWalkIns || 1)) * 100); 
       
       const totalUserTargetClosures = settings.min_closures_per_period;
-      const closureCompliance = Math.round((closures.length / (totalUserTargetClosures || 1)) * 100);
+      const closureCompliance = Math.round((closuresCount / (totalUserTargetClosures || 1)) * 100);
 
       return {
         user,
-        walkInsCount: walkIns.length,
-        closuresCount: closures.length,
+        walkInsCount,
+        meetingsCount,
+        followupsCount,
+        closuresCount,
         dailyProgress,
         walkInCompliance, 
         closureKPI,
@@ -121,6 +124,8 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
 
     // 2. Totals & Compliance
     const totalWalkIns = userStats.reduce((acc, s) => acc + s.walkInsCount, 0);
+    const totalMeetings = userStats.reduce((acc, s) => acc + s.meetingsCount, 0);
+    const totalFollowups = userStats.reduce((acc, s) => acc + s.followupsCount, 0);
     const totalClosures = userStats.reduce((acc, s) => acc + s.closuresCount, 0);
     
     const totalExpectedWalkIns = (salesUsers.length || 1) * settings.tracking_period_days * settings.min_walkins_per_day;
@@ -132,17 +137,20 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
     // 3. Chart Data (Aggregation by Date)
     const chartData = periodDays.map(day => {
       const dateStr = day.toISOString();
-      const dayActs = periodActivities.filter(a => isSameDay(parseISO(a.date), day));
+      const dayStrFormatted = format(day, 'yyyy-MM-dd');
       
-      const dayWalkIns = dayActs.filter(a => a.type === 'walk_in').length;
-      const dayClosures = dayActs.filter(a => {
-        const closureDate = a.closure_date ? new Date(a.closure_date) : new Date(a.date);
-        return a.status === 'closed_won' && isSameDay(closureDate, day);
-      }).length;
+      const dayPerfs = periodPerformance.filter(p => p.dateStr === dayStrFormatted);
+      
+      const dayWalkIns = dayPerfs.reduce((acc, p) => acc + (p.walkins_count || 0), 0);
+      const dayMeetings = dayPerfs.reduce((acc, p) => acc + (p.meetings_count || 0), 0);
+      const dayFollowups = dayPerfs.reduce((acc, p) => acc + (p.followups_count || 0), 0);
+      const dayClosures = dayPerfs.reduce((acc, p) => acc + (p.bookings_count || 0), 0);
 
       return {
         date: dateStr,
         walkIns: dayWalkIns,
+        meetings: dayMeetings,
+        followups: dayFollowups,
         closures: dayClosures
       };
     });
@@ -151,6 +159,8 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
       userStats,
       totals: {
         walkIns: totalWalkIns,
+        meetings: totalMeetings,
+        followups: totalFollowups,
         closures: totalClosures,
         expectedWalkIns: totalExpectedWalkIns,
         expectedClosures: totalExpectedClosures,
@@ -161,7 +171,7 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
       period: settings.tracking_period_days
     };
 
-  }, [salesUsers, activities, settings.tracking_period_days, settings.min_walkins_per_day, settings.min_closures_per_period]);
+  }, [salesUsers, dailyPerformance, settings.tracking_period_days, settings.min_walkins_per_day, settings.min_closures_per_period]);
 
   if (!dashboardData) return null;
 
