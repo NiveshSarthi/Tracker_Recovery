@@ -125,7 +125,7 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
       const followupsCount = userPerf.reduce((acc, p) => acc + (p.followups_count || 0), 0);
       
       const closuresCount = userPerf.reduce((acc, p) => acc + (p.bookings_count || 0), 0) + 
-                            userActivities.filter(a => a.type === 'closure').length;
+                            userActivities.filter(a => (a.type === 'closure' || a.status === 'closed_won')).length;
 
       let daysWithWalkIn = 0;
 
@@ -179,7 +179,7 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
     
     // MTD & Target Aggregations
     const teamBookingTarget = targets.reduce((acc, t) => acc + (t.booking_count_target || 0), 0);
-    const mtdBookings = mtdPerformance.reduce((acc, p) => acc + (p.bookings_count || 0), 0) + mtdActivities.filter(a => a.type === 'closure').length;
+    const mtdBookings = mtdPerformance.reduce((acc, p) => acc + (p.bookings_count || 0), 0) + mtdActivities.filter(a => (a.type === 'closure' || a.status === 'closed_won')).length;
     const mtdPerformancePct = teamBookingTarget > 0 ? Math.round((mtdBookings / teamBookingTarget) * 100) : 0;
     
     // Forecast (Linear Projection)
@@ -202,7 +202,7 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
       const dayFollowups = dayPerfs.reduce((acc, p) => acc + (p.followups_count || 0), 0);
       
       const dayClosures = dayPerfs.reduce((acc, p) => acc + (p.bookings_count || 0), 0) + 
-                          dayActs.filter(a => a.type === 'closure').length;
+                          dayActs.filter(a => (a.type === 'closure' || a.status === 'closed_won')).length;
 
       return {
         date: dateStr,
