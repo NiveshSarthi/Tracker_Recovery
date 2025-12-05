@@ -21,6 +21,7 @@ import SalesTargetsManager from '@/components/sales/SalesTargetsManager';
 import DailyPerformanceUpdate from '@/components/sales/DailyPerformanceUpdate';
 import SalesHierarchyView from '@/components/sales/SalesHierarchyView';
 import SalesTeamTable from '@/components/sales/SalesTeamTable';
+import SalesAnalyticsCharts from '@/components/sales/SalesAnalyticsCharts';
 
 export default function SalesPerformance() {
   const [user, setUser] = useState(null);
@@ -287,6 +288,15 @@ export default function SalesPerformance() {
                          </div>
                     </CardContent>
                 </Card>
+            </div>
+
+            {/* Visual Analytics Section */}
+            <div className="mb-8">
+                <SalesAnalyticsCharts 
+                    dailyData={dailyPerformance} 
+                    projects={projects} 
+                    selectedMonth={selectedMonth} 
+                />
             </div>
 
             {/* Reports Section */}
