@@ -35,8 +35,14 @@ import TeamActivityFeed from '@/components/dashboard/TeamActivityFeed';
 import VelocityChart from '@/components/dashboard/VelocityChart';
 import TeamWorkload from '@/components/dashboard/TeamWorkload';
 import AdminTeamOverview from '@/components/dashboard/AdminTeamOverview';
-// import SalesKPIDashboard from '@/components/sales/SalesKPIDashboard'; // Moved to SalesPerformance
+import { 
+  SalesTopPanel, 
+  SalesDailyReports, 
+  SalesWeeklyReports, 
+  SalesMonthlyReports 
+} from '@/components/dashboard/SalesDashboardWidgets';
 import LogActivityDialog from '@/components/sales/LogActivityDialog';
+import { format } from 'date-fns';
 import {
   Select,
   SelectContent,
@@ -118,6 +124,20 @@ export default function Dashboard() {
   const { data: departments = [] } = useQuery({
     queryKey: ['departments'],
     queryFn: () => base44.entities.Department.list(),
+    enabled: !!user,
+  });
+
+  const currentMonth = format(new Date(), 'yyyy-MM');
+
+  const { data: salesTargets = [] } = useQuery({
+    queryKey: ['sales-targets', currentMonth],
+    queryFn: () => base44.entities.SalesTarget.filter({ month: currentMonth }),
+    enabled: !!user,
+  });
+
+  const { data: salesPerformance = [] } = useQuery({
+    queryKey: ['daily-sales-performance-dashboard'],
+    queryFn: () => base44.entities.DailySalesPerformance.list('-date', 1000), // Fetch enough for MTD
     enabled: !!user,
   });
 
@@ -254,10 +274,46 @@ export default function Dashboard() {
         </div>
       </div>
 
+      {/* Sales Dashboard Panels (Visible only to Sales/Admin) */}
+      {(isSalesUser || isAdmin) && (
+        <div className="space-y-8">
+           <SalesTopPanel 
+             targets={salesTargets} 
+             performance={salesPerformance} 
+             user={user} 
+             teamMembers={allTeamMembers}
+           />
+           
+           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+             <div className="lg:col-span-2">
+                <h3 className="text-lg font-semibold mb-4 text-slate-900">Daily Reports</h3>
+                <SalesDailyReports 
+                   performance={salesPerformance} 
+                   targets={salesTargets} 
+                   teamMembers={allTeamMembers}
+                />
+                
+                <h3 className="text-lg font-semibold mb-4 text-slate-900">Weekly Performance</h3>
+                <SalesWeeklyReports 
+                   performance={salesPerformance} 
+                   teamMembers={allTeamMembers}
+                />
+             </div>
+             <div>
+                <h3 className="text-lg font-semibold mb-4 text-slate-900">Monthly Forecast</h3>
+                <div className="space-y-6">
+                   <SalesMonthlyReports 
+                      targets={salesTargets} 
+                      performance={salesPerformance} 
+                   />
+                </div>
+             </div>
+           </div>
+        </div>
+      )}
+
       {/* Quick Actions */}
       <QuickActions />
-
-      {/* Sales KPI Dashboard - Moved to SalesPerformance page */}
 
       {/* Stats Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-6">
