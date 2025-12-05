@@ -34,12 +34,12 @@ const METRICS_CONFIG = {
     bg: 'bg-blue-50',
     textColor: 'text-blue-700'
   },
-  closures: { 
-    label: 'Closures', 
-    color: 'bg-emerald-500', 
-    icon: CheckCircle2,
-    bg: 'bg-emerald-50',
-    textColor: 'text-emerald-700'
+  meetings: { 
+    label: 'Meetings', 
+    color: 'bg-purple-500', 
+    icon: Briefcase,
+    bg: 'bg-purple-50',
+    textColor: 'text-purple-700'
   },
   follow_ups: { 
     label: 'Follow-ups', 
@@ -48,19 +48,12 @@ const METRICS_CONFIG = {
     bg: 'bg-amber-50',
     textColor: 'text-amber-700'
   },
-  pipeline: { 
-    label: 'Pipeline Leads', 
-    color: 'bg-purple-500', 
-    icon: Briefcase,
-    bg: 'bg-purple-50',
-    textColor: 'text-purple-700'
-  },
-  lost: { 
-    label: 'Lost Leads', 
-    color: 'bg-red-500', 
-    icon: XCircle,
-    bg: 'bg-red-50',
-    textColor: 'text-red-700'
+  closures: { 
+    label: 'Closures / Bookings', 
+    color: 'bg-emerald-500', 
+    icon: CheckCircle2,
+    bg: 'bg-emerald-50',
+    textColor: 'text-emerald-700'
   }
 };
 
@@ -105,26 +98,15 @@ export default function SalesPerformanceBreakdown({ activities = [], currentUser
     });
   }, [activities, dateRange, customDate]);
 
-  // Calculate metrics
+  // Calculate metrics from DailySalesPerformance records
   const stats = useMemo(() => {
     return filteredActivities.reduce((acc, a) => {
-      // Walk-ins
-      if (a.type === 'walk_in') acc.walk_ins++;
-      
-      // Closures (Closed Won)
-      if (a.status === 'closed_won') acc.closures++;
-      
-      // Follow-ups
-      if (a.status === 'follow_up') acc.follow_ups++;
-      
-      // Pipeline (New, Negotiation, On Hold)
-      if (['new', 'negotiation', 'on_hold'].includes(a.status)) acc.pipeline++;
-      
-      // Lost
-      if (a.status === 'closed_lost') acc.lost++;
-
+      acc.walk_ins += (a.walkins_count || 0);
+      acc.meetings += (a.meetings_count || 0);
+      acc.follow_ups += (a.followups_count || 0);
+      acc.closures += (a.bookings_count || 0);
       return acc;
-    }, { walk_ins: 0, closures: 0, follow_ups: 0, pipeline: 0, lost: 0 });
+    }, { walk_ins: 0, meetings: 0, follow_ups: 0, closures: 0 });
   }, [filteredActivities]);
 
   const total = Object.values(stats).reduce((a, b) => a + b, 0);
