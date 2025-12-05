@@ -66,6 +66,7 @@ import SalesHierarchyView from '@/components/sales/SalesHierarchyView';
 import SalesTargetsManager from '@/components/sales/SalesTargetsManager';
 import DailyPerformanceUpdate from '@/components/sales/DailyPerformanceUpdate';
 import TargetVsActual from '@/components/sales/TargetVsActual';
+import SalesPhase1Dashboard from '@/components/sales/SalesPhase1Dashboard';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 const sourceLabels = {
@@ -333,8 +334,8 @@ export default function SalesPerformance() {
 
       <Tabs defaultValue="overview" className="w-full">
         <TabsList className="mb-6 flex-wrap h-auto gap-2">
-          <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="targets">Targets & Achievements</TabsTrigger>
+          <TabsTrigger value="overview">Dashboard</TabsTrigger>
+          <TabsTrigger value="targets">Targets Setup</TabsTrigger>
           <TabsTrigger value="hierarchy">Hierarchy View</TabsTrigger>
           <TabsTrigger value="approvals">Approvals</TabsTrigger>
           <TabsTrigger value="activities">Activity Logs</TabsTrigger>
@@ -342,23 +343,7 @@ export default function SalesPerformance() {
         </TabsList>
 
         <TabsContent value="overview">
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
-             <div className="lg:col-span-2">
-                <TargetVsActual user={user} allUsers={salesUsers} />
-             </div>
-             <div className="lg:col-span-1">
-                {/* Placeholder for future mini widgets */}
-             </div>
-          </div>
-
-          <div className="mb-8">
-            <h2 className="text-lg font-semibold text-slate-900 mb-4">Deep Dive Analytics</h2>
-            <SalesKPIDashboard 
-              currentUser={user} 
-              users={allUsers} 
-              departments={departments}
-            />
-          </div>
+           <SalesPhase1Dashboard user={user} />
         </TabsContent>
 
         <TabsContent value="targets">
