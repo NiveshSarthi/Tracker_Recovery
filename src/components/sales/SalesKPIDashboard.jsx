@@ -72,17 +72,34 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
       dateStr: format(new Date(p.date), 'yyyy-MM-dd')
     }));
 
+    // Filter Sales Activities by Date Range
+    const periodActivities = salesActivities.filter(a => {
+      const d = new Date(a.date);
+      return d >= startDate && d <= endDate;
+    }).map(a => ({
+      ...a,
+      dateStr: format(new Date(a.date), 'yyyy-MM-dd')
+    }));
+
     // 1. User Stats & Daily Progress
     const userStats = salesUsers.map(user => {
       const userPerf = periodPerformance.filter(p => 
         p.user_email?.toLowerCase().trim() === user.email?.toLowerCase().trim()
       );
       
-      // Sum up metrics
-      const walkInsCount = userPerf.reduce((acc, p) => acc + (p.walkins_count || 0), 0);
+      const userActivities = periodActivities.filter(a => 
+        a.user_email?.toLowerCase().trim() === user.email?.toLowerCase().trim()
+      );
+      
+      // Sum up metrics (Combine Daily Performance + Individual Activities)
+      const walkInsCount = userPerf.reduce((acc, p) => acc + (p.walkins_count || 0), 0) + 
+                           userActivities.filter(a => a.type === 'walk_in').length;
+                           
       const meetingsCount = userPerf.reduce((acc, p) => acc + (p.meetings_count || 0), 0);
       const followupsCount = userPerf.reduce((acc, p) => acc + (p.followups_count || 0), 0);
-      const closuresCount = userPerf.reduce((acc, p) => acc + (p.bookings_count || 0), 0);
+      
+      const closuresCount = userPerf.reduce((acc, p) => acc + (p.bookings_count || 0), 0) + 
+                            userActivities.filter(a => a.type === 'closure').length;
 
       let daysWithWalkIn = 0;
 
@@ -91,7 +108,10 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
         const currentDayStr = format(day, 'yyyy-MM-dd');
         // Find performance for this day
         const dayPerf = userPerf.find(p => p.dateStr === currentDayStr);
-        const count = dayPerf ? (dayPerf.walkins_count || 0) : 0;
+        // Count activities for this day
+        const dayActivityCount = userActivities.filter(a => a.dateStr === currentDayStr && a.type === 'walk_in').length;
+        
+        const count = (dayPerf ? (dayPerf.walkins_count || 0) : 0) + dayActivityCount;
         
         const status = count >= settings.min_walkins_per_day ? 'met' : (count > 0 ? 'partial' : 'missed');
         
