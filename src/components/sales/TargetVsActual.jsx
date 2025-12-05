@@ -109,7 +109,21 @@ export default function TargetVsActual({ user, allUsers = [] }) {
       weekly_bookings: acc.weekly_bookings + (t.weekly_booking_target || 0),
     }), { walkins: 0, meetings: 0, followups: 0, site_visits: 0, bookings: 0, weekly_bookings: 0 });
 
-    // Aggregate Actuals from DailyPerformance
+    // Filter Activities
+    const filteredActivities = periodActivities.filter(a => {
+      // 1. Project Filter (Activities don't always have project_id, so we might skip this if not needed, but let's be safe)
+      // Note: SalesActivity doesn't have project_id usually, but if we wanted we could add it. For now, ignoring project filter for activities or assuming 'all'
+      
+      // 2. User/Group Filter
+      if (selectedUserEmail !== 'all') {
+        return a.user_email === selectedUserEmail;
+      } else if (selectedGroupId !== 'all') {
+        return groupMemberEmails.includes(a.user_email);
+      }
+      return true;
+    });
+
+    // Aggregate Actuals from DailyPerformance AND Activities
     const totalActual = filteredPerformance.reduce((acc, p) => ({
        walkins: acc.walkins + (p.walkins_count || 0),
        meetings: acc.meetings + (p.meetings_count || 0),
@@ -118,26 +132,36 @@ export default function TargetVsActual({ user, allUsers = [] }) {
        bookings: acc.bookings + (p.bookings_count || 0),
     }), { walkins: 0, meetings: 0, followups: 0, site_visits: 0, bookings: 0 });
 
+    // Add individual activities to totals
+    totalActual.walkins += filteredActivities.filter(a => a.type === 'walk_in').length;
+    totalActual.bookings += filteredActivities.filter(a => a.type === 'closure').length;
+    // Note: Meetings/Followups are not explicitly types in SalesActivity usually, unless custom types added.
+    // But check if 'type' or 'source' maps to meetings. Usually 'walk_in' and 'closure' are the main ones in LogActivityDialog.
+
     // Calculate Weekly Actuals (Current Week)
     const today = new Date();
     const currentWeekPerformance = filteredPerformance.filter(p => isSameWeek(parseISO(p.date), today));
-    const weeklyActualBookings = currentWeekPerformance.reduce((acc, p) => acc + (p.bookings_count || 0), 0);
+    const currentWeekActivities = filteredActivities.filter(a => isSameWeek(parseISO(a.date), today));
+    
+    const weeklyActualBookings = currentWeekPerformance.reduce((acc, p) => acc + (p.bookings_count || 0), 0) + 
+                                 currentWeekActivities.filter(a => a.type === 'closure').length;
 
     // Calculate User-wise Breakdown
     const breakdown = allUsers.map(u => {
        // Get user's actuals
        const userPerf = periodPerformance.filter(p => p.user_email === u.email);
+       const userActs = periodActivities.filter(a => a.user_email === u.email);
        
        const userTargets = targets.filter(t => t.user_email === u.email);
        
        return {
          email: u.email,
          name: u.full_name || u.email,
-         walkInsCount: userPerf.reduce((acc, p) => acc + (p.walkins_count || 0), 0),
+         walkInsCount: userPerf.reduce((acc, p) => acc + (p.walkins_count || 0), 0) + userActs.filter(a => a.type === 'walk_in').length,
          meetingsCount: userPerf.reduce((acc, p) => acc + (p.meetings_count || 0), 0),
          followupsCount: userPerf.reduce((acc, p) => acc + (p.followups_count || 0), 0),
          siteVisitsCount: userPerf.reduce((acc, p) => acc + (p.site_visits_count || 0), 0),
-         bookingsCount: userPerf.reduce((acc, p) => acc + (p.bookings_count || 0), 0),
+         bookingsCount: userPerf.reduce((acc, p) => acc + (p.bookings_count || 0), 0) + userActs.filter(a => a.type === 'closure').length,
          targets: userTargets.reduce((acc, t) => ({
             walkins: acc.walkins + (t.walkin_target || 0),
             meetings: acc.meetings + (t.meeting_target || 0),
@@ -157,7 +181,7 @@ export default function TargetVsActual({ user, allUsers = [] }) {
       },
       breakdown
     };
-  }, [targets, dailyPerformance, selectedUserEmail, selectedGroupId, selectedProjectId, groups, allUsers, selectedMonth]);
+  }, [targets, dailyPerformance, salesActivities, selectedUserEmail, selectedGroupId, selectedProjectId, groups, allUsers, selectedMonth]);
 
   const renderProgress = (label, actual, target, colorClass) => {
     const percentage = target > 0 ? Math.min(Math.round((actual / target) * 100), 100) : 0;
