@@ -67,6 +67,12 @@ export default function SalesTeamTable({ userStats, trackingPeriod }) {
                   <ArrowUpDown className="w-4 h-4" />
                 </div>
               </TableHead>
+              <TableHead className="text-center cursor-pointer hover:bg-slate-50" onClick={() => requestSort('closureCompliance')}>
+                <div className="flex items-center justify-center gap-2">
+                  Closure Perf.
+                  <ArrowUpDown className="w-4 h-4" />
+                </div>
+              </TableHead>
               <TableHead className="text-center cursor-pointer hover:bg-slate-50" onClick={() => requestSort('walkInCompliance')}>
                 <div className="flex items-center justify-center gap-2">
                   Walk-In Perf.
@@ -128,6 +134,22 @@ export default function SalesTeamTable({ userStats, trackingPeriod }) {
                 </TableCell>
                 <TableCell className="text-center">
                   <div className="font-bold text-slate-900">{stat.closuresCount}</div>
+                </TableCell>
+                <TableCell className="text-center">
+                  <div className="flex flex-col items-center gap-1">
+                    <Badge 
+                      className={
+                        stat.closureCompliance >= 100 
+                          ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-100' 
+                          : stat.closureCompliance >= 80 
+                            ? 'bg-amber-100 text-amber-700 hover:bg-amber-100'
+                            : 'bg-red-100 text-red-700 hover:bg-red-100'
+                      }
+                    >
+                      {stat.closureCompliance}%
+                    </Badge>
+                    <span className="text-[10px] text-slate-500">of Closure Target</span>
+                  </div>
                 </TableCell>
                 <TableCell className="text-center">
                   <div className="flex flex-col items-center gap-1">
