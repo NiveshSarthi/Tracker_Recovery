@@ -224,10 +224,18 @@ export default function Dashboard() {
         <div className="flex flex-wrap gap-2 sm:gap-3 items-center">
           {/* Admin Toggle - View All Tasks */}
           {(isSalesUser || isAdmin) && (
-            <LogActivityDialog 
-              user={user} 
-              className="bg-emerald-600 hover:bg-emerald-700"
-            />
+            <>
+              <Link to={createPageUrl('SalesPerformance')}>
+                <Button variant="outline" className="text-sm sm:text-base border-indigo-200 text-indigo-700 hover:bg-indigo-50">
+                  <TrendingUp className="w-4 h-4 sm:mr-2" />
+                  <span className="hidden sm:inline">Sales Dashboard</span>
+                </Button>
+              </Link>
+              <LogActivityDialog 
+                user={user} 
+                className="bg-emerald-600 hover:bg-emerald-700"
+              />
+            </>
           )}
           {isAdmin && (
             <Select 
