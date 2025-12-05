@@ -60,7 +60,7 @@ export default function SalesTeamTable({ userStats, trackingPeriod }) {
                   <ArrowUpDown className="w-4 h-4" />
                 </div>
               </TableHead>
-              <TableHead className="text-center">Daily Progress (Last 7 Days)</TableHead>
+              <TableHead className="text-center">Daily Trend</TableHead>
               <TableHead className="text-center cursor-pointer hover:bg-slate-50" onClick={() => requestSort('closuresCount')}>
                 <div className="flex items-center justify-center gap-2">
                   Closures
