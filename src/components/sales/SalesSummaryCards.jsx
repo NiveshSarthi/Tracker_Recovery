@@ -1,7 +1,5 @@
 import React from 'react';
 import { Card, CardContent } from '@/components/ui/card';
-import { Footprints, CheckCircle2, Target, TrendingUp } from 'lucide-react';
-
 import { Footprints, CheckCircle2, Target, TrendingUp, Users, Phone } from 'lucide-react';
 
 export default function SalesSummaryCards({ 
