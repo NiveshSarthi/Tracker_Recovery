@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import { base44 } from '@/api/base44Client';
@@ -14,7 +14,11 @@ import {
   LogOut,
   HelpCircle,
   Command as CommandIcon,
-  Keyboard
+  Keyboard,
+  Home,
+  CheckSquare,
+  LayoutDashboard,
+  FileText
 } from 'lucide-react';
 import {
   Command,
@@ -51,6 +55,17 @@ export default function Header({ user, onToggleSidebar, notifications = [] }) {
   const navigate = useNavigate();
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+
+  useEffect(() => {
+    const down = (e) => {
+      if (e.key === "k" && (e.metaKey || e.ctrlKey)) {
+        e.preventDefault();
+        setSearchOpen((open) => !open);
+      }
+    };
+    document.addEventListener("keydown", down);
+    return () => document.removeEventListener("keydown", down);
+  }, []);
 
   const { data: searchTasks = [] } = useQuery({
     queryKey: ['search-tasks'],
@@ -283,31 +298,40 @@ export default function Header({ user, onToggleSidebar, notifications = [] }) {
       </header>
 
       {/* Search Dialog */}
-      <Dialog open={searchOpen} onOpenChange={setSearchOpen}>
-        <DialogContent className="p-0 overflow-hidden shadow-2xl sm:max-w-2xl">
-          <Command shouldFilter={false} className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-slate-500 dark:[&_[cmdk-group-heading]]:text-slate-400 [&_[cmdk-group]:not([hidden])_~[cmdk-group]]:pt-0 [&_[cmdk-group]]:px-2 [&_[cmdk-input-wrapper]_svg]:h-5 [&_[cmdk-input-wrapper]_svg]:w-5 [&_[cmdk-input]]:h-12 [&_[cmdk-item]]:px-2 [&_[cmdk-item]]:py-3 [&_[cmdk-item]_svg]:h-5 [&_[cmdk-item]_svg]:w-5">
-            <CommandInput 
-              placeholder="Type to search tasks, projects, or people..." 
-              value={searchQuery}
-              onValueChange={setSearchQuery}
-            />
-            <CommandList>
-              <CommandEmpty>
-                <div className="flex flex-col items-center justify-center py-6 text-slate-500">
-                  <Search className="w-8 h-8 text-slate-300 mb-2" />
-                  <p className="text-sm">No results found for "{searchQuery}"</p>
-                </div>
-              </CommandEmpty>
+      <CommandDialog open={searchOpen} onOpenChange={setSearchOpen}>
+        <CommandInput 
+          placeholder="Type to search tasks, projects, or people..." 
+          value={searchQuery}
+          onValueChange={setSearchQuery}
+        />
+        <CommandList className="max-h-[60vh]">
+          <CommandEmpty>
+            <div className="flex flex-col items-center justify-center py-6 text-slate-500">
+              <Search className="w-8 h-8 text-slate-300 mb-2" />
+              <p className="text-sm">No results found for "{searchQuery}"</p>
+            </div>
+          </CommandEmpty>
 
-              {!searchQuery && (
-                <div className="flex flex-col items-center justify-center py-12 text-slate-400">
-                  <div className="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center mb-3">
-                    <CommandIcon className="w-6 h-6 text-slate-400" />
-                  </div>
-                  <p className="text-sm font-medium">Search for anything...</p>
-                  <p className="text-xs mt-1">Tasks, Projects, People, and more</p>
-                </div>
-              )}
+          {!searchQuery && (
+            <CommandGroup heading="Quick Actions">
+              <CommandItem onSelect={() => { navigate(createPageUrl('Dashboard')); setSearchOpen(false); }}>
+                <LayoutDashboard className="mr-2 h-4 w-4" />
+                <span>Dashboard</span>
+              </CommandItem>
+              <CommandItem onSelect={() => { navigate(createPageUrl('NewTask')); setSearchOpen(false); }}>
+                <Plus className="mr-2 h-4 w-4" />
+                <span>New Task</span>
+              </CommandItem>
+              <CommandItem onSelect={() => { navigate(createPageUrl('MyTasks')); setSearchOpen(false); }}>
+                <CheckSquare className="mr-2 h-4 w-4" />
+                <span>My Tasks</span>
+              </CommandItem>
+              <CommandItem onSelect={() => { navigate(createPageUrl('Projects')); setSearchOpen(false); }}>
+                <FileText className="mr-2 h-4 w-4" />
+                <span>Projects</span>
+              </CommandItem>
+            </CommandGroup>
+          )}
 
               {filteredResults.projects.length > 0 && (
                 <CommandGroup heading="Projects">
@@ -431,9 +455,7 @@ export default function Header({ user, onToggleSidebar, notifications = [] }) {
               )}
 
             </CommandList>
-          </Command>
-        </DialogContent>
-      </Dialog>
+      </CommandDialog>
     </>
   );
 }
