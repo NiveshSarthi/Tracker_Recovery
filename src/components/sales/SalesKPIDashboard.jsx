@@ -175,9 +175,14 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
       // Closure Target is always Monthly (MTD)
       const closureTarget = monthlyClosureTarget;
 
-      // If target is 0, consider it 100% compliant (no target = no underperformance)
-      const walkInCompliance = walkInTarget > 0 ? Math.round((walkInsCount / walkInTarget) * 100) : 100;
-      const closureCompliance = closureTarget > 0 ? Math.round((closuresCount / closureTarget) * 100) : 100;
+      // If target is 0: 0 count = 0%, >0 count = 100% (bonus)
+      const walkInCompliance = walkInTarget > 0 
+        ? Math.round((walkInsCount / walkInTarget) * 100) 
+        : (walkInsCount > 0 ? 100 : 0);
+        
+      const closureCompliance = closureTarget > 0 
+        ? Math.round((closuresCount / closureTarget) * 100) 
+        : (closuresCount > 0 ? 100 : 0);
 
       return {
         user,

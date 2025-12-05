@@ -4,8 +4,9 @@ import { AlertTriangle, ArrowDownRight } from 'lucide-react';
 
 export default function SalesUnderperformers({ userStats }) {
   const underperformers = userStats.filter(stat => 
-    stat.walkInCompliance < 50 || stat.closureCompliance < 50
-  );
+      (stat.targets.walkInTarget > 0 && stat.walkInCompliance < 50) || 
+      (stat.targets.closureTarget > 0 && stat.closureCompliance < 50)
+    );
 
   if (underperformers.length === 0) return null;
 

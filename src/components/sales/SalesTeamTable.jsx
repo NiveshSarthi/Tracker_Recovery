@@ -137,33 +137,45 @@ export default function SalesTeamTable({ userStats, trackingPeriod }) {
                 </TableCell>
                 <TableCell className="text-center">
                   <div className="flex flex-col items-center gap-1">
-                    <Badge 
-                      className={
-                        stat.closureCompliance >= 100 
-                          ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-100' 
-                          : stat.closureCompliance >= 80 
-                            ? 'bg-amber-100 text-amber-700 hover:bg-amber-100'
-                            : 'bg-red-100 text-red-700 hover:bg-red-100'
-                      }
-                    >
-                      {stat.closureCompliance}%
-                    </Badge>
+                    {stat.targets.closureTarget > 0 ? (
+                      <Badge 
+                        className={
+                          stat.closureCompliance >= 100 
+                            ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-100' 
+                            : stat.closureCompliance >= 80 
+                              ? 'bg-amber-100 text-amber-700 hover:bg-amber-100'
+                              : 'bg-red-100 text-red-700 hover:bg-red-100'
+                        }
+                      >
+                        {stat.closureCompliance}%
+                      </Badge>
+                    ) : (
+                      <Badge variant="outline" className="text-slate-500 bg-slate-50">
+                        {stat.closuresCount > 0 ? 'Bonus' : '-'}
+                      </Badge>
+                    )}
                     <span className="text-[10px] text-slate-500">of Closure Target</span>
                   </div>
                 </TableCell>
                 <TableCell className="text-center">
                   <div className="flex flex-col items-center gap-1">
-                    <Badge 
-                      className={
-                        stat.walkInCompliance >= 100 
-                          ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-100' 
-                          : stat.walkInCompliance >= 80 
-                            ? 'bg-amber-100 text-amber-700 hover:bg-amber-100'
-                            : 'bg-red-100 text-red-700 hover:bg-red-100'
-                      }
-                    >
-                      {stat.walkInCompliance}%
-                    </Badge>
+                    {stat.targets.walkInTarget > 0 ? (
+                      <Badge 
+                        className={
+                          stat.walkInCompliance >= 100 
+                            ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-100' 
+                            : stat.walkInCompliance >= 80 
+                              ? 'bg-amber-100 text-amber-700 hover:bg-amber-100'
+                              : 'bg-red-100 text-red-700 hover:bg-red-100'
+                        }
+                      >
+                        {stat.walkInCompliance}%
+                      </Badge>
+                    ) : (
+                      <Badge variant="outline" className="text-slate-500 bg-slate-50">
+                        {stat.walkInsCount > 0 ? 'Bonus' : '-'}
+                      </Badge>
+                    )}
                     <span className="text-[10px] text-slate-500">of Walk-in Target</span>
                   </div>
                 </TableCell>
