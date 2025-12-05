@@ -6,6 +6,8 @@ import SalesSummaryCards from '@/components/sales/SalesSummaryCards';
 import SalesTrendChart from '@/components/sales/SalesTrendChart';
 import SalesTeamTable from '@/components/sales/SalesTeamTable';
 import SalesPerformanceBreakdown from '@/components/sales/SalesPerformanceBreakdown';
+import SalesUnderperformers from '@/components/sales/SalesUnderperformers';
+import SalesProjectReport from '@/components/sales/SalesProjectReport';
 
 export default function SalesKPIDashboard({ currentUser, users, departments }) {
   const salesDepts = departments.filter(d => d.name?.toLowerCase().includes('sales'));
