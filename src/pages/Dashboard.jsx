@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
-import { format, isToday, startOfDay, endOfDay, addDays, isPast, isFuture } from 'date-fns';
+import { format, isToday, isTomorrow, startOfDay, endOfDay, addDays, isPast, isFuture } from 'date-fns';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import { cn } from '@/lib/utils';
@@ -49,6 +49,7 @@ export default function Dashboard() {
   const [user, setUser] = useState(null);
   const [selectedGroup, setSelectedGroup] = useState('all');
   const [viewAllTasks, setViewAllTasks] = useState(false);
+  const [dueFilter, setDueFilter] = useState('today');
 
   useEffect(() => {
     const fetchUser = async () => {
@@ -149,10 +150,19 @@ export default function Dashboard() {
     : selectedGroup === 'ungrouped'
       ? allMyTasks.filter(t => !t.group_id)
       : allMyTasks.filter(t => t.group_id === selectedGroup);
-  const todaysTasks = myTasks.filter(t => {
-    if (!t.due_date) return false;
-    return isToday(new Date(t.due_date));
+  const dueTasks = myTasks.filter(t => {
+    if (!t.due_date || t.status === 'done') return false;
+    const date = new Date(t.due_date);
+    if (dueFilter === 'today') return isToday(date);
+    if (dueFilter === 'tomorrow') return isTomorrow(date);
+    if (dueFilter === 'week') {
+      const today = new Date();
+      const nextWeek = addDays(today, 7);
+      return date >= today && date <= nextWeek;
+    }
+    return false;
   });
+
   const overdueTasks = myTasks.filter(t => {
     if (!t.due_date || t.status === 'done') return false;
     return isPast(new Date(t.due_date)) && !isToday(new Date(t.due_date));
@@ -269,11 +279,23 @@ export default function Dashboard() {
           color="indigo"
         />
         <StatsCard
-          title="Due Today"
-          value={todaysTasks.length}
-          subtitle={todaysTasks.length > 0 ? "Focus on these" : "All clear!"}
+          title={`Due ${dueFilter === 'week' ? 'Week' : dueFilter.charAt(0).toUpperCase() + dueFilter.slice(1)}`}
+          value={dueTasks.length}
+          subtitle={dueTasks.length > 0 ? "Focus on these" : "All clear!"}
           icon={Calendar}
           color="blue"
+          action={
+            <Select value={dueFilter} onValueChange={setDueFilter}>
+              <SelectTrigger className="h-6 w-[90px] text-[10px] px-2">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="today">Today</SelectItem>
+                <SelectItem value="tomorrow">Tomorrow</SelectItem>
+                <SelectItem value="week">This Week</SelectItem>
+              </SelectContent>
+            </Select>
+          }
         />
         <StatsCard
           title="Overdue"

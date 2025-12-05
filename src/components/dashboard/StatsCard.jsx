@@ -9,7 +9,8 @@ export default function StatsCard({
   icon: Icon, 
   trend, 
   trendValue,
-  color = 'indigo'
+  color = 'indigo',
+  action
 }) {
   const colorClasses = {
     indigo: 'bg-indigo-50 text-indigo-600',
@@ -23,8 +24,11 @@ export default function StatsCard({
   return (
     <div className="bg-white dark:bg-slate-800 rounded-xl sm:rounded-2xl p-4 sm:p-6 shadow-sm border border-slate-100 dark:border-slate-700 hover:shadow-md transition-shadow">
       <div className="flex items-start justify-between">
-        <div className="space-y-1 sm:space-y-3">
-          <p className="text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400">{title}</p>
+        <div className="space-y-1 sm:space-y-3 flex-1">
+          <div className="flex items-center justify-between pr-2">
+            <p className="text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400">{title}</p>
+            {action}
+          </div>
           <div className="flex items-baseline gap-2">
             <h3 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white">{value}</h3>
             {trend && (
