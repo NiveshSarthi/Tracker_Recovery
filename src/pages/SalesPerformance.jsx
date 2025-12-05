@@ -77,7 +77,21 @@ export default function SalesPerformance() {
     queryFn: () => base44.entities.DailySalesPerformance.filter({}, '-date', 2000),
   });
 
-  const salesDeptIds = departments.filter(d => d.name?.toLowerCase().includes('sales')).map(d => d.id);
+  // Helper to check for sales-related terms
+  const isSalesRelated = (text) => {
+    if (!text) return false;
+    const lower = text.toLowerCase();
+    return lower.includes('sales') || 
+           lower.includes('business') || 
+           lower.includes('bd') || 
+           lower.includes('account') ||
+           lower.includes('revenue') ||
+           lower.includes('growth');
+  };
+
+  const salesDeptIds = departments
+    .filter(d => isSalesRelated(d.name))
+    .map(d => d.id);
   
   // Merge Users and Invitations
   const allPotentialMembers = useMemo(() => {
@@ -94,17 +108,19 @@ export default function SalesPerformance() {
   }, [users, invitations]);
 
   // Filter users: Only Sales Department members OR those with active sales data/targets
-  // EXCLUDED: Admins who are not in sales department and have no sales data
   const salesUsers = useMemo(() => allPotentialMembers.filter(u => {
+     // 1. Check Department (broadened match)
      const inSalesDept = u.department_id && salesDeptIds.includes(u.department_id);
      
-     // Include users who have sales data or targets
+     // 2. Check Job Title (fallback if department match fails)
+     const hasSalesTitle = isSalesRelated(u.job_title);
+
+     // 3. Check Active Data/Targets
      const hasData = dailyPerformance.some(d => d.user_email === u.email);
      const hasTarget = targets.some(t => t.user_email === u.email);
      
-     // Strict inclusion: Must be explicitly Sales Dept OR Have Data OR Have Target
-     // Removed 'isAdmin' to prevent non-sales admins from cluttering the view
-     return inSalesDept || hasData || hasTarget;
+     // Include if any condition is met
+     return inSalesDept || hasSalesTitle || hasData || hasTarget;
   }), [allPotentialMembers, salesDeptIds, dailyPerformance, targets]);
 
   const isSalesUser = user?.department_id && salesDeptIds.includes(user.department_id);
