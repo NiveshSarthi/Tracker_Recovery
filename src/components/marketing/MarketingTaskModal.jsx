@@ -339,7 +339,6 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
                           </SelectContent>
                        </Select>
                     </div>
-                                   </div>
                   <div className="space-y-2">
                         <Label>Platforms</Label>
                         <div className="flex flex-wrap gap-2 border rounded-md p-2 min-h-[40px]">
@@ -360,6 +359,7 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
                            ))}
                         </div>
                     </div>
+                  </div>
                 
                 <Separator />
 
