@@ -47,6 +47,7 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
     reviewer_email: '',
     compliance_email: '',
     publisher_email: '',
+    analytics_email: '',
     version: 1,
     due_date: '',
     files: { video: '', thumbnail: '', script: '', license: '' },
@@ -167,29 +168,56 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
     }));
   };
 
-  // Permission Helpers
-  const canEdit = user.role === 'admin' || user.email === formData.assignee_email;
-  const canReview = user.role === 'admin' || user.email === formData.reviewer_email;
-  const canCompliance = user.role === 'admin' || user.email === formData.compliance_email;
-  const canPublish = user.role === 'admin' || user.email === formData.publisher_email;
+  // Permission Helpers - STRICT ROLE BASED LOCK
+  const getActiveOwner = (currentStatus) => {
+    switch(currentStatus) {
+      case 'editing': return formData.assignee_email; // Editor
+      case 'revision': return formData.assignee_email; // Editor
+      case 'compliance_revision': return formData.assignee_email; // Editor
+      case 'review': return formData.reviewer_email; // Lead
+      case 'compliance': return formData.compliance_email; // Legal
+      case 'approved': return formData.publisher_email; // Publisher
+      case 'published': return formData.analytics_email; // Analyst
+      case 'tracking': return formData.analytics_email; // Analyst
+      default: return null;
+    }
+  };
+
+  const activeOwner = getActiveOwner(formData.status);
+  const isOwner = user.email === activeOwner;
+  const isAdmin = user.role === 'admin';
+  const canAction = isOwner || isAdmin;
 
   // Render Actions based on Status & Role
   const renderActions = () => {
+    // Allow task creation freely
     if (!isEdit) return <Button onClick={handleSave}>Create Task</Button>;
 
     const status = formData.status;
     
-    if (status === 'editing' || status === 'revision' || status === 'compliance_revision') {
-        if (canEdit) {
-            return (
-                <Button onClick={() => handleStatusChange(status === 'compliance_revision' ? 'compliance' : 'review', 'submit')} className="bg-blue-600">
-                   Submit for {status === 'compliance_revision' ? 'Compliance' : 'Review'}
-                </Button>
-            );
-        }
+    // Read-Only View for non-owners
+    if (!canAction) {
+      return (
+        <div className="flex items-center gap-2 text-sm text-slate-500 italic">
+           <User className="w-4 h-4" />
+           <span>Waiting for {activeOwner ? activeOwner.split('@')[0] : 'assignment'}...</span>
+        </div>
+      );
     }
 
-    if (status === 'review' && canReview) {
+    // Actions for Active Owner / Admin
+    if (status === 'editing' || status === 'revision' || status === 'compliance_revision') {
+        return (
+            <div className="flex gap-2">
+               <Button variant="outline" onClick={handleSave}>Save Draft</Button>
+               <Button onClick={() => handleStatusChange(status === 'compliance_revision' ? 'compliance' : 'review', 'submit')} className="bg-blue-600">
+                  Submit for {status === 'compliance_revision' ? 'Compliance' : 'Review'}
+               </Button>
+            </div>
+        );
+    }
+
+    if (status === 'review') {
         return (
             <div className="flex gap-2">
                 <Button variant="destructive" onClick={() => handleStatusChange('revision', 'reject')}>Request Revision</Button>
@@ -198,7 +226,7 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
         );
     }
 
-    if (status === 'compliance' && canCompliance) {
+    if (status === 'compliance') {
         return (
              <div className="flex gap-2">
                 <Button variant="destructive" onClick={() => handleStatusChange('compliance_revision', 'reject')}>Reject (Legal)</Button>
@@ -207,7 +235,7 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
         );
     }
 
-    if (status === 'approved' && canPublish) {
+    if (status === 'approved') {
          return <Button className="bg-emerald-600" onClick={() => handleStatusChange('published', 'approve')}>Publish Content</Button>;
     }
     
@@ -219,7 +247,7 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
          return <Button variant="default" onClick={() => handleStatusChange('closed', 'update')}>Close Campaign</Button>;
     }
 
-    return <Button onClick={handleSave} disabled={!canEdit && user.role !== 'admin'}>Save Changes</Button>;
+    return <Button variant="outline" disabled>Completed</Button>;
   };
 
   return (
@@ -276,18 +304,43 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
                         </Select>
                     </div>
                     <div className="space-y-2">
-                        <Label>Compliance (Legal)</Label>
-                        <Select 
-                            value={formData.compliance_email} 
-                            onValueChange={(v) => setFormData({...formData, compliance_email: v})}
-                        >
-                           <SelectTrigger><SelectValue placeholder="Select Compliance" /></SelectTrigger>
-                           <SelectContent>
-                              {filteredUsers.map(u => <SelectItem key={u.email} value={u.email}>{u.full_name || u.email}</SelectItem>)}
-                           </SelectContent>
-                        </Select>
+                       <Label>Compliance (Legal)</Label>
+                       <Select 
+                           value={formData.compliance_email} 
+                           onValueChange={(v) => setFormData({...formData, compliance_email: v})}
+                       >
+                          <SelectTrigger><SelectValue placeholder="Select Compliance" /></SelectTrigger>
+                          <SelectContent>
+                             {filteredUsers.map(u => <SelectItem key={u.email} value={u.email}>{u.full_name || u.email}</SelectItem>)}
+                          </SelectContent>
+                       </Select>
                     </div>
-                     <div className="space-y-2">
+                    <div className="space-y-2">
+                       <Label>Publisher (Publishing)</Label>
+                       <Select 
+                           value={formData.publisher_email} 
+                           onValueChange={(v) => setFormData({...formData, publisher_email: v})}
+                       >
+                          <SelectTrigger><SelectValue placeholder="Select Publisher" /></SelectTrigger>
+                          <SelectContent>
+                             {filteredUsers.map(u => <SelectItem key={u.email} value={u.email}>{u.full_name || u.email}</SelectItem>)}
+                          </SelectContent>
+                       </Select>
+                    </div>
+                    <div className="space-y-2">
+                       <Label>Analytics (Performance)</Label>
+                       <Select 
+                           value={formData.analytics_email} 
+                           onValueChange={(v) => setFormData({...formData, analytics_email: v})}
+                       >
+                          <SelectTrigger><SelectValue placeholder="Select Analyst" /></SelectTrigger>
+                          <SelectContent>
+                             {filteredUsers.map(u => <SelectItem key={u.email} value={u.email}>{u.full_name || u.email}</SelectItem>)}
+                          </SelectContent>
+                       </Select>
+                    </div>
+                                   </div>
+                  <div className="space-y-2">
                         <Label>Platforms</Label>
                         <div className="flex flex-wrap gap-2 border rounded-md p-2 min-h-[40px]">
                            {PLATFORMS.map(p => (
