@@ -360,7 +360,6 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
                            ))}
                         </div>
                     </div>
-                 </div>
                 
                 <Separator />
 
