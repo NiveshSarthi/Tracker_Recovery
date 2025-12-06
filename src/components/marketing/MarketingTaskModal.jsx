@@ -505,7 +505,7 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
                     <TabsTrigger value="activity" className="flex-1 rounded-none border-b-2 border-transparent data-[state=active]:border-indigo-600 data-[state=active]:bg-transparent">Activity Log</TabsTrigger>
                  </TabsList>
 
-                 <TabsContent value="details" className="flex-1 p-0 m-0 h-full overflow-hidden flex flex-col">
+                 <TabsContent value="details" className="flex-1 p-0 !mt-0 h-full overflow-hidden flex flex-col data-[state=active]:flex">
                     <div className="flex-1 bg-white relative marketing-quill-fix">
                       <style>{`
                         .marketing-quill-fix .ql-toolbar button svg,
@@ -536,7 +536,7 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
                     </div>
                  </TabsContent>
                  
-                 <TabsContent value="comments" className="flex-1 flex flex-col m-0 p-0 h-full overflow-hidden">
+                 <TabsContent value="comments" className="flex-1 flex flex-col !mt-0 p-0 h-full overflow-hidden data-[state=active]:flex">
                     <ScrollArea className="flex-1 p-4">
                         <div className="space-y-4">
                             {comments.length === 0 ? (
@@ -586,7 +586,7 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
                     </div>
                  </TabsContent>
 
-                 <TabsContent value="activity" className="flex-1 m-0 p-0 h-full overflow-hidden flex flex-col">
+                 <TabsContent value="activity" className="flex-1 !mt-0 p-0 h-full overflow-hidden flex flex-col data-[state=active]:flex">
                      {task && <ActivityLog taskId={task.id} user={user} />}
                  </TabsContent>
                  </Tabs>
