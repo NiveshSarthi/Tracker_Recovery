@@ -4,7 +4,7 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
+import ReactQuill from 'react-quill';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
@@ -372,13 +372,24 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
                     <TabsTrigger value="comments" className="flex-1 rounded-none border-b-2 border-transparent data-[state=active]:border-indigo-600 data-[state=active]:bg-transparent">Discussion</TabsTrigger>
                  </TabsList>
                  
-                 <TabsContent value="details" className="flex-1 p-4 m-0">
-                    <Textarea 
-                       className="h-full resize-none bg-transparent border-none focus-visible:ring-0 p-0" 
-                       placeholder="Add campaign details..."
-                       value={formData.description}
-                       onChange={(e) => setFormData({...formData, description: e.target.value})}
-                    />
+                 <TabsContent value="details" className="flex-1 p-0 m-0 h-full overflow-hidden flex flex-col">
+                    <div className="flex-1 bg-white">
+                      <ReactQuill 
+                        theme="snow"
+                        value={formData.description}
+                        onChange={(content) => setFormData({...formData, description: content})}
+                        className="h-full border-none"
+                        modules={{
+                          toolbar: [
+                            [{ 'header': [1, 2, false] }],
+                            ['bold', 'italic', 'underline', 'strike'],
+                            [{'list': 'ordered'}, {'list': 'bullet'}],
+                            ['link', 'clean']
+                          ],
+                        }}
+                        placeholder="Write campaign brief, script, and details..."
+                      />
+                    </div>
                  </TabsContent>
                  
                  <TabsContent value="comments" className="flex-1 flex flex-col m-0 p-0 h-full overflow-hidden">

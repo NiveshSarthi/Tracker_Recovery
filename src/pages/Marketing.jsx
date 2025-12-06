@@ -11,10 +11,14 @@ import {
   Search, 
   Filter,
   Video,
-  AlertTriangle
+  AlertTriangle,
+  Calendar as CalendarIcon,
+  BarChart3
 } from 'lucide-react';
 import MarketingKanban from '@/components/marketing/MarketingKanban';
 import MarketingList from '@/components/marketing/MarketingList';
+import MarketingCalendar from '@/components/marketing/MarketingCalendar';
+import MarketingStats from '@/components/marketing/MarketingStats';
 import MarketingTaskModal from '@/components/marketing/MarketingTaskModal';
 
 export default function MarketingPage() {
@@ -137,6 +141,14 @@ export default function MarketingPage() {
             >
               <ListIcon className="w-4 h-4 mr-1" /> List
             </Button>
+            <Button 
+              variant={viewMode === 'calendar' ? 'secondary' : 'ghost'} 
+              size="sm" 
+              onClick={() => setViewMode('calendar')}
+              className="h-8 px-2"
+            >
+              <CalendarIcon className="w-4 h-4 mr-1" /> Calendar
+            </Button>
           </div>
 
           <Button onClick={handleCreateTask} className="bg-indigo-600 hover:bg-indigo-700 gap-2">
@@ -145,20 +157,30 @@ export default function MarketingPage() {
         </div>
       </div>
 
+      {/* Stats */}
+      <MarketingStats tasks={tasks} />
+
       {/* Content */}
-      <div className="flex-1 overflow-hidden bg-slate-50/50 rounded-xl border border-slate-200 p-4">
-        {viewMode === 'kanban' ? (
+      <div className={`flex-1 overflow-hidden bg-slate-50/50 rounded-xl border border-slate-200 ${viewMode === 'calendar' ? 'p-0 border-0 bg-transparent' : 'p-4'}`}>
+        {viewMode === 'kanban' && (
           <MarketingKanban 
             tasks={filteredTasks} 
             onEditTask={handleEditTask}
             user={user}
             refetch={refetch}
           />
-        ) : (
+        )}
+        {viewMode === 'list' && (
           <MarketingList 
             tasks={filteredTasks} 
             onEditTask={handleEditTask}
             user={user}
+          />
+        )}
+        {viewMode === 'calendar' && (
+          <MarketingCalendar 
+            tasks={filteredTasks} 
+            onEditTask={handleEditTask} 
           />
         )}
       </div>
