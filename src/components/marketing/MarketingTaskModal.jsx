@@ -21,14 +21,14 @@ import { toast } from 'sonner';
 import { format } from 'date-fns';
 
 const STATUS_CONFIG = {
-  editing: { label: 'Editing In Progress', next: 'review', color: 'bg-slate-100 text-slate-700' },
-  review: { label: 'Waiting for Review', next: 'compliance', reject: 'revision', color: 'bg-blue-100 text-blue-700' },
+  editing: { label: 'Editing', next: 'review', color: 'bg-slate-100 text-slate-700' },
+  review: { label: 'Internal Review', next: 'compliance', reject: 'revision', color: 'bg-blue-100 text-blue-700' },
   revision: { label: 'Revision Required', next: 'review', color: 'bg-orange-100 text-orange-700' },
   compliance: { label: 'Compliance Review', next: 'approved', reject: 'compliance_revision', color: 'bg-purple-100 text-purple-700' },
   compliance_revision: { label: 'Legal Fix Required', next: 'compliance', color: 'bg-red-100 text-red-700' },
-  approved: { label: 'Ready to Publish', next: 'published', color: 'bg-yellow-100 text-yellow-800' },
-  published: { label: 'Published', next: 'tracking', color: 'bg-emerald-100 text-emerald-700' },
-  tracking: { label: 'Performance Tracking', next: 'closed', color: 'bg-cyan-100 text-cyan-700' },
+  approved: { label: 'Publishing Queue', next: 'published', color: 'bg-yellow-100 text-yellow-800' },
+  published: { label: 'Analytics Tracking', next: 'tracking', color: 'bg-emerald-100 text-emerald-700' },
+  tracking: { label: 'Analytics Tracking', next: 'closed', color: 'bg-cyan-100 text-cyan-700' },
   closed: { label: 'Completed', color: 'bg-slate-200 text-slate-800' }
 };
 
@@ -393,7 +393,8 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
                             <Input 
                                 placeholder={formData.task_type === 'video' ? 'Paste video URL or ID' : 'Main file URL'} 
                                 value={formData.files.video || ''} 
-                                onChange={(e) => handleFileChange('video', e.target.value)} 
+                                onChange={(e) => handleFileChange('video', e.target.value)}
+                                disabled={!canAction}
                             />
                         </div>
                         <div className="border rounded-lg p-4 space-y-2 bg-slate-50">
@@ -403,7 +404,8 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
                             <Input 
                                 placeholder="Image URL" 
                                 value={formData.files.thumbnail || ''} 
-                                onChange={(e) => handleFileChange('thumbnail', e.target.value)} 
+                                onChange={(e) => handleFileChange('thumbnail', e.target.value)}
+                                disabled={!canAction}
                             />
                         </div>
                         <div className="border rounded-lg p-4 space-y-2 bg-slate-50">
@@ -413,7 +415,8 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
                             <Input 
                                 placeholder="Doc URL" 
                                 value={formData.files.script || ''} 
-                                onChange={(e) => handleFileChange('script', e.target.value)} 
+                                onChange={(e) => handleFileChange('script', e.target.value)}
+                                disabled={!canAction}
                             />
                         </div>
                         <div className="border rounded-lg p-4 space-y-2 bg-slate-50">
@@ -423,7 +426,8 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
                             <Input 
                                 placeholder="Assets URL" 
                                 value={formData.files.license || ''} 
-                                onChange={(e) => handleFileChange('license', e.target.value)} 
+                                onChange={(e) => handleFileChange('license', e.target.value)}
+                                disabled={!canAction}
                             />
                         </div>
                     </div>
@@ -435,15 +439,30 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
                        <div className="grid grid-cols-3 gap-4">
                           <div>
                               <Label className="text-xs">Views</Label>
-                              <Input type="number" value={formData.metrics.views} onChange={(e) => setFormData({...formData, metrics: {...formData.metrics, views: parseInt(e.target.value)}})} />
+                              <Input 
+                                  type="number" 
+                                  value={formData.metrics.views} 
+                                  onChange={(e) => setFormData({...formData, metrics: {...formData.metrics, views: parseInt(e.target.value)}})}
+                                  disabled={!canAction}
+                              />
                           </div>
                           <div>
                               <Label className="text-xs">Likes</Label>
-                              <Input type="number" value={formData.metrics.likes} onChange={(e) => setFormData({...formData, metrics: {...formData.metrics, likes: parseInt(e.target.value)}})} />
+                              <Input 
+                                  type="number" 
+                                  value={formData.metrics.likes} 
+                                  onChange={(e) => setFormData({...formData, metrics: {...formData.metrics, likes: parseInt(e.target.value)}})}
+                                  disabled={!canAction}
+                              />
                           </div>
                            <div>
                               <Label className="text-xs">CTR (%)</Label>
-                              <Input type="number" value={formData.metrics.ctr} onChange={(e) => setFormData({...formData, metrics: {...formData.metrics, ctr: parseFloat(e.target.value)}})} />
+                              <Input 
+                                  type="number" 
+                                  value={formData.metrics.ctr} 
+                                  onChange={(e) => setFormData({...formData, metrics: {...formData.metrics, ctr: parseFloat(e.target.value)}})}
+                                  disabled={!canAction}
+                              />
                           </div>
                        </div>
                    </div>
@@ -467,15 +486,16 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
                         value={formData.description}
                         onChange={(content) => setFormData({...formData, description: content})}
                         className="h-full border-none"
+                        readOnly={!canAction}
                         modules={{
-                          toolbar: [
+                          toolbar: canAction ? [
                             [{ 'header': [1, 2, false] }],
                             ['bold', 'italic', 'underline', 'strike'],
                             [{'list': 'ordered'}, {'list': 'bullet'}],
                             ['link', 'clean']
-                          ],
+                          ] : false,
                         }}
-                        placeholder="Write campaign brief, script, and details..."
+                        placeholder={canAction ? "Write campaign brief, script, and details..." : "No description provided."}
                       />
                     </div>
                  </TabsContent>
