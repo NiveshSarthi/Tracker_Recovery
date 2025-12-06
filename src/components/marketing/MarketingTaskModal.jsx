@@ -586,7 +586,7 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
                     </div>
                  </TabsContent>
 
-                 <TabsContent value="activity" className="flex-1 m-0 p-0 h-full overflow-hidden">
+                 <TabsContent value="activity" className="flex-1 m-0 p-0 h-full overflow-hidden flex flex-col">
                      {task && <ActivityLog taskId={task.id} user={user} />}
                  </TabsContent>
                  </Tabs>
