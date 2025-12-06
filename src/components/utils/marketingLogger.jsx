@@ -1,5 +1,4 @@
 import { base44 } from '@/api/base44Client';
-import { diff } from 'deep-object-diff'; // Not available, use custom diff or lodash
 
 export const MarketingLogger = {
   // Helper to calculate changes between two objects
