@@ -14,8 +14,10 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import { 
   Upload, FileText, Film, Image as ImageIcon, Music, 
-  History, CheckCircle, AlertCircle, Send, User 
+  History, CheckCircle, AlertCircle, Send, User, Activity 
 } from 'lucide-react';
+import { MarketingLogger } from '@/components/utils/marketingLogger';
+import ActivityLog from './ActivityLog';
 import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -130,20 +132,24 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
 
   const handleSave = async () => {
     if (isEdit) {
+      // Calculate changes before mutating
+      const changes = MarketingLogger.calculateChanges(task, formData, user);
+      if (changes.length > 0) {
+        await MarketingLogger.logChanges(task.id, changes, user);
+      }
       updateMutation.mutate(formData);
     } else {
       createMutation.mutate(formData);
+      // Create log will happen after ID is known ideally, but for create we can just rely on system default or handle in onSuccess if we had the ID return.
+      // Simple creation doesn't need heavy logging in the modal context as the task doesn't exist yet.
     }
   };
 
   const handleStatusChange = async (newStatus, actionType = 'update') => {
-    // Logic for Auto-Assignment and Notifications could go here or backend function
-    // For now, just update status
     let updates = { status: newStatus };
     
     // Version bump on revision
     if (newStatus.includes('revision') && !formData.status.includes('revision')) {
-        // Requiring revision
         if (!comment) {
             toast.error('Please add a comment explaining the revision');
             return;
@@ -152,10 +158,19 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
         toast.info(`Task returned for revision (Version bumped to V${updates.version})`);
     }
     
-    if (actionType === 'approve' || actionType === 'submit') {
-       if (comment) {
+    // Log Status Change
+    await MarketingLogger.log(task.id, 'status_changed', user, {
+        field: 'status',
+        oldValue: formData.status,
+        newValue: newStatus
+    });
+
+    // Log Comment if present
+    if (comment) {
          await commentMutation.mutateAsync(comment);
-       }
+         await MarketingLogger.log(task.id, 'commented', user, {
+             newValue: comment
+         });
     }
 
     updateMutation.mutate(updates);
@@ -487,8 +502,9 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
                  <TabsList className="w-full rounded-none border-b bg-transparent p-0 h-10">
                     <TabsTrigger value="details" className="flex-1 rounded-none border-b-2 border-transparent data-[state=active]:border-indigo-600 data-[state=active]:bg-transparent">Description</TabsTrigger>
                     <TabsTrigger value="comments" className="flex-1 rounded-none border-b-2 border-transparent data-[state=active]:border-indigo-600 data-[state=active]:bg-transparent">Discussion</TabsTrigger>
+                    <TabsTrigger value="activity" className="flex-1 rounded-none border-b-2 border-transparent data-[state=active]:border-indigo-600 data-[state=active]:bg-transparent">Activity Log</TabsTrigger>
                  </TabsList>
-                 
+
                  <TabsContent value="details" className="flex-1 p-0 m-0 h-full overflow-hidden flex flex-col">
                     <div className="flex-1 bg-white">
                       <ReactQuill 
@@ -559,7 +575,11 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
                         </div>
                     </div>
                  </TabsContent>
-              </Tabs>
+
+                 <TabsContent value="activity" className="flex-1 m-0 p-0 h-full overflow-hidden">
+                     {task && <ActivityLog taskId={task.id} user={user} />}
+                 </TabsContent>
+                 </Tabs>
            </div>
         </div>
 

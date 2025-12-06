@@ -3,6 +3,7 @@ import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 import MarketingTaskCard from './MarketingTaskCard';
 import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
+import { MarketingLogger } from '@/components/utils/marketingLogger';
 
 const COLUMNS = [
   { id: 'editing', title: 'Editing', color: 'bg-slate-100 border-slate-200' },
@@ -32,6 +33,14 @@ export default function MarketingKanban({ tasks, onEditTask, user, refetch }) {
     // This is a quick UX check, stricter check should be in backend or before mutation
     
     try {
+      const task = tasks.find(t => t.id === draggableId);
+      // Log activity
+      await MarketingLogger.log(draggableId, 'status_changed', user, {
+          field: 'status',
+          oldValue: task.status,
+          newValue: newStatus
+      });
+      
       await base44.entities.MarketingTask.update(draggableId, { status: newStatus });
       toast.success(`Moved to ${COLUMNS.find(c => c.id === newStatus)?.title}`);
       refetch();
