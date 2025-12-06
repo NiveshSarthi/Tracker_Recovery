@@ -53,13 +53,18 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
     .map(d => d.id);
   const isSalesUser = user?.department_id && salesDeptIds.includes(user.department_id);
 
+  const marketingDeptIds = departments
+    .filter(d => d.name?.toLowerCase().includes('marketing'))
+    .map(d => d.id);
+  const isMarketingUser = user?.department_id && marketingDeptIds.includes(user.department_id);
+
   const navItems = [
     { name: 'Dashboard', icon: LayoutDashboard, page: 'Dashboard' },
     { name: 'My Tasks', icon: CheckSquare, page: 'MyTasks' },
     { name: 'Team Tasks', icon: Users, page: 'TeamTasks', adminOnly: true },
-    { name: 'Task List', icon: List, page: 'TaskList' },
     { name: 'Sales Performance', icon: TrendingUp, page: 'SalesPerformance' },
     { name: 'Sales Activity', icon: TrendingUp, page: 'SalesActivity', salesOnly: true },
+    { name: 'Marketing', icon: Video, page: 'Marketing', marketingOnly: true },
     { name: 'Backlog', icon: Layers, page: 'Backlog' },
     { name: 'Calendar', icon: Calendar, page: 'TaskCalendar' },
     { name: 'Meetings', icon: Video, page: 'Meetings' },
@@ -75,7 +80,7 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
   ];
 
   const bottomItems = [
-    
+    { name: 'Task List', icon: List, page: 'TaskList' },
     { name: 'Team', icon: Users, page: 'Team' },
     { name: 'Settings', icon: Settings, page: 'Settings' },
   ];
@@ -132,6 +137,8 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
             {navItems.map((item) => {
               // Skip sales-only items for non-sales users (unless admin)
               if (item.salesOnly && !isSalesUser && !isAdmin) return null;
+              // Skip marketing-only items for non-marketing users (unless admin)
+              if (item.marketingOnly && !isMarketingUser && !isAdmin) return null;
               // Skip admin-only items for non-admins
               if (item.adminOnly && !isAdmin) return null;
               
