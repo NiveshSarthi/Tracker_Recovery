@@ -212,6 +212,25 @@ export default function TaskDetail() {
     }
   });
 
+  // Fetch Departments for Permission Check
+  const { data: departments = [] } = useQuery({
+    queryKey: ['departments'],
+    queryFn: () => base44.entities.Department.list(),
+  });
+
+  const canManageMarketing = React.useMemo(() => {
+    if (!user) return false;
+    if (user.role === 'admin') return true;
+    
+    // Check if user is in marketing department
+    if (user.department_id && departments.length > 0) {
+       const dept = departments.find(d => d.id === user.department_id);
+       return dept?.name?.toLowerCase().includes('marketing');
+    }
+    
+    return false;
+  }, [user, departments]);
+
   const { data: teamData } = useQuery({
     queryKey: ['team-data'],
     queryFn: async () => {
@@ -567,7 +586,8 @@ export default function TaskDetail() {
             </div>
           )}
 
-          {/* Marketing Integration */}
+          {/* Marketing Integration - Only visible if linked or user has permission */}
+          {(task.marketing_task_id || canManageMarketing) && (
           <div className="bg-white rounded-2xl border border-slate-200 p-6">
             <div className="flex items-center justify-between mb-4">
               <h3 className="font-semibold text-slate-900 flex items-center gap-2">
@@ -589,8 +609,6 @@ export default function TaskDetail() {
                        {marketingTask.task_type} • V{marketingTask.version}
                     </div>
                     <Link to={createPageUrl('Marketing')}> 
-                       {/* Note: Ideally link to a specific marketing task view or open modal. 
-                           Since Marketing is a kanban, we might just link to board for now or needs a specific URL param handling in Marketing page */}
                        <Button size="sm" className="w-full bg-indigo-600 hover:bg-indigo-700 h-8 text-xs">
                           Open Campaign Board
                        </Button>
@@ -615,6 +633,7 @@ export default function TaskDetail() {
               </div>
             )}
           </div>
+          )}
 
           {/* Activity */}
           <div className="bg-white rounded-2xl border border-slate-200 p-6">
