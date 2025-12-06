@@ -12,10 +12,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { 
   Download, Filter, TrendingUp, DollarSign, Eye, MousePointerClick, 
-  Share2, Calendar as CalendarIcon 
+  Share2, Calendar as CalendarIcon, Plus
 } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import { toast } from 'sonner';
+import LogAnalyticsDialog from '@/components/marketing/LogAnalyticsDialog';
 
 // Helper to download CSV
 const downloadCSV = (data, filename) => {
@@ -39,6 +40,7 @@ export default function MarketingReports() {
   });
   const [selectedPlatform, setSelectedPlatform] = useState('all');
   const [selectedCampaign, setSelectedCampaign] = useState('all');
+  const [isLogOpen, setIsLogOpen] = useState(false);
 
   // Fetch Tasks
   const { data: tasks = [] } = useQuery({
@@ -147,6 +149,9 @@ export default function MarketingReports() {
           <p className="text-slate-500">Track performance metrics, budget spend, and engagement trends.</p>
         </div>
         <div className="flex items-center gap-2">
+           <Button variant="outline" onClick={() => setIsLogOpen(true)}>
+             <Plus className="w-4 h-4 mr-2" /> Log Data
+           </Button>
            <Button variant="outline" onClick={handleExportCSV}>
              <Download className="w-4 h-4 mr-2" /> CSV
            </Button>
@@ -155,6 +160,12 @@ export default function MarketingReports() {
            </Button>
         </div>
       </div>
+
+      <LogAnalyticsDialog 
+        open={isLogOpen} 
+        onOpenChange={setIsLogOpen} 
+        tasks={tasks} 
+      />
 
       {/* Filters */}
       <Card>
