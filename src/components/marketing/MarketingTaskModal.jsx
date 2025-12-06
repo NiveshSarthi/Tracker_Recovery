@@ -506,7 +506,17 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
                  </TabsList>
 
                  <TabsContent value="details" className="flex-1 p-0 m-0 h-full overflow-hidden flex flex-col">
-                    <div className="flex-1 bg-white">
+                    <div className="flex-1 bg-white relative marketing-quill-fix">
+                      <style>{`
+                        .marketing-quill-fix .ql-toolbar button svg,
+                        .marketing-quill-fix .ql-toolbar span svg {
+                           width: 18px !important;
+                           height: 18px !important;
+                        }
+                        .marketing-quill-fix .ql-container {
+                           font-size: 14px;
+                        }
+                      `}</style>
                       <ReactQuill 
                         theme="snow"
                         value={formData.description}
