@@ -1,12 +1,13 @@
 import React from 'react';
+import { motion } from 'framer-motion';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { 
   Paperclip, MessageSquare, Youtube, Instagram, Facebook, Linkedin, Twitter, Clock, PlayCircle,
-  Film, FileImage, Share2, FileText, File
+  Film, FileImage, Share2, FileText, File, AlertTriangle
 } from 'lucide-react';
-import { format } from 'date-fns';
+import { format, isPast, isToday } from 'date-fns';
 
 const PLATFORM_ICONS = {
   'YouTube': <Youtube className="w-3 h-3" />,
@@ -14,7 +15,7 @@ const PLATFORM_ICONS = {
   'Facebook': <Facebook className="w-3 h-3" />,
   'LinkedIn': <Linkedin className="w-3 h-3" />,
   'Twitter': <Twitter className="w-3 h-3" />,
-  'TikTok': <PlayCircle className="w-3 h-3" /> // Placeholder
+  'TikTok': <PlayCircle className="w-3 h-3" />
 };
 
 const TYPE_ICONS = {
@@ -26,68 +27,103 @@ const TYPE_ICONS = {
   other: <File className="w-3 h-3" />
 };
 
+const PROGRESS_MAP = {
+  editing: 10,
+  review: 30,
+  revision: 25,
+  compliance: 50,
+  compliance_revision: 45,
+  approved: 75,
+  published: 90,
+  tracking: 95,
+  closed: 100
+};
+
 export default function MarketingTaskCard({ task, onClick }) {
   const getInitials = (email) => email?.split('@')[0].slice(0, 2).toUpperCase() || '??';
+  
+  // Progress Calculation
+  const progress = PROGRESS_MAP[task.status] || 0;
+  const isOverdue = task.due_date && isPast(new Date(task.due_date)) && !isToday(new Date(task.due_date));
 
   return (
-    <Card 
-      className="hover:shadow-md transition-all cursor-pointer border-l-4"
-      style={{ 
-        borderLeftColor: 
-          task.status.includes('revision') ? '#f97316' : 
-          task.status === 'approved' ? '#eab308' :
-          task.status === 'published' ? '#10b981' : 
-          '#6366f1'
-      }}
-      onClick={onClick}
+    <motion.div
+      whileHover={{ scale: 1.02, y: -2 }}
+      transition={{ type: 'spring', stiffness: 300 }}
     >
-      <CardContent className="p-3 space-y-3">
-        <div className="flex justify-between items-start gap-2">
-          <div className="space-y-1">
-             <div className="flex items-center gap-1.5 text-xs text-slate-500 uppercase tracking-wider font-semibold">
-                {TYPE_ICONS[task.task_type || 'video']}
-                {task.task_type || 'Video'}
-             </div>
-             <h4 className="font-medium text-sm text-slate-900 line-clamp-2 leading-tight">
-                {task.campaign_name}
-             </h4>
-          </div>
-          <Badge variant="outline" className="text-[10px] h-5 px-1 shrink-0">
-            V{task.version}
-          </Badge>
-        </div>
-
-        <div className="flex flex-wrap gap-1">
-          {task.platforms?.map(p => (
-            <div key={p} className="bg-slate-100 p-1 rounded text-slate-600">
-              {PLATFORM_ICONS[p] || <span className="text-[10px]">{p}</span>}
+      <Card 
+        className="hover:shadow-lg transition-all cursor-pointer border-l-4 group relative overflow-hidden"
+        style={{ 
+          borderLeftColor: 
+            task.status.includes('revision') ? '#f97316' : 
+            task.status === 'approved' ? '#eab308' :
+            task.status === 'published' ? '#10b981' : 
+            '#6366f1'
+        }}
+        onClick={onClick}
+      >
+        <CardContent className="p-3 space-y-3">
+          <div className="flex justify-between items-start gap-2">
+            <div className="space-y-1">
+               <div className="flex items-center gap-1.5 text-xs text-slate-500 uppercase tracking-wider font-semibold">
+                  {TYPE_ICONS[task.task_type || 'video']}
+                  {task.task_type || 'Video'}
+               </div>
+               <h4 className="font-medium text-sm text-slate-900 line-clamp-2 leading-tight group-hover:text-indigo-600 transition-colors">
+                  {task.campaign_name}
+               </h4>
             </div>
-          ))}
-        </div>
-
-        <div className="flex items-center justify-between pt-2 border-t border-slate-50">
-          <div className="flex items-center gap-2 text-slate-400">
-            {task.files && Object.values(task.files).some(f => f) && (
-              <Paperclip className="w-3 h-3" />
-            )}
-            {/* Comments count would go here if available */}
+            <Badge variant="outline" className="text-[10px] h-5 px-1 shrink-0 bg-slate-50">
+              V{task.version}
+            </Badge>
           </div>
 
-          <div className="flex items-center gap-2">
-             {task.due_date && (
-                <div className={`flex items-center gap-1 text-[10px] ${new Date(task.due_date) < new Date() ? 'text-red-500' : 'text-slate-400'}`}>
-                   <Clock className="w-3 h-3" />
-                   {format(new Date(task.due_date), 'MMM d')}
-                </div>
-             )}
-             <Avatar className="w-5 h-5 text-[9px]">
-                <AvatarFallback className="bg-indigo-100 text-indigo-700">
-                  {getInitials(task.assignee_email)}
-                </AvatarFallback>
-             </Avatar>
+          <div className="flex flex-wrap gap-1">
+            {task.platforms?.map(p => (
+              <div key={p} className="bg-slate-100 p-1 rounded text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition-colors">
+                {PLATFORM_ICONS[p] || <span className="text-[10px]">{p}</span>}
+              </div>
+            ))}
           </div>
-        </div>
-      </CardContent>
-    </Card>
+
+          <div className="flex items-center justify-between pt-2 border-t border-slate-50">
+            <div className="flex items-center gap-2 text-slate-400">
+              {task.files && Object.values(task.files).some(f => f) && (
+                <Paperclip className="w-3 h-3" />
+              )}
+            </div>
+
+            <div className="flex items-center gap-2">
+               {task.due_date && (
+                  <div className={`flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded-full ${isOverdue ? 'bg-red-50 text-red-600' : 'bg-slate-50 text-slate-500'}`}>
+                     {isOverdue ? <AlertTriangle className="w-3 h-3" /> : <Clock className="w-3 h-3" />}
+                     {format(new Date(task.due_date), 'MMM d')}
+                  </div>
+               )}
+               <Avatar className="w-6 h-6 text-[10px] border-2 border-white shadow-sm">
+                  <AvatarFallback className="bg-gradient-to-br from-indigo-100 to-purple-100 text-indigo-700">
+                    {getInitials(task.assignee_email)}
+                  </AvatarFallback>
+               </Avatar>
+            </div>
+          </div>
+          
+          {/* Mini Progress Bar */}
+          <div className="absolute bottom-0 left-0 right-0 h-1 bg-slate-100">
+            <div 
+              className="h-full transition-all duration-500 ease-out"
+              style={{ 
+                width: `${progress}%`,
+                backgroundColor: 
+                  task.status.includes('revision') ? '#f97316' : 
+                  task.status === 'approved' ? '#eab308' :
+                  task.status === 'published' ? '#10b981' : 
+                  '#6366f1'
+              }}
+            />
+          </div>
+        </CardContent>
+      </Card>
+    </motion.div>
   );
 }
