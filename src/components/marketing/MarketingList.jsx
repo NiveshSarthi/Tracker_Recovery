@@ -28,6 +28,7 @@ export default function MarketingList({ tasks, onEditTask }) {
             <TableHead>Campaign</TableHead>
             <TableHead>Status</TableHead>
             <TableHead>Assignee</TableHead>
+            <TableHead>Metrics</TableHead>
             <TableHead>Platforms</TableHead>
             <TableHead>Due Date</TableHead>
             <TableHead className="text-right">Actions</TableHead>
@@ -53,6 +54,16 @@ export default function MarketingList({ tasks, onEditTask }) {
                 </Badge>
               </TableCell>
               <TableCell>{task.assignee_email?.split('@')[0]}</TableCell>
+              <TableCell>
+                {(task.metrics?.views > 0 || task.metrics?.likes > 0) ? (
+                  <div className="flex flex-col text-xs text-slate-500">
+                    <span className="font-medium text-slate-700">{task.metrics.views?.toLocaleString()} views</span>
+                    <span>{task.metrics.likes?.toLocaleString()} likes • {task.metrics.ctr}% CTR</span>
+                  </div>
+                ) : (
+                  <span className="text-slate-400 text-xs">-</span>
+                )}
+              </TableCell>
               <TableCell>
                 <div className="flex gap-1 flex-wrap">
                   {task.platforms?.slice(0, 3).map(p => (
