@@ -86,6 +86,29 @@ export default function MarketingTaskCard({ task, onClick }) {
             ))}
           </div>
 
+          {/* Description Snippet */}
+          {task.description && (
+            <div className="text-xs text-slate-500 line-clamp-2" dangerouslySetInnerHTML={{ __html: task.description }} />
+          )}
+
+          {/* Metrics Display for Tracked Tasks */}
+          {task.metrics && (task.metrics.views > 0 || task.metrics.likes > 0) && (
+            <div className="grid grid-cols-3 gap-1 py-1">
+              <div className="bg-slate-50 rounded px-1.5 py-1 flex flex-col items-center justify-center border border-slate-100">
+                <span className="text-[8px] text-slate-400 uppercase font-bold">Views</span>
+                <span className="text-[10px] font-semibold text-slate-700">{task.metrics.views?.toLocaleString() || 0}</span>
+              </div>
+              <div className="bg-slate-50 rounded px-1.5 py-1 flex flex-col items-center justify-center border border-slate-100">
+                <span className="text-[8px] text-slate-400 uppercase font-bold">Likes</span>
+                <span className="text-[10px] font-semibold text-slate-700">{task.metrics.likes?.toLocaleString() || 0}</span>
+              </div>
+              <div className="bg-slate-50 rounded px-1.5 py-1 flex flex-col items-center justify-center border border-slate-100">
+                <span className="text-[8px] text-slate-400 uppercase font-bold">CTR</span>
+                <span className="text-[10px] font-semibold text-slate-700">{task.metrics.ctr || 0}%</span>
+              </div>
+            </div>
+          )}
+
           <div className="flex items-center justify-between pt-2 border-t border-slate-50">
             <div className="flex items-center gap-2 text-slate-400">
               {task.files && Object.values(task.files).some(f => f) && (
