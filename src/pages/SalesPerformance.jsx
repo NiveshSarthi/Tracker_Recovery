@@ -312,9 +312,16 @@ export default function SalesPerformance() {
 
   // Allow access to Admins OR Sales Team
   const isSalesUser = user?.department_id && salesDeptIds.includes(user.department_id);
+  const isAdmin = user?.role === 'admin';
 
-  // Access check removed to allow all users to view hierarchy
-
+  if (user && !isSalesUser && !isAdmin) {
+    return (
+      <div className="p-8 text-center">
+        <h2 className="text-xl font-semibold text-slate-900">Access Denied</h2>
+        <p className="text-slate-500 mt-2">Only sales team members and administrators can access this page.</p>
+      </div>
+    );
+  }
 
   if (!user) return null; // Loading state
 
