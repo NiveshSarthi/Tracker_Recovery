@@ -57,9 +57,22 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
   const [activeTab, setActiveTab] = useState('details');
 
   // Fetch Users for assignment
+  const { data: departments = [] } = useQuery({
+    queryKey: ['departments'],
+    queryFn: () => base44.entities.Department.list(),
+  });
+
   const { data: users = [] } = useQuery({
     queryKey: ['users'],
     queryFn: () => base44.entities.User.list(),
+  });
+
+  const filteredUsers = users.filter(u => {
+    if (u.role === 'admin') return true;
+    const userDept = departments.find(d => d.id === u.department_id);
+    if (!userDept) return false;
+    const deptName = userDept.name.toLowerCase();
+    return deptName.includes('marketing') || deptName.includes('admin');
   });
 
   // Fetch Comments
@@ -246,7 +259,7 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
                         >
                            <SelectTrigger><SelectValue placeholder="Select Editor" /></SelectTrigger>
                            <SelectContent>
-                              {users.map(u => <SelectItem key={u.email} value={u.email}>{u.full_name || u.email}</SelectItem>)}
+                              {filteredUsers.map(u => <SelectItem key={u.email} value={u.email}>{u.full_name || u.email}</SelectItem>)}
                            </SelectContent>
                         </Select>
                     </div>
@@ -258,7 +271,7 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
                         >
                            <SelectTrigger><SelectValue placeholder="Select Reviewer" /></SelectTrigger>
                            <SelectContent>
-                              {users.map(u => <SelectItem key={u.email} value={u.email}>{u.full_name || u.email}</SelectItem>)}
+                              {filteredUsers.map(u => <SelectItem key={u.email} value={u.email}>{u.full_name || u.email}</SelectItem>)}
                            </SelectContent>
                         </Select>
                     </div>
@@ -270,7 +283,7 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
                         >
                            <SelectTrigger><SelectValue placeholder="Select Compliance" /></SelectTrigger>
                            <SelectContent>
-                              {users.map(u => <SelectItem key={u.email} value={u.email}>{u.full_name || u.email}</SelectItem>)}
+                              {filteredUsers.map(u => <SelectItem key={u.email} value={u.email}>{u.full_name || u.email}</SelectItem>)}
                            </SelectContent>
                         </Select>
                     </div>
