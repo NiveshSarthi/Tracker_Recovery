@@ -187,8 +187,8 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
 
   const activeOwner = getActiveOwner(formData.status);
   const isOwner = user.email === activeOwner;
-  const isAdmin = user.role === 'admin';
-  const canAction = isOwner || isAdmin;
+  // Strict Mode: Only the actual assigned person can act. Even admins are read-only unless they assign to themselves.
+  const canAction = isOwner;
 
   // Render Actions based on Status & Role
   const renderActions = () => {
@@ -489,23 +489,32 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
                  </TabsList>
                  
                  <TabsContent value="details" className="flex-1 p-0 m-0 h-full overflow-hidden flex flex-col">
-                    <div className="flex-1 bg-white">
-                      <ReactQuill 
-                        theme="snow"
-                        value={formData.description}
-                        onChange={(content) => setFormData({...formData, description: content})}
-                        className="h-full border-none"
-                        readOnly={!canAction}
-                        modules={{
-                          toolbar: canAction ? [
-                            [{ 'header': [1, 2, false] }],
-                            ['bold', 'italic', 'underline', 'strike'],
-                            [{'list': 'ordered'}, {'list': 'bullet'}],
-                            ['link', 'clean']
-                          ] : false,
-                        }}
-                        placeholder={canAction ? "Write campaign brief, script, and details..." : "No description provided."}
-                      />
+                    <div className="flex-1 bg-white flex flex-col relative">
+                      {/* Custom Toolbar Label / Instruction */}
+                      {canAction && (
+                          <div className="px-4 py-2 bg-slate-50 text-xs text-slate-500 border-b">
+                             Use this editor to write your campaign brief, scripts, or detailed requirements.
+                          </div>
+                      )}
+                      
+                      <div className="flex-1 overflow-y-auto">
+                          <ReactQuill 
+                            theme="snow"
+                            value={formData.description}
+                            onChange={(content) => setFormData({...formData, description: content})}
+                            className="h-full"
+                            readOnly={!canAction}
+                            modules={{
+                              toolbar: canAction ? [
+                                [{ 'header': [1, 2, false] }],
+                                ['bold', 'italic', 'underline', 'strike'],
+                                [{'list': 'ordered'}, {'list': 'bullet'}],
+                                ['link', 'clean']
+                              ] : false,
+                            }}
+                            placeholder={canAction ? "Start typing your description here..." : "No description provided."}
+                          />
+                      </div>
                     </div>
                  </TabsContent>
                  
