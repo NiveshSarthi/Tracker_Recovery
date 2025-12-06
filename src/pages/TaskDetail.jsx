@@ -24,8 +24,10 @@ import {
   Plus,
   Link as LinkIcon,
   ExternalLink,
-  Copy
+  Copy,
+  Video
 } from 'lucide-react';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -177,6 +179,38 @@ export default function TaskDetail() {
   const handleStatusChange = (status) => {
     updateTaskMutation.mutate({ status });
   };
+
+  // Marketing Task Integration
+  const { data: marketingTask } = useQuery({
+    queryKey: ['marketing-task-linked', task?.marketing_task_id],
+    queryFn: async () => {
+      if (!task?.marketing_task_id) return null;
+      const res = await base44.entities.MarketingTask.filter({ id: task.marketing_task_id });
+      return res[0];
+    },
+    enabled: !!task?.marketing_task_id
+  });
+
+  const createMarketingTaskMutation = useMutation({
+    mutationFn: async () => {
+      // 1. Create Marketing Task
+      const mTask = await base44.entities.MarketingTask.create({
+        campaign_name: task.title,
+        description: task.description,
+        related_task_id: task.id,
+        status: 'editing',
+        task_type: 'video', // Default
+        assignee_email: user?.email
+      });
+      // 2. Update current task to link it
+      await base44.entities.Task.update(task.id, { marketing_task_id: mTask.id });
+      return mTask;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries(['task', taskId]);
+      toast.success('Marketing Campaign created!');
+    }
+  });
 
   const { data: teamData } = useQuery({
     queryKey: ['team-data'],
@@ -532,6 +566,55 @@ export default function TaskDetail() {
               </div>
             </div>
           )}
+
+          {/* Marketing Integration */}
+          <div className="bg-white rounded-2xl border border-slate-200 p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="font-semibold text-slate-900 flex items-center gap-2">
+                <Video className="w-4 h-4 text-indigo-600" />
+                Marketing Campaign
+              </h3>
+            </div>
+
+            {task.marketing_task_id && marketingTask ? (
+              <div className="space-y-3">
+                 <div className="p-3 bg-indigo-50 border border-indigo-100 rounded-lg">
+                    <div className="flex justify-between items-start mb-2">
+                      <span className="font-medium text-sm text-indigo-900 line-clamp-1">{marketingTask.campaign_name}</span>
+                      <Badge className="bg-white text-indigo-600 border-indigo-200 shadow-sm hover:bg-white">
+                        {marketingTask.status}
+                      </Badge>
+                    </div>
+                    <div className="text-xs text-indigo-600/80 mb-3">
+                       {marketingTask.task_type} • V{marketingTask.version}
+                    </div>
+                    <Link to={createPageUrl('Marketing')}> 
+                       {/* Note: Ideally link to a specific marketing task view or open modal. 
+                           Since Marketing is a kanban, we might just link to board for now or needs a specific URL param handling in Marketing page */}
+                       <Button size="sm" className="w-full bg-indigo-600 hover:bg-indigo-700 h-8 text-xs">
+                          Open Campaign Board
+                       </Button>
+                    </Link>
+                 </div>
+              </div>
+            ) : (
+              <div className="text-center py-2">
+                <p className="text-sm text-slate-500 mb-3">
+                  No marketing campaign linked to this task.
+                </p>
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  className="w-full border-dashed border-slate-300 hover:border-indigo-500 hover:text-indigo-600"
+                  onClick={() => createMarketingTaskMutation.mutate()}
+                  disabled={createMarketingTaskMutation.isPending}
+                >
+                  <Plus className="w-4 h-4 mr-2" />
+                  Start Marketing Workflow
+                </Button>
+              </div>
+            )}
+          </div>
 
           {/* Activity */}
           <div className="bg-white rounded-2xl border border-slate-200 p-6">

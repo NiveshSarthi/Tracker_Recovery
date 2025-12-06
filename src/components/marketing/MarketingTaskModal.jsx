@@ -14,8 +14,11 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import { 
   Upload, FileText, Film, Image as ImageIcon, Music, 
-  History, CheckCircle, AlertCircle, Send, User, Activity 
+  History, CheckCircle, AlertCircle, Send, User, Activity,
+  Link as LinkIcon
 } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { createPageUrl } from '@/utils';
 import { MarketingLogger } from '@/components/utils/marketingLogger';
 import ActivityLog from './ActivityLog';
 import { base44 } from '@/api/base44Client';
@@ -85,6 +88,17 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
     queryKey: ['comments', task?.id],
     queryFn: () => task ? base44.entities.Comment.filter({ task_id: task.id }, '-created_date') : [],
     enabled: !!task
+  });
+
+  // Fetch Related Task
+  const { data: relatedTask } = useQuery({
+    queryKey: ['related-project-task', task?.related_task_id],
+    queryFn: async () => {
+       if (!task?.related_task_id) return null;
+       const res = await base44.entities.Task.filter({ id: task.related_task_id });
+       return res[0];
+    },
+    enabled: !!task?.related_task_id
   });
 
   useEffect(() => {
@@ -274,11 +288,22 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
         <div className="p-6 pb-2 flex justify-between items-start">
            <div className="space-y-1">
             <DialogTitle className="text-xl">{isEdit ? 'Edit Task' : 'New Marketing Task'}</DialogTitle>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
                   <Badge className={STATUS_CONFIG[formData.status]?.color}>
                     {STATUS_CONFIG[formData.status]?.label || formData.status}
                   </Badge>
                   {isEdit && <Badge variant="outline">V{formData.version}</Badge>}
+                  
+                  {relatedTask && (
+                    <Link 
+                      to={createPageUrl(`TaskDetail?id=${relatedTask.id}`)}
+                      target="_blank"
+                      className="flex items-center gap-1 px-2 py-0.5 bg-slate-100 hover:bg-slate-200 rounded text-xs font-medium text-slate-600 transition-colors"
+                    >
+                      <LinkIcon className="w-3 h-3" />
+                      Parent Task: {relatedTask.title}
+                    </Link>
+                  )}
               </div>
            </div>
         </div>
