@@ -2,7 +2,10 @@ import React from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { Paperclip, MessageSquare, Youtube, Instagram, Facebook, Linkedin, Twitter, Clock, PlayCircle } from 'lucide-react';
+import { 
+  Paperclip, MessageSquare, Youtube, Instagram, Facebook, Linkedin, Twitter, Clock, PlayCircle,
+  Film, FileImage, Share2, FileText, File
+} from 'lucide-react';
 import { format } from 'date-fns';
 
 const PLATFORM_ICONS = {
@@ -12,6 +15,15 @@ const PLATFORM_ICONS = {
   'LinkedIn': <Linkedin className="w-3 h-3" />,
   'Twitter': <Twitter className="w-3 h-3" />,
   'TikTok': <PlayCircle className="w-3 h-3" /> // Placeholder
+};
+
+const TYPE_ICONS = {
+  video: <Film className="w-3 h-3" />,
+  flyer: <FileImage className="w-3 h-3" />,
+  poster: <FileImage className="w-3 h-3" />,
+  social_post: <Share2 className="w-3 h-3" />,
+  article: <FileText className="w-3 h-3" />,
+  other: <File className="w-3 h-3" />
 };
 
 export default function MarketingTaskCard({ task, onClick }) {
@@ -31,9 +43,15 @@ export default function MarketingTaskCard({ task, onClick }) {
     >
       <CardContent className="p-3 space-y-3">
         <div className="flex justify-between items-start gap-2">
-          <h4 className="font-medium text-sm text-slate-900 line-clamp-2 leading-tight">
-            {task.campaign_name}
-          </h4>
+          <div className="space-y-1">
+             <div className="flex items-center gap-1.5 text-xs text-slate-500 uppercase tracking-wider font-semibold">
+                {TYPE_ICONS[task.task_type || 'video']}
+                {task.task_type || 'Video'}
+             </div>
+             <h4 className="font-medium text-sm text-slate-900 line-clamp-2 leading-tight">
+                {task.campaign_name}
+             </h4>
+          </div>
           <Badge variant="outline" className="text-[10px] h-5 px-1 shrink-0">
             V{task.version}
           </Badge>

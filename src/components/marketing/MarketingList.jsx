@@ -37,9 +37,14 @@ export default function MarketingList({ tasks, onEditTask }) {
           {tasks.map((task) => (
             <TableRow key={task.id} className="hover:bg-slate-50 cursor-pointer" onClick={() => onEditTask(task)}>
               <TableCell className="font-medium">
-                <div className="flex items-center gap-2">
-                    {task.campaign_name}
-                    <Badge variant="outline" className="text-[10px]">V{task.version}</Badge>
+                <div className="flex flex-col">
+                    <div className="flex items-center gap-2">
+                        {task.campaign_name}
+                        <Badge variant="outline" className="text-[10px]">V{task.version}</Badge>
+                    </div>
+                    <span className="text-xs text-slate-400 capitalize flex items-center gap-1 mt-0.5">
+                       {task.task_type || 'video'}
+                    </span>
                 </div>
               </TableCell>
               <TableCell>
