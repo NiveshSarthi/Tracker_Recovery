@@ -14,10 +14,8 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import { 
   Upload, FileText, Film, Image as ImageIcon, Music, 
-  History, CheckCircle, AlertCircle, Send, User, Activity, Link as LinkIcon 
+  History, CheckCircle, AlertCircle, Send, User, Activity 
 } from 'lucide-react';
-import { createPageUrl } from '@/utils';
-import { Link } from 'react-router-dom';
 import { MarketingLogger } from '@/components/utils/marketingLogger';
 import ActivityLog from './ActivityLog';
 import { base44 } from '@/api/base44Client';
@@ -87,16 +85,6 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
     queryKey: ['comments', task?.id],
     queryFn: () => task ? base44.entities.Comment.filter({ task_id: task.id }, '-created_date') : [],
     enabled: !!task
-  });
-
-  const { data: relatedTask } = useQuery({
-    queryKey: ['related-project-task', task?.related_task_id],
-    queryFn: async () => {
-        if (!task?.related_task_id) return null;
-        const tasks = await base44.entities.Task.filter({ id: task.related_task_id });
-        return tasks[0];
-    },
-    enabled: !!task?.related_task_id
   });
 
   useEffect(() => {
@@ -291,16 +279,6 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
                     {STATUS_CONFIG[formData.status]?.label || formData.status}
                   </Badge>
                   {isEdit && <Badge variant="outline">V{formData.version}</Badge>}
-                  {relatedTask && (
-                      <Link 
-                        to={createPageUrl(`TaskDetail?id=${relatedTask.id}`)}
-                        className="flex items-center gap-1 text-xs text-slate-500 hover:text-indigo-600 ml-2 border-l pl-3"
-                        target="_blank"
-                      >
-                          <LinkIcon className="w-3 h-3" />
-                          Linked: {relatedTask.title}
-                      </Link>
-                  )}
               </div>
            </div>
         </div>

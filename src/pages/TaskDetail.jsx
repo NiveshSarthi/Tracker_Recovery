@@ -125,45 +125,6 @@ export default function TaskDetail() {
     enabled: !!task?.project_id,
   });
 
-  const { data: marketingTask } = useQuery({
-    queryKey: ['marketing-task', task?.marketing_task_id],
-    queryFn: async () => {
-      if (!task?.marketing_task_id) return null;
-      const mTasks = await base44.entities.MarketingTask.filter({ id: task.marketing_task_id });
-      return mTasks[0];
-    },
-    enabled: !!task?.marketing_task_id,
-  });
-
-  const createMarketingTaskMutation = useMutation({
-    mutationFn: async () => {
-      const newMTask = await base44.entities.MarketingTask.create({
-        campaign_name: task.title,
-        description: task.description,
-        related_task_id: task.id,
-        status: 'editing',
-        task_type: 'video', // Default
-        version: 1,
-        platforms: [],
-        files: {}
-      });
-      
-      // Link back
-      await base44.entities.Task.update(task.id, {
-        marketing_task_id: newMTask.id
-      });
-      
-      return newMTask;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries(['task', taskId]);
-      toast.success('Marketing campaign created');
-    },
-    onError: () => {
-      toast.error('Failed to create marketing campaign');
-    }
-  });
-
   const { data: sprints = [] } = useQuery({
     queryKey: ['active-sprints'],
     queryFn: () => base44.entities.Sprint.filter({ status: 'active' }),
@@ -571,41 +532,6 @@ export default function TaskDetail() {
               </div>
             </div>
           )}
-
-          {/* Marketing Campaign */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-6">
-            <h3 className="font-semibold text-slate-900 mb-4 flex items-center gap-2">
-              <Video className="w-4 h-4 text-indigo-600" />
-              Marketing Campaign
-            </h3>
-            {marketingTask ? (
-              <div className="space-y-3">
-                <div className="p-3 bg-slate-50 rounded-lg border border-slate-100">
-                   <div className="flex justify-between items-start mb-2">
-                      <span className="text-sm font-medium">{marketingTask.campaign_name}</span>
-                      <Badge variant="outline" className="bg-white">
-                        {marketingTask.status.replace('_', ' ')}
-                      </Badge>
-                   </div>
-                   <Link to={createPageUrl('Marketing')} className="text-xs text-indigo-600 hover:underline flex items-center gap-1">
-                      View on Marketing Board <ExternalLink className="w-3 h-3" />
-                   </Link>
-                </div>
-              </div>
-            ) : (
-              <div className="text-center py-2">
-                <p className="text-sm text-slate-500 mb-3">No marketing campaign linked.</p>
-                <Button 
-                  size="sm" 
-                  className="w-full bg-indigo-600 hover:bg-indigo-700"
-                  onClick={() => createMarketingTaskMutation.mutate()}
-                  disabled={createMarketingTaskMutation.isPending}
-                >
-                  {createMarketingTaskMutation.isPending ? 'Creating...' : 'Start Marketing Workflow'}
-                </Button>
-              </div>
-            )}
-          </div>
 
           {/* Activity */}
           <div className="bg-white rounded-2xl border border-slate-200 p-6">
