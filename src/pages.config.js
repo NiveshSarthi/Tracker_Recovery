@@ -29,6 +29,7 @@ import SalesActivity from './pages/SalesActivity';
 import SalesAdmin from './pages/SalesAdmin';
 import SalesPerformance from './pages/SalesPerformance';
 import TeamTasks from './pages/TeamTasks';
+import Marketing from './pages/Marketing';
 import __Layout from './Layout.jsx';
 
 
@@ -64,6 +65,7 @@ export const PAGES = {
     "SalesAdmin": SalesAdmin,
     "SalesPerformance": SalesPerformance,
     "TeamTasks": TeamTasks,
+    "Marketing": Marketing,
 }
 
 export const pagesConfig = {

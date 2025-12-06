@@ -1,0 +1,177 @@
+import React, { useState, useEffect } from 'react';
+import { base44 } from '@/api/base44Client';
+import { useQuery } from '@tanstack/react-query';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import { 
+  Plus, 
+  LayoutGrid, 
+  List as ListIcon, 
+  Search, 
+  Filter,
+  Video,
+  AlertTriangle
+} from 'lucide-react';
+import MarketingKanban from '@/components/marketing/MarketingKanban';
+import MarketingList from '@/components/marketing/MarketingList';
+import MarketingTaskModal from '@/components/marketing/MarketingTaskModal';
+
+export default function MarketingPage() {
+  const [viewMode, setViewMode] = useState('kanban');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [selectedTask, setSelectedTask] = useState(null);
+  const [user, setUser] = useState(null);
+  const [isAuthorized, setIsAuthorized] = useState(false);
+  const [isLoadingAuth, setIsLoadingAuth] = useState(true);
+
+  // Auth Check
+  useEffect(() => {
+    const checkAuth = async () => {
+      try {
+        const currentUser = await base44.auth.me();
+        setUser(currentUser);
+        
+        // Check if admin or marketing department
+        if (currentUser.role === 'admin') {
+          setIsAuthorized(true);
+        } else {
+          // Fetch departments to check if user's department is Marketing
+          const departments = await base44.entities.Department.list();
+          const marketingDept = departments.find(d => d.name.toLowerCase().includes('marketing'));
+          if (marketingDept && currentUser.department_id === marketingDept.id) {
+            setIsAuthorized(true);
+          }
+        }
+      } catch (error) {
+        console.error("Auth check failed", error);
+      } finally {
+        setIsLoadingAuth(false);
+      }
+    };
+    checkAuth();
+  }, []);
+
+  const { data: tasks = [], refetch } = useQuery({
+    queryKey: ['marketing-tasks'],
+    queryFn: () => base44.entities.MarketingTask.list('-updated_date', 100),
+    enabled: isAuthorized
+  });
+
+  const filteredTasks = tasks.filter(task => 
+    task.campaign_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    task.description?.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  const handleCreateTask = () => {
+    setSelectedTask(null);
+    setIsModalOpen(true);
+  };
+
+  const handleEditTask = (task) => {
+    setSelectedTask(task);
+    setIsModalOpen(true);
+  };
+
+  const handleCloseModal = () => {
+    setIsModalOpen(false);
+    setSelectedTask(null);
+    refetch();
+  };
+
+  if (isLoadingAuth) return <div className="flex items-center justify-center h-screen">Loading...</div>;
+
+  if (!isAuthorized) {
+    return (
+      <div className="flex flex-col items-center justify-center h-[80vh] text-center p-8">
+        <div className="bg-red-50 p-4 rounded-full mb-4">
+          <AlertTriangle className="w-12 h-12 text-red-500" />
+        </div>
+        <h1 className="text-2xl font-bold text-slate-900 mb-2">Access Restricted</h1>
+        <p className="text-slate-500 max-w-md">
+          This module is restricted to the Marketing Department and Administrators only. 
+          Please contact your administrator if you believe you should have access.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="p-6 max-w-[1600px] mx-auto h-[calc(100vh-64px)] flex flex-col">
+      {/* Header */}
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
+            <Video className="w-6 h-6 text-indigo-600" />
+            Marketing Activity
+          </h1>
+          <p className="text-sm text-slate-500 mt-1">Video production workflow and campaign tracking</p>
+        </div>
+        
+        <div className="flex items-center gap-3 w-full md:w-auto">
+          <div className="relative flex-1 md:w-64">
+            <Search className="absolute left-2 top-2.5 h-4 w-4 text-slate-400" />
+            <Input 
+              placeholder="Search campaigns..." 
+              className="pl-8 bg-white"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+          </div>
+          
+          <div className="flex items-center bg-white rounded-lg border p-1">
+            <Button 
+              variant={viewMode === 'kanban' ? 'secondary' : 'ghost'} 
+              size="sm" 
+              onClick={() => setViewMode('kanban')}
+              className="h-8 px-2"
+            >
+              <LayoutGrid className="w-4 h-4 mr-1" /> Board
+            </Button>
+            <Button 
+              variant={viewMode === 'list' ? 'secondary' : 'ghost'} 
+              size="sm" 
+              onClick={() => setViewMode('list')}
+              className="h-8 px-2"
+            >
+              <ListIcon className="w-4 h-4 mr-1" /> List
+            </Button>
+          </div>
+
+          <Button onClick={handleCreateTask} className="bg-indigo-600 hover:bg-indigo-700 gap-2">
+            <Plus className="w-4 h-4" /> New Video Task
+          </Button>
+        </div>
+      </div>
+
+      {/* Content */}
+      <div className="flex-1 overflow-hidden bg-slate-50/50 rounded-xl border border-slate-200 p-4">
+        {viewMode === 'kanban' ? (
+          <MarketingKanban 
+            tasks={filteredTasks} 
+            onEditTask={handleEditTask}
+            user={user}
+            refetch={refetch}
+          />
+        ) : (
+          <MarketingList 
+            tasks={filteredTasks} 
+            onEditTask={handleEditTask}
+            user={user}
+          />
+        )}
+      </div>
+
+      {/* Task Modal */}
+      {isModalOpen && (
+        <MarketingTaskModal 
+          isOpen={isModalOpen}
+          onClose={handleCloseModal}
+          task={selectedTask}
+          user={user}
+        />
+      )}
+    </div>
+  );
+}

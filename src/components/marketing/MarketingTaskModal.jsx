@@ -1,0 +1,437 @@
+import React, { useState, useEffect } from 'react';
+import { 
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter 
+} from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Label } from '@/components/ui/label';
+import { Badge } from '@/components/ui/badge';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Separator } from '@/components/ui/separator';
+import { 
+  Upload, FileText, Film, Image as ImageIcon, Music, 
+  History, CheckCircle, AlertCircle, Send, User 
+} from 'lucide-react';
+import { base44 } from '@/api/base44Client';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
+import { format } from 'date-fns';
+
+const STATUS_CONFIG = {
+  editing: { label: 'Editing In Progress', next: 'review', color: 'bg-slate-100 text-slate-700' },
+  review: { label: 'Waiting for Review', next: 'compliance', reject: 'revision', color: 'bg-blue-100 text-blue-700' },
+  revision: { label: 'Revision Required', next: 'review', color: 'bg-orange-100 text-orange-700' },
+  compliance: { label: 'Compliance Review', next: 'approved', reject: 'compliance_revision', color: 'bg-purple-100 text-purple-700' },
+  compliance_revision: { label: 'Legal Fix Required', next: 'compliance', color: 'bg-red-100 text-red-700' },
+  approved: { label: 'Ready to Publish', next: 'published', color: 'bg-yellow-100 text-yellow-800' },
+  published: { label: 'Published', next: 'tracking', color: 'bg-emerald-100 text-emerald-700' },
+  tracking: { label: 'Performance Tracking', next: 'closed', color: 'bg-cyan-100 text-cyan-700' },
+  closed: { label: 'Completed', color: 'bg-slate-200 text-slate-800' }
+};
+
+const PLATFORMS = ['YouTube', 'Instagram', 'TikTok', 'Facebook', 'LinkedIn', 'Twitter'];
+
+export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
+  const queryClient = useQueryClient();
+  const isEdit = !!task;
+  
+  const [formData, setFormData] = useState({
+    campaign_name: '',
+    description: '',
+    status: 'editing',
+    platforms: [],
+    assignee_email: user?.email,
+    reviewer_email: '',
+    compliance_email: '',
+    publisher_email: '',
+    version: 1,
+    due_date: '',
+    files: { video: '', thumbnail: '', script: '', license: '' },
+    metrics: { views: 0, likes: 0, ctr: 0 }
+  });
+
+  const [comment, setComment] = useState('');
+  const [activeTab, setActiveTab] = useState('details');
+
+  // Fetch Users for assignment
+  const { data: users = [] } = useQuery({
+    queryKey: ['users'],
+    queryFn: () => base44.entities.User.list(),
+  });
+
+  // Fetch Comments
+  const { data: comments = [] } = useQuery({
+    queryKey: ['comments', task?.id],
+    queryFn: () => task ? base44.entities.Comment.filter({ task_id: task.id }, '-created_date') : [],
+    enabled: !!task
+  });
+
+  useEffect(() => {
+    if (task) {
+      setFormData({
+        ...task,
+        platforms: task.platforms || [],
+        files: task.files || { video: '', thumbnail: '', script: '', license: '' },
+        metrics: task.metrics || { views: 0, likes: 0, ctr: 0 }
+      });
+    }
+  }, [task]);
+
+  const createMutation = useMutation({
+    mutationFn: (data) => base44.entities.MarketingTask.create(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries(['marketing-tasks']);
+      toast.success('Task created successfully');
+      onClose();
+    }
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: (data) => base44.entities.MarketingTask.update(task.id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries(['marketing-tasks']);
+      toast.success('Task updated successfully');
+      if (!comment) onClose(); // Keep open if commenting
+    }
+  });
+
+  const commentMutation = useMutation({
+    mutationFn: (content) => base44.entities.Comment.create({
+      task_id: task.id,
+      content,
+      author_email: user.email,
+      mentions: []
+    }),
+    onSuccess: () => {
+      queryClient.invalidateQueries(['comments', task.id]);
+      setComment('');
+      toast.success('Comment added');
+    }
+  });
+
+  const handleSave = async () => {
+    if (isEdit) {
+      updateMutation.mutate(formData);
+    } else {
+      createMutation.mutate(formData);
+    }
+  };
+
+  const handleStatusChange = async (newStatus, actionType = 'update') => {
+    // Logic for Auto-Assignment and Notifications could go here or backend function
+    // For now, just update status
+    let updates = { status: newStatus };
+    
+    // Version bump on revision
+    if (newStatus.includes('revision') && !formData.status.includes('revision')) {
+        // Requiring revision
+        // Ideally we'd prompt for comment
+        if (!comment) {
+            toast.error('Please add a comment explaining the revision');
+            return;
+        }
+    }
+    
+    if (actionType === 'approve' || actionType === 'submit') {
+       if (comment) {
+         await commentMutation.mutateAsync(comment);
+       }
+    }
+
+    updateMutation.mutate(updates);
+    if (actionType !== 'update') {
+        onClose();
+    }
+  };
+
+  const handleFileChange = (type, url) => {
+    setFormData(prev => ({
+        ...prev,
+        files: { ...prev.files, [type]: url }
+    }));
+  };
+
+  // Permission Helpers
+  const canEdit = user.role === 'admin' || user.email === formData.assignee_email;
+  const canReview = user.role === 'admin' || user.email === formData.reviewer_email;
+  const canCompliance = user.role === 'admin' || user.email === formData.compliance_email;
+  const canPublish = user.role === 'admin' || user.email === formData.publisher_email;
+
+  // Render Actions based on Status & Role
+  const renderActions = () => {
+    if (!isEdit) return <Button onClick={handleSave}>Create Task</Button>;
+
+    const status = formData.status;
+    
+    if (status === 'editing' || status === 'revision' || status === 'compliance_revision') {
+        if (canEdit) {
+            return (
+                <Button onClick={() => handleStatusChange(status === 'compliance_revision' ? 'compliance' : 'review', 'submit')} className="bg-blue-600">
+                   Submit for {status === 'compliance_revision' ? 'Compliance' : 'Review'}
+                </Button>
+            );
+        }
+    }
+
+    if (status === 'review' && canReview) {
+        return (
+            <div className="flex gap-2">
+                <Button variant="destructive" onClick={() => handleStatusChange('revision', 'reject')}>Request Revision</Button>
+                <Button className="bg-green-600" onClick={() => handleStatusChange('compliance', 'approve')}>Approve & Send to Compliance</Button>
+            </div>
+        );
+    }
+
+    if (status === 'compliance' && canCompliance) {
+        return (
+             <div className="flex gap-2">
+                <Button variant="destructive" onClick={() => handleStatusChange('compliance_revision', 'reject')}>Reject (Legal)</Button>
+                <Button className="bg-green-600" onClick={() => handleStatusChange('approved', 'approve')}>Approve (Legal)</Button>
+            </div>
+        );
+    }
+
+    if (status === 'approved' && canPublish) {
+         return <Button className="bg-emerald-600" onClick={() => handleStatusChange('published', 'approve')}>Publish Content</Button>;
+    }
+    
+    if (status === 'published') {
+         return <Button variant="outline" onClick={() => handleStatusChange('tracking', 'update')}>Start Tracking</Button>;
+    }
+
+    if (status === 'tracking') {
+         return <Button variant="default" onClick={() => handleStatusChange('closed', 'update')}>Close Campaign</Button>;
+    }
+
+    return <Button onClick={handleSave} disabled={!canEdit && user.role !== 'admin'}>Save Changes</Button>;
+  };
+
+  return (
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent className="max-w-4xl h-[90vh] flex flex-col p-0 gap-0">
+        <div className="p-6 pb-2 flex justify-between items-start">
+           <div className="space-y-1">
+              <DialogTitle className="text-xl">{isEdit ? 'Edit Task' : 'New Video Task'}</DialogTitle>
+              <div className="flex items-center gap-2">
+                  <Badge className={STATUS_CONFIG[formData.status]?.color}>
+                    {STATUS_CONFIG[formData.status]?.label || formData.status}
+                  </Badge>
+                  {isEdit && <Badge variant="outline">V{formData.version}</Badge>}
+              </div>
+           </div>
+        </div>
+        
+        <div className="flex-1 overflow-hidden flex flex-col md:flex-row">
+           {/* LEFT PANEL: FORM */}
+           <ScrollArea className="flex-1 p-6 pt-2">
+              <div className="space-y-6">
+                 <div className="space-y-2">
+                    <Label>Campaign Name</Label>
+                    <Input 
+                        value={formData.campaign_name} 
+                        onChange={(e) => setFormData({...formData, campaign_name: e.target.value})}
+                        placeholder="e.g. Summer Launch Video"
+                    />
+                 </div>
+
+                 <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                        <Label>Assignee (Editor)</Label>
+                        <Select 
+                            value={formData.assignee_email} 
+                            onValueChange={(v) => setFormData({...formData, assignee_email: v})}
+                        >
+                           <SelectTrigger><SelectValue placeholder="Select Editor" /></SelectTrigger>
+                           <SelectContent>
+                              {users.map(u => <SelectItem key={u.email} value={u.email}>{u.full_name || u.email}</SelectItem>)}
+                           </SelectContent>
+                        </Select>
+                    </div>
+                    <div className="space-y-2">
+                        <Label>Reviewer (Lead)</Label>
+                        <Select 
+                            value={formData.reviewer_email} 
+                            onValueChange={(v) => setFormData({...formData, reviewer_email: v})}
+                        >
+                           <SelectTrigger><SelectValue placeholder="Select Reviewer" /></SelectTrigger>
+                           <SelectContent>
+                              {users.map(u => <SelectItem key={u.email} value={u.email}>{u.full_name || u.email}</SelectItem>)}
+                           </SelectContent>
+                        </Select>
+                    </div>
+                    <div className="space-y-2">
+                        <Label>Compliance (Legal)</Label>
+                        <Select 
+                            value={formData.compliance_email} 
+                            onValueChange={(v) => setFormData({...formData, compliance_email: v})}
+                        >
+                           <SelectTrigger><SelectValue placeholder="Select Compliance" /></SelectTrigger>
+                           <SelectContent>
+                              {users.map(u => <SelectItem key={u.email} value={u.email}>{u.full_name || u.email}</SelectItem>)}
+                           </SelectContent>
+                        </Select>
+                    </div>
+                     <div className="space-y-2">
+                        <Label>Platforms</Label>
+                        <div className="flex flex-wrap gap-2 border rounded-md p-2 min-h-[40px]">
+                           {PLATFORMS.map(p => (
+                              <Badge 
+                                key={p} 
+                                variant={formData.platforms.includes(p) ? 'default' : 'outline'}
+                                className="cursor-pointer"
+                                onClick={() => {
+                                    const newPlatforms = formData.platforms.includes(p) 
+                                      ? formData.platforms.filter(plat => plat !== p)
+                                      : [...formData.platforms, p];
+                                    setFormData({...formData, platforms: newPlatforms});
+                                }}
+                              >
+                                {p}
+                              </Badge>
+                           ))}
+                        </div>
+                    </div>
+                 </div>
+                
+                <Separator />
+
+                <div className="space-y-4">
+                    <Label className="text-base">Project Files</Label>
+                    <div className="grid grid-cols-2 gap-4">
+                        <div className="border rounded-lg p-4 space-y-2 bg-slate-50">
+                            <div className="flex items-center gap-2 text-sm font-medium">
+                                <Film className="w-4 h-4" /> Video File
+                            </div>
+                            <Input placeholder="Paste video URL or ID" value={formData.files.video || ''} onChange={(e) => handleFileChange('video', e.target.value)} />
+                        </div>
+                        <div className="border rounded-lg p-4 space-y-2 bg-slate-50">
+                            <div className="flex items-center gap-2 text-sm font-medium">
+                                <ImageIcon className="w-4 h-4" /> Thumbnail
+                            </div>
+                            <Input placeholder="Thumbnail URL" value={formData.files.thumbnail || ''} onChange={(e) => handleFileChange('thumbnail', e.target.value)} />
+                        </div>
+                        <div className="border rounded-lg p-4 space-y-2 bg-slate-50">
+                            <div className="flex items-center gap-2 text-sm font-medium">
+                                <FileText className="w-4 h-4" /> Script
+                            </div>
+                            <Input placeholder="Script Doc URL" value={formData.files.script || ''} onChange={(e) => handleFileChange('script', e.target.value)} />
+                        </div>
+                        <div className="border rounded-lg p-4 space-y-2 bg-slate-50">
+                            <div className="flex items-center gap-2 text-sm font-medium">
+                                <Music className="w-4 h-4" /> License / Assets
+                            </div>
+                            <Input placeholder="License File URL" value={formData.files.license || ''} onChange={(e) => handleFileChange('license', e.target.value)} />
+                        </div>
+                    </div>
+                </div>
+                
+                {formData.status === 'tracking' && (
+                   <div className="bg-cyan-50 p-4 rounded-lg border border-cyan-100 space-y-3">
+                       <Label className="text-cyan-800">Performance Metrics</Label>
+                       <div className="grid grid-cols-3 gap-4">
+                          <div>
+                              <Label className="text-xs">Views</Label>
+                              <Input type="number" value={formData.metrics.views} onChange={(e) => setFormData({...formData, metrics: {...formData.metrics, views: parseInt(e.target.value)}})} />
+                          </div>
+                          <div>
+                              <Label className="text-xs">Likes</Label>
+                              <Input type="number" value={formData.metrics.likes} onChange={(e) => setFormData({...formData, metrics: {...formData.metrics, likes: parseInt(e.target.value)}})} />
+                          </div>
+                           <div>
+                              <Label className="text-xs">CTR (%)</Label>
+                              <Input type="number" value={formData.metrics.ctr} onChange={(e) => setFormData({...formData, metrics: {...formData.metrics, ctr: parseFloat(e.target.value)}})} />
+                          </div>
+                       </div>
+                   </div>
+                )}
+
+              </div>
+           </ScrollArea>
+
+           {/* RIGHT PANEL: COMMENTS & HISTORY */}
+           <div className="w-full md:w-[350px] border-l flex flex-col bg-slate-50/50">
+              <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col">
+                 <TabsList className="w-full rounded-none border-b bg-transparent p-0 h-10">
+                    <TabsTrigger value="details" className="flex-1 rounded-none border-b-2 border-transparent data-[state=active]:border-indigo-600 data-[state=active]:bg-transparent">Description</TabsTrigger>
+                    <TabsTrigger value="comments" className="flex-1 rounded-none border-b-2 border-transparent data-[state=active]:border-indigo-600 data-[state=active]:bg-transparent">Discussion</TabsTrigger>
+                 </TabsList>
+                 
+                 <TabsContent value="details" className="flex-1 p-4 m-0">
+                    <Textarea 
+                       className="h-full resize-none bg-transparent border-none focus-visible:ring-0 p-0" 
+                       placeholder="Add campaign details..."
+                       value={formData.description}
+                       onChange={(e) => setFormData({...formData, description: e.target.value})}
+                    />
+                 </TabsContent>
+                 
+                 <TabsContent value="comments" className="flex-1 flex flex-col m-0 p-0 h-full overflow-hidden">
+                    <ScrollArea className="flex-1 p-4">
+                        <div className="space-y-4">
+                            {comments.length === 0 ? (
+                                <div className="text-center text-slate-400 py-8 text-sm">No comments yet</div>
+                            ) : (
+                                comments.map(c => (
+                                    <div key={c.id} className="flex gap-3">
+                                        <div className="w-8 h-8 rounded-full bg-indigo-100 flex items-center justify-center text-xs font-bold text-indigo-700 shrink-0">
+                                            {c.author_email?.[0]?.toUpperCase()}
+                                        </div>
+                                        <div className="space-y-1">
+                                            <div className="bg-white p-3 rounded-lg border shadow-sm text-sm">
+                                                {c.content}
+                                            </div>
+                                            <div className="text-[10px] text-slate-400 pl-1">
+                                                {c.author_email?.split('@')[0]} • {format(new Date(c.created_date), 'MMM d, h:mm a')}
+                                            </div>
+                                        </div>
+                                    </div>
+                                ))
+                            )}
+                        </div>
+                    </ScrollArea>
+                    <div className="p-3 border-t bg-white">
+                        <div className="flex gap-2">
+                            <Input 
+                                placeholder="Type a comment..." 
+                                value={comment}
+                                onChange={(e) => setComment(e.target.value)}
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Enter' && !e.shiftKey) {
+                                        e.preventDefault();
+                                        if (comment.trim()) commentMutation.mutate(comment);
+                                    }
+                                }}
+                            />
+                            <Button 
+                                size="icon" 
+                                onClick={() => {
+                                    if (comment.trim()) commentMutation.mutate(comment);
+                                }}
+                                disabled={!comment.trim()}
+                            >
+                                <Send className="w-4 h-4" />
+                            </Button>
+                        </div>
+                    </div>
+                 </TabsContent>
+              </Tabs>
+           </div>
+        </div>
+
+        <DialogFooter className="p-4 border-t bg-slate-50">
+           <div className="flex justify-between w-full items-center">
+              <div className="text-xs text-slate-400">
+                 {isEdit ? `Last updated ${format(new Date(task.updated_date), 'MMM d')}` : 'New Draft'}
+              </div>
+              <div className="flex gap-2">
+                 {renderActions()}
+              </div>
+           </div>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
