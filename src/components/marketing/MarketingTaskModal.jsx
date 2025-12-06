@@ -277,6 +277,7 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
                             value={formData.campaign_name} 
                             onChange={(e) => setFormData({...formData, campaign_name: e.target.value})}
                             placeholder="e.g. Summer Launch"
+                            disabled={!canAction}
                         />
                     </div>
                     <div className="space-y-2">
@@ -284,6 +285,7 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
                         <Select 
                             value={formData.task_type} 
                             onValueChange={(v) => setFormData({...formData, task_type: v})}
+                            disabled={!canAction}
                         >
                            <SelectTrigger><SelectValue placeholder="Type" /></SelectTrigger>
                            <SelectContent>
@@ -304,6 +306,7 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
                         <Select 
                             value={formData.assignee_email} 
                             onValueChange={(v) => setFormData({...formData, assignee_email: v})}
+                            disabled={!canAction}
                         >
                            <SelectTrigger><SelectValue placeholder="Select Editor" /></SelectTrigger>
                            <SelectContent>
@@ -316,6 +319,7 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
                         <Select 
                             value={formData.reviewer_email} 
                             onValueChange={(v) => setFormData({...formData, reviewer_email: v})}
+                            disabled={!canAction}
                         >
                            <SelectTrigger><SelectValue placeholder="Select Reviewer" /></SelectTrigger>
                            <SelectContent>
@@ -328,6 +332,7 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
                        <Select 
                            value={formData.compliance_email} 
                            onValueChange={(v) => setFormData({...formData, compliance_email: v})}
+                           disabled={!canAction}
                        >
                           <SelectTrigger><SelectValue placeholder="Select Compliance" /></SelectTrigger>
                           <SelectContent>
@@ -340,6 +345,7 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
                        <Select 
                            value={formData.publisher_email} 
                            onValueChange={(v) => setFormData({...formData, publisher_email: v})}
+                           disabled={!canAction}
                        >
                           <SelectTrigger><SelectValue placeholder="Select Publisher" /></SelectTrigger>
                           <SelectContent>
@@ -352,6 +358,7 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
                        <Select 
                            value={formData.analytics_email} 
                            onValueChange={(v) => setFormData({...formData, analytics_email: v})}
+                           disabled={!canAction}
                        >
                           <SelectTrigger><SelectValue placeholder="Select Analyst" /></SelectTrigger>
                           <SelectContent>
@@ -361,13 +368,14 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
                     </div>
                   <div className="space-y-2">
                         <Label>Platforms</Label>
-                        <div className="flex flex-wrap gap-2 border rounded-md p-2 min-h-[40px]">
+                        <div className={`flex flex-wrap gap-2 border rounded-md p-2 min-h-[40px] ${!canAction ? 'bg-slate-50' : ''}`}>
                            {PLATFORMS.map(p => (
                               <Badge 
                                 key={p} 
                                 variant={formData.platforms.includes(p) ? 'default' : 'outline'}
-                                className="cursor-pointer"
+                                className={`cursor-pointer ${!canAction ? 'opacity-50 cursor-not-allowed hover:bg-transparent' : ''}`}
                                 onClick={() => {
+                                    if (!canAction) return;
                                     const newPlatforms = formData.platforms.includes(p) 
                                       ? formData.platforms.filter(plat => plat !== p)
                                       : [...formData.platforms, p];
