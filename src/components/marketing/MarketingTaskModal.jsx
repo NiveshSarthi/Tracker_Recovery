@@ -143,11 +143,12 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
     // Version bump on revision
     if (newStatus.includes('revision') && !formData.status.includes('revision')) {
         // Requiring revision
-        // Ideally we'd prompt for comment
         if (!comment) {
             toast.error('Please add a comment explaining the revision');
             return;
         }
+        updates.version = (formData.version || 1) + 1;
+        toast.info(`Task returned for revision (Version bumped to V${updates.version})`);
     }
     
     if (actionType === 'approve' || actionType === 'submit') {
