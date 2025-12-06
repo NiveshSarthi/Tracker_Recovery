@@ -40,6 +40,7 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
   
   const [formData, setFormData] = useState({
     campaign_name: '',
+    task_type: 'video',
     description: '',
     status: 'editing',
     platforms: [],
@@ -255,8 +256,8 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
       <DialogContent className="max-w-4xl h-[90vh] flex flex-col p-0 gap-0">
         <div className="p-6 pb-2 flex justify-between items-start">
            <div className="space-y-1">
-              <DialogTitle className="text-xl">{isEdit ? 'Edit Task' : 'New Video Task'}</DialogTitle>
-              <div className="flex items-center gap-2">
+            <DialogTitle className="text-xl">{isEdit ? 'Edit Task' : 'New Marketing Task'}</DialogTitle>
+            <div className="flex items-center gap-2">
                   <Badge className={STATUS_CONFIG[formData.status]?.color}>
                     {STATUS_CONFIG[formData.status]?.label || formData.status}
                   </Badge>
@@ -269,13 +270,32 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
            {/* LEFT PANEL: FORM */}
            <ScrollArea className="flex-1 p-6 pt-2">
               <div className="space-y-6">
-                 <div className="space-y-2">
-                    <Label>Campaign Name</Label>
-                    <Input 
-                        value={formData.campaign_name} 
-                        onChange={(e) => setFormData({...formData, campaign_name: e.target.value})}
-                        placeholder="e.g. Summer Launch Video"
-                    />
+                 <div className="grid grid-cols-3 gap-4">
+                    <div className="col-span-2 space-y-2">
+                        <Label>Campaign Name</Label>
+                        <Input 
+                            value={formData.campaign_name} 
+                            onChange={(e) => setFormData({...formData, campaign_name: e.target.value})}
+                            placeholder="e.g. Summer Launch"
+                        />
+                    </div>
+                    <div className="space-y-2">
+                        <Label>Type</Label>
+                        <Select 
+                            value={formData.task_type} 
+                            onValueChange={(v) => setFormData({...formData, task_type: v})}
+                        >
+                           <SelectTrigger><SelectValue placeholder="Type" /></SelectTrigger>
+                           <SelectContent>
+                              <SelectItem value="video">Video</SelectItem>
+                              <SelectItem value="flyer">Flyer</SelectItem>
+                              <SelectItem value="poster">Poster</SelectItem>
+                              <SelectItem value="social_post">Social Post</SelectItem>
+                              <SelectItem value="article">Article</SelectItem>
+                              <SelectItem value="other">Other</SelectItem>
+                           </SelectContent>
+                        </Select>
+                    </div>
                  </div>
 
                  <div className="grid grid-cols-2 gap-4">
@@ -364,31 +384,47 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
                 <Separator />
 
                 <div className="space-y-4">
-                    <Label className="text-base">Project Files</Label>
+                    <Label className="text-base">Project Assets</Label>
                     <div className="grid grid-cols-2 gap-4">
                         <div className="border rounded-lg p-4 space-y-2 bg-slate-50">
                             <div className="flex items-center gap-2 text-sm font-medium">
-                                <Film className="w-4 h-4" /> Video File
+                                <Film className="w-4 h-4" /> {formData.task_type === 'video' ? 'Video File' : 'Main Asset'}
                             </div>
-                            <Input placeholder="Paste video URL or ID" value={formData.files.video || ''} onChange={(e) => handleFileChange('video', e.target.value)} />
+                            <Input 
+                                placeholder={formData.task_type === 'video' ? 'Paste video URL or ID' : 'Main file URL'} 
+                                value={formData.files.video || ''} 
+                                onChange={(e) => handleFileChange('video', e.target.value)} 
+                            />
                         </div>
                         <div className="border rounded-lg p-4 space-y-2 bg-slate-50">
                             <div className="flex items-center gap-2 text-sm font-medium">
-                                <ImageIcon className="w-4 h-4" /> Thumbnail
+                                <ImageIcon className="w-4 h-4" /> {formData.task_type === 'video' ? 'Thumbnail' : 'Preview / Proof'}
                             </div>
-                            <Input placeholder="Thumbnail URL" value={formData.files.thumbnail || ''} onChange={(e) => handleFileChange('thumbnail', e.target.value)} />
+                            <Input 
+                                placeholder="Image URL" 
+                                value={formData.files.thumbnail || ''} 
+                                onChange={(e) => handleFileChange('thumbnail', e.target.value)} 
+                            />
                         </div>
                         <div className="border rounded-lg p-4 space-y-2 bg-slate-50">
                             <div className="flex items-center gap-2 text-sm font-medium">
-                                <FileText className="w-4 h-4" /> Script
+                                <FileText className="w-4 h-4" /> {formData.task_type === 'video' ? 'Script' : 'Content / Copy'}
                             </div>
-                            <Input placeholder="Script Doc URL" value={formData.files.script || ''} onChange={(e) => handleFileChange('script', e.target.value)} />
+                            <Input 
+                                placeholder="Doc URL" 
+                                value={formData.files.script || ''} 
+                                onChange={(e) => handleFileChange('script', e.target.value)} 
+                            />
                         </div>
                         <div className="border rounded-lg p-4 space-y-2 bg-slate-50">
                             <div className="flex items-center gap-2 text-sm font-medium">
-                                <Music className="w-4 h-4" /> License / Assets
+                                <Music className="w-4 h-4" /> {formData.task_type === 'video' ? 'License / Assets' : 'Raw Assets'}
                             </div>
-                            <Input placeholder="License File URL" value={formData.files.license || ''} onChange={(e) => handleFileChange('license', e.target.value)} />
+                            <Input 
+                                placeholder="Assets URL" 
+                                value={formData.files.license || ''} 
+                                onChange={(e) => handleFileChange('license', e.target.value)} 
+                            />
                         </div>
                     </div>
                 </div>
