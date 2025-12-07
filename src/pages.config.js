@@ -31,6 +31,7 @@ import SalesPerformance from './pages/SalesPerformance';
 import TeamTasks from './pages/TeamTasks';
 import Marketing from './pages/Marketing';
 import MarketingReports from './pages/MarketingReports';
+import MarketingKPITracking from './pages/MarketingKPITracking';
 import __Layout from './Layout.jsx';
 
 
@@ -68,6 +69,7 @@ export const PAGES = {
     "TeamTasks": TeamTasks,
     "Marketing": Marketing,
     "MarketingReports": MarketingReports,
+    "MarketingKPITracking": MarketingKPITracking,
 }
 
 export const pagesConfig = {
