@@ -14,6 +14,7 @@ import {
   User,
   FileText
 } from 'lucide-react';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -133,12 +134,32 @@ export default function SalesActivity() {
 
   const salesUsers = allUsers.filter(u => u.department_id && salesDeptIds.includes(u.department_id));
 
+  const getUserName = (email) => allUsers.find(u => u.email?.toLowerCase() === email?.toLowerCase())?.full_name || email;
+
   const createActivityMutation = useMutation({
     mutationFn: (data) => base44.entities.SalesActivity.create(data),
-    onSuccess: () => {
+    onSuccess: (newActivity) => {
       queryClient.invalidateQueries({ queryKey: ['my-sales-activities'] });
       queryClient.invalidateQueries({ queryKey: ['sales-activities'] });
       queryClient.invalidateQueries({ queryKey: ['all-sales-activities'] });
+      
+      // Show confirmation message
+      const activityUser = allUsers.find(u => u.email?.toLowerCase() === newActivity.user_email?.toLowerCase());
+      const reportingOfficer = activityUser?.reports_to;
+      
+      if (reportingOfficer) {
+        const officerName = getUserName(reportingOfficer);
+        toast.success(
+          `Log Activity created by ${user.full_name || user.email}. This has been forwarded to your Reporting Officer: ${officerName}.`,
+          { duration: 5000 }
+        );
+      } else {
+        toast.warning(
+          `Log Activity created by ${user.full_name || user.email}. No reporting officer assigned - Admin will assign a reviewer.`,
+          { duration: 5000 }
+        );
+      }
+      
       setLogDialogOpen(false);
       resetForm();
     },
@@ -196,9 +217,29 @@ export default function SalesActivity() {
     setEditDialogOpen(true);
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     const targetUserEmail = onBehalfOf === 'self' ? user.email : onBehalfOf;
     const isClosure = activityType === 'closure' || formData.status === 'closed_won';
+
+    // Determine the user for whom activity is logged
+    const activityUser = allUsers.find(u => u.email?.toLowerCase() === targetUserEmail?.toLowerCase());
+    const reportingOfficer = activityUser?.reports_to;
+
+    // Set approval status based on hierarchy
+    let approvalStatus = 'pending_assignment'; // Default if no manager
+    let initialLog = {
+      action: 'created',
+      actor_email: user.email,
+      timestamp: new Date().toISOString(),
+      note: `Activity logged by ${user.full_name || user.email}`
+    };
+
+    if (reportingOfficer) {
+      approvalStatus = 'pending';
+      initialLog.note += `. Forwarded to ${getUserName(reportingOfficer)} for review.`;
+    } else {
+      initialLog.note += `. No reporting officer assigned - awaiting admin assignment.`;
+    }
 
     createActivityMutation.mutate({
       user_email: targetUserEmail,
@@ -213,7 +254,9 @@ export default function SalesActivity() {
       property_interest: formData.property_interest,
       follow_up_date: formData.follow_up_date || null,
       status: formData.status,
-      notes: formData.notes
+      notes: formData.notes,
+      approval_status: approvalStatus,
+      workflow_logs: [initialLog]
     });
   };
 
