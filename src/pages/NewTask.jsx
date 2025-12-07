@@ -85,18 +85,17 @@ export default function NewTask() {
     queryFn: () => base44.entities.Project.list('-updated_date'),
   });
 
-  const { data: teamData } = useQuery({
-    queryKey: ['team-data'],
-    queryFn: async () => {
-      const response = await base44.functions.invoke('getDashboardUsers');
-      return response.data;
-    },
+  const { data: usersFromEntity = [] } = useQuery({
+    queryKey: ['users'],
+    queryFn: () => base44.entities.User.list(),
+  });
+
+  const { data: invitations = [] } = useQuery({
+    queryKey: ['user-invitations'],
+    queryFn: () => base44.entities.UserInvitation.list(),
   });
 
   // Combine users from User entity and accepted invitations
-  const usersFromEntity = teamData?.users || [];
-  const invitations = teamData?.invitations || [];
-
   const users = [
     ...usersFromEntity,
     ...invitations
