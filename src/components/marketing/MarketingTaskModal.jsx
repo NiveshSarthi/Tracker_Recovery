@@ -160,7 +160,7 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
   };
 
   const handleStatusChange = async (newStatus, actionType = 'update') => {
-    let updates = { status: newStatus };
+    let updates = { ...formData, status: newStatus };
     
     // Version bump on revision
     if (newStatus.includes('revision') && !formData.status.includes('revision')) {
@@ -187,6 +187,8 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
          });
     }
 
+    // Update local state before mutation
+    setFormData(updates);
     updateMutation.mutate(updates);
     if (actionType !== 'update') {
         onClose();
