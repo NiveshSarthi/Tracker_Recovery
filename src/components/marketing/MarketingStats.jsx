@@ -43,93 +43,97 @@ export default function MarketingStats({ tasks }) {
         variants={container}
         initial="hidden"
         animate="show"
-        className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6"
+        className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 mb-6"
       >
         <motion.div variants={item}>
-            <Card className="border-l-4 border-l-indigo-500 shadow-sm hover:shadow-md transition-shadow">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <Card className="relative overflow-hidden border-0 shadow-xl hover:shadow-2xl transition-all duration-300 bg-gradient-to-br from-indigo-500 to-purple-600 group">
+              <div className="absolute inset-0 bg-gradient-to-br from-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 relative z-10">
                 <div className="flex items-center gap-2">
-                    <CardTitle className="text-sm font-medium text-slate-600">Active Campaigns</CardTitle>
-                    <Tooltip>
-                        <TooltipTrigger><Info className="w-3 h-3 text-slate-300" /></TooltipTrigger>
-                        <TooltipContent>Tasks currently in progress (not closed)</TooltipContent>
-                    </Tooltip>
+                  <CardTitle className="text-sm font-semibold text-white/90">Active Campaigns</CardTitle>
+                  <Tooltip>
+                    <TooltipTrigger><Info className="w-3 h-3 text-white/60" /></TooltipTrigger>
+                    <TooltipContent>Tasks currently in progress (not closed)</TooltipContent>
+                  </Tooltip>
                 </div>
-                <div className="bg-indigo-50 p-2 rounded-full">
-                    <Video className="h-4 w-4 text-indigo-600" />
+                <div className="bg-white/20 backdrop-blur-sm p-2.5 rounded-xl">
+                  <Video className="h-5 w-5 text-white" />
                 </div>
-            </CardHeader>
-            <CardContent>
-                <div className="text-2xl font-bold text-slate-900">{activeTasks}</div>
-                <div className="flex items-center text-xs text-emerald-600 mt-1">
-                    <TrendingUp className="w-3 h-3 mr-1" />
-                    <span className="font-medium">{publishedTasks} live</span>
-                    <span className="text-slate-400 ml-1 font-normal">in market</span>
+              </CardHeader>
+              <CardContent className="relative z-10">
+                <div className="text-3xl font-bold text-white mb-1">{activeTasks}</div>
+                <div className="flex items-center text-xs text-white/80 mt-2">
+                  <TrendingUp className="w-3.5 h-3.5 mr-1" />
+                  <span className="font-semibold">{publishedTasks} live</span>
+                  <span className="text-white/60 ml-1.5">campaigns running</span>
                 </div>
-            </CardContent>
+              </CardContent>
             </Card>
         </motion.div>
 
         <motion.div variants={item}>
-            <Card className="border-l-4 border-l-blue-500 shadow-sm hover:shadow-md transition-shadow">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <Card className="relative overflow-hidden border-0 shadow-xl hover:shadow-2xl transition-all duration-300 bg-gradient-to-br from-blue-500 to-cyan-600 group">
+              <div className="absolute inset-0 bg-gradient-to-br from-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 relative z-10">
                 <div className="flex items-center gap-2">
-                    <CardTitle className="text-sm font-medium text-slate-600">Total Views</CardTitle>
-                    <Tooltip>
-                        <TooltipTrigger><Info className="w-3 h-3 text-slate-300" /></TooltipTrigger>
-                        <TooltipContent>Sum of views from all tasks in tracking</TooltipContent>
-                    </Tooltip>
+                  <CardTitle className="text-sm font-semibold text-white/90">Total Views</CardTitle>
+                  <Tooltip>
+                    <TooltipTrigger><Info className="w-3 h-3 text-white/60" /></TooltipTrigger>
+                    <TooltipContent>Sum of views from all tasks in tracking</TooltipContent>
+                  </Tooltip>
                 </div>
-                <div className="bg-blue-50 p-2 rounded-full">
-                    <Eye className="h-4 w-4 text-blue-600" />
+                <div className="bg-white/20 backdrop-blur-sm p-2.5 rounded-xl">
+                  <Eye className="h-5 w-5 text-white" />
                 </div>
-            </CardHeader>
-            <CardContent>
-                <div className="text-2xl font-bold text-slate-900">{metrics.views.toLocaleString()}</div>
-                <p className="text-xs text-slate-500 mt-1">Across all platforms</p>
-            </CardContent>
+              </CardHeader>
+              <CardContent className="relative z-10">
+                <div className="text-3xl font-bold text-white mb-1">{metrics.views.toLocaleString()}</div>
+                <p className="text-xs text-white/80 mt-2">Across all platforms</p>
+              </CardContent>
             </Card>
         </motion.div>
 
         <motion.div variants={item}>
-            <Card className="border-l-4 border-l-pink-500 shadow-sm hover:shadow-md transition-shadow">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <Card className="relative overflow-hidden border-0 shadow-xl hover:shadow-2xl transition-all duration-300 bg-gradient-to-br from-pink-500 to-rose-600 group">
+              <div className="absolute inset-0 bg-gradient-to-br from-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 relative z-10">
                 <div className="flex items-center gap-2">
-                    <CardTitle className="text-sm font-medium text-slate-600">Total Engagement</CardTitle>
-                    <Tooltip>
-                        <TooltipTrigger><Info className="w-3 h-3 text-slate-300" /></TooltipTrigger>
-                        <TooltipContent>Sum of likes & reactions from all tasks in tracking</TooltipContent>
-                    </Tooltip>
+                  <CardTitle className="text-sm font-semibold text-white/90">Total Engagement</CardTitle>
+                  <Tooltip>
+                    <TooltipTrigger><Info className="w-3 h-3 text-white/60" /></TooltipTrigger>
+                    <TooltipContent>Sum of likes & reactions from all tasks in tracking</TooltipContent>
+                  </Tooltip>
                 </div>
-                <div className="bg-pink-50 p-2 rounded-full">
-                    <ThumbsUp className="h-4 w-4 text-pink-600" />
+                <div className="bg-white/20 backdrop-blur-sm p-2.5 rounded-xl">
+                  <ThumbsUp className="h-5 w-5 text-white" />
                 </div>
-            </CardHeader>
-            <CardContent>
-                <div className="text-2xl font-bold text-slate-900">{metrics.likes.toLocaleString()}</div>
-                <p className="text-xs text-slate-500 mt-1">Likes & Reactions</p>
-            </CardContent>
+              </CardHeader>
+              <CardContent className="relative z-10">
+                <div className="text-3xl font-bold text-white mb-1">{metrics.likes.toLocaleString()}</div>
+                <p className="text-xs text-white/80 mt-2">Likes & Reactions</p>
+              </CardContent>
             </Card>
         </motion.div>
 
         <motion.div variants={item}>
-            <Card className="border-l-4 border-l-emerald-500 shadow-sm hover:shadow-md transition-shadow">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <Card className="relative overflow-hidden border-0 shadow-xl hover:shadow-2xl transition-all duration-300 bg-gradient-to-br from-emerald-500 to-teal-600 group">
+              <div className="absolute inset-0 bg-gradient-to-br from-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 relative z-10">
                 <div className="flex items-center gap-2">
-                    <CardTitle className="text-sm font-medium text-slate-600">Avg. CTR</CardTitle>
-                    <Tooltip>
-                        <TooltipTrigger><Info className="w-3 h-3 text-slate-300" /></TooltipTrigger>
-                        <TooltipContent>Average Click-Through Rate from tracked tasks</TooltipContent>
-                    </Tooltip>
+                  <CardTitle className="text-sm font-semibold text-white/90">Avg. CTR</CardTitle>
+                  <Tooltip>
+                    <TooltipTrigger><Info className="w-3 h-3 text-white/60" /></TooltipTrigger>
+                    <TooltipContent>Average Click-Through Rate from tracked tasks</TooltipContent>
+                  </Tooltip>
                 </div>
-                <div className="bg-emerald-50 p-2 rounded-full">
-                    <MousePointerClick className="h-4 w-4 text-emerald-600" />
+                <div className="bg-white/20 backdrop-blur-sm p-2.5 rounded-xl">
+                  <MousePointerClick className="h-5 w-5 text-white" />
                 </div>
-            </CardHeader>
-            <CardContent>
-                <div className="text-2xl font-bold text-slate-900">{avgCtr}%</div>
-                <p className="text-xs text-slate-500 mt-1">Click-through rate</p>
-            </CardContent>
+              </CardHeader>
+              <CardContent className="relative z-10">
+                <div className="text-3xl font-bold text-white mb-1">{avgCtr}%</div>
+                <p className="text-xs text-white/80 mt-2">Click-through rate</p>
+              </CardContent>
             </Card>
         </motion.div>
       </motion.div>
