@@ -122,7 +122,12 @@ export default function UserMultiSelect({
                   <CommandItem
                     key={user.email}
                     value={`${user.full_name || ''} ${user.email}`}
-                    onSelect={() => toggleSelection(user.email)}
+                    onSelect={() => {
+                      toggleSelection(user.email);
+                    }}
+                    onClick={() => {
+                      toggleSelection(user.email);
+                    }}
                     className="cursor-pointer"
                   >
                     <div className={cn(
