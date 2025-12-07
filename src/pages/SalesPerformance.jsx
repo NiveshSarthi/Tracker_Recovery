@@ -18,8 +18,10 @@ import {
   User,
   DollarSign,
   Building,
-  TrendingUp
+  TrendingUp,
+  Loader2
 } from 'lucide-react';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -221,6 +223,7 @@ export default function SalesPerformance() {
     onSuccess: () => {
        queryClient.invalidateQueries({ queryKey: ['all-sales-activities'] });
        queryClient.invalidateQueries({ queryKey: ['users'] }); // Refresh users to see new reports_to
+       toast.success('Manager assigned successfully! Activity forwarded for approval.');
     }
   });
 
@@ -513,7 +516,10 @@ export default function SalesPerformance() {
                            </TableCell>
                            <TableCell>
                              <div className="flex gap-2 items-center max-w-xs">
-                               <Select onValueChange={(managerEmail) => assignManagerMutation.mutate({ activity, managerEmail })}>
+                               <Select 
+                                 onValueChange={(managerEmail) => assignManagerMutation.mutate({ activity, managerEmail })}
+                                 disabled={assignManagerMutation.isPending}
+                               >
                                  <SelectTrigger className="bg-white">
                                    <SelectValue placeholder="Select Manager" />
                                  </SelectTrigger>
@@ -525,6 +531,9 @@ export default function SalesPerformance() {
                                    ))}
                                  </SelectContent>
                                </Select>
+                               {assignManagerMutation.isPending && (
+                                 <Loader2 className="w-4 h-4 animate-spin text-indigo-600" />
+                               )}
                              </div>
                            </TableCell>
                          </TableRow>
