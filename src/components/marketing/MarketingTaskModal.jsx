@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { 
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter 
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription 
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -8,6 +8,7 @@ import ReactQuill from 'react-quill';
 import 'react-quill/dist/quill.snow.css';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -63,6 +64,9 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
 
   const [comment, setComment] = useState('');
   const [activeTab, setActiveTab] = useState('details');
+  const [revisionDialogOpen, setRevisionDialogOpen] = useState(false);
+  const [revisionComment, setRevisionComment] = useState('');
+  const [pendingStatusChange, setPendingStatusChange] = useState(null);
 
   // Fetch Users for assignment
   const { data: departments = [] } = useQuery({
@@ -159,18 +163,55 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
     }
   };
 
-  const handleStatusChange = async (newStatus, actionType = 'update') => {
+  const handleRevisionRequest = (newStatus, actionType) => {
+    setPendingStatusChange({ newStatus, actionType });
+    setRevisionDialogOpen(true);
+  };
+
+  const confirmRevision = async () => {
+    if (!revisionComment.trim()) {
+      toast.error('Please add a comment explaining the revision');
+      return;
+    }
+
+    const { newStatus, actionType } = pendingStatusChange;
     let updates = { ...formData, status: newStatus };
     
     // Version bump on revision
     if (newStatus.includes('revision') && !formData.status.includes('revision')) {
-        if (!comment) {
-            toast.error('Please add a comment explaining the revision');
-            return;
-        }
         updates.version = (formData.version || 1) + 1;
         toast.info(`Task returned for revision (Version bumped to V${updates.version})`);
     }
+    
+    // Log Status Change
+    await MarketingLogger.log(task.id, 'status_changed', user, {
+        field: 'status',
+        oldValue: formData.status,
+        newValue: newStatus
+    });
+
+    // Log Comment
+    await commentMutation.mutateAsync(revisionComment);
+    await MarketingLogger.log(task.id, 'commented', user, {
+        newValue: revisionComment
+    });
+
+    // Update local state before mutation
+    setFormData(updates);
+    updateMutation.mutate(updates);
+    
+    // Reset and close
+    setRevisionDialogOpen(false);
+    setRevisionComment('');
+    setPendingStatusChange(null);
+    
+    if (actionType !== 'update') {
+        onClose();
+    }
+  };
+
+  const handleStatusChange = async (newStatus, actionType = 'update') => {
+    let updates = { ...formData, status: newStatus };
     
     // Log Status Change
     await MarketingLogger.log(task.id, 'status_changed', user, {
@@ -254,7 +295,7 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
     if (status === 'review') {
         return (
             <div className="flex gap-2">
-                <Button variant="destructive" onClick={() => handleStatusChange('revision', 'reject')}>Request Revision</Button>
+                <Button variant="destructive" onClick={() => handleRevisionRequest('revision', 'reject')}>Request Revision</Button>
                 <Button className="bg-green-600" onClick={() => handleStatusChange('compliance', 'approve')}>Approve & Send to Compliance</Button>
             </div>
         );
@@ -263,7 +304,7 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
     if (status === 'compliance') {
         return (
              <div className="flex gap-2">
-                <Button variant="destructive" onClick={() => handleStatusChange('compliance_revision', 'reject')}>Reject (Legal)</Button>
+                <Button variant="destructive" onClick={() => handleRevisionRequest('compliance_revision', 'reject')}>Reject (Legal)</Button>
                 <Button className="bg-green-600" onClick={() => handleStatusChange('approved', 'approve')}>Approve (Legal)</Button>
             </div>
         );
@@ -285,6 +326,7 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
   };
 
   return (
+    <>
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="max-w-4xl h-[90vh] flex flex-col p-0 gap-0">
         <div className="p-6 pb-2 flex justify-between items-start">
@@ -630,7 +672,48 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
               </div>
            </div>
         </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
+        </DialogContent>
+        </Dialog>
+
+        {/* Revision Request Dialog */}
+        <Dialog open={revisionDialogOpen} onOpenChange={setRevisionDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+         <DialogTitle>Request Revision</DialogTitle>
+         <DialogDescription>
+           Please explain what needs to be revised. This comment will be visible to the editor.
+         </DialogDescription>
+        </DialogHeader>
+        <div className="space-y-4 py-4">
+         <div className="space-y-2">
+           <Label>Revision Comment *</Label>
+           <textarea
+             className="w-full min-h-[120px] px-3 py-2 text-sm rounded-md border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+             placeholder="Describe what needs to be changed..."
+             value={revisionComment}
+             onChange={(e) => setRevisionComment(e.target.value)}
+             autoFocus
+           />
+         </div>
+        </div>
+        <DialogFooter>
+         <Button variant="outline" onClick={() => {
+           setRevisionDialogOpen(false);
+           setRevisionComment('');
+           setPendingStatusChange(null);
+         }}>
+           Cancel
+         </Button>
+         <Button 
+           variant="destructive" 
+           onClick={confirmRevision}
+           disabled={!revisionComment.trim()}
+         >
+           Send for Revision
+         </Button>
+        </DialogFooter>
+        </DialogContent>
+        </Dialog>
+        </>
+        );
+        }
