@@ -138,93 +138,116 @@ export default function MarketingPage() {
   }
 
   return (
-    <div className="p-6 max-w-[1600px] mx-auto h-[calc(100vh-64px)] flex flex-col">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
-            <Video className="w-6 h-6 text-indigo-600" />
-            Marketing Management
-          </h1>
-          <p className="text-sm text-slate-500 mt-1">Video production workflow, KPI tracking, and performance analytics</p>
-        </div>
-        
-        <div className="flex items-center gap-3 w-full md:w-auto">
-          {activeTab === 'workflow' && (
-            <>
-              <div className="relative flex-1 md:w-64">
-                <Search className="absolute left-2 top-2.5 h-4 w-4 text-slate-400" />
-                <Input 
-                  placeholder="Search campaigns..." 
-                  className="pl-8 bg-white"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                />
+    <div className="p-6 lg:p-8 max-w-[1800px] mx-auto h-[calc(100vh-64px)] flex flex-col bg-gradient-to-br from-slate-50 via-white to-indigo-50/30">
+      {/* Enhanced Header with Gradient Background */}
+      <div className="relative mb-8">
+        <div className="absolute inset-0 bg-gradient-to-r from-indigo-500/10 via-purple-500/10 to-pink-500/10 rounded-3xl blur-3xl -z-10" />
+        <div className="bg-white/80 backdrop-blur-xl rounded-2xl shadow-lg border border-white/20 p-6">
+          <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
+            <div className="space-y-2">
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/30">
+                  <Video className="w-6 h-6 text-white" />
+                </div>
+                <div>
+                  <h1 className="text-3xl font-bold bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 bg-clip-text text-transparent">
+                    Marketing Hub
+                  </h1>
+                  <p className="text-sm text-slate-600 mt-0.5">Content creation • Performance tracking • Team collaboration</p>
+                </div>
               </div>
-              
-              <div className="flex items-center bg-white rounded-lg border p-1">
-                <Button 
-                  variant={viewMode === 'kanban' ? 'secondary' : 'ghost'} 
-                  size="sm" 
-                  onClick={() => setViewMode('kanban')}
-                  className="h-8 px-2"
-                >
-                  <LayoutGrid className="w-4 h-4 mr-1" /> Board
-                </Button>
-                <Button 
-                  variant={viewMode === 'list' ? 'secondary' : 'ghost'} 
-                  size="sm" 
-                  onClick={() => setViewMode('list')}
-                  className="h-8 px-2"
-                >
-                  <ListIcon className="w-4 h-4 mr-1" /> List
-                </Button>
-                <Button 
-                  variant={viewMode === 'calendar' ? 'secondary' : 'ghost'} 
-                  size="sm" 
-                  onClick={() => setViewMode('calendar')}
-                  className="h-8 px-2"
-                >
-                  <CalendarIcon className="w-4 h-4 mr-1" /> Calendar
-                </Button>
-              </div>
+            </div>
+            
+            <div className="flex items-center gap-3 w-full lg:w-auto">
+              {activeTab === 'workflow' && (
+                <>
+                  <div className="relative flex-1 lg:w-80 group">
+                    <Search className="absolute left-3 top-3 h-5 w-5 text-slate-400 group-hover:text-indigo-500 transition-colors" />
+                    <Input 
+                      placeholder="Search campaigns, videos, content..." 
+                      className="pl-10 h-11 bg-white/90 backdrop-blur-sm border-slate-200 focus:border-indigo-400 focus:ring-2 focus:ring-indigo-200 rounded-xl shadow-sm transition-all"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                    />
+                  </div>
+                  
+                  <div className="flex items-center bg-white/90 backdrop-blur-sm rounded-xl border border-slate-200 p-1 shadow-sm">
+                    <Button 
+                      variant={viewMode === 'kanban' ? 'default' : 'ghost'} 
+                      size="sm" 
+                      onClick={() => setViewMode('kanban')}
+                      className={`h-9 px-3 rounded-lg transition-all ${viewMode === 'kanban' ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-md' : 'hover:bg-slate-100'}`}
+                    >
+                      <LayoutGrid className="w-4 h-4 mr-1.5" /> Board
+                    </Button>
+                    <Button 
+                      variant={viewMode === 'list' ? 'default' : 'ghost'} 
+                      size="sm" 
+                      onClick={() => setViewMode('list')}
+                      className={`h-9 px-3 rounded-lg transition-all ${viewMode === 'list' ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-md' : 'hover:bg-slate-100'}`}
+                    >
+                      <ListIcon className="w-4 h-4 mr-1.5" /> List
+                    </Button>
+                    <Button 
+                      variant={viewMode === 'calendar' ? 'default' : 'ghost'} 
+                      size="sm" 
+                      onClick={() => setViewMode('calendar')}
+                      className={`h-9 px-3 rounded-lg transition-all ${viewMode === 'calendar' ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-md' : 'hover:bg-slate-100'}`}
+                    >
+                      <CalendarIcon className="w-4 h-4 mr-1.5" /> Calendar
+                    </Button>
+                  </div>
 
-              <Button onClick={handleCreateTask} className="bg-indigo-600 hover:bg-indigo-700 gap-2">
-                <Plus className="w-4 h-4" /> New Video Task
-              </Button>
-            </>
-          )}
-          {activeTab === 'kpi' && (
-            <MarketingDailyLogger user={user} />
-          )}
+                  <Button 
+                    onClick={handleCreateTask} 
+                    className="h-11 px-6 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white shadow-lg shadow-indigo-500/30 hover:shadow-xl hover:shadow-indigo-500/40 transition-all rounded-xl font-semibold"
+                  >
+                    <Plus className="w-5 h-5 mr-2" /> Create Campaign
+                  </Button>
+                </>
+              )}
+              {activeTab === 'kpi' && (
+                <MarketingDailyLogger user={user} />
+              )}
+            </div>
+          </div>
         </div>
       </div>
 
-      {/* Tabs */}
+      {/* Enhanced Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col">
-        <TabsList className="mb-4">
-          <TabsTrigger value="workflow">
+        <TabsList className="mb-6 bg-white/80 backdrop-blur-xl rounded-xl p-1.5 border border-slate-200 shadow-sm inline-flex w-fit">
+          <TabsTrigger 
+            value="workflow"
+            className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-indigo-600 data-[state=active]:to-purple-600 data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-indigo-500/30 rounded-lg px-6 py-2.5 font-medium transition-all"
+          >
             <Video className="w-4 h-4 mr-2" />
-            Workflow
+            Content Workflow
           </TabsTrigger>
-          <TabsTrigger value="kpi">
+          <TabsTrigger 
+            value="kpi"
+            className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-indigo-600 data-[state=active]:to-purple-600 data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-indigo-500/30 rounded-lg px-6 py-2.5 font-medium transition-all"
+          >
             <TrendingUp className="w-4 h-4 mr-2" />
-            KPI Dashboard
+            Performance KPIs
           </TabsTrigger>
           {user?.role === 'admin' && (
-            <TabsTrigger value="settings">
+            <TabsTrigger 
+              value="settings"
+              className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-indigo-600 data-[state=active]:to-purple-600 data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-indigo-500/30 rounded-lg px-6 py-2.5 font-medium transition-all"
+            >
               <Target className="w-4 h-4 mr-2" />
-              KPI Settings
+              Target Settings
             </TabsTrigger>
           )}
         </TabsList>
 
-        <TabsContent value="workflow" className="flex-1 flex flex-col data-[state=active]:flex mt-0">
+        <TabsContent value="workflow" className="flex-1 flex flex-col data-[state=active]:flex mt-0 space-y-6">
           {/* Stats */}
           <MarketingStats tasks={tasks} />
 
-          {/* Content */}
-          <div className={`flex-1 overflow-hidden bg-slate-50/50 rounded-xl border border-slate-200 ${viewMode === 'calendar' ? 'p-0 border-0 bg-transparent' : 'p-4'}`}>
+          {/* Content with Enhanced Container */}
+          <div className={`flex-1 overflow-hidden transition-all ${viewMode === 'calendar' ? 'p-0' : 'bg-white/80 backdrop-blur-xl rounded-2xl border border-white/20 shadow-lg p-6'}`}>
             {viewMode === 'kanban' && (
               <MarketingKanban 
                 tasks={filteredTasks} 
@@ -250,12 +273,16 @@ export default function MarketingPage() {
         </TabsContent>
 
         <TabsContent value="kpi" className="flex-1 overflow-auto mt-0 data-[state=active]:block">
-          <MarketingKPIDashboard users={allUsers} departments={departments} />
+          <div className="bg-white/80 backdrop-blur-xl rounded-2xl border border-white/20 shadow-lg p-6">
+            <MarketingKPIDashboard users={allUsers} departments={departments} />
+          </div>
         </TabsContent>
 
         {user?.role === 'admin' && (
           <TabsContent value="settings" className="flex-1 overflow-auto mt-0 data-[state=active]:block">
-            <MarketingKPIManager />
+            <div className="bg-white/80 backdrop-blur-xl rounded-2xl border border-white/20 shadow-lg p-6">
+              <MarketingKPIManager />
+            </div>
           </TabsContent>
         )}
       </Tabs>
