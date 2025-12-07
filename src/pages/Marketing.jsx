@@ -273,16 +273,12 @@ export default function MarketingPage() {
         </TabsContent>
 
         <TabsContent value="kpi" className="flex-1 overflow-auto mt-0 data-[state=active]:block">
-          <div className="bg-white/80 backdrop-blur-xl rounded-2xl border border-white/20 shadow-lg p-6">
-            <MarketingKPIDashboard users={allUsers} departments={departments} />
-          </div>
+          <MarketingKPIDashboard users={allUsers} departments={departments} />
         </TabsContent>
 
         {user?.role === 'admin' && (
           <TabsContent value="settings" className="flex-1 overflow-auto mt-0 data-[state=active]:block">
-            <div className="bg-white/80 backdrop-blur-xl rounded-2xl border border-white/20 shadow-lg p-6">
-              <MarketingKPIManager />
-            </div>
+            <MarketingKPIManager />
           </TabsContent>
         )}
       </Tabs>
