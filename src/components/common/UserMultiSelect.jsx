@@ -118,37 +118,35 @@ export default function UserMultiSelect({
             <CommandList>
               <CommandEmpty>No members found.</CommandEmpty>
               <CommandGroup>
-                {filteredUsers.map((user) => (
-                  <CommandItem
-                    key={user.email}
-                    value={`${user.full_name || ''} ${user.email}`}
-                    onSelect={() => {
-                      toggleSelection(user.email);
-                    }}
-                    onClick={() => {
-                      toggleSelection(user.email);
-                    }}
-                    className="cursor-pointer"
-                  >
-                    <div className={cn(
-                      "mr-2 flex h-4 w-4 items-center justify-center rounded-sm border border-primary",
-                      safeSelectedEmails.includes(user.email)
-                        ? "bg-primary text-primary-foreground"
-                        : "opacity-50 [&_svg]:invisible"
-                    )}>
-                      <Check className={cn("h-4 w-4")} />
-                    </div>
-                    <Avatar className="h-8 w-8 mr-2">
-                      <AvatarFallback className="text-xs bg-indigo-50 text-indigo-600">
-                        {getInitials(user.full_name)}
-                      </AvatarFallback>
-                    </Avatar>
-                    <div className="flex flex-col">
-                      <span className="font-medium text-sm">{user.full_name || user.email.split('@')[0]}</span>
-                      {user.full_name && <span className="text-xs text-muted-foreground">{user.email}</span>}
-                    </div>
-                  </CommandItem>
-                ))}
+                {filteredUsers.map((user) => {
+                  const isSelected = safeSelectedEmails.includes(user.email);
+                  return (
+                    <CommandItem
+                      key={user.email}
+                      value={`${user.full_name || ''} ${user.email}`}
+                      onSelect={() => {
+                        toggleSelection(user.email);
+                      }}
+                      className="cursor-pointer"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={isSelected}
+                        onChange={() => toggleSelection(user.email)}
+                        className="mr-2 h-4 w-4 rounded border-gray-300"
+                      />
+                      <Avatar className="h-8 w-8 mr-2">
+                        <AvatarFallback className="text-xs bg-indigo-50 text-indigo-600">
+                          {getInitials(user.full_name)}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="flex flex-col">
+                        <span className="font-medium text-sm">{user.full_name || user.email.split('@')[0]}</span>
+                        {user.full_name && <span className="text-xs text-muted-foreground">{user.email}</span>}
+                      </div>
+                    </CommandItem>
+                  );
+                })}
               </CommandGroup>
             </CommandList>
           </Command>
