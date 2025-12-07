@@ -272,12 +272,12 @@ export default function MarketingPage() {
           </div>
         </TabsContent>
 
-        <TabsContent value="kpi" className="flex-1 overflow-auto mt-0 data-[state=active]:block">
+        <TabsContent value="kpi" className="overflow-auto mt-0 data-[state=active]:block">
           <MarketingKPIDashboard users={allUsers} departments={departments} />
         </TabsContent>
 
         {user?.role === 'admin' && (
-          <TabsContent value="settings" className="flex-1 overflow-auto mt-0 data-[state=active]:block">
+          <TabsContent value="settings" className="overflow-auto mt-0 data-[state=active]:block">
             <MarketingKPIManager />
           </TabsContent>
         )}
