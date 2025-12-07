@@ -13,16 +13,22 @@ import {
   Video,
   AlertTriangle,
   Calendar as CalendarIcon,
-  BarChart3
+  BarChart3,
+  Target,
+  TrendingUp
 } from 'lucide-react';
 import MarketingKanban from '@/components/marketing/MarketingKanban';
 import MarketingList from '@/components/marketing/MarketingList';
 import MarketingCalendar from '@/components/marketing/MarketingCalendar';
 import MarketingStats from '@/components/marketing/MarketingStats';
 import MarketingTaskModal from '@/components/marketing/MarketingTaskModal';
+import MarketingKPIManager from '@/components/marketing/MarketingKPIManager';
+import MarketingDailyLogger from '@/components/marketing/MarketingDailyLogger';
+import MarketingKPIDashboard from '@/components/marketing/MarketingKPIDashboard';
 
 export default function MarketingPage() {
   const [viewMode, setViewMode] = useState('kanban');
+  const [activeTab, setActiveTab] = useState('workflow');
   const [searchQuery, setSearchQuery] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedTask, setSelectedTask] = useState(null);
@@ -62,6 +68,36 @@ export default function MarketingPage() {
     queryFn: () => base44.entities.MarketingTask.list('-updated_date', 100),
     enabled: isAuthorized
   });
+
+  const { data: departments = [] } = useQuery({
+    queryKey: ['departments'],
+    queryFn: () => base44.entities.Department.list('name'),
+    enabled: isAuthorized,
+  });
+
+  const { data: usersFromEntity = [] } = useQuery({
+    queryKey: ['users'],
+    queryFn: () => base44.entities.User.list('-created_date', 2000),
+    enabled: isAuthorized,
+  });
+
+  const { data: invitations = [] } = useQuery({
+    queryKey: ['user-invitations'],
+    queryFn: () => base44.entities.UserInvitation.filter({ status: 'accepted' }, '-created_date', 500),
+    enabled: isAuthorized,
+  });
+
+  const allUsers = [
+    ...usersFromEntity,
+    ...invitations
+      .filter(inv => !usersFromEntity.some(u => u.email?.toLowerCase() === inv.email?.toLowerCase()))
+      .map(inv => ({
+        id: inv.id,
+        email: inv.email,
+        full_name: inv.full_name || inv.email?.split('@')[0],
+        department_id: inv.department_id,
+      }))
+  ];
 
   const filteredTasks = tasks.filter(task => 
     task.campaign_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -108,82 +144,121 @@ export default function MarketingPage() {
         <div>
           <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
             <Video className="w-6 h-6 text-indigo-600" />
-            Marketing Activity
+            Marketing Management
           </h1>
-          <p className="text-sm text-slate-500 mt-1">Video production workflow and campaign tracking</p>
+          <p className="text-sm text-slate-500 mt-1">Video production workflow, KPI tracking, and performance analytics</p>
         </div>
         
         <div className="flex items-center gap-3 w-full md:w-auto">
-          <div className="relative flex-1 md:w-64">
-            <Search className="absolute left-2 top-2.5 h-4 w-4 text-slate-400" />
-            <Input 
-              placeholder="Search campaigns..." 
-              className="pl-8 bg-white"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-          </div>
-          
-          <div className="flex items-center bg-white rounded-lg border p-1">
-            <Button 
-              variant={viewMode === 'kanban' ? 'secondary' : 'ghost'} 
-              size="sm" 
-              onClick={() => setViewMode('kanban')}
-              className="h-8 px-2"
-            >
-              <LayoutGrid className="w-4 h-4 mr-1" /> Board
-            </Button>
-            <Button 
-              variant={viewMode === 'list' ? 'secondary' : 'ghost'} 
-              size="sm" 
-              onClick={() => setViewMode('list')}
-              className="h-8 px-2"
-            >
-              <ListIcon className="w-4 h-4 mr-1" /> List
-            </Button>
-            <Button 
-              variant={viewMode === 'calendar' ? 'secondary' : 'ghost'} 
-              size="sm" 
-              onClick={() => setViewMode('calendar')}
-              className="h-8 px-2"
-            >
-              <CalendarIcon className="w-4 h-4 mr-1" /> Calendar
-            </Button>
-          </div>
+          {activeTab === 'workflow' && (
+            <>
+              <div className="relative flex-1 md:w-64">
+                <Search className="absolute left-2 top-2.5 h-4 w-4 text-slate-400" />
+                <Input 
+                  placeholder="Search campaigns..." 
+                  className="pl-8 bg-white"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                />
+              </div>
+              
+              <div className="flex items-center bg-white rounded-lg border p-1">
+                <Button 
+                  variant={viewMode === 'kanban' ? 'secondary' : 'ghost'} 
+                  size="sm" 
+                  onClick={() => setViewMode('kanban')}
+                  className="h-8 px-2"
+                >
+                  <LayoutGrid className="w-4 h-4 mr-1" /> Board
+                </Button>
+                <Button 
+                  variant={viewMode === 'list' ? 'secondary' : 'ghost'} 
+                  size="sm" 
+                  onClick={() => setViewMode('list')}
+                  className="h-8 px-2"
+                >
+                  <ListIcon className="w-4 h-4 mr-1" /> List
+                </Button>
+                <Button 
+                  variant={viewMode === 'calendar' ? 'secondary' : 'ghost'} 
+                  size="sm" 
+                  onClick={() => setViewMode('calendar')}
+                  className="h-8 px-2"
+                >
+                  <CalendarIcon className="w-4 h-4 mr-1" /> Calendar
+                </Button>
+              </div>
 
-          <Button onClick={handleCreateTask} className="bg-indigo-600 hover:bg-indigo-700 gap-2">
-            <Plus className="w-4 h-4" /> New Video Task
-          </Button>
+              <Button onClick={handleCreateTask} className="bg-indigo-600 hover:bg-indigo-700 gap-2">
+                <Plus className="w-4 h-4" /> New Video Task
+              </Button>
+            </>
+          )}
+          {activeTab === 'kpi' && (
+            <MarketingDailyLogger user={user} />
+          )}
         </div>
       </div>
 
-      {/* Stats */}
-      <MarketingStats tasks={tasks} />
+      {/* Tabs */}
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col">
+        <TabsList className="mb-4">
+          <TabsTrigger value="workflow">
+            <Video className="w-4 h-4 mr-2" />
+            Workflow
+          </TabsTrigger>
+          <TabsTrigger value="kpi">
+            <TrendingUp className="w-4 h-4 mr-2" />
+            KPI Dashboard
+          </TabsTrigger>
+          {user?.role === 'admin' && (
+            <TabsTrigger value="settings">
+              <Target className="w-4 h-4 mr-2" />
+              KPI Settings
+            </TabsTrigger>
+          )}
+        </TabsList>
 
-      {/* Content */}
-      <div className={`flex-1 overflow-hidden bg-slate-50/50 rounded-xl border border-slate-200 ${viewMode === 'calendar' ? 'p-0 border-0 bg-transparent' : 'p-4'}`}>
-        {viewMode === 'kanban' && (
-          <MarketingKanban 
-            tasks={filteredTasks} 
-            onEditTask={handleEditTask}
-            user={user}
-            refetch={refetch}
-          />
+        <TabsContent value="workflow" className="flex-1 flex flex-col data-[state=active]:flex mt-0">
+          {/* Stats */}
+          <MarketingStats tasks={tasks} />
+
+          {/* Content */}
+          <div className={`flex-1 overflow-hidden bg-slate-50/50 rounded-xl border border-slate-200 ${viewMode === 'calendar' ? 'p-0 border-0 bg-transparent' : 'p-4'}`}>
+            {viewMode === 'kanban' && (
+              <MarketingKanban 
+                tasks={filteredTasks} 
+                onEditTask={handleEditTask}
+                user={user}
+                refetch={refetch}
+              />
+            )}
+            {viewMode === 'list' && (
+              <MarketingList 
+                tasks={filteredTasks} 
+                onEditTask={handleEditTask}
+                user={user}
+              />
+            )}
+            {viewMode === 'calendar' && (
+              <MarketingCalendar 
+                tasks={filteredTasks} 
+                onEditTask={handleEditTask} 
+              />
+            )}
+          </div>
+        </TabsContent>
+
+        <TabsContent value="kpi" className="flex-1 overflow-auto mt-0 data-[state=active]:block">
+          <MarketingKPIDashboard users={allUsers} departments={departments} />
+        </TabsContent>
+
+        {user?.role === 'admin' && (
+          <TabsContent value="settings" className="flex-1 overflow-auto mt-0 data-[state=active]:block">
+            <MarketingKPIManager />
+          </TabsContent>
         )}
-        {viewMode === 'list' && (
-          <MarketingList 
-            tasks={filteredTasks} 
-            onEditTask={handleEditTask}
-            user={user}
-          />
-        )}
-        {viewMode === 'calendar' && (
-          <MarketingCalendar 
-            tasks={filteredTasks} 
-            onEditTask={handleEditTask} 
-          />
-        )}
-      </div>
+      </Tabs>
 
       {/* Task Modal */}
       {isModalOpen && (
