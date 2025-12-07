@@ -116,9 +116,15 @@ export default function SalesMemberComparison({ users = [], departments = [], pr
         return isWithinInterval(perfDate, dateRange);
       });
 
-      // Calculate metrics
-      const walkIns = userActivities.filter(a => a.type === 'walk_in' && a.approval_status === 'approved').length;
-      const closures = userActivities.filter(a => a.type === 'closure' && a.approval_status === 'approved').length;
+      // Calculate metrics (count approved and pending activities, exclude only rejected/changes_requested)
+      const walkIns = userActivities.filter(a => 
+        a.type === 'walk_in' && 
+        (!a.approval_status || a.approval_status === 'approved' || a.approval_status === 'pending' || a.approval_status === 'pending_assignment')
+      ).length;
+      const closures = userActivities.filter(a => 
+        a.type === 'closure' && 
+        (!a.approval_status || a.approval_status === 'approved' || a.approval_status === 'pending' || a.approval_status === 'pending_assignment')
+      ).length;
       const meetings = userDailyPerf.reduce((sum, dp) => sum + (dp.meetings || 0), 0);
       const followUps = userDailyPerf.reduce((sum, dp) => sum + (dp.follow_ups || 0), 0);
       const siteVisits = userDailyPerf.reduce((sum, dp) => sum + (dp.site_visits || 0), 0);
