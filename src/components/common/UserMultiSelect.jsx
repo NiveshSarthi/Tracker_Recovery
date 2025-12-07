@@ -124,25 +124,33 @@ export default function UserMultiSelect({
                     <CommandItem
                       key={user.email}
                       value={`${user.full_name || ''} ${user.email}`}
-                      onSelect={() => {
+                      onSelect={(e) => {
+                        e.preventDefault();
                         toggleSelection(user.email);
                       }}
-                      className="cursor-pointer"
+                      className={cn(
+                        "cursor-pointer",
+                        isSelected && "bg-indigo-50"
+                      )}
                     >
-                      <input
-                        type="checkbox"
-                        checked={isSelected}
-                        onChange={() => toggleSelection(user.email)}
-                        className="mr-2 h-4 w-4 rounded border-gray-300"
-                      />
-                      <Avatar className="h-8 w-8 mr-2">
-                        <AvatarFallback className="text-xs bg-indigo-50 text-indigo-600">
-                          {getInitials(user.full_name)}
-                        </AvatarFallback>
-                      </Avatar>
-                      <div className="flex flex-col">
-                        <span className="font-medium text-sm">{user.full_name || user.email.split('@')[0]}</span>
-                        {user.full_name && <span className="text-xs text-muted-foreground">{user.email}</span>}
+                      <div className="flex items-center w-full">
+                        <div className={cn(
+                          "mr-2 flex h-4 w-4 items-center justify-center rounded border",
+                          isSelected
+                            ? "bg-indigo-600 border-indigo-600 text-white"
+                            : "border-slate-300"
+                        )}>
+                          {isSelected && <Check className="h-3 w-3" />}
+                        </div>
+                        <Avatar className="h-8 w-8 mr-2">
+                          <AvatarFallback className="text-xs bg-indigo-50 text-indigo-600">
+                            {getInitials(user.full_name)}
+                          </AvatarFallback>
+                        </Avatar>
+                        <div className="flex flex-col flex-1">
+                          <span className="font-medium text-sm">{user.full_name || user.email.split('@')[0]}</span>
+                          {user.full_name && <span className="text-xs text-muted-foreground">{user.email}</span>}
+                        </div>
                       </div>
                     </CommandItem>
                   );
