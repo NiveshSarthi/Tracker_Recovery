@@ -146,18 +146,20 @@ export default function SalesActivity() {
       // Show confirmation message
       const activityUser = allUsers.find(u => u.email?.toLowerCase() === newActivity.user_email?.toLowerCase());
       const reportingOfficer = activityUser?.reports_to;
+      const isOnBehalf = onBehalfOf !== 'self';
+      const memberName = activityUser?.full_name || newActivity.user_email;
       
       if (reportingOfficer) {
         const officerName = getUserName(reportingOfficer);
-        toast.success(
-          `Log Activity created by ${user.full_name || user.email}. This has been forwarded to your Reporting Officer: ${officerName}.`,
-          { duration: 5000 }
-        );
+        const message = isOnBehalf 
+          ? `Log Activity created by ${user.full_name || user.email} on behalf of ${memberName}. This has been forwarded to ${memberName}'s Reporting Officer: ${officerName}.`
+          : `Log Activity created by ${user.full_name || user.email}. This has been forwarded to your Reporting Officer: ${officerName}.`;
+        toast.success(message, { duration: 5000 });
       } else {
-        toast.warning(
-          `Log Activity created by ${user.full_name || user.email}. No reporting officer assigned - Admin will assign a reviewer.`,
-          { duration: 5000 }
-        );
+        const message = isOnBehalf
+          ? `Log Activity created by ${user.full_name || user.email} on behalf of ${memberName}. No reporting officer assigned - Admin will assign a reviewer.`
+          : `Log Activity created by ${user.full_name || user.email}. No reporting officer assigned - Admin will assign a reviewer.`;
+        toast.warning(message, { duration: 5000 });
       }
       
       setLogDialogOpen(false);
