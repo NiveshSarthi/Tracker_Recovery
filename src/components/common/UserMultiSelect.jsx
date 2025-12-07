@@ -124,10 +124,7 @@ export default function UserMultiSelect({
                     <CommandItem
                       key={user.email}
                       value={`${user.full_name || ''} ${user.email}`}
-                      onSelect={(e) => {
-                        e.preventDefault();
-                        toggleSelection(user.email);
-                      }}
+                      onSelect={() => toggleSelection(user.email)}
                       className={cn(
                         "cursor-pointer",
                         isSelected && "bg-indigo-50"
