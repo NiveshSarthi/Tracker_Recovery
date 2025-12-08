@@ -24,6 +24,7 @@ import {
 } from '@/components/ui/select';
 import { Plus, Loader2, User, AlertCircle } from 'lucide-react';
 import { toast } from 'sonner';
+import { getUserDisplayName } from '@/components/utils/userDisplay';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -272,14 +273,14 @@ export default function LogActivityDialog({ user, className }) {
                   <SelectItem value="self">
                     <div className="flex items-center gap-2">
                       <User className="w-4 h-4" />
-                      Myself ({user?.full_name})
+                      Myself ({getUserDisplayName(user)})
                     </div>
                   </SelectItem>
                   {salesUsers
                     .filter(u => u.email !== user?.email)
                     .map(u => (
                       <SelectItem key={u.email} value={u.email}>
-                        {u.full_name || u.email}
+                        {getUserDisplayName(u)}
                       </SelectItem>
                     ))}
                 </SelectContent>

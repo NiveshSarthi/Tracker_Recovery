@@ -18,6 +18,7 @@ import { User, Phone, Mail, AlertCircle, Calendar, TrendingUp, Edit, Eye } from 
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import LeadDetailDialog from '@/components/leads/LeadDetailDialog';
+import { getUserDisplayByEmail } from '@/components/utils/userDisplay';
 
 export default function AssignedLeadsSection({ user, allUsers }) {
   const [viewingLead, setViewingLead] = useState(null);
@@ -51,7 +52,7 @@ export default function AssignedLeadsSection({ user, allUsers }) {
   };
 
   const getInitials = (name) => name?.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2) || '??';
-  const getUserName = (email) => allUsers.find(u => u.email === email)?.full_name || email;
+  const getUserName = (email) => getUserDisplayByEmail(email, allUsers);
 
   return (
     <div className="space-y-6">

@@ -25,6 +25,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { format, startOfMonth, endOfMonth, subDays } from 'date-fns';
 import jsPDF from 'jspdf';
+import { getCategoryLabel } from '@/components/utils/userDisplay';
 
 const CATEGORY_CONFIG = {
   internal: { label: 'Internal Team', color: 'bg-blue-100 text-blue-700', icon: Users },
@@ -84,10 +85,9 @@ const HierarchyRow = ({ node, level = 0, targets = {} }) => {
               </Avatar>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 mb-1">
-                  <p className="font-medium text-sm text-slate-900 truncate">{node.user.full_name}</p>
-                  <Badge className={`text-[10px] h-4 px-1.5 py-0 ${category.color}`}>
-                    {category.label}
-                  </Badge>
+                  <p className="font-medium text-sm text-slate-900 truncate">
+                    {node.user.full_name} — ({getCategoryLabel(node.user)})
+                  </p>
                   {ranking && (
                     <Badge className={`text-[10px] h-4 px-1.5 py-0 ${ranking.color} flex items-center gap-0.5`}>
                       <ranking.icon className="w-2.5 h-2.5" />

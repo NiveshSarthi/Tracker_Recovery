@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import { getUserDisplayByEmail } from '@/components/utils/userDisplay';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -313,7 +314,7 @@ export default function SalesPerformance() {
   };
 
   const getInitials = (name) => name?.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2) || '??';
-  const getUserName = (email) => allUsers.find(u => u.email === email)?.full_name || email;
+  const getUserName = (email) => getUserDisplayByEmail(email, allUsers);
 
   // Allow access to Admins OR Sales Team
   const isSalesUser = user?.department_id && salesDeptIds.includes(user.department_id);

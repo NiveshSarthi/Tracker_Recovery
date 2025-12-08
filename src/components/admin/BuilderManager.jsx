@@ -34,6 +34,7 @@ import {
 import { Plus, Edit, Trash2, Phone, Mail, MapPin, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import UserMultiSelect from '@/components/common/UserMultiSelect';
+import { getUserDisplayByEmail } from '@/components/utils/userDisplay';
 
 export default function BuilderManager() {
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -152,7 +153,7 @@ export default function BuilderManager() {
     }
   };
 
-  const getUserName = (email) => allUsers.find(u => u.email === email)?.full_name || email;
+  const getUserName = (email) => getUserDisplayByEmail(email, allUsers);
 
   return (
     <div className="space-y-4">

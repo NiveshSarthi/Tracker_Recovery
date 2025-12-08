@@ -44,6 +44,7 @@ import { toast } from 'sonner';
 import ImportLeadsDialog from '@/components/leads/ImportLeadsDialog';
 import AssignLeadsDialog from '@/components/leads/AssignLeadsDialog';
 import LeadDetailDialog from '@/components/leads/LeadDetailDialog';
+import { getUserDisplayByEmail } from '@/components/utils/userDisplay';
 import { createPageUrl } from '@/utils';
 import { Link } from 'react-router-dom';
 
