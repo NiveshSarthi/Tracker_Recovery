@@ -78,6 +78,9 @@ export default function UserManagement() {
   const [selectedUsers, setSelectedUsers] = useState([]);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [userToDelete, setUserToDelete] = useState(null);
+  const [bulkDeleteDialogOpen, setBulkDeleteDialogOpen] = useState(false);
+  const [showAddMemberDialog, setShowAddMemberDialog] = useState(false);
+  const [memberData, setMemberData] = useState({ email: '', full_name: '', role_id: '', department_id: '', project_ids: [], reports_to: '', user_category: 'internal', territory: '', job_title: '' });
 
   const queryClient = useQueryClient();
 
@@ -282,6 +285,61 @@ export default function UserManagement() {
     },
   });
 
+  const handleBulkDelete = async () => {
+    for (const userId of selectedUsers) {
+      const user = allUsers.find(u => u.id === userId);
+      if (user && user.id !== currentUser?.id) {
+        if (user.type === 'invitation') {
+          await base44.entities.UserInvitation.delete(user.id);
+        } else {
+          await base44.entities.User.delete(user.id);
+        }
+        await base44.entities.AuditLog.create({
+          user_email: currentUser?.email,
+          action: 'user_removed',
+          target_type: 'user',
+          target_id: user.id,
+          target_name: user.email,
+          old_value: { email: user.email, role_id: user.role_id }
+        });
+      }
+    }
+    queryClient.invalidateQueries({ queryKey: ['users'] });
+    queryClient.invalidateQueries({ queryKey: ['invitations'] });
+    queryClient.invalidateQueries({ queryKey: ['team-data'] });
+    setSelectedUsers([]);
+    setBulkDeleteDialogOpen(false);
+    toast.success(`${selectedUsers.length} user(s) deleted`);
+  };
+
+  const addMemberMutation = useMutation({
+    mutationFn: async (data) => {
+      const user = await base44.entities.User.create({
+        ...data,
+        reports_to: data.reports_to || null,
+        active: true,
+        status: 'active'
+      });
+      
+      await base44.entities.AuditLog.create({
+        user_email: currentUser?.email,
+        action: 'user_invited',
+        target_type: 'user',
+        target_name: data.email,
+        new_value: data
+      });
+
+      return user;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['users'] });
+      queryClient.invalidateQueries({ queryKey: ['team-data'] });
+      setShowAddMemberDialog(false);
+      setMemberData({ email: '', full_name: '', role_id: '', department_id: '', project_ids: [], reports_to: '', user_category: 'internal', territory: '', job_title: '' });
+      toast.success('Member added successfully');
+    },
+  });
+
   const getRoleName = (roleId) => {
     return roles.find(r => r.id === roleId)?.name || 'Team Member';
   };
@@ -424,6 +482,14 @@ export default function UserManagement() {
               Activate All Inactive
             </Button>
             <Button 
+              variant="outline"
+              onClick={() => setShowAddMemberDialog(true)}
+              className="border-emerald-600 text-emerald-600 hover:bg-emerald-50"
+            >
+              <Plus className="w-4 h-4 mr-2" />
+              Add Member
+            </Button>
+            <Button 
               onClick={() => setShowInviteDialog(true)}
               className="bg-indigo-600 hover:bg-indigo-700"
             >
@@ -495,6 +561,15 @@ export default function UserManagement() {
                 <Button size="sm" variant="outline" className="text-red-600" onClick={handleBulkDeactivate}>
                   <PowerOff className="w-3 h-3 mr-1" />
                   Deactivate
+                </Button>
+                <Button 
+                  size="sm" 
+                  variant="outline" 
+                  className="text-red-600 hover:bg-red-50 border-red-300"
+                  onClick={() => setBulkDeleteDialogOpen(true)}
+                >
+                  <Trash2 className="w-3 h-3 mr-1" />
+                  Delete
                 </Button>
                 <Button size="sm" variant="ghost" onClick={() => setSelectedUsers([])}>
                   Clear
@@ -1187,6 +1262,216 @@ export default function UserManagement() {
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
+
+        {/* Bulk Delete Confirmation Dialog */}
+        <AlertDialog open={bulkDeleteDialogOpen} onOpenChange={setBulkDeleteDialogOpen}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Delete Multiple Users</AlertDialogTitle>
+              <AlertDialogDescription>
+                Are you sure you want to delete <strong>{selectedUsers.length} user(s)</strong>?
+                <br /><br />
+                This action cannot be undone. All selected users' data, assignments, and permissions will be permanently removed.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={handleBulkDelete}
+                className="bg-red-600 hover:bg-red-700"
+              >
+                Delete {selectedUsers.length} User(s)
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+
+        {/* Add Member Dialog (Direct - No Invitation) */}
+        <Dialog open={showAddMemberDialog} onOpenChange={setShowAddMemberDialog}>
+          <DialogContent className="max-h-[85vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>Add Member Directly</DialogTitle>
+            </DialogHeader>
+            
+            <div className="space-y-4 py-4">
+              <div className="space-y-2">
+                <Label>Email Address *</Label>
+                <Input
+                  type="email"
+                  value={memberData.email}
+                  onChange={(e) => setMemberData(p => ({ ...p, email: e.target.value }))}
+                  placeholder="user@example.com"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label>Full Name *</Label>
+                <Input
+                  value={memberData.full_name}
+                  onChange={(e) => setMemberData(p => ({ ...p, full_name: e.target.value }))}
+                  placeholder="John Doe"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label>Department (Optional)</Label>
+                <Select 
+                  value={memberData.department_id} 
+                  onValueChange={(v) => setMemberData(p => ({ ...p, department_id: v }))}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select a department" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">No Department</SelectItem>
+                    {departments.map(dept => (
+                      <SelectItem key={dept.id} value={dept.id}>{dept.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-2">
+                <Label>Role *</Label>
+                <Select 
+                  value={memberData.role_id} 
+                  onValueChange={(v) => setMemberData(p => ({ ...p, role_id: v }))}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select a role" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {roles.length === 0 ? (
+                      <>
+                        <SelectItem value="admin">Admin</SelectItem>
+                        <SelectItem value="user">User</SelectItem>
+                      </>
+                    ) : (
+                      roles.map(role => (
+                        <SelectItem key={role.id} value={role.id}>
+                          {role.name}
+                        </SelectItem>
+                      ))
+                    )}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>User Category</Label>
+                  <Select 
+                    value={memberData.user_category} 
+                    onValueChange={(v) => setMemberData(p => ({ ...p, user_category: v }))}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="internal">Internal Team</SelectItem>
+                      <SelectItem value="realtor">Realtor</SelectItem>
+                      <SelectItem value="cp">Channel Partner (CP)</SelectItem>
+                      <SelectItem value="acp">Associate CP (ACP)</SelectItem>
+                      <SelectItem value="rm">Relationship Manager (RM)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Job Title (Optional)</Label>
+                  <Input
+                    value={memberData.job_title || ''}
+                    onChange={(e) => setMemberData(p => ({ ...p, job_title: e.target.value }))}
+                    placeholder="e.g. Sales Manager"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Territory (Optional)</Label>
+                  <Input
+                    value={memberData.territory || ''}
+                    onChange={(e) => setMemberData(p => ({ ...p, territory: e.target.value }))}
+                    placeholder="e.g. North Zone"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Reports To (Optional)</Label>
+                  <Select 
+                    value={memberData.reports_to || 'none'} 
+                    onValueChange={(v) => setMemberData(p => ({ ...p, reports_to: v === 'none' ? '' : v }))}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select manager" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">No Manager</SelectItem>
+                      {allUsers.map(u => (
+                        <SelectItem key={u.id} value={u.email}>
+                          {getUserDisplayName(u)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label>Assign to Projects (Optional)</Label>
+                <div className="border rounded-lg p-3 max-h-40 overflow-y-auto space-y-2">
+                  {projects.length === 0 ? (
+                    <p className="text-sm text-slate-500">No projects available</p>
+                  ) : (
+                    projects.map(project => (
+                      <div key={project.id} className="flex items-center gap-2">
+                        <Checkbox 
+                          id={`member-project-${project.id}`}
+                          checked={memberData.project_ids.includes(project.id)}
+                          onCheckedChange={(checked) => {
+                            if (checked) {
+                              setMemberData(p => ({ ...p, project_ids: [...p.project_ids, project.id] }));
+                            } else {
+                              setMemberData(p => ({ ...p, project_ids: p.project_ids.filter(id => id !== project.id) }));
+                            }
+                          }}
+                        />
+                        <Label 
+                          htmlFor={`member-project-${project.id}`} 
+                          className="text-sm font-normal cursor-pointer flex items-center gap-2"
+                        >
+                          <div 
+                            className="w-2 h-2 rounded-full"
+                            style={{ backgroundColor: project.color || '#6366F1' }}
+                          />
+                          {project.name}
+                        </Label>
+                      </div>
+                    ))
+                  )}
+                </div>
+                {memberData.project_ids.length > 0 && (
+                  <p className="text-xs text-slate-500">{memberData.project_ids.length} project(s) selected</p>
+                )}
+              </div>
+            </div>
+
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setShowAddMemberDialog(false)}>
+                Cancel
+              </Button>
+              <Button 
+                onClick={() => addMemberMutation.mutate(memberData)}
+                disabled={!memberData.email || !memberData.full_name || !memberData.role_id}
+                className="bg-emerald-600 hover:bg-emerald-700"
+              >
+                <Plus className="w-4 h-4 mr-2" />
+                Add Member
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
     </ProtectedRoute>
   );
