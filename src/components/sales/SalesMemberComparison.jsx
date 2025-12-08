@@ -26,7 +26,7 @@ import {
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { 
   Download, Trophy, TrendingUp, TrendingDown, Calendar as CalendarIcon, 
-  Users, Filter, ArrowUpDown, FileSpreadsheet, FileText 
+  Users, Filter, ArrowUpDown, FileSpreadsheet, FileText, Target, Award, Sparkles
 } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import { toast } from 'sonner';
@@ -420,55 +420,109 @@ export default function SalesMemberComparison({ users = [], departments = [], pr
 
       {/* Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
-        <Card>
+        <Card className="border-l-4 border-l-blue-500 bg-gradient-to-br from-blue-50 to-white">
           <CardContent className="pt-6">
-            <div className="text-2xl font-bold text-blue-600">{totalWalkIns}</div>
-            <p className="text-sm text-slate-500 mt-1">Total Walk-ins</p>
+            <div className="flex items-center justify-between">
+              <div>
+                <div className="text-3xl font-bold text-blue-600">{totalWalkIns}</div>
+                <p className="text-sm text-slate-600 mt-1 font-medium">Total Walk-ins</p>
+              </div>
+              <div className="p-3 bg-blue-100 rounded-full">
+                <Users className="w-6 h-6 text-blue-600" />
+              </div>
+            </div>
           </CardContent>
         </Card>
-        <Card>
+        <Card className="border-l-4 border-l-emerald-500 bg-gradient-to-br from-emerald-50 to-white">
           <CardContent className="pt-6">
-            <div className="text-2xl font-bold text-emerald-600">{totalClosures}</div>
-            <p className="text-sm text-slate-500 mt-1">Total Closures</p>
+            <div className="flex items-center justify-between">
+              <div>
+                <div className="text-3xl font-bold text-emerald-600">{totalClosures}</div>
+                <p className="text-sm text-slate-600 mt-1 font-medium">Total Closures</p>
+              </div>
+              <div className="p-3 bg-emerald-100 rounded-full">
+                <Award className="w-6 h-6 text-emerald-600" />
+              </div>
+            </div>
           </CardContent>
         </Card>
-        <Card>
+        <Card className="border-l-4 border-l-purple-500 bg-gradient-to-br from-purple-50 to-white">
           <CardContent className="pt-6">
-            <div className="text-2xl font-bold text-purple-600">{totalMeetings}</div>
-            <p className="text-sm text-slate-500 mt-1">Total Meetings</p>
+            <div className="flex items-center justify-between">
+              <div>
+                <div className="text-3xl font-bold text-purple-600">{totalMeetings}</div>
+                <p className="text-sm text-slate-600 mt-1 font-medium">Total Meetings</p>
+              </div>
+              <div className="p-3 bg-purple-100 rounded-full">
+                <CalendarIcon className="w-6 h-6 text-purple-600" />
+              </div>
+            </div>
           </CardContent>
         </Card>
-        <Card>
+        <Card className="border-l-4 border-l-amber-500 bg-gradient-to-br from-amber-50 to-white">
           <CardContent className="pt-6">
-            <div className="text-2xl font-bold text-amber-600">{totalFollowUps}</div>
-            <p className="text-sm text-slate-500 mt-1">Total Follow-ups</p>
+            <div className="flex items-center justify-between">
+              <div>
+                <div className="text-3xl font-bold text-amber-600">{totalFollowUps}</div>
+                <p className="text-sm text-slate-600 mt-1 font-medium">Total Follow-ups</p>
+              </div>
+              <div className="p-3 bg-amber-100 rounded-full">
+                <TrendingUp className="w-6 h-6 text-amber-600" />
+              </div>
+            </div>
           </CardContent>
         </Card>
-        <Card>
+        <Card className="border-l-4 border-l-indigo-500 bg-gradient-to-br from-indigo-50 to-white">
           <CardContent className="pt-6">
-            <div className="text-2xl font-bold text-indigo-600">{avgPerformance}%</div>
-            <p className="text-sm text-slate-500 mt-1">Avg Performance</p>
+            <div className="flex items-center justify-between">
+              <div>
+                <div className="text-3xl font-bold text-indigo-600">{avgPerformance}%</div>
+                <p className="text-sm text-slate-600 mt-1 font-medium">Avg Performance</p>
+              </div>
+              <div className="p-3 bg-indigo-100 rounded-full">
+                <Target className="w-6 h-6 text-indigo-600" />
+              </div>
+            </div>
           </CardContent>
         </Card>
       </div>
 
       {/* Best Performer Highlight */}
       {bestPerformer && (
-        <Card className="border-2 border-amber-400 bg-gradient-to-r from-amber-50 to-yellow-50">
-          <CardContent className="pt-6">
-            <div className="flex items-center gap-4">
-              <Trophy className="w-12 h-12 text-amber-500" />
+        <Card className="border-2 border-amber-400 bg-gradient-to-r from-amber-50 via-yellow-50 to-amber-50 shadow-lg relative overflow-hidden">
+          <div className="absolute top-0 right-0 w-32 h-32 bg-amber-200/20 rounded-full -mr-16 -mt-16" />
+          <div className="absolute bottom-0 left-0 w-24 h-24 bg-yellow-200/20 rounded-full -ml-12 -mb-12" />
+          <CardContent className="pt-6 relative z-10">
+            <div className="flex items-center gap-6">
+              <div className="relative">
+                <div className="absolute inset-0 bg-amber-400 rounded-full animate-pulse opacity-20" />
+                <Trophy className="w-16 h-16 text-amber-500 relative z-10" />
+              </div>
               <div className="flex-1">
-                <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-                  Best Performer
-                </h3>
-                <p className="text-2xl font-bold text-amber-600 mt-1">
+                <div className="flex items-center gap-2 mb-2">
+                  <Sparkles className="w-5 h-5 text-amber-500" />
+                  <h3 className="text-lg font-bold text-slate-900">🏆 Top Performer</h3>
+                </div>
+                <p className="text-3xl font-bold text-amber-600 mt-1">
                   {bestPerformer.user.full_name || bestPerformer.user.email}
                 </p>
+                <div className="flex items-center gap-4 mt-3 text-sm text-slate-600">
+                  <span className="flex items-center gap-1">
+                    <Users className="w-4 h-4" />
+                    {bestPerformer.walkIns} Walk-ins
+                  </span>
+                  <span className="flex items-center gap-1">
+                    <Award className="w-4 h-4" />
+                    {bestPerformer.closures} Closures
+                  </span>
+                </div>
               </div>
-              <div className="text-right">
-                <div className="text-4xl font-bold text-amber-600">{bestPerformer.performancePercentage}%</div>
-                <p className="text-sm text-slate-600 mt-1">Performance vs Target</p>
+              <div className="text-right bg-white/80 backdrop-blur-sm rounded-2xl p-6 shadow-md border border-amber-200">
+                <div className="text-5xl font-bold text-amber-600">{bestPerformer.performancePercentage}%</div>
+                <p className="text-sm text-slate-600 mt-2 font-medium">Performance Score</p>
+                <Badge className="mt-2 bg-amber-500 hover:bg-amber-600">
+                  {bestPerformer.performancePercentage >= 100 ? 'Target Exceeded' : 'Leading'}
+                </Badge>
               </div>
             </div>
           </CardContent>
@@ -488,39 +542,39 @@ export default function SalesMemberComparison({ users = [], departments = [], pr
             <Table>
               <TableHeader className="sticky top-0 bg-white z-10">
                 <TableRow>
-                  <TableHead className="w-12">#</TableHead>
-                  <TableHead>Member</TableHead>
-                  <TableHead className="cursor-pointer" onClick={() => toggleSort('walkIns')}>
+                  <TableHead className="w-12 bg-slate-50">#</TableHead>
+                  <TableHead className="bg-slate-50">Member</TableHead>
+                  <TableHead className="cursor-pointer hover:bg-slate-100 transition-colors" onClick={() => toggleSort('walkIns')}>
                     <div className="flex items-center gap-1">
-                      Walk-ins <ArrowUpDown className="w-3 h-3" />
+                      Walk-ins <ArrowUpDown className={`w-3 h-3 ${sortBy === 'walkIns' ? 'text-indigo-600' : ''}`} />
                     </div>
                   </TableHead>
-                  <TableHead className="cursor-pointer" onClick={() => toggleSort('closures')}>
+                  <TableHead className="cursor-pointer hover:bg-slate-100 transition-colors" onClick={() => toggleSort('closures')}>
                     <div className="flex items-center gap-1">
-                      Closures <ArrowUpDown className="w-3 h-3" />
+                      Closures <ArrowUpDown className={`w-3 h-3 ${sortBy === 'closures' ? 'text-indigo-600' : ''}`} />
                     </div>
                   </TableHead>
-                  <TableHead className="cursor-pointer" onClick={() => toggleSort('meetings')}>
+                  <TableHead className="cursor-pointer hover:bg-slate-100 transition-colors" onClick={() => toggleSort('meetings')}>
                     <div className="flex items-center gap-1">
-                      Meetings <ArrowUpDown className="w-3 h-3" />
+                      Meetings <ArrowUpDown className={`w-3 h-3 ${sortBy === 'meetings' ? 'text-indigo-600' : ''}`} />
                     </div>
                   </TableHead>
-                  <TableHead className="cursor-pointer" onClick={() => toggleSort('followUps')}>
+                  <TableHead className="cursor-pointer hover:bg-slate-100 transition-colors" onClick={() => toggleSort('followUps')}>
                     <div className="flex items-center gap-1">
-                      Follow-ups <ArrowUpDown className="w-3 h-3" />
+                      Follow-ups <ArrowUpDown className={`w-3 h-3 ${sortBy === 'followUps' ? 'text-indigo-600' : ''}`} />
                     </div>
                   </TableHead>
-                  <TableHead className="cursor-pointer" onClick={() => toggleSort('siteVisits')}>
+                  <TableHead className="cursor-pointer hover:bg-slate-100 transition-colors" onClick={() => toggleSort('siteVisits')}>
                     <div className="flex items-center gap-1">
-                      Site Visits <ArrowUpDown className="w-3 h-3" />
+                      Site Visits <ArrowUpDown className={`w-3 h-3 ${sortBy === 'siteVisits' ? 'text-indigo-600' : ''}`} />
                     </div>
                   </TableHead>
-                  <TableHead className="cursor-pointer" onClick={() => toggleSort('performance')}>
+                  <TableHead className="cursor-pointer hover:bg-slate-100 transition-colors" onClick={() => toggleSort('performance')}>
                     <div className="flex items-center gap-1">
-                      Performance % <ArrowUpDown className="w-3 h-3" />
+                      Performance % <ArrowUpDown className={`w-3 h-3 ${sortBy === 'performance' ? 'text-indigo-600' : ''}`} />
                     </div>
                   </TableHead>
-                  <TableHead>Forecast</TableHead>
+                  <TableHead className="bg-slate-50">Forecast</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -534,71 +588,109 @@ export default function SalesMemberComparison({ users = [], departments = [], pr
                   return (
                     <TableRow 
                       key={metric.user.email}
-                      className={isBest ? 'bg-amber-50/50' : ''}
+                      className={`hover:bg-slate-50 transition-colors ${isBest ? 'bg-gradient-to-r from-amber-50 to-yellow-50/50 border-l-4 border-l-amber-400' : ''}`}
                     >
                       <TableCell>
                         <div className="flex items-center gap-2">
-                          {isBest && <Trophy className="w-4 h-4 text-amber-500" />}
-                          <span className="font-mono text-sm">{index + 1}</span>
+                          {isBest && <Trophy className="w-5 h-5 text-amber-500 animate-pulse" />}
+                          <span className={`font-mono ${isBest ? 'font-bold text-amber-600' : 'text-slate-600'}`}>
+                            {index + 1}
+                          </span>
                         </div>
                       </TableCell>
                       <TableCell>
                         <div className="flex items-center gap-3">
-                          <Avatar className="w-8 h-8">
-                            <AvatarFallback className="text-xs bg-indigo-100 text-indigo-700">
+                          <Avatar className={`w-10 h-10 ${isBest ? 'ring-2 ring-amber-400' : ''}`}>
+                            <AvatarFallback className={`text-xs font-semibold ${isBest ? 'bg-amber-100 text-amber-700' : 'bg-indigo-100 text-indigo-700'}`}>
                               {getInitials(metric.user.full_name || metric.user.email)}
                             </AvatarFallback>
                           </Avatar>
                           <div>
-                            <div className="font-medium">{metric.user.full_name || metric.user.email.split('@')[0]}</div>
+                            <div className={`font-medium ${isBest ? 'text-amber-900' : ''}`}>
+                              {metric.user.full_name || metric.user.email.split('@')[0]}
+                              {isBest && <Badge className="ml-2 bg-amber-500 text-xs">🥇 Best</Badge>}
+                            </div>
                             <div className="text-xs text-slate-500">{metric.user.email}</div>
                           </div>
                         </div>
                       </TableCell>
                       <TableCell>
-                        <div className="flex flex-col">
-                          <span className="font-semibold">{metric.walkIns}</span>
+                        <div className="flex items-center gap-2">
+                          <div className="flex flex-col">
+                            <span className="font-bold text-blue-600">{metric.walkIns}</span>
+                            {metric.targetWalkIns > 0 && (
+                              <span className="text-xs text-slate-500">of {metric.targetWalkIns}</span>
+                            )}
+                          </div>
                           {metric.targetWalkIns > 0 && (
-                            <span className="text-xs text-slate-500">/ {metric.targetWalkIns}</span>
+                            <div className="w-16 bg-slate-100 rounded-full h-2">
+                              <div 
+                                className="bg-blue-500 h-2 rounded-full transition-all"
+                                style={{ width: `${Math.min((metric.walkIns / metric.targetWalkIns) * 100, 100)}%` }}
+                              />
+                            </div>
                           )}
                         </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex flex-col">
-                          <span className="font-semibold">{metric.closures}</span>
-                          {metric.targetClosures > 0 && (
-                            <span className="text-xs text-slate-500">/ {metric.targetClosures}</span>
-                          )}
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <span className="font-medium">{metric.meetings}</span>
-                      </TableCell>
-                      <TableCell>
-                        <span className="font-medium">{metric.followUps}</span>
-                      </TableCell>
-                      <TableCell>
-                        <span className="font-medium">{metric.siteVisits}</span>
                       </TableCell>
                       <TableCell>
                         <div className="flex items-center gap-2">
-                          <span className={`font-bold text-lg ${performanceColor}`}>
-                            {metric.performancePercentage}%
-                          </span>
-                          {metric.performancePercentage >= 100 ? (
-                            <TrendingUp className="w-4 h-4 text-emerald-500" />
-                          ) : (
-                            <TrendingDown className="w-4 h-4 text-red-500" />
+                          <div className="flex flex-col">
+                            <span className="font-bold text-emerald-600">{metric.closures}</span>
+                            {metric.targetClosures > 0 && (
+                              <span className="text-xs text-slate-500">of {metric.targetClosures}</span>
+                            )}
+                          </div>
+                          {metric.targetClosures > 0 && (
+                            <div className="w-16 bg-slate-100 rounded-full h-2">
+                              <div 
+                                className="bg-emerald-500 h-2 rounded-full transition-all"
+                                style={{ width: `${Math.min((metric.closures / metric.targetClosures) * 100, 100)}%` }}
+                              />
+                            </div>
                           )}
                         </div>
                       </TableCell>
                       <TableCell>
-                        <div className="text-xs">
-                          <div className="text-slate-600">
-                            Walk-ins: <span className="font-semibold">{metric.projectedWalkIns}</span>
+                        <Badge variant="outline" className="font-semibold text-purple-600 border-purple-300">
+                          {metric.meetings}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant="outline" className="font-semibold text-amber-600 border-amber-300">
+                          {metric.followUps}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant="outline" className="font-semibold text-indigo-600 border-indigo-300">
+                          {metric.siteVisits}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                          <div className={`font-bold text-xl px-3 py-1 rounded-lg ${
+                            metric.performancePercentage >= 100 ? 'bg-emerald-100 text-emerald-700' :
+                            metric.performancePercentage >= 75 ? 'bg-blue-100 text-blue-700' :
+                            metric.performancePercentage >= 50 ? 'bg-amber-100 text-amber-700' : 
+                            'bg-red-100 text-red-700'
+                          }`}>
+                            {metric.performancePercentage}%
                           </div>
-                          <div className="text-slate-600">
-                            Closures: <span className="font-semibold">{metric.projectedClosures}</span>
+                          {metric.performancePercentage >= 100 ? (
+                            <TrendingUp className="w-5 h-5 text-emerald-500" />
+                          ) : (
+                            <TrendingDown className="w-5 h-5 text-red-500" />
+                          )}
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <div className="text-xs space-y-1 bg-slate-50 p-2 rounded-lg">
+                          <div className="flex items-center justify-between text-slate-700">
+                            <span>Walk-ins:</span>
+                            <span className="font-bold text-blue-600">{metric.projectedWalkIns}</span>
+                          </div>
+                          <div className="flex items-center justify-between text-slate-700">
+                            <span>Closures:</span>
+                            <span className="font-bold text-emerald-600">{metric.projectedClosures}</span>
                           </div>
                         </div>
                       </TableCell>
