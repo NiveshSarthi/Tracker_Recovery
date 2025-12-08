@@ -59,11 +59,19 @@ export default function LeadDetailDialog({ lead, open, onOpenChange, salesUsers 
     queryFn: () => base44.auth.me(),
   });
 
+  // Check if field is editable (admin can edit all, others can only edit non-imported fields)
+  const isFieldEditable = (fieldName) => {
+    if (currentUser?.role === 'admin') return true;
+    if (!lead?.imported_fields || lead.imported_fields.length === 0) return true;
+    return !lead.imported_fields.includes(fieldName);
+  };
+
 
 
   React.useEffect(() => {
     if (lead) {
       setFormData({
+        title: lead.title || '',
         lead_name: lead.lead_name || '',
         phone: lead.phone || '',
         email: lead.email || '',
@@ -188,20 +196,41 @@ export default function LeadDetailDialog({ lead, open, onOpenChange, salesUsers 
             {editMode ? (
               // Edit Mode
               <div className="space-y-4">
+                <div className="space-y-2">
+                  <Label>Title / Label</Label>
+                  <Input
+                    value={formData.title}
+                    onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                    disabled={!isFieldEditable('title')}
+                    placeholder="e.g., Hot Lead, VIP Client, etc."
+                  />
+                  {!isFieldEditable('title') && (
+                    <p className="text-xs text-amber-600">🔒 Imported field - Admin only</p>
+                  )}
+                </div>
+
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label>Lead Name *</Label>
                     <Input
                       value={formData.lead_name}
                       onChange={(e) => setFormData({ ...formData, lead_name: e.target.value })}
+                      disabled={!isFieldEditable('lead_name')}
                     />
+                    {!isFieldEditable('lead_name') && (
+                      <p className="text-xs text-amber-600">🔒 Imported field - Admin only</p>
+                    )}
                   </div>
                   <div className="space-y-2">
                     <Label>Phone *</Label>
                     <Input
                       value={formData.phone}
                       onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                      disabled={!isFieldEditable('phone')}
                     />
+                    {!isFieldEditable('phone') && (
+                      <p className="text-xs text-amber-600">🔒 Imported field - Admin only</p>
+                    )}
                   </div>
                 </div>
 
@@ -212,14 +241,22 @@ export default function LeadDetailDialog({ lead, open, onOpenChange, salesUsers 
                       type="email"
                       value={formData.email}
                       onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                      disabled={!isFieldEditable('email')}
                     />
+                    {!isFieldEditable('email') && (
+                      <p className="text-xs text-amber-600">🔒 Imported field - Admin only</p>
+                    )}
                   </div>
                   <div className="space-y-2">
                     <Label>Company</Label>
                     <Input
                       value={formData.company}
                       onChange={(e) => setFormData({ ...formData, company: e.target.value })}
+                      disabled={!isFieldEditable('company')}
                     />
+                    {!isFieldEditable('company') && (
+                      <p className="text-xs text-amber-600">🔒 Imported field - Admin only</p>
+                    )}
                   </div>
                 </div>
 
@@ -290,14 +327,22 @@ export default function LeadDetailDialog({ lead, open, onOpenChange, salesUsers 
                     <Input
                       value={formData.property_interest}
                       onChange={(e) => setFormData({ ...formData, property_interest: e.target.value })}
+                      disabled={!isFieldEditable('property_interest')}
                     />
+                    {!isFieldEditable('property_interest') && (
+                      <p className="text-xs text-amber-600">🔒 Imported field - Admin only</p>
+                    )}
                   </div>
                   <div className="space-y-2">
                     <Label>Location</Label>
                     <Input
                       value={formData.location}
                       onChange={(e) => setFormData({ ...formData, location: e.target.value })}
+                      disabled={!isFieldEditable('location')}
                     />
+                    {!isFieldEditable('location') && (
+                      <p className="text-xs text-amber-600">🔒 Imported field - Admin only</p>
+                    )}
                   </div>
                 </div>
 
