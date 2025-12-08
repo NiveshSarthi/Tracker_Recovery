@@ -21,12 +21,25 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Plus, Loader2, User } from 'lucide-react';
+import { Plus, Loader2, User, AlertCircle } from 'lucide-react';
+import { toast } from 'sonner';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 
 export default function LogActivityDialog({ user, className }) {
   const [open, setOpen] = useState(false);
   const [type, setType] = useState('walk_in');
   const [onBehalfOf, setOnBehalfOf] = useState('self');
+  const [duplicateDialogOpen, setDuplicateDialogOpen] = useState(false);
+  const [existingLead, setExistingLead] = useState(null);
   const [formData, setFormData] = useState({
     customer_name: '',
     customer_phone: '',
@@ -36,6 +49,7 @@ export default function LogActivityDialog({ user, className }) {
     deal_value: '',
     follow_up_date: '',
     status: 'new',
+    lead_type: 'fresh_lead',
     notes: ''
   });
 
@@ -77,6 +91,11 @@ export default function LogActivityDialog({ user, className }) {
     u.active !== false // Only show active users
   );
 
+  const { data: existingActivities = [] } = useQuery({
+    queryKey: ['sales-activities-check'],
+    queryFn: () => base44.entities.SalesActivity.filter({}, '-date', 5000),
+  });
+
   const logActivityMutation = useMutation({
     mutationFn: async (data) => {
       const targetUserEmail = onBehalfOf === 'self' ? user.email : onBehalfOf;
@@ -85,6 +104,7 @@ export default function LogActivityDialog({ user, className }) {
       const currentUserData = allUsers.find(u => u.email?.toLowerCase() === targetUserEmail?.toLowerCase());
       // Ensure we treat empty string as no manager
       const hasManager = currentUserData?.reports_to && currentUserData.reports_to !== '' && currentUserData.reports_to !== 'none';
+      const reportingOfficer = hasManager ? allUsers.find(u => u.email?.toLowerCase() === currentUserData.reports_to?.toLowerCase()) : null;
 
       // If no manager, route to admins (pending_assignment), otherwise pending review
       const initialStatus = hasManager ? 'pending' : 'pending_assignment';
@@ -107,11 +127,23 @@ export default function LogActivityDialog({ user, className }) {
           }
         ]
       });
+
+      return { hasManager, reportingOfficer };
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['sales-activities'] });
       queryClient.invalidateQueries({ queryKey: ['my-sales-activities'] });
       queryClient.invalidateQueries({ queryKey: ['all-sales-activities'] });
+      queryClient.invalidateQueries({ queryKey: ['sales-activities-check'] });
+      
+      const { hasManager, reportingOfficer } = data;
+      
+      if (hasManager && reportingOfficer) {
+        toast.success(`Sales Activity logged successfully. This has been forwarded to your Reporting Officer: ${reportingOfficer.full_name || reportingOfficer.email}`);
+      } else {
+        toast.success('Sales Activity logged successfully.');
+      }
+      
       setOpen(false);
       setFormData({
         customer_name: '',
@@ -122,14 +154,52 @@ export default function LogActivityDialog({ user, className }) {
         deal_value: '',
         follow_up_date: '',
         status: 'new',
+        lead_type: 'fresh_lead',
         notes: ''
       });
       setOnBehalfOf('self');
     },
   });
 
+  const checkDuplicate = () => {
+    if (!formData.customer_phone || formData.customer_phone.trim() === '') return false;
+    
+    const duplicate = existingActivities.find(
+      activity => activity.customer_phone === formData.customer_phone
+    );
+    
+    return duplicate;
+  };
+
   const handleSubmit = (e) => {
     e.preventDefault();
+    
+    // Validate required fields
+    if (!formData.customer_name || !formData.customer_phone) {
+      toast.error('Lead Name and Phone are required');
+      return;
+    }
+    
+    // Validate follow-up date if status is follow_up
+    if (formData.status === 'follow_up' && !formData.follow_up_date) {
+      toast.error('Follow-up Date is required when status is Follow Up');
+      return;
+    }
+    
+    // Check for duplicate
+    const duplicate = checkDuplicate();
+    if (duplicate) {
+      setExistingLead(duplicate);
+      setDuplicateDialogOpen(true);
+      return;
+    }
+    
+    // Submit
+    logActivityMutation.mutate(formData);
+  };
+
+  const handleConfirmDuplicate = () => {
+    setDuplicateDialogOpen(false);
     logActivityMutation.mutate(formData);
   };
 
@@ -149,43 +219,33 @@ export default function LogActivityDialog({ user, className }) {
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4 py-2">
-          <div className="space-y-2">
-            <Label>Created on behalf of</Label>
-            <Select value={onBehalfOf} onValueChange={setOnBehalfOf}>
-              <SelectTrigger>
-                <SelectValue placeholder="Select user" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="self">
-                  <div className="flex items-center gap-2">
-                    <User className="w-4 h-4" />
-                    Myself ({user?.full_name})
-                  </div>
-                </SelectItem>
-                {salesUsers
-                  .filter(u => u.email !== user?.email)
-                  .map(u => (
-                    <SelectItem key={u.email} value={u.email}>
-                      {u.full_name || u.email}
-                    </SelectItem>
-                  ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
+          {user?.role === 'admin' && (
             <div className="space-y-2">
-              <Label>Activity Type</Label>
-              <Select value={type} onValueChange={setType}>
+              <Label>Created on behalf of</Label>
+              <Select value={onBehalfOf} onValueChange={setOnBehalfOf}>
                 <SelectTrigger>
-                  <SelectValue />
+                  <SelectValue placeholder="Select user" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="walk_in">Walk-In</SelectItem>
-                  <SelectItem value="closure">Deal Closure</SelectItem>
+                  <SelectItem value="self">
+                    <div className="flex items-center gap-2">
+                      <User className="w-4 h-4" />
+                      Myself ({user?.full_name})
+                    </div>
+                  </SelectItem>
+                  {salesUsers
+                    .filter(u => u.email !== user?.email)
+                    .map(u => (
+                      <SelectItem key={u.email} value={u.email}>
+                        {u.full_name || u.email}
+                      </SelectItem>
+                    ))}
                 </SelectContent>
               </Select>
             </div>
+          )}
+
+          <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>Lead Source</Label>
               <Select value={formData.source} onValueChange={(v) => setFormData({ ...formData, source: v })}>
@@ -202,80 +262,74 @@ export default function LogActivityDialog({ user, className }) {
                 </SelectContent>
               </Select>
             </div>
+            <div className="space-y-2">
+              <Label>Lead Type</Label>
+              <Select value={formData.lead_type} onValueChange={(v) => setFormData({ ...formData, lead_type: v })}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="fresh_lead">Fresh Lead</SelectItem>
+                  <SelectItem value="repeat_lead">Repeat Lead</SelectItem>
+                  <SelectItem value="referral_lead">Referral Lead</SelectItem>
+                  <SelectItem value="channel_partner_lead">Channel Partner Lead</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label>Customer Name *</Label>
+              <Label>Lead Name *</Label>
               <Input
                 required
                 value={formData.customer_name}
                 onChange={(e) => setFormData({ ...formData, customer_name: e.target.value })}
-                placeholder="Enter customer name"
+                placeholder="Enter lead name"
               />
             </div>
             <div className="space-y-2">
-              <Label>Phone</Label>
+              <Label>Phone *</Label>
               <Input
+                required
                 value={formData.customer_phone}
                 onChange={(e) => setFormData({ ...formData, customer_phone: e.target.value })}
-                placeholder="Phone number"
+                placeholder="Enter phone number"
               />
             </div>
           </div>
 
           <div className="space-y-2">
-            <Label>Email</Label>
-            <Input
-              type="email"
-              value={formData.customer_email}
-              onChange={(e) => setFormData({ ...formData, customer_email: e.target.value })}
-              placeholder="Email address"
-            />
-          </div>
-
-          <div className="space-y-2">
-            <Label>Property/Product Interest</Label>
+            <Label>Project / Requirement</Label>
             <Input
               value={formData.property_interest}
               onChange={(e) => setFormData({ ...formData, property_interest: e.target.value })}
-              placeholder="Interest details"
+              placeholder="Enter project or requirement details"
             />
           </div>
 
           <div className="grid grid-cols-2 gap-4">
-            {type === 'closure' ? (
-              <div className="space-y-2">
-                <Label>Deal Value ($) *</Label>
-                <Input
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  required
-                  value={formData.deal_value}
-                  onChange={(e) => setFormData({ ...formData, deal_value: e.target.value })}
-                  placeholder="0.00"
-                />
-              </div>
-            ) : (
-              <div className="space-y-2">
-                <Label>Status</Label>
-                <Select value={formData.status} onValueChange={(v) => setFormData({ ...formData, status: v })}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="new">New</SelectItem>
-                    <SelectItem value="follow_up">Follow Up</SelectItem>
-                    <SelectItem value="negotiation">Negotiation</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
             <div className="space-y-2">
-              <Label>Follow-up Date</Label>
+              <Label>Status</Label>
+              <Select value={formData.status} onValueChange={(v) => setFormData({ ...formData, status: v })}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="new">New</SelectItem>
+                  <SelectItem value="follow_up">Follow Up</SelectItem>
+                  <SelectItem value="negotiation">Negotiation</SelectItem>
+                  <SelectItem value="on_hold">On Hold</SelectItem>
+                  <SelectItem value="closed_won">Closed Won</SelectItem>
+                  <SelectItem value="closed_lost">Closed Lost</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label>Follow-up Date {formData.status === 'follow_up' && '*'}</Label>
               <Input
                 type="date"
+                required={formData.status === 'follow_up'}
                 value={formData.follow_up_date}
                 onChange={(e) => setFormData({ ...formData, follow_up_date: e.target.value })}
               />
@@ -283,11 +337,11 @@ export default function LogActivityDialog({ user, className }) {
           </div>
 
           <div className="space-y-2">
-            <Label>Notes</Label>
+            <Label>Notes (Optional)</Label>
             <Textarea
               value={formData.notes}
               onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-              placeholder="Additional details..."
+              placeholder="Add any notes..."
             />
           </div>
 
@@ -297,11 +351,36 @@ export default function LogActivityDialog({ user, className }) {
             </Button>
             <Button type="submit" disabled={logActivityMutation.isPending} className="bg-indigo-600 hover:bg-indigo-700">
               {logActivityMutation.isPending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-              Save Activity
+              Log Activity
             </Button>
           </DialogFooter>
         </form>
       </DialogContent>
+
+      {/* Duplicate Check Alert Dialog */}
+      <AlertDialog open={duplicateDialogOpen} onOpenChange={setDuplicateDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              <AlertCircle className="w-5 h-5 text-amber-500" />
+              Duplicate Lead Found
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              This lead already exists in the system with phone number: <strong>{formData.customer_phone}</strong>
+              <br /><br />
+              Existing lead: <strong>{existingLead?.customer_name}</strong>
+              <br />
+              Do you want to continue creating a new entry or update the existing record?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleConfirmDuplicate} className="bg-indigo-600 hover:bg-indigo-700">
+              Continue Anyway
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Dialog>
   );
 }
