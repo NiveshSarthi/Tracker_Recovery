@@ -393,7 +393,14 @@ export default function SalesPerformance() {
 
         <TabsContent value="approvals">
           <div className="mb-6">
-            <h2 className="text-lg font-semibold text-slate-900 mb-4">Pending Approvals</h2>
+            <h2 className="text-lg font-semibold text-slate-900 mb-4">
+              {user.role === 'admin' ? 'All Pending Approvals (Organization-Wide)' : 'Pending Approvals'}
+            </h2>
+            <p className="text-sm text-slate-500 mb-4">
+              {user.role === 'admin' 
+                ? 'View all activities pending approval from reporting officers across the organization'
+                : 'Activities submitted to you for review'}
+            </p>
             <Card>
               <CardContent className="p-0">
                 <Table>
@@ -403,71 +410,113 @@ export default function SalesPerformance() {
                        <TableHead>Activity</TableHead>
                        <TableHead>Customer</TableHead>
                        <TableHead>Date</TableHead>
+                       {user.role === 'admin' && <TableHead>Pending With (RO)</TableHead>}
                        <TableHead>Actions</TableHead>
                      </TableRow>
                   </TableHeader>
                   <TableBody>
                     {activities
                       .filter(a => {
-                         // Find if the activity creator reports to the current user
-                         const creator = allUsers.find(u => u.email?.toLowerCase() === a.user_email?.toLowerCase());
-                         const reportsTo = creator?.reports_to?.toLowerCase();
-                         const currentUserEmail = user?.email?.toLowerCase();
-                         
-                         return reportsTo && reportsTo === currentUserEmail && a.approval_status === 'pending';
+                         if (user.role === 'admin') {
+                           // Admin sees ALL activities with status 'pending' (waiting for reporting officer)
+                           return a.approval_status === 'pending';
+                         } else {
+                           // Regular users see only activities where they are the reporting officer
+                           const creator = allUsers.find(u => u.email?.toLowerCase() === a.user_email?.toLowerCase());
+                           const reportsTo = creator?.reports_to?.toLowerCase();
+                           const currentUserEmail = user?.email?.toLowerCase();
+                           
+                           return reportsTo && reportsTo === currentUserEmail && a.approval_status === 'pending';
+                         }
                       })
-                      .map(activity => (
-                        <TableRow key={activity.id}>
-                          <TableCell>
-                            <div className="flex items-center gap-2">
-                              <Avatar className="w-6 h-6">
-                                <AvatarFallback className="text-xs">{getInitials(getUserName(activity.user_email))}</AvatarFallback>
-                              </Avatar>
-                              <span className="text-sm font-medium">{getUserName(activity.user_email)}</span>
-                            </div>
-                          </TableCell>
-                          <TableCell>
-                            <Badge variant="outline">{activity.type === 'walk_in' ? 'Walk-In' : 'Closure'}</Badge>
-                          </TableCell>
-                          <TableCell>
-                            <div className="flex flex-col">
-                              <span className="font-medium">{activity.customer_name}</span>
-                              <span className="text-xs text-slate-500">{activity.customer_email}</span>
-                            </div>
-                          </TableCell>
-                          <TableCell>{format(parseISO(activity.date), 'MMM d, p')}</TableCell>
-                          <TableCell>
-                            <div className="flex gap-2">
-                              <Button 
-                                size="sm" 
-                                className="bg-emerald-600 hover:bg-emerald-700 h-8"
-                                onClick={() => approvalMutation.mutate({ id: activity.id, status: 'approved', activity })}
-                              >
-                                Approve
-                              </Button>
-                              <Button 
-                                size="sm" 
-                                variant="destructive" 
-                                className="h-8"
-                                onClick={() => {
-                                  const note = prompt("Enter reason for requesting changes:");
-                                  if (note) {
-                                     approvalMutation.mutate({ id: activity.id, status: 'changes_requested', note, activity });
-                                  }
-                                }}
-                              >
-                                Request Changes
-                              </Button>
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      ))}
+                      .map(activity => {
+                        const creator = allUsers.find(u => u.email?.toLowerCase() === activity.user_email?.toLowerCase());
+                        const reportingOfficer = allUsers.find(u => u.email?.toLowerCase() === creator?.reports_to?.toLowerCase());
+                        
+                        return (
+                          <TableRow key={activity.id}>
+                            <TableCell>
+                              <div className="flex items-center gap-2">
+                                <Avatar className="w-6 h-6">
+                                  <AvatarFallback className="text-xs">{getInitials(getUserName(activity.user_email))}</AvatarFallback>
+                                </Avatar>
+                                <span className="text-sm font-medium">{getUserName(activity.user_email)}</span>
+                              </div>
+                            </TableCell>
+                            <TableCell>
+                              <Badge variant="outline">{activity.type === 'walk_in' ? 'Walk-In' : 'Closure'}</Badge>
+                            </TableCell>
+                            <TableCell>
+                              <div className="flex flex-col">
+                                <span className="font-medium">{activity.customer_name}</span>
+                                <span className="text-xs text-slate-500">{activity.customer_email}</span>
+                              </div>
+                            </TableCell>
+                            <TableCell>{format(parseISO(activity.date), 'MMM d, p')}</TableCell>
+                            {user.role === 'admin' && (
+                              <TableCell>
+                                <div className="flex items-center gap-2">
+                                  <Avatar className="w-7 h-7">
+                                    <AvatarFallback className="bg-amber-100 text-amber-600 text-xs">
+                                      {reportingOfficer?.full_name?.[0] || 'RO'}
+                                    </AvatarFallback>
+                                  </Avatar>
+                                  <div>
+                                    <p className="font-medium text-sm">{reportingOfficer?.full_name || 'Reporting Officer'}</p>
+                                    <p className="text-xs text-slate-500">{reportingOfficer?.email || creator?.reports_to || 'Unknown'}</p>
+                                  </div>
+                                </div>
+                              </TableCell>
+                            )}
+                            <TableCell>
+                              <div className="flex gap-2">
+                                <Button 
+                                  size="sm" 
+                                  variant="outline"
+                                  className="h-8"
+                                  onClick={() => handleView(activity)}
+                                >
+                                  <Eye className="w-3 h-3 mr-1" />
+                                  View
+                                </Button>
+                                {user.role !== 'admin' && (
+                                  <>
+                                    <Button 
+                                      size="sm" 
+                                      className="bg-emerald-600 hover:bg-emerald-700 h-8"
+                                      onClick={() => approvalMutation.mutate({ id: activity.id, status: 'approved', activity })}
+                                    >
+                                      Approve
+                                    </Button>
+                                    <Button 
+                                      size="sm" 
+                                      variant="destructive" 
+                                      className="h-8"
+                                      onClick={() => {
+                                        const note = prompt("Enter reason for requesting changes:");
+                                        if (note) {
+                                           approvalMutation.mutate({ id: activity.id, status: 'changes_requested', note, activity });
+                                        }
+                                      }}
+                                    >
+                                      Request Changes
+                                    </Button>
+                                  </>
+                                )}
+                              </div>
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })}
                       {activities.filter(a => {
+                         if (user.role === 'admin') {
+                           return a.approval_status === 'pending';
+                         }
                          const creator = allUsers.find(u => u.email?.toLowerCase() === a.user_email?.toLowerCase());
                          return creator?.reports_to?.toLowerCase() === user?.email?.toLowerCase() && a.approval_status === 'pending';
                       }).length === 0 && (
                         <TableRow>
-                          <TableCell colSpan={5} className="text-center py-8 text-slate-500">
+                          <TableCell colSpan={user.role === 'admin' ? 6 : 5} className="text-center py-8 text-slate-500">
                             No pending approvals found
                           </TableCell>
                         </TableRow>
