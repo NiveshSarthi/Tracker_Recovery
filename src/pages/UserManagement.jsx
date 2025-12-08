@@ -605,6 +605,7 @@ export default function UserManagement() {
                     <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 uppercase">User</th>
                     <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 uppercase">Role</th>
                     <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 uppercase">Department</th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 uppercase">Job Title</th>
                     <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 uppercase">Reports To</th>
                     <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 uppercase">Status</th>
                     <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 uppercase">Projects</th>
@@ -643,6 +644,11 @@ export default function UserManagement() {
                       <td className="px-4 py-3">
                         <span className="text-sm text-slate-600">
                           {getDepartmentName(user.department_id)}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3">
+                        <span className="text-sm text-slate-600">
+                          {user.job_title || '-'}
                         </span>
                       </td>
                       <td className="px-4 py-3">
