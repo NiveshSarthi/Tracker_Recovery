@@ -94,6 +94,7 @@ export default function LeadDetailDialog({ lead, open, onOpenChange, salesUsers 
         status: lead.status || 'new',
         priority: lead.priority || 'medium',
         contact_status: lead.contact_status || 'not_contacted',
+        feedback: lead.feedback || '',
         assigned_to: lead.assigned_to || '',
         property_interest: lead.property_interest || '',
         location: lead.location || '',
@@ -252,8 +253,56 @@ export default function LeadDetailDialog({ lead, open, onOpenChange, salesUsers 
 
           <TabsContent value="details" className="space-y-6 mt-6">
             {editMode ? (
-              // Edit Mode
-              <div className="space-y-4">
+              isSalesMember ? (
+                // Sales Member - Limited Edit Mode
+                <div className="space-y-4">
+                  <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                    <p className="text-sm text-blue-900 font-medium">Sales Member View: You can only update Contact Status and Feedback</p>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label>Contact Status *</Label>
+                    <Select value={formData.contact_status} onValueChange={(v) => setFormData({ ...formData, contact_status: v })}>
+                      <SelectTrigger className="h-11">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="not_contacted">Not Contacted</SelectItem>
+                        <SelectItem value="not_interested">Not Interested</SelectItem>
+                        <SelectItem value="not_picked">Not Picked</SelectItem>
+                        <SelectItem value="switched_off">Switched Off</SelectItem>
+                        <SelectItem value="connected">Connected</SelectItem>
+                        <SelectItem value="follow_up">Follow Up</SelectItem>
+                        <SelectItem value="wrong_number">Wrong Number</SelectItem>
+                        <SelectItem value="out_of_network">Out of Network</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label>Feedback</Label>
+                    <Textarea
+                      value={formData.feedback}
+                      onChange={(e) => setFormData({ ...formData, feedback: e.target.value })}
+                      rows={4}
+                      placeholder="Add your feedback about this lead..."
+                    />
+                  </div>
+
+                  <Button
+                    onClick={() => updateMutation.mutate(formData)}
+                    disabled={updateMutation.isPending}
+                    className="w-full bg-indigo-600 hover:bg-indigo-700"
+                  >
+                    {updateMutation.isPending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+                    <Save className="w-4 h-4 mr-2" />
+                    Save Changes
+                  </Button>
+                </div>
+              )
+            ) : (
+                // Admin - Full Edit Mode
+                <div className="space-y-4">
                 <div className="space-y-2">
                   <Label>Title / Label</Label>
                   <Input
@@ -327,10 +376,13 @@ export default function LeadDetailDialog({ lead, open, onOpenChange, salesUsers 
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="not_contacted">Not Contacted</SelectItem>
-                        <SelectItem value="contacted">Contacted</SelectItem>
-                        <SelectItem value="interested">Interested</SelectItem>
                         <SelectItem value="not_interested">Not Interested</SelectItem>
-                        <SelectItem value="follow_up_scheduled">Follow-up Scheduled</SelectItem>
+                        <SelectItem value="not_picked">Not Picked</SelectItem>
+                        <SelectItem value="switched_off">Switched Off</SelectItem>
+                        <SelectItem value="connected">Connected</SelectItem>
+                        <SelectItem value="follow_up">Follow Up</SelectItem>
+                        <SelectItem value="wrong_number">Wrong Number</SelectItem>
+                        <SelectItem value="out_of_network">Out of Network</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -347,6 +399,16 @@ export default function LeadDetailDialog({ lead, open, onOpenChange, salesUsers 
                       </SelectContent>
                     </Select>
                   </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Feedback</Label>
+                  <Textarea
+                    value={formData.feedback}
+                    onChange={(e) => setFormData({ ...formData, feedback: e.target.value })}
+                    rows={3}
+                    placeholder="Feedback about this lead..."
+                  />
                 </div>
 
                 <div className="space-y-2">
@@ -519,17 +581,28 @@ export default function LeadDetailDialog({ lead, open, onOpenChange, salesUsers 
                   </div>
                 )}
 
+                {lead.feedback && (
+                  <div>
+                    <Label className="text-xs text-slate-500">Feedback</Label>
+                    <p className="text-sm mt-1 p-3 bg-amber-50 rounded-lg border border-amber-200">{lead.feedback}</p>
+                  </div>
+                )}
+
                 <div className="grid grid-cols-2 gap-4 pt-4 border-t">
                   <div>
                     <Label className="text-xs text-slate-500">Contact Status</Label>
                     <Badge className={`mt-1 ${
-                      lead.contact_status === 'not_contacted' ? 'bg-red-100 text-red-700' :
-                      lead.contact_status === 'contacted' ? 'bg-blue-100 text-blue-700' :
-                      lead.contact_status === 'interested' ? 'bg-green-100 text-green-700' :
-                      lead.contact_status === 'not_interested' ? 'bg-slate-100 text-slate-700' :
-                      'bg-amber-100 text-amber-700'
+                      lead.contact_status === 'not_contacted' ? 'bg-slate-100 text-slate-700' :
+                      lead.contact_status === 'connected' ? 'bg-green-100 text-green-700' :
+                      lead.contact_status === 'follow_up' ? 'bg-blue-100 text-blue-700' :
+                      lead.contact_status === 'not_interested' ? 'bg-red-100 text-red-700' :
+                      lead.contact_status === 'not_picked' ? 'bg-amber-100 text-amber-700' :
+                      lead.contact_status === 'switched_off' ? 'bg-orange-100 text-orange-700' :
+                      lead.contact_status === 'wrong_number' ? 'bg-rose-100 text-rose-700' :
+                      lead.contact_status === 'out_of_network' ? 'bg-purple-100 text-purple-700' :
+                      'bg-slate-100 text-slate-700'
                     }`}>
-                      {lead.contact_status?.replace('_', ' ').replace(/\b\w/g, c => c.toUpperCase())}
+                      {lead.contact_status?.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())}
                     </Badge>
                   </div>
                   <div>

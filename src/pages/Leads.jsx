@@ -344,10 +344,13 @@ export default function Leads() {
               <SelectContent>
                 <SelectItem value="all">All Status</SelectItem>
                 <SelectItem value="not_contacted">Not Contacted</SelectItem>
-                <SelectItem value="contacted">Contacted</SelectItem>
-                <SelectItem value="interested">Interested</SelectItem>
                 <SelectItem value="not_interested">Not Interested</SelectItem>
-                <SelectItem value="follow_up_scheduled">Follow-up Scheduled</SelectItem>
+                <SelectItem value="not_picked">Not Picked</SelectItem>
+                <SelectItem value="switched_off">Switched Off</SelectItem>
+                <SelectItem value="connected">Connected</SelectItem>
+                <SelectItem value="follow_up">Follow Up</SelectItem>
+                <SelectItem value="wrong_number">Wrong Number</SelectItem>
+                <SelectItem value="out_of_network">Out of Network</SelectItem>
               </SelectContent>
             </Select>
             <Select value={assignedFilter} onValueChange={setAssignedFilter}>
@@ -520,19 +523,19 @@ export default function Leads() {
                       </Badge>
                     )}
                     <Badge className={`flex items-center gap-1.5 ${
-                      !lead.contact_status || lead.contact_status === 'not_contacted' ? 'bg-red-100 text-red-700' :
-                      lead.contact_status === 'contacted' ? 'bg-blue-100 text-blue-700' :
-                      lead.contact_status === 'interested' ? 'bg-green-100 text-green-700' :
-                      lead.contact_status === 'not_interested' ? 'bg-slate-100 text-slate-700' :
-                      'bg-amber-100 text-amber-700'
+                      !lead.contact_status || lead.contact_status === 'not_contacted' ? 'bg-slate-100 text-slate-700' :
+                      lead.contact_status === 'connected' ? 'bg-green-100 text-green-700' :
+                      lead.contact_status === 'follow_up' ? 'bg-blue-100 text-blue-700' :
+                      lead.contact_status === 'not_interested' ? 'bg-red-100 text-red-700' :
+                      lead.contact_status === 'not_picked' ? 'bg-amber-100 text-amber-700' :
+                      lead.contact_status === 'switched_off' ? 'bg-orange-100 text-orange-700' :
+                      lead.contact_status === 'wrong_number' ? 'bg-rose-100 text-rose-700' :
+                      lead.contact_status === 'out_of_network' ? 'bg-purple-100 text-purple-700' :
+                      'bg-slate-100 text-slate-700'
                     }`}>
                       <span className="w-2 h-2 rounded-full bg-current" />
                       {!lead.contact_status || lead.contact_status === 'not_contacted' ? 'Not Contacted' :
-                       lead.contact_status === 'contacted' ? 'Contacted' :
-                       lead.contact_status === 'interested' ? 'Interested' :
-                       lead.contact_status === 'not_interested' ? 'Not Interested' :
-                       lead.contact_status === 'follow_up_scheduled' ? 'Follow-up Scheduled' :
-                       lead.contact_status}
+                       lead.contact_status?.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())}
                     </Badge>
                     {lead.priority && (
                       <Badge className={`flex items-center gap-1.5 ${
