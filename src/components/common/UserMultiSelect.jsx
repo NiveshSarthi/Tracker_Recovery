@@ -124,7 +124,9 @@ export default function UserMultiSelect({
                     <CommandItem
                       key={user.email}
                       value={`${user.full_name || ''} ${user.email || ''}`}
-                      onSelect={() => toggleSelection(user.email)}
+                      onSelect={(currentValue) => {
+                        toggleSelection(user.email);
+                      }}
                       className={cn(
                         "flex items-center px-2 py-2 cursor-pointer",
                         isSelected && "bg-indigo-50"
