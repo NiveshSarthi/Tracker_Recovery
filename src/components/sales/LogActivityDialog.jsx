@@ -80,7 +80,8 @@ export default function LogActivityDialog({ user, className }) {
 
   const { data: buildersData = [] } = useQuery({
     queryKey: ['builders'],
-    queryFn: () => base44.entities.Builder.filter({ is_active: true }, 'builder_name'),
+    queryFn: () => base44.entities.Builder.list('builder_name', 1000),
+    enabled: !!user,
   });
 
   // Filter builders assigned to current user
@@ -88,12 +89,23 @@ export default function LogActivityDialog({ user, className }) {
     ? users.find(u => u.email?.toLowerCase() === user?.email?.toLowerCase())
     : users.find(u => u.email?.toLowerCase() === onBehalfOf?.toLowerCase());
   
-  // Admin sees all builders, others see only assigned builders
-  const userBuilders = user?.role === 'admin' 
-    ? buildersData 
-    : buildersData.filter(builder => 
-        builder.assigned_users?.includes(currentUserData?.email || user?.email)
-      );
+  const targetEmail = (currentUserData?.email || user?.email)?.toLowerCase();
+  
+  // Admin sees all active builders, others see only assigned builders
+  const userBuilders = React.useMemo(() => {
+    if (!buildersData || buildersData.length === 0) return [];
+    
+    const activeBuilders = buildersData.filter(b => b.is_active !== false);
+    
+    if (user?.role === 'admin') {
+      return activeBuilders;
+    }
+    
+    return activeBuilders.filter(builder => {
+      if (!builder.assigned_users || !Array.isArray(builder.assigned_users)) return false;
+      return builder.assigned_users.some(email => email?.toLowerCase() === targetEmail);
+    });
+  }, [buildersData, user?.role, targetEmail]);
 
   // Get sales department users
   const salesDeptIds = departments.filter(d => d.name?.toLowerCase().includes('sales')).map(d => d.id);
