@@ -340,6 +340,7 @@ export default function LogActivityDialog({ user, className }) {
                 <SelectItem value="closure">Closure / Booking</SelectItem>
               </SelectContent>
             </Select>
+            <p className="text-xs text-slate-500">Select Walk-In for new customer visits or Closure for completed deals</p>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
@@ -351,6 +352,7 @@ export default function LogActivityDialog({ user, className }) {
                 onChange={(e) => setFormData({ ...formData, customer_name: e.target.value })}
                 placeholder="Enter lead name"
               />
+              <p className="text-xs text-slate-500">Full name of the customer/lead</p>
             </div>
             <div className="space-y-2">
               <Label>Phone *</Label>
@@ -360,6 +362,7 @@ export default function LogActivityDialog({ user, className }) {
                 onChange={(e) => setFormData({ ...formData, customer_phone: e.target.value })}
                 placeholder="Enter phone number"
               />
+              <p className="text-xs text-slate-500">Primary contact number</p>
             </div>
           </div>
 
@@ -371,6 +374,7 @@ export default function LogActivityDialog({ user, className }) {
               onChange={(e) => setFormData({ ...formData, customer_email: e.target.value })}
               placeholder="Enter email address"
             />
+            <p className="text-xs text-slate-500">Customer's email address (optional)</p>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
@@ -389,6 +393,7 @@ export default function LogActivityDialog({ user, className }) {
                   <SelectItem value="other">Other</SelectItem>
                 </SelectContent>
               </Select>
+              <p className="text-xs text-slate-500">How the lead found you</p>
             </div>
             <div className="space-y-2">
               <Label>Lead Type</Label>
@@ -403,6 +408,7 @@ export default function LogActivityDialog({ user, className }) {
                   <SelectItem value="channel_partner_lead">Channel Partner Lead</SelectItem>
                 </SelectContent>
               </Select>
+              <p className="text-xs text-slate-500">Category of the lead</p>
             </div>
           </div>
 
@@ -417,6 +423,7 @@ export default function LogActivityDialog({ user, className }) {
                 <SelectItem value="not_genuine">Not Genuine</SelectItem>
               </SelectContent>
             </Select>
+            <p className="text-xs text-slate-500">Reporting Manager's assessment of lead authenticity</p>
           </div>
 
           <div className="space-y-2">
@@ -437,8 +444,10 @@ export default function LogActivityDialog({ user, className }) {
                 ))}
               </SelectContent>
             </Select>
-            {userBuilders.length === 0 && (
+            {userBuilders.length === 0 ? (
               <p className="text-xs text-amber-600">No builders assigned to you</p>
+            ) : (
+              <p className="text-xs text-slate-500">Select if activity requires builder verification</p>
             )}
           </div>
 
@@ -450,6 +459,7 @@ export default function LogActivityDialog({ user, className }) {
                 onChange={(e) => setFormData({ ...formData, property_interest: e.target.value })}
                 placeholder="Enter project or requirement details"
               />
+              <p className="text-xs text-slate-500">Project name or customer requirement</p>
             </div>
             <div className="space-y-2">
               <Label>
@@ -469,6 +479,7 @@ export default function LogActivityDialog({ user, className }) {
                   <SelectItem value="others">Others</SelectItem>
                 </SelectContent>
               </Select>
+              <p className="text-xs text-slate-500">Property category customer is interested in</p>
             </div>
           </div>
 
@@ -512,6 +523,7 @@ export default function LogActivityDialog({ user, className }) {
                 onChange={(e) => setFormData({ ...formData, deal_value: e.target.value })}
                 placeholder="Enter deal amount"
               />
+              <p className="text-xs text-slate-500">Total value of the closed deal</p>
             </div>
           )}
 
@@ -531,6 +543,7 @@ export default function LogActivityDialog({ user, className }) {
                   <SelectItem value="closed_lost">Closed Lost</SelectItem>
                 </SelectContent>
               </Select>
+              <p className="text-xs text-slate-500">Current stage of the lead</p>
             </div>
             <div className="space-y-2">
               <Label>Follow-up Date {formData.status === 'follow_up' && '*'}</Label>
@@ -540,6 +553,7 @@ export default function LogActivityDialog({ user, className }) {
                 value={formData.follow_up_date}
                 onChange={(e) => setFormData({ ...formData, follow_up_date: e.target.value })}
               />
+              <p className="text-xs text-slate-500">When to contact this lead next</p>
             </div>
           </div>
 
@@ -550,6 +564,7 @@ export default function LogActivityDialog({ user, className }) {
               onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
               placeholder="Add any notes..."
             />
+            <p className="text-xs text-slate-500">Additional remarks or observations about this interaction</p>
           </div>
 
           </form>
