@@ -17,7 +17,12 @@ import {
   FileText,
   Mail,
   Phone as PhoneIcon,
-  User
+  User,
+  MoreHorizontal,
+  Eye,
+  Trash2,
+  Calendar,
+  Building
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -197,7 +202,7 @@ export default function Leads() {
     toast.success('Leads exported to CSV');
   };
 
-  const getUserName = (email) => allUsers.find(u => u.email === email)?.full_name || email;
+  const getUserName = (email) => getUserDisplayByEmail(email, allUsers);
   const getInitials = (name) => name?.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2) || '??';
 
   const handleSelectLead = (leadId) => {
@@ -382,136 +387,206 @@ export default function Leads() {
         </Card>
       )}
 
-      {/* Leads Table */}
-      <Card>
-        <CardContent className="p-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-12">
+      {/* Leads Cards Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {filteredLeads.length > 0 ? (
+          filteredLeads.map(lead => {
+            const StatusIcon = statusConfig[lead.status]?.icon || AlertCircle;
+            return (
+              <Card key={lead.id} className="hover:shadow-lg transition-all duration-200 relative group">
+                <div className="absolute top-3 left-3 z-10">
                   <input
                     type="checkbox"
-                    checked={selectedLeads.length === filteredLeads.length && filteredLeads.length > 0}
-                    onChange={handleSelectAll}
-                    className="w-4 h-4"
+                    checked={selectedLeads.includes(lead.id)}
+                    onChange={() => handleSelectLead(lead.id)}
+                    className="w-4 h-4 rounded border-slate-300 bg-white"
                   />
-                </TableHead>
-                <TableHead>Lead Name</TableHead>
-                <TableHead>Contact</TableHead>
-                <TableHead>Contact Status</TableHead>
-                <TableHead>Lead Status</TableHead>
-                <TableHead>Priority</TableHead>
-                <TableHead>Assigned To</TableHead>
-                <TableHead>Follow-up Date</TableHead>
-                <TableHead>Created</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filteredLeads.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={8} className="text-center py-12 text-slate-500">
-                    No leads found. Import CSV or create a new lead.
-                  </TableCell>
-                </TableRow>
-              ) : (
-                filteredLeads.map(lead => {
-                  const StatusIcon = statusConfig[lead.status]?.icon || AlertCircle;
-                  return (
-                    <TableRow 
-                      key={lead.id}
-                      className="cursor-pointer hover:bg-slate-50"
-                      onClick={() => setViewingLead(lead)}
-                    >
-                      <TableCell onClick={(e) => e.stopPropagation()}>
-                        <input
-                          type="checkbox"
-                          checked={selectedLeads.includes(lead.id)}
-                          onChange={() => handleSelectLead(lead.id)}
-                          className="w-4 h-4"
-                        />
-                      </TableCell>
-                      <TableCell>
+                </div>
+                
+                <CardHeader className="pb-3">
+                  <div className="flex items-start justify-between">
+                    <div className="flex items-center gap-3 flex-1 ml-8">
+                      <Avatar className="w-12 h-12 border-2 border-slate-100">
+                        <AvatarFallback className="bg-gradient-to-br from-indigo-500 to-purple-500 text-white font-semibold">
+                          {getInitials(lead.lead_name)}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="flex-1 min-w-0">
+                        <CardTitle className="text-base truncate">{lead.lead_name}</CardTitle>
+                        {lead.company && (
+                          <p className="text-xs text-slate-500 truncate">{lead.company}</p>
+                        )}
+                      </div>
+                    </div>
+                    
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon" className="h-8 w-8">
+                          <MoreHorizontal className="w-4 h-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem onClick={() => setViewingLead(lead)}>
+                          <Eye className="w-4 h-4 mr-2" />
+                          View Details
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => window.location.href = `tel:${lead.phone}`}>
+                          <PhoneIcon className="w-4 h-4 mr-2" />
+                          Call Lead
+                        </DropdownMenuItem>
+                        {lead.email && (
+                          <DropdownMenuItem onClick={() => window.location.href = `mailto:${lead.email}`}>
+                            <Mail className="w-4 h-4 mr-2" />
+                            Send Email
+                          </DropdownMenuItem>
+                        )}
+                        <DropdownMenuItem onClick={() => {
+                          setSelectedLeads([lead.id]);
+                          setShowAssignDialog(true);
+                        }}>
+                          <User className="w-4 h-4 mr-2" />
+                          Reassign
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem 
+                          className="text-red-600"
+                          onClick={() => {
+                            if (confirm('Delete this lead?')) {
+                              toast.info('Delete functionality coming soon');
+                            }
+                          }}
+                        >
+                          <Trash2 className="w-4 h-4 mr-2" />
+                          Delete
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
+                </CardHeader>
+                
+                <CardContent className="space-y-3">
+                  {/* Contact Info */}
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-2 text-sm">
+                      <div className="p-1.5 bg-blue-50 rounded">
+                        <PhoneIcon className="w-3.5 h-3.5 text-blue-600" />
+                      </div>
+                      <span className="font-medium text-slate-700">{lead.phone}</span>
+                    </div>
+                    {lead.email && (
+                      <div className="flex items-center gap-2 text-sm">
+                        <div className="p-1.5 bg-purple-50 rounded">
+                          <Mail className="w-3.5 h-3.5 text-purple-600" />
+                        </div>
+                        <span className="text-slate-600 truncate">{lead.email}</span>
+                      </div>
+                    )}
+                  </div>
+                  
+                  {/* Status Badges */}
+                  <div className="flex flex-wrap gap-2">
+                    {lead.status && (
+                      <Badge className={statusConfig[lead.status]?.color || 'bg-slate-100 text-slate-700'}>
+                        <StatusIcon className="w-3 h-3 mr-1" />
+                        {statusConfig[lead.status]?.label || lead.status}
+                      </Badge>
+                    )}
+                    <Badge className={
+                      lead.contact_status === 'not_contacted' ? 'bg-red-100 text-red-700' :
+                      lead.contact_status === 'contacted' ? 'bg-blue-100 text-blue-700' :
+                      lead.contact_status === 'interested' ? 'bg-green-100 text-green-700' :
+                      lead.contact_status === 'not_interested' ? 'bg-slate-100 text-slate-700' :
+                      'bg-amber-100 text-amber-700'
+                    }>
+                      {lead.contact_status?.replace('_', ' ').replace(/\b\w/g, c => c.toUpperCase())}
+                    </Badge>
+                    {lead.priority && (
+                      <Badge variant="outline" className={
+                        lead.priority === 'urgent' ? 'border-red-500 text-red-700 bg-red-50' :
+                        lead.priority === 'high' ? 'border-orange-500 text-orange-700 bg-orange-50' :
+                        lead.priority === 'medium' ? 'border-blue-500 text-blue-700 bg-blue-50' :
+                        'border-slate-300 text-slate-600'
+                      }>
+                        {lead.priority}
+                      </Badge>
+                    )}
+                  </div>
+                  
+                  {/* Property Interest */}
+                  {lead.property_interest && (
+                    <div className="flex items-start gap-2 text-sm p-2 bg-slate-50 rounded">
+                      <Building className="w-4 h-4 text-slate-500 mt-0.5" />
+                      <span className="text-slate-600 line-clamp-2">{lead.property_interest}</span>
+                    </div>
+                  )}
+                  
+                  {/* Follow-up Date */}
+                  {lead.follow_up_date && (
+                    <div className="flex items-center gap-2 text-sm text-amber-600 bg-amber-50 p-2 rounded">
+                      <Calendar className="w-4 h-4" />
+                      <span className="font-medium">Follow-up: {format(new Date(lead.follow_up_date), 'MMM d, yyyy')}</span>
+                    </div>
+                  )}
+                  
+                  {/* Assigned User */}
+                  <div className="pt-2 border-t border-slate-100">
+                    {lead.assigned_to ? (
+                      <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
-                          <Avatar className="w-8 h-8">
-                            <AvatarFallback className="bg-indigo-100 text-indigo-600 text-xs">
-                              {getInitials(lead.lead_name)}
+                          <Avatar className="w-7 h-7">
+                            <AvatarFallback className="text-xs bg-indigo-100 text-indigo-600">
+                              {getInitials(getUserName(lead.assigned_to))}
                             </AvatarFallback>
                           </Avatar>
-                          <div>
-                            <p className="font-medium">{lead.lead_name}</p>
-                            {lead.company && <p className="text-xs text-slate-500">{lead.company}</p>}
+                          <div className="overflow-hidden">
+                            <p className="text-xs text-slate-500">Assigned to</p>
+                            <p className="text-sm font-medium text-slate-700 truncate">
+                              {getUserName(lead.assigned_to).split('—')[0].trim()}
+                            </p>
                           </div>
                         </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="text-sm">
-                          <div className="flex items-center gap-1">
-                            <PhoneIcon className="w-3 h-3 text-slate-400" />
-                            <span>{lead.phone}</span>
-                          </div>
-                          {lead.email && (
-                            <div className="flex items-center gap-1 text-slate-500">
-                              <Mail className="w-3 h-3" />
-                              <span className="text-xs">{lead.email}</span>
-                            </div>
-                          )}
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <Badge className={
-                          lead.contact_status === 'not_contacted' ? 'bg-red-100 text-red-700' :
-                          lead.contact_status === 'contacted' ? 'bg-blue-100 text-blue-700' :
-                          lead.contact_status === 'interested' ? 'bg-green-100 text-green-700' :
-                          lead.contact_status === 'not_interested' ? 'bg-slate-100 text-slate-700' :
-                          'bg-amber-100 text-amber-700'
-                        }>
-                          {lead.contact_status?.replace('_', ' ').replace(/\b\w/g, c => c.toUpperCase())}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        <Badge className={statusConfig[lead.status]?.color}>
-                          <StatusIcon className="w-3 h-3 mr-1" />
-                          {statusConfig[lead.status]?.label}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant="outline" className={
-                          lead.priority === 'urgent' ? 'border-red-300 text-red-700' :
-                          lead.priority === 'high' ? 'border-orange-300 text-orange-700' :
-                          lead.priority === 'medium' ? 'border-amber-300 text-amber-700' :
-                          'border-slate-300 text-slate-700'
-                        }>
-                          {lead.priority}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        {lead.assigned_to ? (
-                          <div className="flex items-center gap-2">
-                            <Avatar className="w-6 h-6">
-                              <AvatarFallback className="text-xs">
-                                {getInitials(getUserName(lead.assigned_to))}
-                              </AvatarFallback>
-                            </Avatar>
-                            <span className="text-sm">{getUserName(lead.assigned_to)}</span>
-                          </div>
-                        ) : (
-                          <Badge variant="outline" className="text-amber-600">Unassigned</Badge>
-                        )}
-                      </TableCell>
-                      <TableCell className="text-sm">
-                        {lead.follow_up_date ? format(new Date(lead.follow_up_date), 'MMM d') : '-'}
-                      </TableCell>
-                      <TableCell className="text-sm text-slate-500">
-                        {format(new Date(lead.created_date), 'MMM d, yyyy')}
-                      </TableCell>
-                    </TableRow>
-                  );
-                })
-              )}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+                        <Button 
+                          variant="outline" 
+                          size="sm"
+                          onClick={() => setViewingLead(lead)}
+                          className="h-8"
+                        >
+                          <Eye className="w-3 h-3 mr-1" />
+                          View
+                        </Button>
+                      </div>
+                    ) : (
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm text-slate-400">Unassigned</span>
+                        <Button 
+                          variant="outline" 
+                          size="sm"
+                          onClick={() => {
+                            setSelectedLeads([lead.id]);
+                            setShowAssignDialog(true);
+                          }}
+                          className="h-8"
+                        >
+                          <User className="w-3 h-3 mr-1" />
+                          Assign
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            );
+          })
+        ) : (
+          <div className="col-span-full text-center py-12">
+            <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-slate-100 mb-4">
+              <User className="w-8 h-8 text-slate-400" />
+            </div>
+            <h3 className="text-lg font-medium text-slate-900 mb-1">No leads found</h3>
+            <p className="text-slate-500">Try adjusting your filters or import new leads</p>
+          </div>
+        )}
+      </div>
 
       {/* Dialogs */}
       <ImportLeadsDialog 
