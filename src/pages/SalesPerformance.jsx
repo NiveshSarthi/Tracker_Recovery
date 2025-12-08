@@ -414,9 +414,6 @@ export default function SalesPerformance() {
         </TabsContent>
 
         <TabsContent value="approvals">
-          {/* Builder Lead Verification Queue */}
-          <BuilderLeadVerificationQueue user={user} allUsers={allUsers} />
-
           {/* Builder Verification Section (Sales Activities) */}
           <div className="mb-6">
             <h2 className="text-lg font-semibold text-slate-900 mb-4 flex items-center gap-2">
