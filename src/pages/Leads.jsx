@@ -176,13 +176,14 @@ export default function Leads() {
     total: visibleLeads.length,
     notContacted: visibleLeads.filter(l => !l.contact_status || l.contact_status === 'not_contacted').length,
     contacted: visibleLeads.filter(l => l.contact_status === 'contacted').length,
-    interested: visibleLeads.filter(l => l.contact_status === 'interested').length,
-    assigned: visibleLeads.filter(l => l.assigned_to).length,
-    unassigned: visibleLeads.filter(l => !l.assigned_to).length,
-    closedWon: visibleLeads.filter(l => l.status === 'closed_won').length,
-    conversionRate: visibleLeads.length > 0 
-      ? Math.round((visibleLeads.filter(l => l.status === 'closed_won').length / visibleLeads.length) * 100) 
-      : 0
+    connected: visibleLeads.filter(l => l.contact_status === 'connected').length,
+    others: visibleLeads.filter(l => 
+      l.contact_status && 
+      l.contact_status !== 'not_contacted' && 
+      l.contact_status !== 'contacted' && 
+      l.contact_status !== 'connected'
+    ).length,
+    assigned: visibleLeads.filter(l => l.assigned_to).length
   };
 
   const exportToCSV = () => {
@@ -289,7 +290,7 @@ export default function Leads() {
         </div>
 
         {/* Stats Cards */}
-        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-4">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
           <Card className="bg-white/80 backdrop-blur-sm border-slate-200 shadow-sm hover:shadow-md transition-all">
             <CardContent className="p-5">
               <div className="flex items-center gap-3">
@@ -333,11 +334,24 @@ export default function Leads() {
             <CardContent className="p-5">
               <div className="flex items-center gap-3">
                 <div className="p-2 bg-gradient-to-br from-green-100 to-green-200 rounded-lg">
-                  <TrendingUp className="w-5 h-5 text-green-700" />
+                  <CheckCircle2 className="w-5 h-5 text-green-700" />
                 </div>
                 <div>
-                  <div className="text-2xl font-bold text-green-600">{stats.interested}</div>
-                  <div className="text-xs text-slate-500 font-medium">Interested</div>
+                  <div className="text-2xl font-bold text-green-600">{stats.connected}</div>
+                  <div className="text-xs text-slate-500 font-medium">Connected</div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+          <Card className="bg-white/80 backdrop-blur-sm border-amber-200 shadow-sm hover:shadow-md transition-all">
+            <CardContent className="p-5">
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-gradient-to-br from-amber-100 to-amber-200 rounded-lg">
+                  <Clock className="w-5 h-5 text-amber-700" />
+                </div>
+                <div>
+                  <div className="text-2xl font-bold text-amber-600">{stats.others}</div>
+                  <div className="text-xs text-slate-500 font-medium">Others</div>
                 </div>
               </div>
             </CardContent>
@@ -351,32 +365,6 @@ export default function Leads() {
                 <div>
                   <div className="text-2xl font-bold text-purple-600">{stats.assigned}</div>
                   <div className="text-xs text-slate-500 font-medium">Assigned</div>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-          <Card className="bg-white/80 backdrop-blur-sm border-emerald-200 shadow-sm hover:shadow-md transition-all">
-            <CardContent className="p-5">
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-gradient-to-br from-emerald-100 to-emerald-200 rounded-lg">
-                  <CheckCircle2 className="w-5 h-5 text-emerald-700" />
-                </div>
-                <div>
-                  <div className="text-2xl font-bold text-emerald-600">{stats.closedWon}</div>
-                  <div className="text-xs text-slate-500 font-medium">Won</div>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-          <Card className="bg-gradient-to-br from-indigo-500 to-purple-600 text-white shadow-lg shadow-indigo-500/30 hover:shadow-xl hover:shadow-indigo-500/40 transition-all">
-            <CardContent className="p-5">
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-white/20 backdrop-blur-sm rounded-lg">
-                  <TrendingUp className="w-5 h-5 text-white" />
-                </div>
-                <div>
-                  <div className="text-2xl font-bold">{stats.conversionRate}%</div>
-                  <div className="text-xs text-indigo-100 font-medium">Conversion</div>
                 </div>
               </div>
             </CardContent>
