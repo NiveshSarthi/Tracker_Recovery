@@ -119,6 +119,17 @@ export default function ImportLeadsDialog({ open, onOpenChange, salesUsers }) {
             currentUserIndex++;
           }
 
+          // Track which fields were imported (non-empty values)
+          const importedFields = [];
+          if (leadData.lead_name) importedFields.push('lead_name');
+          if (leadData.phone) importedFields.push('phone');
+          if (leadData.email) importedFields.push('email');
+          if (leadData.company) importedFields.push('company');
+          if (leadData.property_interest) importedFields.push('property_interest');
+          if (leadData.location) importedFields.push('location');
+          if (leadData.notes) importedFields.push('notes');
+          if (leadData.follow_up_date) importedFields.push('follow_up_date');
+
           await base44.entities.Lead.create({
             lead_name: leadData.lead_name,
             phone: leadData.phone,
@@ -133,6 +144,7 @@ export default function ImportLeadsDialog({ open, onOpenChange, salesUsers }) {
             assigned_to: assignedTo,
             import_batch_id: batchId,
             import_date: new Date().toISOString(),
+            imported_fields: importedFields,
             status: 'new'
           });
 
