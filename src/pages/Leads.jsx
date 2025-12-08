@@ -59,6 +59,7 @@ import LeadDetailDialog from '@/components/leads/LeadDetailDialog';
 import { getUserDisplayByEmail } from '@/components/utils/userDisplay';
 import { createPageUrl } from '@/utils';
 import { Link } from 'react-router-dom';
+import { getVisibleLeads, getVisibleSalesUsers } from '@/components/utils/salesPermissions';
 
 const statusConfig = {
   new: { label: 'New', color: 'bg-blue-100 text-blue-700', icon: AlertCircle },
@@ -90,7 +91,7 @@ export default function Leads() {
     queryFn: () => base44.auth.me(),
   });
 
-  const { data: leads = [], isLoading } = useQuery({
+  const { data: allLeadsRaw = [], isLoading } = useQuery({
     queryKey: ['leads'],
     queryFn: () => base44.entities.Lead.list('-created_date', 5000),
   });
@@ -112,7 +113,7 @@ export default function Leads() {
 
   const salesDeptIds = departments.filter(d => d.name?.toLowerCase().includes('sales')).map(d => d.id);
 
-  const allUsers = [
+  const allUsers = React.useMemo(() => [
     ...users,
     ...invitations
       .filter(inv => !users.some(u => u.email?.toLowerCase() === inv.email?.toLowerCase()))
@@ -121,29 +122,28 @@ export default function Leads() {
         email: inv.email,
         full_name: inv.full_name || inv.email?.split('@')[0],
         department_id: inv.department_id,
+        job_title: inv.job_title,
+        reports_to: inv.reports_to,
       }))
-  ];
+  ], [users, invitations]);
+
+  // Apply sales hierarchy permissions
+  const leads = React.useMemo(() => {
+    if (!user) return [];
+    return getVisibleLeads(allLeadsRaw, user, allUsers, departments);
+  }, [allLeadsRaw, user, allUsers, departments]);
+
+  // Filter visible sales users based on hierarchy
+  const visibleSalesUsers = React.useMemo(() => {
+    if (!user) return [];
+    return getVisibleSalesUsers(user, allUsers, departments).filter(u => 
+      u.department_id && salesDeptIds.includes(u.department_id)
+    );
+  }, [user, allUsers, departments, salesDeptIds]);
 
   const salesUsers = allUsers.filter(u => u.department_id && salesDeptIds.includes(u.department_id));
 
-  // Filter leads based on role
-  const visibleLeads = React.useMemo(() => {
-    if (!user) return [];
-    
-    if (user.role === 'admin') {
-      return leads; // Admin sees all
-    }
-    
-    // Get current user's subordinates (if reporting officer)
-    const subordinateEmails = allUsers
-      .filter(u => u.reports_to?.toLowerCase() === user.email?.toLowerCase())
-      .map(u => u.email);
-    
-    // Sales member sees their own + subordinates
-    return leads.filter(lead => {
-      return lead.assigned_to === user.email || subordinateEmails.includes(lead.assigned_to);
-    });
-  }, [leads, user, allUsers]);
+  const visibleLeads = leads;
 
   const filteredLeads = visibleLeads.filter(lead => {
     if (statusFilter !== 'all' && lead.status !== statusFilter) return false;
@@ -351,7 +351,7 @@ export default function Leads() {
                 <SelectItem value="all">All Leads</SelectItem>
                 <SelectItem value="assigned">Assigned</SelectItem>
                 <SelectItem value="unassigned">Unassigned</SelectItem>
-                {salesUsers.map(u => (
+                {visibleSalesUsers.map(u => (
                   <SelectItem key={u.email} value={u.email}>{u.full_name}</SelectItem>
                 ))}
               </SelectContent>
@@ -626,7 +626,7 @@ export default function Leads() {
       <ImportLeadsDialog 
         open={showImportDialog}
         onOpenChange={setShowImportDialog}
-        salesUsers={salesUsers}
+        salesUsers={visibleSalesUsers}
       />
 
       <AssignLeadsDialog
@@ -634,7 +634,7 @@ export default function Leads() {
         onOpenChange={setShowAssignDialog}
         selectedLeads={selectedLeads}
         leads={leads}
-        salesUsers={salesUsers}
+        salesUsers={visibleSalesUsers}
         onSuccess={() => {
           setSelectedLeads([]);
           setShowAssignDialog(false);
@@ -645,7 +645,7 @@ export default function Leads() {
         lead={viewingLead}
         open={!!viewingLead}
         onOpenChange={(open) => !open && setViewingLead(null)}
-        salesUsers={salesUsers}
+        salesUsers={visibleSalesUsers}
       />
     </div>
   );
