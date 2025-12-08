@@ -86,7 +86,7 @@ export default function LogActivityDialog({ user, className }) {
   // Get sales department users
   const salesDeptIds = departments.filter(d => d.name?.toLowerCase().includes('sales')).map(d => d.id);
   
-  const allUsers = [
+  const allUsers = useMemo(() => [
     ...users,
     ...invitations
       .filter(inv => !users.some(u => u.email?.toLowerCase() === inv.email?.toLowerCase()))
@@ -96,7 +96,7 @@ export default function LogActivityDialog({ user, className }) {
         full_name: inv.full_name || inv.email?.split('@')[0],
         department_id: inv.department_id,
       }))
-  ];
+  ], [users, invitations]);
 
   // Get target email for builder filtering
   const targetEmail = useMemo(() => {
