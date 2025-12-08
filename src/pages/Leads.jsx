@@ -83,6 +83,7 @@ export default function Leads() {
   const [showAssignDialog, setShowAssignDialog] = useState(false);
   const [selectedLeads, setSelectedLeads] = useState([]);
   const [viewingLead, setViewingLead] = useState(null);
+  const [statusUpdateLead, setStatusUpdateLead] = useState(null);
 
   const queryClient = useQueryClient();
 
@@ -226,6 +227,32 @@ export default function Leads() {
       setSelectedLeads(filteredLeads.map(l => l.id));
     }
   };
+
+  const updateLeadStatusMutation = useMutation({
+    mutationFn: async ({ leadId, contact_status, feedback }) => {
+      const lead = leads.find(l => l.id === leadId);
+      const activityLog = [...(lead.activity_log || [])];
+      
+      activityLog.push({
+        action: 'contact_status_changed',
+        actor_email: user?.email,
+        timestamp: new Date().toISOString(),
+        note: `Contact status changed to ${contact_status}`
+      });
+
+      await base44.entities.Lead.update(leadId, {
+        contact_status,
+        feedback,
+        activity_log: activityLog,
+        last_activity_date: new Date().toISOString()
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['leads'] });
+      toast.success('Status updated successfully');
+      setStatusUpdateLead(null);
+    },
+  });
 
   if (isLoading) {
     return <div className="p-8 text-center">Loading...</div>;
@@ -461,6 +488,12 @@ export default function Leads() {
                           <PhoneIcon className="w-4 h-4 mr-2" />
                           Call Lead
                         </DropdownMenuItem>
+                        {isSalesMember && (
+                          <DropdownMenuItem onClick={() => setStatusUpdateLead(lead)}>
+                            <AlertCircle className="w-4 h-4 mr-2" />
+                            Update Status
+                          </DropdownMenuItem>
+                        )}
                         {lead.email && (
                           <DropdownMenuItem onClick={() => window.location.href = `mailto:${lead.email}`}>
                             <Mail className="w-4 h-4 mr-2" />
@@ -661,6 +694,75 @@ export default function Leads() {
         onOpenChange={(open) => !open && setViewingLead(null)}
         salesUsers={visibleSalesUsers}
       />
+
+      {/* Quick Status Update Dialog */}
+      <Dialog open={!!statusUpdateLead} onOpenChange={(open) => !open && setStatusUpdateLead(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Update Lead Status</DialogTitle>
+            <DialogDescription>{statusUpdateLead?.lead_name}</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label>Contact Status *</Label>
+              <Select 
+                defaultValue={statusUpdateLead?.contact_status || 'not_contacted'}
+                onValueChange={(v) => {
+                  if (statusUpdateLead) {
+                    setStatusUpdateLead({...statusUpdateLead, contact_status: v});
+                  }
+                }}
+              >
+                <SelectTrigger className="h-11">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="not_contacted">Not Contacted</SelectItem>
+                  <SelectItem value="not_interested">Not Interested</SelectItem>
+                  <SelectItem value="not_picked">Not Picked</SelectItem>
+                  <SelectItem value="switched_off">Switched Off</SelectItem>
+                  <SelectItem value="connected">Connected</SelectItem>
+                  <SelectItem value="follow_up">Follow Up</SelectItem>
+                  <SelectItem value="wrong_number">Wrong Number</SelectItem>
+                  <SelectItem value="out_of_network">Out of Network</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label>Feedback (Optional)</Label>
+              <Textarea
+                placeholder="Add feedback..."
+                defaultValue={statusUpdateLead?.feedback || ''}
+                onChange={(e) => {
+                  if (statusUpdateLead) {
+                    setStatusUpdateLead({...statusUpdateLead, feedback: e.target.value});
+                  }
+                }}
+                rows={3}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setStatusUpdateLead(null)}>Cancel</Button>
+            <Button 
+              onClick={() => {
+                if (statusUpdateLead) {
+                  updateLeadStatusMutation.mutate({
+                    leadId: statusUpdateLead.id,
+                    contact_status: statusUpdateLead.contact_status,
+                    feedback: statusUpdateLead.feedback
+                  });
+                }
+              }}
+              disabled={updateLeadStatusMutation.isPending}
+              className="bg-indigo-600 hover:bg-indigo-700"
+            >
+              {updateLeadStatusMutation.isPending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+              Update
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
