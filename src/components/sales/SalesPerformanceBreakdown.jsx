@@ -157,7 +157,7 @@ export default function SalesPerformanceBreakdown({ activities = [], currentUser
         </div>
       </div>
 
-      <div className="space-y-5">
+      <div className="space-y-5 max-h-[400px] overflow-y-auto pr-2">
         {Object.entries(METRICS_CONFIG).map(([key, config]) => {
           const count = stats[key];
           // Calculate percentage relative to total activities in this view
