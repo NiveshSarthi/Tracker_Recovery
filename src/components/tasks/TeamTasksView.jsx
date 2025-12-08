@@ -24,7 +24,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import { cn } from '@/lib/utils';
-import { Search, Calendar, AlertCircle, ArrowUpCircle, CheckCircle2, Circle, Clock, Flame, TrendingUp, Users as UsersIcon } from 'lucide-react';
+import { Search, Calendar, AlertCircle, ArrowUpCircle, CheckCircle2, Circle, Clock, Flame, TrendingUp, Users as UsersIcon, Target } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent } from '@/components/ui/card';
 
