@@ -494,16 +494,23 @@ export default function Leads() {
                         {statusConfig[lead.status]?.label || lead.status}
                       </Badge>
                     )}
-                    <Badge className={`flex items-center gap-1.5 ${
-                      lead.contact_status === 'not_contacted' ? 'bg-red-100 text-red-700' :
-                      lead.contact_status === 'contacted' ? 'bg-blue-100 text-blue-700' :
-                      lead.contact_status === 'interested' ? 'bg-green-100 text-green-700' :
-                      lead.contact_status === 'not_interested' ? 'bg-slate-100 text-slate-700' :
-                      'bg-amber-100 text-amber-700'
-                    }`}>
-                      <span className="w-2 h-2 rounded-full bg-current" />
-                      {lead.contact_status?.replace('_', ' ').replace(/\b\w/g, c => c.toUpperCase())}
-                    </Badge>
+                    {lead.contact_status && (
+                      <Badge className={`flex items-center gap-1.5 ${
+                        lead.contact_status === 'not_contacted' ? 'bg-red-100 text-red-700' :
+                        lead.contact_status === 'contacted' ? 'bg-blue-100 text-blue-700' :
+                        lead.contact_status === 'interested' ? 'bg-green-100 text-green-700' :
+                        lead.contact_status === 'not_interested' ? 'bg-slate-100 text-slate-700' :
+                        'bg-amber-100 text-amber-700'
+                      }`}>
+                        <span className="w-2 h-2 rounded-full bg-current" />
+                        {lead.contact_status === 'not_contacted' ? 'Not Contacted' :
+                         lead.contact_status === 'contacted' ? 'Contacted' :
+                         lead.contact_status === 'interested' ? 'Interested' :
+                         lead.contact_status === 'not_interested' ? 'Not Interested' :
+                         lead.contact_status === 'follow_up_scheduled' ? 'Follow-up Scheduled' :
+                         lead.contact_status}
+                      </Badge>
+                    )}
                     {lead.priority && (
                       <Badge className={`flex items-center gap-1.5 ${
                         lead.priority === 'urgent' ? 'border-red-500 text-red-700 bg-red-50 border' :
