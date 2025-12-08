@@ -12,7 +12,11 @@ import {
   Edit,
   DollarSign,
   User,
-  FileText
+  FileText,
+  TrendingUp,
+  Target,
+  Award,
+  Sparkles
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -323,13 +327,18 @@ export default function SalesActivity() {
   return (
     <div className="p-6 lg:p-8 space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-2">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">My Sales Activity</h1>
-          <p className="text-slate-500 mt-1">Log and track your walk-ins and closures</p>
+          <h1 className="text-3xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
+            My Sales Activity
+          </h1>
+          <p className="text-slate-600 mt-2 flex items-center gap-2">
+            <Sparkles className="w-4 h-4 text-indigo-500" />
+            Log and track your walk-ins and closures
+          </p>
         </div>
         <Button 
-          className="bg-indigo-600 hover:bg-indigo-700"
+          className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 shadow-lg hover:shadow-xl transition-all"
           onClick={() => setLogDialogOpen(true)}
         >
           <Plus className="w-4 h-4 mr-2" />
@@ -338,89 +347,132 @@ export default function SalesActivity() {
       </div>
 
       {/* KPI Overview Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card>
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <Card className="border-l-4 border-l-blue-500 bg-gradient-to-br from-blue-50 via-white to-blue-50/30 hover:shadow-lg transition-all">
           <CardContent className="p-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-slate-500">Today's Walk-Ins</p>
-                <h3 className="text-2xl font-bold text-slate-900 mt-1">{todayWalkIns}</h3>
-                <p className="text-xs text-slate-500 mt-1">
-                  Target: {settings.min_walkins_per_day} per day
-                </p>
+            <div className="flex items-center justify-between mb-4">
+              <div className="p-3 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl shadow-lg">
+                <Footprints className="w-7 h-7 text-white" />
               </div>
-              <div className={`p-3 rounded-xl ${todayWalkIns >= settings.min_walkins_per_day ? 'bg-emerald-100 text-emerald-600' : 'bg-amber-100 text-amber-600'}`}>
-                <Footprints className="w-6 h-6" />
+              <Badge className={`${todayWalkIns >= settings.min_walkins_per_day ? 'bg-emerald-500' : 'bg-amber-500'} text-white`}>
+                {todayWalkIns >= settings.min_walkins_per_day ? '✓ On Track' : 'Attention'}
+              </Badge>
+            </div>
+            <div>
+              <p className="text-sm font-semibold text-slate-600 uppercase tracking-wide">Today's Walk-Ins</p>
+              <h3 className="text-4xl font-bold text-blue-600 mt-2">{todayWalkIns}</h3>
+              <div className="flex items-center gap-2 mt-3">
+                <Target className="w-4 h-4 text-slate-400" />
+                <p className="text-sm text-slate-500">
+                  Target: <span className="font-semibold">{settings.min_walkins_per_day}</span> per day
+                </p>
               </div>
             </div>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="border-l-4 border-l-indigo-500 bg-gradient-to-br from-indigo-50 via-white to-indigo-50/30 hover:shadow-lg transition-all">
           <CardContent className="p-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-slate-500">{settings.tracking_period_days}-Day Walk-Ins</p>
-                <div className="flex items-baseline gap-2">
-                  <h3 className="text-2xl font-bold text-slate-900 mt-1">{daysWithWalkIn}/{settings.tracking_period_days} Days</h3>
-                  <Badge variant="secondary" className="text-xs">{walkInPercentage}%</Badge>
+            <div className="flex items-center justify-between mb-4">
+              <div className="p-3 bg-gradient-to-br from-indigo-500 to-indigo-600 rounded-xl shadow-lg">
+                <CalendarIcon className="w-7 h-7 text-white" />
+              </div>
+              <Badge className={`${walkInKPIMet ? 'bg-emerald-500' : 'bg-red-500'} text-white`}>
+                {walkInPercentage}%
+              </Badge>
+            </div>
+            <div>
+              <p className="text-sm font-semibold text-slate-600 uppercase tracking-wide">{settings.tracking_period_days}-Day Walk-Ins</p>
+              <div className="flex items-baseline gap-3 mt-2">
+                <h3 className="text-4xl font-bold text-indigo-600">{daysWithWalkIn}</h3>
+                <span className="text-2xl text-slate-400 font-light">/ {settings.tracking_period_days}</span>
+              </div>
+              <div className="mt-3">
+                <div className="w-full bg-slate-200 rounded-full h-2.5">
+                  <div 
+                    className={`h-2.5 rounded-full transition-all ${walkInKPIMet ? 'bg-emerald-500' : 'bg-red-500'}`}
+                    style={{ width: `${walkInPercentage}%` }}
+                  />
                 </div>
-                <p className="text-xs text-slate-500 mt-1">
+                <p className="text-xs text-slate-500 mt-2">
                   {walkInKPIMet ? (
-                    <span className="text-emerald-600">KPI Met ✓</span>
+                    <span className="text-emerald-600 font-semibold flex items-center gap-1">
+                      <Award className="w-3 h-3" /> KPI Met!
+                    </span>
                   ) : (
-                    <span className="text-red-500">{settings.tracking_period_days - daysWithWalkIn} days missed</span>
+                    <span className="text-red-500 font-semibold">{settings.tracking_period_days - daysWithWalkIn} days missed</span>
                   )}
                 </p>
               </div>
-              <div className={`p-3 rounded-xl ${walkInKPIMet ? 'bg-emerald-100 text-emerald-600' : 'bg-red-100 text-red-600'}`}>
-                <CalendarIcon className="w-6 h-6" />
-              </div>
             </div>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="border-l-4 border-l-emerald-500 bg-gradient-to-br from-emerald-50 via-white to-emerald-50/30 hover:shadow-lg transition-all">
           <CardContent className="p-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-slate-500">{settings.tracking_period_days}-Day Closures</p>
-                <div className="flex items-baseline gap-2">
-                  <h3 className="text-2xl font-bold text-slate-900 mt-1">{closures.length}</h3>
-                  <Badge variant="secondary" className="text-xs">{closurePercentage}%</Badge>
+            <div className="flex items-center justify-between mb-4">
+              <div className="p-3 bg-gradient-to-br from-emerald-500 to-emerald-600 rounded-xl shadow-lg">
+                <CheckCircle2 className="w-7 h-7 text-white" />
+              </div>
+              <Badge className={`${closureKPIMet ? 'bg-emerald-500' : 'bg-red-500'} text-white`}>
+                {closurePercentage}%
+              </Badge>
+            </div>
+            <div>
+              <p className="text-sm font-semibold text-slate-600 uppercase tracking-wide">{settings.tracking_period_days}-Day Closures</p>
+              <h3 className="text-4xl font-bold text-emerald-600 mt-2">{closures.length}</h3>
+              <div className="mt-3">
+                <div className="w-full bg-slate-200 rounded-full h-2.5">
+                  <div 
+                    className={`h-2.5 rounded-full transition-all ${closureKPIMet ? 'bg-emerald-500' : 'bg-red-500'}`}
+                    style={{ width: `${closurePercentage}%` }}
+                  />
                 </div>
-                <p className="text-xs text-slate-500 mt-1">
-                  Target: {settings.min_closures_per_period} per {settings.tracking_period_days} days
+                <p className="text-xs text-slate-500 mt-2">
+                  Target: <span className="font-semibold">{settings.min_closures_per_period}</span> per {settings.tracking_period_days} days
                 </p>
               </div>
-              <div className={`p-3 rounded-xl ${closureKPIMet ? 'bg-emerald-100 text-emerald-600' : 'bg-red-100 text-red-600'}`}>
-                <CheckCircle2 className="w-6 h-6" />
-              </div>
             </div>
           </CardContent>
         </Card>
-
       </div>
 
       {/* KPI Status Banner */}
-      <Card className={walkInKPIMet && closureKPIMet ? 'border-emerald-200 bg-emerald-50' : 'border-amber-200 bg-amber-50'}>
-        <CardContent className="p-4">
-          <div className="flex items-center gap-3">
-            {walkInKPIMet && closureKPIMet ? (
-              <>
-                <CheckCircle2 className="w-5 h-5 text-emerald-600" />
-                <span className="font-medium text-emerald-800">You're on track! All KPIs met for the current period.</span>
-              </>
-            ) : (
-              <>
-                <AlertTriangle className="w-5 h-5 text-amber-600" />
-                <span className="font-medium text-amber-800">
-                  Attention needed: 
-                  {!walkInKPIMet && ` Missing walk-ins on ${settings.tracking_period_days - daysWithWalkIn} day(s).`}
-                  {!closureKPIMet && ` Need ${settings.min_closures_per_period - closures.length} more closure(s).`}
-                </span>
-              </>
-            )}
+      <Card className={`relative overflow-hidden ${walkInKPIMet && closureKPIMet ? 'border-2 border-emerald-400 bg-gradient-to-r from-emerald-50 via-green-50 to-emerald-50' : 'border-2 border-amber-400 bg-gradient-to-r from-amber-50 via-yellow-50 to-amber-50'}`}>
+        {walkInKPIMet && closureKPIMet && (
+          <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-200/20 rounded-full -mr-16 -mt-16" />
+        )}
+        <CardContent className="p-5 relative z-10">
+          <div className="flex items-center gap-4">
+            <div className={`p-3 rounded-full ${walkInKPIMet && closureKPIMet ? 'bg-emerald-500' : 'bg-amber-500'} shadow-lg`}>
+              {walkInKPIMet && closureKPIMet ? (
+                <Award className="w-6 h-6 text-white" />
+              ) : (
+                <AlertTriangle className="w-6 h-6 text-white" />
+              )}
+            </div>
+            <div className="flex-1">
+              {walkInKPIMet && closureKPIMet ? (
+                <>
+                  <div className="flex items-center gap-2">
+                    <h3 className="font-bold text-emerald-800 text-lg">🎉 Excellent Work!</h3>
+                    <Badge className="bg-emerald-600 text-white">All KPIs Met</Badge>
+                  </div>
+                  <p className="text-emerald-700 mt-1">You're on track! All KPIs met for the current period. Keep up the great work!</p>
+                </>
+              ) : (
+                <>
+                  <div className="flex items-center gap-2">
+                    <h3 className="font-bold text-amber-800 text-lg">Attention Needed</h3>
+                    <Badge className="bg-amber-600 text-white">Action Required</Badge>
+                  </div>
+                  <p className="text-amber-700 mt-1">
+                    {!walkInKPIMet && ` Missing walk-ins on ${settings.tracking_period_days - daysWithWalkIn} day(s).`}
+                    {!closureKPIMet && ` Need ${settings.min_closures_per_period - closures.length} more closure(s).`}
+                  </p>
+                </>
+              )}
+            </div>
           </div>
         </CardContent>
       </Card>
@@ -724,9 +776,12 @@ export default function SalesActivity() {
 function ActivityList({ activities, onDelete, onEdit }) {
   if (activities.length === 0) {
     return (
-      <div className="text-center py-8 text-slate-500">
-        <FileText className="w-12 h-12 mx-auto mb-3 text-slate-300" />
-        <p>No activities logged yet</p>
+      <div className="text-center py-12">
+        <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-gradient-to-br from-slate-100 to-slate-200 mb-4">
+          <FileText className="w-8 h-8 text-slate-400" />
+        </div>
+        <p className="text-slate-500 font-medium">No activities logged yet</p>
+        <p className="text-sm text-slate-400 mt-1">Start by logging your first walk-in or closure</p>
       </div>
     );
   }
@@ -737,34 +792,42 @@ function ActivityList({ activities, onDelete, onEdit }) {
         {activities.map((activity) => (
           <div 
             key={activity.id} 
-            className="flex items-center justify-between p-4 bg-slate-50 rounded-lg hover:bg-slate-100 transition-colors"
+            className="group flex items-center justify-between p-4 bg-gradient-to-r from-slate-50 to-white rounded-xl hover:shadow-md hover:from-indigo-50 hover:to-purple-50 transition-all border border-slate-100"
           >
-            <div className="flex items-center gap-4">
-              <div className={`p-2 rounded-lg ${activity.type === 'walk_in' ? 'bg-blue-100 text-blue-600' : 'bg-emerald-100 text-emerald-600'}`}>
-                {activity.type === 'walk_in' ? <Footprints className="w-5 h-5" /> : <CheckCircle2 className="w-5 h-5" />}
+            <div className="flex items-center gap-4 flex-1">
+              <div className={`p-3 rounded-xl shadow-sm ${activity.type === 'walk_in' ? 'bg-gradient-to-br from-blue-500 to-blue-600' : 'bg-gradient-to-br from-emerald-500 to-emerald-600'}`}>
+                {activity.type === 'walk_in' ? <Footprints className="w-6 h-6 text-white" /> : <CheckCircle2 className="w-6 h-6 text-white" />}
               </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="font-medium text-slate-900">
+              <div className="flex-1">
+                <div className="flex items-center gap-2 mb-1">
+                  <span className="font-semibold text-slate-900">
                     {activity.customer_name || 'Unknown Customer'}
                   </span>
-                  <Badge variant="outline" className="capitalize">
+                  <Badge className={`${
+                    activity.status === 'closed_won' ? 'bg-emerald-500' :
+                    activity.status === 'follow_up' ? 'bg-blue-500' :
+                    activity.status === 'negotiation' ? 'bg-purple-500' :
+                    'bg-slate-500'
+                  } text-white capitalize`}>
                     {activity.status?.replace('_', ' ') || 'New'}
                   </Badge>
                 </div>
-                <div className="flex items-center gap-3 mt-1 text-sm text-slate-500">
-                  <span>{format(parseISO(activity.date), 'MMM d, yyyy h:mm a')}</span>
+                <div className="flex items-center gap-3 text-sm text-slate-500">
+                  <span className="flex items-center gap-1">
+                    <CalendarIcon className="w-3 h-3" />
+                    {format(parseISO(activity.date), 'MMM d, yyyy h:mm a')}
+                  </span>
                 </div>
                 {activity.notes && (
-                  <p className="text-sm text-slate-500 mt-1">{activity.notes}</p>
+                  <p className="text-sm text-slate-600 mt-2 bg-white/50 p-2 rounded border border-slate-100">{activity.notes}</p>
                 )}
               </div>
             </div>
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
               <Button
                 variant="ghost"
                 size="icon"
-                className="text-slate-400 hover:text-indigo-600"
+                className="text-slate-400 hover:text-indigo-600 hover:bg-indigo-50"
                 onClick={() => onEdit(activity)}
               >
                 <Edit className="w-4 h-4" />
@@ -772,7 +835,7 @@ function ActivityList({ activities, onDelete, onEdit }) {
               <Button
                 variant="ghost"
                 size="icon"
-                className="text-slate-400 hover:text-red-500"
+                className="text-slate-400 hover:text-red-500 hover:bg-red-50"
                 onClick={() => onDelete(activity)}
               >
                 <Trash2 className="w-4 h-4" />
