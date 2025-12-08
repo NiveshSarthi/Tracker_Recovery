@@ -127,12 +127,6 @@ export default function SalesPerformance() {
     queryFn: () => base44.entities.SalesActivity.filter({}, '-date', 1000),
   });
 
-  // Filter activities based on sales role hierarchy
-  const activities = React.useMemo(() => {
-    if (!user) return [];
-    return getVisibleSalesActivities(allActivitiesRaw, user, allUsers, departments);
-  }, [allActivitiesRaw, user, allUsers, departments]);
-
   const { data: departments = [] } = useQuery({
     queryKey: ['departments'],
     queryFn: () => base44.entities.Department.list('name'),
@@ -169,6 +163,12 @@ export default function SalesPerformance() {
         reports_to: inv.reports_to,
       }))
   ], [usersFromEntity, invitations]);
+
+  // Filter activities based on sales role hierarchy
+  const activities = React.useMemo(() => {
+    if (!user) return [];
+    return getVisibleSalesActivities(allActivitiesRaw, user, allUsers, departments);
+  }, [allActivitiesRaw, user, allUsers, departments]);
 
   // Filter visible sales users based on hierarchy
   const visibleSalesUsers = React.useMemo(() => {
