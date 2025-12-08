@@ -216,7 +216,7 @@ export default function LogActivityDialog({ user, className }) {
         <DialogHeader>
           <DialogTitle>Log Sales Activity</DialogTitle>
           <DialogDescription>
-            Record a new walk-in or deal closure.
+            Record new walk-in or deal closure with lead details.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4 py-2">
