@@ -19,6 +19,8 @@ import {
   Sparkles
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { Link } from 'react-router-dom';
+import { createPageUrl } from '@/utils';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -337,13 +339,12 @@ export default function SalesActivity() {
             Log and track your walk-ins and closures
           </p>
         </div>
-        <Button 
-          className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 shadow-lg hover:shadow-xl transition-all"
-          onClick={() => setLogDialogOpen(true)}
-        >
-          <Plus className="w-4 h-4 mr-2" />
-          Log Activity
-        </Button>
+        <Link to={createPageUrl('LogSalesActivity')}>
+          <Button className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 shadow-lg hover:shadow-xl transition-all">
+            <Plus className="w-4 h-4 mr-2" />
+            Log Activity
+          </Button>
+        </Link>
       </div>
 
       {/* KPI Overview Cards */}

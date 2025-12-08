@@ -34,8 +34,9 @@ import {
   Phone,
   Mail
 } from 'lucide-react';
-import LogActivityDialog from '@/components/sales/LogActivityDialog';
 import { toast } from 'sonner';
+import { Link } from 'react-router-dom';
+import { createPageUrl } from '@/utils';
 
 const statusConfig = {
   new: { label: 'New', color: 'bg-blue-100 text-blue-700' },
@@ -166,7 +167,12 @@ export default function MyActivity() {
           <h1 className="text-2xl font-bold text-slate-900">My Sales Activity</h1>
           <p className="text-slate-500 mt-1">View your activities, leads, and approvals</p>
         </div>
-        <LogActivityDialog user={user} className="bg-indigo-600 hover:bg-indigo-700" />
+        <Link to={createPageUrl('LogSalesActivity')}>
+          <Button className="bg-indigo-600 hover:bg-indigo-700">
+            <Activity className="w-4 h-4 mr-2" />
+            Log Activity
+          </Button>
+        </Link>
       </div>
 
       {/* Stats Cards */}
