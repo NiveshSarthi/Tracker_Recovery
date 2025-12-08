@@ -404,6 +404,8 @@ export default function LogActivityDialog({ user, className }) {
             </div>
           </div>
 
+          <div className="space-y-2">
+            <Label>Builder (Optional)</Label>
             <Select 
               value={formData.builder_email || 'none'} 
               onValueChange={(v) => setFormData({ ...formData, builder_email: v === 'none' ? '' : v })}
