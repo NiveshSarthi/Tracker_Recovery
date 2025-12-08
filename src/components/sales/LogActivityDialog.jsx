@@ -136,6 +136,7 @@ export default function LogActivityDialog({ user, className }) {
       queryClient.invalidateQueries({ queryKey: ['my-sales-activities'] });
       queryClient.invalidateQueries({ queryKey: ['all-sales-activities'] });
       queryClient.invalidateQueries({ queryKey: ['sales-activities-check'] });
+      queryClient.invalidateQueries({ queryKey: ['sales-hierarchy'] });
       
       const { hasManager, reportingOfficer } = data;
       

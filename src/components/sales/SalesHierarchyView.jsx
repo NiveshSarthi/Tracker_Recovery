@@ -171,7 +171,9 @@ export default function SalesHierarchyView() {
     queryFn: async () => {
       const res = await base44.functions.invoke('getHierarchySalesData');
       return res.data;
-    }
+    },
+    refetchInterval: 30000, // Refetch every 30 seconds
+    staleTime: 10000 // Consider data stale after 10 seconds
   });
 
   const { data: targets = [] } = useQuery({
