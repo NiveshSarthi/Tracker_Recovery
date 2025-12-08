@@ -62,6 +62,7 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
     { name: 'Dashboard', icon: LayoutDashboard, page: 'Dashboard' },
     { name: 'My Tasks', icon: CheckSquare, page: 'MyTasks' },
     { name: 'Team Tasks', icon: Users, page: 'TeamTasks', adminOnly: true },
+    { name: 'My Activity', icon: Target, page: 'MyActivity', salesOnly: true },
     { name: 'Sales Performance', icon: TrendingUp, page: 'SalesPerformance', salesOnly: true },
     { name: 'Sales Activity', icon: TrendingUp, page: 'SalesActivity', salesOnly: true },
     { name: 'Leads', icon: Users, page: 'Leads', salesOnly: true },
@@ -77,6 +78,7 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
   const adminItems = [
     { name: 'Roles', icon: Shield, page: 'RoleManagement' },
     { name: 'Users', icon: Users, page: 'UserManagement' },
+    { name: 'Builders', icon: Building2, page: 'BuilderManagement' },
     { name: 'Groups', icon: Users, page: 'GroupManagement' },
     { name: 'Audit Logs', icon: History, page: 'AuditLogs' },
   ];
