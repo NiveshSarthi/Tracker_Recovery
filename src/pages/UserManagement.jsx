@@ -73,7 +73,7 @@ export default function UserManagement() {
   const [statusFilter, setStatusFilter] = useState('all');
   const [showInviteDialog, setShowInviteDialog] = useState(false);
   const [editingUser, setEditingUser] = useState(null);
-  const [inviteData, setInviteData] = useState({ email: '', role_id: '', department_id: '', project_ids: [], reports_to: '' });
+  const [inviteData, setInviteData] = useState({ email: '', role_id: '', department_id: '', project_ids: [], reports_to: '', user_category: 'internal', territory: '' });
   const [selectedUsers, setSelectedUsers] = useState([]);
 
   const queryClient = useQueryClient();
@@ -217,7 +217,7 @@ export default function UserManagement() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['invitations'] });
       setShowInviteDialog(false);
-      setInviteData({ email: '', role_id: '', department_id: '', project_ids: [], reports_to: '' });
+      setInviteData({ email: '', role_id: '', department_id: '', project_ids: [], reports_to: '', user_category: 'internal', territory: '' });
       toast.success('Invitation sent successfully');
     },
   });
@@ -775,6 +775,36 @@ export default function UserManagement() {
                 </Select>
               </div>
 
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>User Category</Label>
+                  <Select 
+                    value={inviteData.user_category} 
+                    onValueChange={(v) => setInviteData(p => ({ ...p, user_category: v }))}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="internal">Internal Team</SelectItem>
+                      <SelectItem value="realtor">Realtor</SelectItem>
+                      <SelectItem value="cp">Channel Partner (CP)</SelectItem>
+                      <SelectItem value="acp">Associate CP (ACP)</SelectItem>
+                      <SelectItem value="rm">Relationship Manager (RM)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Territory (Optional)</Label>
+                  <Input
+                    value={inviteData.territory || ''}
+                    onChange={(e) => setInviteData(p => ({ ...p, territory: e.target.value }))}
+                    placeholder="e.g. North Zone"
+                  />
+                </div>
+              </div>
+
               <div className="space-y-2">
                 <Label>Reports To (Optional)</Label>
                 <Select 
@@ -961,6 +991,36 @@ export default function UserManagement() {
                 </div>
               </div>
 
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>User Category</Label>
+                  <Select 
+                    value={editingUser?.user_category || 'internal'} 
+                    onValueChange={(v) => setEditingUser(u => ({ ...u, user_category: v }))}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="internal">Internal Team</SelectItem>
+                      <SelectItem value="realtor">Realtor</SelectItem>
+                      <SelectItem value="cp">Channel Partner (CP)</SelectItem>
+                      <SelectItem value="acp">Associate CP (ACP)</SelectItem>
+                      <SelectItem value="rm">Relationship Manager (RM)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Territory (Optional)</Label>
+                  <Input
+                    value={editingUser?.territory || ''}
+                    onChange={(e) => setEditingUser(u => ({ ...u, territory: e.target.value }))}
+                    placeholder="e.g. North Zone"
+                  />
+                </div>
+              </div>
+
               <div className="space-y-2">
                 <Label>Assign to Projects (Optional)</Label>
                 <div className="border rounded-lg p-3 max-h-40 overflow-y-auto space-y-2">
@@ -1025,7 +1085,9 @@ export default function UserManagement() {
                         department_id: editingUser.department_id,
                         project_ids: editingUser.project_ids || [],
                         reports_to: editingUser.reports_to,
-                        active: editingUser.active
+                        active: editingUser.active,
+                        user_category: editingUser.user_category || 'internal',
+                        territory: editingUser.territory || ''
                         }
                     });
                   } else {
@@ -1039,7 +1101,9 @@ export default function UserManagement() {
                         status: editingUser.active ? 'active' : 'inactive',
                         project_ids: editingUser.project_ids || [],
                         job_title: editingUser.job_title,
-                        reports_to: editingUser.reports_to || null
+                        reports_to: editingUser.reports_to || null,
+                        user_category: editingUser.user_category || 'internal',
+                        territory: editingUser.territory || ''
                         },
                       oldUser: originalUser
                     });
