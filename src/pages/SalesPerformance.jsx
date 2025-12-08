@@ -31,6 +31,7 @@ import {
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { getUserDisplayByEmail } from '@/components/utils/userDisplay';
+import { getVisibleSalesActivities, getVisibleSalesUsers } from '@/components/utils/salesPermissions';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -121,10 +122,16 @@ export default function SalesPerformance() {
     fetchUser();
   }, []);
 
-  const { data: activities = [], isLoading } = useQuery({
+  const { data: allActivitiesRaw = [], isLoading } = useQuery({
     queryKey: ['all-sales-activities'],
     queryFn: () => base44.entities.SalesActivity.filter({}, '-date', 1000),
   });
+
+  // Filter activities based on sales role hierarchy
+  const activities = React.useMemo(() => {
+    if (!user) return [];
+    return getVisibleSalesActivities(allActivitiesRaw, user, allUsers, departments);
+  }, [allActivitiesRaw, user, allUsers, departments]);
 
   const { data: departments = [] } = useQuery({
     queryKey: ['departments'],
@@ -149,7 +156,7 @@ export default function SalesPerformance() {
   // Get sales department users
   const salesDeptIds = departments.filter(d => d.name?.toLowerCase().includes('sales')).map(d => d.id);
   
-  const allUsers = [
+  const allUsers = React.useMemo(() => [
     ...usersFromEntity,
     ...invitations
       .filter(inv => !usersFromEntity.some(u => u.email?.toLowerCase() === inv.email?.toLowerCase()))
@@ -158,8 +165,18 @@ export default function SalesPerformance() {
         email: inv.email,
         full_name: inv.full_name || inv.email?.split('@')[0],
         department_id: inv.department_id,
+        job_title: inv.job_title,
+        reports_to: inv.reports_to,
       }))
-  ];
+  ], [usersFromEntity, invitations]);
+
+  // Filter visible sales users based on hierarchy
+  const visibleSalesUsers = React.useMemo(() => {
+    if (!user) return [];
+    return getVisibleSalesUsers(user, allUsers, departments).filter(u => 
+      u.department_id && salesDeptIds.includes(u.department_id)
+    );
+  }, [user, allUsers, departments, salesDeptIds]);
 
   const salesUsers = allUsers.filter(u => u.department_id && salesDeptIds.includes(u.department_id));
 
@@ -1029,9 +1046,9 @@ export default function SalesPerformance() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All Members</SelectItem>
-                  {salesUsers.map(u => (
-                    <SelectItem key={u.email} value={u.email}>{u.full_name || u.email}</SelectItem>
-                  ))}
+                  {visibleSalesUsers.map(u => (
+                     <SelectItem key={u.email} value={u.email}>{u.full_name || u.email}</SelectItem>
+                   ))}
                 </SelectContent>
               </Select>
             </div>

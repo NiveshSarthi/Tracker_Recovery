@@ -67,6 +67,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { toast } from 'sonner';
 import ProtectedRoute from '@/components/rbac/ProtectedRoute';
 import { getUserDisplayName } from '@/components/utils/userDisplay';
+import { SALES_JOB_TITLES, isSalesUser } from '@/components/utils/salesPermissions';
 
 export default function UserManagement() {
   const [search, setSearch] = useState('');
@@ -1095,11 +1096,27 @@ export default function UserManagement() {
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label>Job Title</Label>
-                  <Input 
-                    placeholder="e.g. Sales Head"
-                    value={editingUser?.job_title || ''}
-                    onChange={(e) => setEditingUser(u => ({ ...u, job_title: e.target.value }))}
-                  />
+                  {isSalesUser({ department_id: editingUser?.department_id }, departments) ? (
+                    <Select 
+                      value={editingUser?.job_title || ''} 
+                      onValueChange={(v) => setEditingUser(u => ({ ...u, job_title: v }))}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select sales role" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {SALES_JOB_TITLES.map(title => (
+                          <SelectItem key={title} value={title}>{title}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  ) : (
+                    <Input 
+                      placeholder="e.g. HR Manager"
+                      value={editingUser?.job_title || ''}
+                      onChange={(e) => setEditingUser(u => ({ ...u, job_title: e.target.value }))}
+                    />
+                  )}
                 </div>
 
                 <div className="space-y-2">
@@ -1476,7 +1493,12 @@ export default function UserManagement() {
               </Button>
               <Button 
                 onClick={() => addMemberMutation.mutate(memberData)}
-                disabled={!memberData.email || !memberData.full_name || !memberData.role_id}
+                disabled={
+                  !memberData.email || 
+                  !memberData.full_name || 
+                  !memberData.role_id ||
+                  (isSalesUser({ department_id: memberData?.department_id }, departments) && !memberData.job_title)
+                }
                 className="bg-emerald-600 hover:bg-emerald-700"
               >
                 <Plus className="w-4 h-4 mr-2" />
