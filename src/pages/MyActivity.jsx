@@ -81,12 +81,27 @@ export default function MyActivity() {
 
   const { data: builders = [] } = useQuery({
     queryKey: ['builders'],
-    queryFn: () => base44.entities.Builder.filter({ is_active: true }, 'builder_name'),
+    queryFn: () => base44.entities.Builder.list('builder_name', 1000),
   });
 
   const { data: allUsers = [] } = useQuery({
     queryKey: ['users'],
     queryFn: () => base44.entities.User.list('-created_date', 2000),
+  });
+
+  const { data: departments = [] } = useQuery({
+    queryKey: ['departments'],
+    queryFn: () => base44.entities.Department.list('name'),
+  });
+
+  const { data: projects = [] } = useQuery({
+    queryKey: ['projects'],
+    queryFn: () => base44.entities.Project.list(),
+  });
+
+  const { data: invitations = [] } = useQuery({
+    queryKey: ['user-invitations'],
+    queryFn: () => base44.entities.UserInvitation.filter({ status: 'accepted' }, '-created_date', 500),
   });
 
   const getDateRange = () => {
@@ -166,7 +181,15 @@ export default function MyActivity() {
           <h1 className="text-2xl font-bold text-slate-900">My Sales Activity</h1>
           <p className="text-slate-500 mt-1">View your activities, leads, and approvals</p>
         </div>
-        <LogActivityDialog user={user} className="bg-indigo-600 hover:bg-indigo-700" />
+        <LogActivityDialog 
+          user={user} 
+          builders={builders}
+          allUsers={allUsers}
+          departments={departments}
+          projects={projects}
+          invitations={invitations}
+          className="bg-indigo-600 hover:bg-indigo-700" 
+        />
       </div>
 
       {/* Stats Cards */}
