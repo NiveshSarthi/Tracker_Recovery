@@ -1,3 +1,4 @@
+// Updated: Lead Name, Phone*, Lead Type, Project/Requirement fields
 import React, { useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
