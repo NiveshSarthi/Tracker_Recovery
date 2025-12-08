@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import {
   Table,
@@ -13,11 +14,14 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { User, Phone, Mail, AlertCircle, Calendar, TrendingUp } from 'lucide-react';
+import { User, Phone, Mail, AlertCircle, Calendar, TrendingUp, Edit, Eye } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
+import LeadDetailDialog from '@/components/leads/LeadDetailDialog';
 
 export default function AssignedLeadsSection({ user, allUsers }) {
+  const [viewingLead, setViewingLead] = useState(null);
+
   const { data: leads = [] } = useQuery({
     queryKey: ['assigned-leads', user?.email],
     queryFn: async () => {
@@ -109,6 +113,7 @@ export default function AssignedLeadsSection({ user, allUsers }) {
                 <TableHead>Assigned To</TableHead>
                 <TableHead>Follow-up Date</TableHead>
                 <TableHead>Created</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -120,7 +125,7 @@ export default function AssignedLeadsSection({ user, allUsers }) {
                 </TableRow>
               ) : (
                 leads.slice(0, 10).map(lead => (
-                  <TableRow key={lead.id} className="hover:bg-slate-50">
+                  <TableRow key={lead.id}>
                     <TableCell>
                       <div className="flex items-center gap-2">
                         <Avatar className="w-8 h-8">
@@ -180,6 +185,26 @@ export default function AssignedLeadsSection({ user, allUsers }) {
                     <TableCell className="text-sm text-slate-500">
                       {format(new Date(lead.created_date), 'MMM d, yyyy')}
                     </TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex justify-end gap-2">
+                        <Button 
+                          variant="ghost" 
+                          size="sm"
+                          onClick={() => setViewingLead(lead)}
+                        >
+                          <Eye className="w-4 h-4 mr-1" />
+                          View
+                        </Button>
+                        <Button 
+                          variant="ghost" 
+                          size="sm"
+                          onClick={() => setViewingLead(lead)}
+                        >
+                          <Edit className="w-4 h-4 mr-1" />
+                          Edit
+                        </Button>
+                      </div>
+                    </TableCell>
                   </TableRow>
                 ))
               )}
@@ -187,6 +212,13 @@ export default function AssignedLeadsSection({ user, allUsers }) {
           </Table>
         </CardContent>
       </Card>
+
+      <LeadDetailDialog
+        lead={viewingLead}
+        open={!!viewingLead}
+        onOpenChange={(open) => !open && setViewingLead(null)}
+        salesUsers={allUsers}
+      />
     </div>
   );
 }
