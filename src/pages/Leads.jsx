@@ -412,6 +412,9 @@ export default function Leads() {
                         </AvatarFallback>
                       </Avatar>
                       <div className="flex-1 min-w-0">
+                        {lead.title && (
+                          <div className="text-xs font-medium text-indigo-600 mb-0.5 truncate">{lead.title}</div>
+                        )}
                         <CardTitle className="text-base truncate">{lead.lead_name}</CardTitle>
                         {lead.company && (
                           <p className="text-xs text-slate-500 truncate">{lead.company}</p>
