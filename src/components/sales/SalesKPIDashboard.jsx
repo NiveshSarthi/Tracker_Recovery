@@ -7,7 +7,6 @@ import SalesTrendChart from '@/components/sales/SalesTrendChart';
 import SalesTeamTable from '@/components/sales/SalesTeamTable';
 import SalesPerformanceBreakdown from '@/components/sales/SalesPerformanceBreakdown';
 import SalesUnderperformers from '@/components/sales/SalesUnderperformers';
-import SalesProjectReport from '@/components/sales/SalesProjectReport';
 
 export default function SalesKPIDashboard({ currentUser, users, departments }) {
   const salesDepts = departments.filter(d => d.name?.toLowerCase().includes('sales'));
@@ -315,12 +314,6 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
             <SalesTrendChart 
               data={dashboardData.chartData} 
               period={dashboardData.period} 
-            />
-            
-            {/* Project-wise Effort Report */}
-            <SalesProjectReport 
-              activities={salesActivities} // Ideally filtered by period, but passing all for now as component handles aggregation
-              projects={projects}
             />
           </div>
         </div>
