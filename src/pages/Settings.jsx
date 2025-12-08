@@ -19,6 +19,7 @@ import {
 import CustomFieldsManager from '@/components/admin/CustomFieldsManager';
 import DepartmentManager from '@/components/admin/DepartmentManager';
 import SalesKPISettingsPanel from '@/components/admin/SalesKPISettings';
+import BuilderManager from '@/components/admin/BuilderManager';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -136,6 +137,10 @@ export default function Settings() {
               <TabsTrigger value="sales-kpi" className="flex items-center gap-2">
                 <TrendingUp className="w-4 h-4" />
                 Sales KPI
+              </TabsTrigger>
+              <TabsTrigger value="builders" className="flex items-center gap-2">
+                <Building className="w-4 h-4" />
+                Builders
               </TabsTrigger>
               </>
               )}
@@ -443,6 +448,20 @@ export default function Settings() {
         {isAdmin && (
           <TabsContent value="sales-kpi">
             <SalesKPISettingsPanel />
+          </TabsContent>
+        )}
+
+        {isAdmin && (
+          <TabsContent value="builders">
+            <Card>
+              <CardHeader>
+                <CardTitle>Builder Management</CardTitle>
+                <CardDescription>Create and manage builders and their assigned sales team members</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <BuilderManager />
+              </CardContent>
+            </Card>
           </TabsContent>
         )}
       </Tabs>
