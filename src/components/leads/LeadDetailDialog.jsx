@@ -33,7 +33,8 @@ import {
   User,
   Save,
   Loader2,
-  AlertCircle
+  AlertCircle,
+  MessageSquare
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { getUserDisplayByEmail } from '@/components/utils/userDisplay';
@@ -52,12 +53,26 @@ const statusConfig = {
 export default function LeadDetailDialog({ lead, open, onOpenChange, salesUsers }) {
   const [editMode, setEditMode] = useState(false);
   const [formData, setFormData] = useState({});
+  const [remarkText, setRemarkText] = useState('');
+  const [addingRemark, setAddingRemark] = useState(false);
   const queryClient = useQueryClient();
 
   const { data: currentUser } = useQuery({
     queryKey: ['current-user'],
     queryFn: () => base44.auth.me(),
   });
+
+  const { data: departments = [] } = useQuery({
+    queryKey: ['departments'],
+    queryFn: () => base44.entities.Department.list('name'),
+  });
+
+  // Check if user is sales member (non-admin)
+  const salesDeptIds = departments.filter(d => d.name?.toLowerCase().includes('sales')).map(d => d.id);
+  const isSalesMember = currentUser?.department_id && salesDeptIds.includes(currentUser.department_id) && currentUser?.role !== 'admin';
+
+  // Only admin can edit if user is sales member
+  const canEdit = !isSalesMember || currentUser?.role === 'admin';
 
   // Check if field is editable (admin can edit all, others can only edit non-imported fields)
   const isFieldEditable = (fieldName) => {
@@ -87,6 +102,8 @@ export default function LeadDetailDialog({ lead, open, onOpenChange, salesUsers 
         notes: lead.notes || ''
       });
       setEditMode(false);
+      setRemarkText('');
+      setAddingRemark(false);
     }
   }, [lead]);
 
@@ -150,6 +167,34 @@ export default function LeadDetailDialog({ lead, open, onOpenChange, salesUsers 
     }
   });
 
+  const addRemarkMutation = useMutation({
+    mutationFn: async (remarkText) => {
+      const activityLog = [...(lead.activity_log || [])];
+      
+      activityLog.push({
+        action: 'remark_added',
+        actor_email: currentUser?.email,
+        timestamp: new Date().toISOString(),
+        note: remarkText
+      });
+
+      await base44.entities.Lead.update(lead.id, {
+        activity_log: activityLog,
+        last_activity_date: new Date().toISOString()
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['leads'] });
+      queryClient.invalidateQueries({ queryKey: ['assigned-leads'] });
+      toast.success('Remark added successfully');
+      setRemarkText('');
+      setAddingRemark(false);
+    },
+    onError: (error) => {
+      toast.error(error.message || 'Failed to add remark');
+    }
+  });
+
   if (!lead) return null;
 
   const getInitials = (name) => name?.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2) || '??';
@@ -176,20 +221,33 @@ export default function LeadDetailDialog({ lead, open, onOpenChange, salesUsers 
                 </div>
               </div>
             </div>
-            <Button
-              size="sm"
-              variant={editMode ? 'outline' : 'default'}
-              onClick={() => editMode ? setEditMode(false) : setEditMode(true)}
-            >
-              {editMode ? 'Cancel' : 'Edit'}
-            </Button>
+            <div className="flex gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => window.location.href = `tel:${lead.phone}`}
+              >
+                <Phone className="w-4 h-4 mr-2" />
+                Call Lead
+              </Button>
+              {canEdit && (
+                <Button
+                  size="sm"
+                  variant={editMode ? 'outline' : 'default'}
+                  onClick={() => editMode ? setEditMode(false) : setEditMode(true)}
+                >
+                  {editMode ? 'Cancel' : 'Edit'}
+                </Button>
+              )}
+            </div>
           </div>
         </DialogHeader>
 
         <Tabs defaultValue="details" className="mt-6">
-          <TabsList className="grid grid-cols-2 w-full">
+          <TabsList className="grid grid-cols-3 w-full">
             <TabsTrigger value="details">Lead Details</TabsTrigger>
             <TabsTrigger value="activity">Activity Log</TabsTrigger>
+            <TabsTrigger value="remarks">Remarks</TabsTrigger>
           </TabsList>
 
           <TabsContent value="details" className="space-y-6 mt-6">
@@ -486,7 +544,7 @@ export default function LeadDetailDialog({ lead, open, onOpenChange, salesUsers 
           <TabsContent value="activity" className="mt-6">
             <div className="space-y-4">
               {lead.activity_log && lead.activity_log.length > 0 ? (
-                lead.activity_log.slice().reverse().map((log, idx) => (
+                lead.activity_log.filter(log => log.action !== 'remark_added').slice().reverse().map((log, idx) => (
                   <div key={idx} className="flex gap-3 p-3 bg-slate-50 rounded-lg">
                     <Activity className="w-4 h-4 text-slate-400 mt-0.5" />
                     <div className="flex-1">
@@ -504,6 +562,73 @@ export default function LeadDetailDialog({ lead, open, onOpenChange, salesUsers 
                   <p>No activity recorded yet</p>
                 </div>
               )}
+            </div>
+          </TabsContent>
+
+          <TabsContent value="remarks" className="mt-6">
+            <div className="space-y-4">
+              {!addingRemark ? (
+                <Button
+                  variant="outline"
+                  onClick={() => setAddingRemark(true)}
+                  className="w-full"
+                >
+                  <MessageSquare className="w-4 h-4 mr-2" />
+                  Add Remark
+                </Button>
+              ) : (
+                <div className="space-y-3 p-4 bg-slate-50 rounded-lg">
+                  <Textarea
+                    placeholder="Enter your remark..."
+                    value={remarkText}
+                    onChange={(e) => setRemarkText(e.target.value)}
+                    rows={3}
+                    className="bg-white"
+                  />
+                  <div className="flex gap-2 justify-end">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        setAddingRemark(false);
+                        setRemarkText('');
+                      }}
+                    >
+                      Cancel
+                    </Button>
+                    <Button
+                      size="sm"
+                      onClick={() => addRemarkMutation.mutate(remarkText)}
+                      disabled={!remarkText.trim() || addRemarkMutation.isPending}
+                      className="bg-indigo-600 hover:bg-indigo-700"
+                    >
+                      {addRemarkMutation.isPending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+                      Save Remark
+                    </Button>
+                  </div>
+                </div>
+              )}
+
+              <div className="space-y-3">
+                {lead.activity_log && lead.activity_log.filter(log => log.action === 'remark_added').length > 0 ? (
+                  lead.activity_log.filter(log => log.action === 'remark_added').slice().reverse().map((log, idx) => (
+                    <div key={idx} className="flex gap-3 p-4 bg-white border border-slate-200 rounded-lg">
+                      <MessageSquare className="w-4 h-4 text-indigo-500 mt-0.5 flex-shrink-0" />
+                      <div className="flex-1">
+                        <p className="text-sm text-slate-700">{log.note}</p>
+                        <p className="text-xs text-slate-400 mt-2">
+                          {format(new Date(log.timestamp), 'PPP p')} • {getUserName(log.actor_email)}
+                        </p>
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  <div className="text-center py-8 text-slate-500">
+                    <MessageSquare className="w-12 h-12 mx-auto mb-2 text-slate-300" />
+                    <p>No remarks added yet</p>
+                  </div>
+                )}
+              </div>
             </div>
           </TabsContent>
         </Tabs>

@@ -464,25 +464,29 @@ export default function Leads() {
                             Send Email
                           </DropdownMenuItem>
                         )}
-                        <DropdownMenuItem onClick={() => {
-                          setSelectedLeads([lead.id]);
-                          setShowAssignDialog(true);
-                        }}>
-                          <User className="w-4 h-4 mr-2" />
-                          Reassign
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem 
-                          className="text-red-600"
-                          onClick={() => {
-                            if (confirm('Delete this lead?')) {
-                              toast.info('Delete functionality coming soon');
-                            }
-                          }}
-                        >
-                          <Trash2 className="w-4 h-4 mr-2" />
-                          Delete
-                        </DropdownMenuItem>
+                        {!isSalesMember && (
+                          <>
+                            <DropdownMenuItem onClick={() => {
+                              setSelectedLeads([lead.id]);
+                              setShowAssignDialog(true);
+                            }}>
+                              <User className="w-4 h-4 mr-2" />
+                              Reassign
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem 
+                              className="text-red-600"
+                              onClick={() => {
+                                if (confirm('Delete this lead?')) {
+                                  toast.info('Delete functionality coming soon');
+                                }
+                              }}
+                            >
+                              <Trash2 className="w-4 h-4 mr-2" />
+                              Delete
+                            </DropdownMenuItem>
+                          </>
+                        )}
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </div>
