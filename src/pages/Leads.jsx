@@ -77,6 +77,7 @@ export default function Leads() {
   const [priorityFilter, setPriorityFilter] = useState('all');
   const [contactStatusFilter, setContactStatusFilter] = useState('all');
   const [assignedFilter, setAssignedFilter] = useState('all');
+  const [batchFilter, setBatchFilter] = useState('all');
   const [showImportDialog, setShowImportDialog] = useState(false);
   const [showAssignDialog, setShowAssignDialog] = useState(false);
   const [selectedLeads, setSelectedLeads] = useState([]);
@@ -148,6 +149,7 @@ export default function Leads() {
     if (statusFilter !== 'all' && lead.status !== statusFilter) return false;
     if (priorityFilter !== 'all' && lead.priority !== priorityFilter) return false;
     if (contactStatusFilter !== 'all' && lead.contact_status !== contactStatusFilter) return false;
+    if (batchFilter !== 'all' && lead.import_batch_name !== batchFilter) return false;
     if (assignedFilter !== 'all') {
       if (assignedFilter === 'unassigned' && lead.assigned_to) return false;
       if (assignedFilter === 'assigned' && !lead.assigned_to) return false;
@@ -159,7 +161,8 @@ export default function Leads() {
         lead.lead_name?.toLowerCase().includes(query) ||
         lead.phone?.includes(query) ||
         lead.email?.toLowerCase().includes(query) ||
-        lead.company?.toLowerCase().includes(query)
+        lead.company?.toLowerCase().includes(query) ||
+        lead.import_batch_name?.toLowerCase().includes(query)
       );
     }
     return true;
@@ -353,6 +356,17 @@ export default function Leads() {
                 ))}
               </SelectContent>
             </Select>
+            <Select value={batchFilter} onValueChange={setBatchFilter}>
+              <SelectTrigger className="w-[200px]">
+                <SelectValue placeholder="Import Batch" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Batches</SelectItem>
+                {[...new Set(visibleLeads.map(l => l.import_batch_name).filter(Boolean))].sort().map(batch => (
+                  <SelectItem key={batch} value={batch}>{batch}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
         </CardContent>
       </Card>
@@ -521,6 +535,17 @@ export default function Leads() {
                     )}
                   </div>
                   
+                  {/* Import Batch Name */}
+                  {lead.import_batch_name && (
+                    <div className="flex items-center gap-2 text-xs p-2 bg-indigo-50 border border-indigo-200 rounded">
+                      <div className="w-2 h-2 rounded-full bg-indigo-500" />
+                      <span className="font-medium text-indigo-700">{lead.import_batch_name}</span>
+                      {lead.import_date && (
+                        <span className="text-indigo-500">• {format(new Date(lead.import_date), 'dd MMM yyyy')}</span>
+                      )}
+                    </div>
+                  )}
+
                   {/* Property Interest */}
                   {lead.property_interest && (
                     <div className="flex items-start gap-2 text-sm p-2 bg-slate-50 rounded">
