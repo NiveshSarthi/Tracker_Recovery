@@ -83,6 +83,21 @@ export default function LogActivityDialog({ user, className }) {
     enabled: !!user,
   });
 
+  // Get sales department users
+  const salesDeptIds = departments.filter(d => d.name?.toLowerCase().includes('sales')).map(d => d.id);
+  
+  const allUsers = [
+    ...users,
+    ...invitations
+      .filter(inv => !users.some(u => u.email?.toLowerCase() === inv.email?.toLowerCase()))
+      .map(inv => ({
+        id: inv.id,
+        email: inv.email,
+        full_name: inv.full_name || inv.email?.split('@')[0],
+        department_id: inv.department_id,
+      }))
+  ];
+
   // Get target email for builder filtering
   const targetEmail = useMemo(() => {
     if (!user?.email) return null;
@@ -115,21 +130,6 @@ export default function LogActivityDialog({ user, className }) {
       return normalizedAssignments.includes(targetEmail);
     });
   }, [buildersData, user?.role, targetEmail]);
-
-  // Get sales department users
-  const salesDeptIds = departments.filter(d => d.name?.toLowerCase().includes('sales')).map(d => d.id);
-  
-  const allUsers = [
-    ...users,
-    ...invitations
-      .filter(inv => !users.some(u => u.email?.toLowerCase() === inv.email?.toLowerCase()))
-      .map(inv => ({
-        id: inv.id,
-        email: inv.email,
-        full_name: inv.full_name || inv.email?.split('@')[0],
-        department_id: inv.department_id,
-      }))
-  ];
 
   const salesUsers = allUsers.filter(u => 
     u.department_id && 
