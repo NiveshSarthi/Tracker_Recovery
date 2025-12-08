@@ -300,20 +300,26 @@ export default function LogActivityDialog({ user, builders, allUsers, department
           Log Sales Activity
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-w-2xl max-h-[95vh]">
-        <DialogHeader>
-          <DialogTitle>Log Sales Activity</DialogTitle>
-          <DialogDescription>
-            Record new walk-in or deal closure with lead details.
+      <DialogContent className="max-w-4xl max-h-[95vh]">
+        <DialogHeader className="border-b pb-4">
+          <DialogTitle className="text-2xl font-bold flex items-center gap-2">
+            <div className="p-2 bg-gradient-to-br from-indigo-500 to-purple-500 rounded-lg">
+              <Plus className="w-5 h-5 text-white" />
+            </div>
+            Log Sales Activity
+          </DialogTitle>
+          <DialogDescription className="text-base">
+            Record new walk-in or deal closure with complete lead information
           </DialogDescription>
         </DialogHeader>
         <ScrollArea className="max-h-[70vh] pr-4">
-          <form id="sales-activity-form" onSubmit={handleSubmit} className="space-y-4 py-2">
+          <form id="sales-activity-form" onSubmit={handleSubmit} className="space-y-6 py-4">
+          {/* Admin Section */}
           {user?.role === 'admin' && (
-            <div className="space-y-2">
-              <Label>Created on behalf of</Label>
+            <div className="p-4 bg-gradient-to-r from-amber-50 to-orange-50 border-2 border-amber-200 rounded-xl">
+              <Label className="text-base font-semibold text-amber-900 mb-2 block">Admin: Log on Behalf Of</Label>
               <Select value={onBehalfOf} onValueChange={setOnBehalfOf}>
-                <SelectTrigger>
+                <SelectTrigger className="bg-white border-amber-300 h-11">
                   <SelectValue placeholder="Select user" />
                 </SelectTrigger>
                 <SelectContent>
@@ -332,245 +338,307 @@ export default function LogActivityDialog({ user, builders, allUsers, department
                     ))}
                 </SelectContent>
               </Select>
+              <p className="text-xs text-amber-700 mt-2">Admin privilege: Log activity for any sales member</p>
             </div>
           )}
 
-          <div className="space-y-2">
-            <Label>Activity Type *</Label>
-            <Select value={type} onValueChange={setType}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="walk_in">Walk-In</SelectItem>
-                <SelectItem value="closure">Closure / Booking</SelectItem>
-              </SelectContent>
-            </Select>
-            <p className="text-xs text-slate-500">Select Walk-In for new customer visits or Closure for completed deals</p>
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label>Lead Name *</Label>
-              <Input
-                required
-                value={formData.customer_name}
-                onChange={(e) => setFormData({ ...formData, customer_name: e.target.value })}
-                placeholder="Enter lead name"
-              />
-              <p className="text-xs text-slate-500">Full name of the customer/lead</p>
+          {/* Activity Type Section */}
+          <div className="space-y-3">
+            <div className="flex items-center gap-2">
+              <div className="h-8 w-1 bg-gradient-to-b from-indigo-500 to-purple-500 rounded-full"></div>
+              <h3 className="text-lg font-semibold text-slate-900">Activity Type</h3>
             </div>
-            <div className="space-y-2">
-              <Label>Phone *</Label>
-              <Input
-                required
-                value={formData.customer_phone}
-                onChange={(e) => setFormData({ ...formData, customer_phone: e.target.value })}
-                placeholder="Enter phone number"
-              />
-              <p className="text-xs text-slate-500">Primary contact number</p>
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <Label>Email</Label>
-            <Input
-              type="email"
-              value={formData.customer_email}
-              onChange={(e) => setFormData({ ...formData, customer_email: e.target.value })}
-              placeholder="Enter email address"
-            />
-            <p className="text-xs text-slate-500">Customer's email address (optional)</p>
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label>Lead Source</Label>
-              <Select value={formData.source} onValueChange={(v) => setFormData({ ...formData, source: v })}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="walk_in">Walk-In</SelectItem>
-                  <SelectItem value="referral">Referral</SelectItem>
-                  <SelectItem value="online">Online</SelectItem>
-                  <SelectItem value="phone">Phone</SelectItem>
-                  <SelectItem value="social_media">Social Media</SelectItem>
-                  <SelectItem value="other">Other</SelectItem>
-                </SelectContent>
-              </Select>
-              <p className="text-xs text-slate-500">How the lead found you</p>
-            </div>
-            <div className="space-y-2">
-              <Label>Lead Type</Label>
-              <Select value={formData.lead_type} onValueChange={(v) => setFormData({ ...formData, lead_type: v })}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="fresh_lead">Fresh Lead</SelectItem>
-                  <SelectItem value="repeat_lead">Repeat Lead</SelectItem>
-                  <SelectItem value="referral_lead">Referral Lead</SelectItem>
-                  <SelectItem value="channel_partner_lead">Channel Partner Lead</SelectItem>
-                </SelectContent>
-              </Select>
-              <p className="text-xs text-slate-500">Category of the lead</p>
+            <div className="grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => setType('walk_in')}
+                className={`p-4 border-2 rounded-xl transition-all ${
+                  type === 'walk_in'
+                    ? 'border-blue-500 bg-blue-50 shadow-md'
+                    : 'border-slate-200 hover:border-blue-300 hover:bg-slate-50'
+                }`}
+              >
+                <div className="text-left">
+                  <div className="text-base font-semibold text-slate-900">Walk-In</div>
+                  <div className="text-xs text-slate-600 mt-1">New customer visit or inquiry</div>
+                </div>
+              </button>
+              <button
+                type="button"
+                onClick={() => setType('closure')}
+                className={`p-4 border-2 rounded-xl transition-all ${
+                  type === 'closure'
+                    ? 'border-emerald-500 bg-emerald-50 shadow-md'
+                    : 'border-slate-200 hover:border-emerald-300 hover:bg-slate-50'
+                }`}
+              >
+                <div className="text-left">
+                  <div className="text-base font-semibold text-slate-900">Closure / Booking</div>
+                  <div className="text-xs text-slate-600 mt-1">Completed deal or booking</div>
+                </div>
+              </button>
             </div>
           </div>
 
-          <div className="space-y-2">
-            <Label>Lead Quality (RM Feedback)</Label>
-            <Select value={formData.lead_quality} onValueChange={(v) => setFormData({ ...formData, lead_quality: v })}>
-              <SelectTrigger>
-                <SelectValue placeholder="Select lead quality" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="genuine">Genuine</SelectItem>
-                <SelectItem value="not_genuine">Not Genuine</SelectItem>
-              </SelectContent>
-            </Select>
-            <p className="text-xs text-slate-500">Reporting Manager's assessment of lead authenticity</p>
+          {/* Customer Information Section */}
+          <div className="space-y-4">
+            <div className="flex items-center gap-2">
+              <div className="h-8 w-1 bg-gradient-to-b from-indigo-500 to-purple-500 rounded-full"></div>
+              <h3 className="text-lg font-semibold text-slate-900">Customer Information</h3>
+            </div>
+            <div className="p-4 bg-gradient-to-br from-slate-50 to-blue-50 border border-slate-200 rounded-xl space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label className="text-sm font-semibold flex items-center gap-1">
+                    Lead Name <span className="text-red-500">*</span>
+                  </Label>
+                  <Input
+                    required
+                    className="h-11 bg-white"
+                    value={formData.customer_name}
+                    onChange={(e) => setFormData({ ...formData, customer_name: e.target.value })}
+                    placeholder="Full name of customer"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-sm font-semibold flex items-center gap-1">
+                    Phone Number <span className="text-red-500">*</span>
+                  </Label>
+                  <Input
+                    required
+                    className="h-11 bg-white"
+                    value={formData.customer_phone}
+                    onChange={(e) => setFormData({ ...formData, customer_phone: e.target.value })}
+                    placeholder="Contact number"
+                  />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label className="text-sm font-semibold">Email Address (Optional)</Label>
+                <Input
+                  type="email"
+                  className="h-11 bg-white"
+                  value={formData.customer_email}
+                  onChange={(e) => setFormData({ ...formData, customer_email: e.target.value })}
+                  placeholder="customer@example.com"
+                />
+              </div>
+            </div>
           </div>
 
-          <div className="space-y-2">
-            <Label>Builder (Optional)</Label>
+          {/* Lead Details Section */}
+          <div className="space-y-4">
+            <div className="flex items-center gap-2">
+              <div className="h-8 w-1 bg-gradient-to-b from-indigo-500 to-purple-500 rounded-full"></div>
+              <h3 className="text-lg font-semibold text-slate-900">Lead Details</h3>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label className="text-sm font-semibold">Lead Source</Label>
+                <Select value={formData.source} onValueChange={(v) => setFormData({ ...formData, source: v })}>
+                  <SelectTrigger className="h-11">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="walk_in">🚶 Walk-In</SelectItem>
+                    <SelectItem value="referral">🤝 Referral</SelectItem>
+                    <SelectItem value="online">🌐 Online</SelectItem>
+                    <SelectItem value="phone">📞 Phone</SelectItem>
+                    <SelectItem value="social_media">📱 Social Media</SelectItem>
+                    <SelectItem value="other">📋 Other</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label className="text-sm font-semibold">Lead Type</Label>
+                <Select value={formData.lead_type} onValueChange={(v) => setFormData({ ...formData, lead_type: v })}>
+                  <SelectTrigger className="h-11">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="fresh_lead">✨ Fresh Lead</SelectItem>
+                    <SelectItem value="repeat_lead">🔄 Repeat Lead</SelectItem>
+                    <SelectItem value="referral_lead">🎯 Referral Lead</SelectItem>
+                    <SelectItem value="channel_partner_lead">🤝 Channel Partner Lead</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label className="text-sm font-semibold">
+                  Property Type
+                  {(formData.status === 'negotiation' || formData.status === 'follow_up') && <span className="text-red-500 ml-1">*</span>}
+                </Label>
+                <Select 
+                  value={formData.property_type} 
+                  onValueChange={(v) => setFormData({ ...formData, property_type: v })}
+                >
+                  <SelectTrigger className="h-11">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="residential">🏘️ Residential</SelectItem>
+                    <SelectItem value="commercial">🏢 Commercial</SelectItem>
+                    <SelectItem value="others">📦 Others</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label className="text-sm font-semibold">Lead Quality (RM Feedback)</Label>
+                <Select value={formData.lead_quality} onValueChange={(v) => setFormData({ ...formData, lead_quality: v })}>
+                  <SelectTrigger className="h-11">
+                    <SelectValue placeholder="Select quality" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="genuine">✅ Genuine</SelectItem>
+                    <SelectItem value="not_genuine">❌ Not Genuine</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          </div>
+
+          {/* Builder Selection */}
+          <div className="p-4 bg-gradient-to-br from-orange-50 to-amber-50 border border-orange-200 rounded-xl space-y-2">
+            <Label className="text-sm font-semibold text-orange-900">Builder (Optional)</Label>
             <Select 
               value={formData.builder_email || 'none'} 
               onValueChange={(v) => setFormData({ ...formData, builder_email: v === 'none' ? '' : v })}
             >
-              <SelectTrigger>
-                <SelectValue placeholder={userBuilders.length === 0 ? "No builders assigned to you" : "Select builder if applicable"} />
+              <SelectTrigger className="h-11 bg-white border-orange-300">
+                <SelectValue placeholder={userBuilders.length === 0 ? "No builders assigned" : "Select builder"} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="none">None</SelectItem>
+                <SelectItem value="none">— None —</SelectItem>
                 {userBuilders.map(builder => (
                   <SelectItem key={builder.id} value={builder.email}>
-                    {builder.builder_name}
+                    🏗️ {builder.builder_name}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
             {userBuilders.length === 0 ? (
-              <p className="text-xs text-amber-600">No builders assigned to you</p>
+              <p className="text-xs text-amber-700 font-medium">⚠️ No builders assigned to you</p>
             ) : (
-              <p className="text-xs text-slate-500">Select if activity requires builder verification</p>
+              <p className="text-xs text-orange-700">✓ {userBuilders.length} builder(s) available • Select if verification needed</p>
             )}
           </div>
 
-          <div className="space-y-2">
-            <Label>
-              Type of Property
-              {(formData.status === 'negotiation' || formData.status === 'follow_up') && ' *'}
-            </Label>
-            <Select 
-              value={formData.property_type} 
-              onValueChange={(v) => setFormData({ ...formData, property_type: v })}
-            >
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="residential">Residential</SelectItem>
-                <SelectItem value="commercial">Commercial</SelectItem>
-                <SelectItem value="others">Others</SelectItem>
-              </SelectContent>
-            </Select>
-            <p className="text-xs text-slate-500">Property category customer is interested in</p>
-          </div>
-
-          <div className="space-y-2">
-            <Label>Walk-in At (Optional)</Label>
-            <div className="space-y-2">
-              <div className="flex flex-wrap gap-2 min-h-[40px] p-2 border rounded-md bg-slate-50">
+          {/* Walk-in Locations */}
+          <div className="space-y-3">
+            <Label className="text-sm font-semibold">Walk-in At (Optional)</Label>
+            <div className="p-3 bg-gradient-to-br from-slate-50 to-indigo-50 border-2 border-slate-200 rounded-xl space-y-3">
+              <div className="flex flex-wrap gap-2 min-h-[48px]">
+                {formData.walk_in_at.length === 0 && (
+                  <span className="text-slate-400 text-sm">No locations added yet...</span>
+                )}
                 {formData.walk_in_at.map((tag, index) => (
                   <span 
                     key={index} 
-                    className="inline-flex items-center gap-1 px-2 py-1 bg-indigo-100 text-indigo-700 rounded-md text-sm"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-indigo-500 to-purple-500 text-white rounded-full text-sm font-medium shadow-md"
                   >
                     {tag}
                     <button 
                       type="button"
                       onClick={() => removeWalkInTag(tag)}
-                      className="hover:text-indigo-900"
+                      className="hover:bg-white/20 rounded-full p-0.5 transition-colors"
                     >
-                      <X className="w-3 h-3" />
+                      <X className="w-3.5 h-3.5" />
                     </button>
                   </span>
                 ))}
               </div>
               <Input
+                className="h-11 bg-white"
                 value={walkInInput}
                 onChange={(e) => setWalkInInput(e.target.value)}
                 onKeyDown={handleWalkInKeyDown}
-                placeholder="Type and press Enter or comma to add (e.g., Office, Site Visit, Expo)"
+                placeholder="Type location and press Enter (e.g., Office, Site Visit, Expo)"
               />
-              <p className="text-xs text-slate-500">Examples: Office, Site Visit, Expo/Booth, Online Inquiry, Referral Meeting</p>
+              <p className="text-xs text-slate-600">💡 Examples: Office, Site Visit, Expo/Booth, Online Inquiry</p>
             </div>
           </div>
 
+          {/* Deal Value for Closures */}
           {type === 'closure' && (
-            <div className="space-y-2">
-              <Label>Deal Value *</Label>
+            <div className="p-4 bg-gradient-to-br from-emerald-50 to-green-50 border-2 border-emerald-300 rounded-xl space-y-2">
+              <Label className="text-base font-semibold text-emerald-900 flex items-center gap-1">
+                💰 Deal Value <span className="text-red-500">*</span>
+              </Label>
               <Input
                 type="number"
                 required={type === 'closure'}
+                className="h-12 text-lg font-semibold bg-white border-emerald-300"
                 value={formData.deal_value}
                 onChange={(e) => setFormData({ ...formData, deal_value: e.target.value })}
                 placeholder="Enter deal amount"
               />
-              <p className="text-xs text-slate-500">Total value of the closed deal</p>
+              <p className="text-xs text-emerald-700">Total value of the closed deal</p>
             </div>
           )}
 
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label>Status</Label>
-              <Select value={formData.status} onValueChange={(v) => setFormData({ ...formData, status: v })}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="new">New</SelectItem>
-                  <SelectItem value="follow_up">Follow Up</SelectItem>
-                  <SelectItem value="negotiation">Negotiation</SelectItem>
-                  <SelectItem value="on_hold">On Hold</SelectItem>
-                  <SelectItem value="closed_won">Closed Won</SelectItem>
-                  <SelectItem value="closed_lost">Closed Lost</SelectItem>
-                </SelectContent>
-              </Select>
-              <p className="text-xs text-slate-500">Current stage of the lead</p>
+          {/* Status & Follow-up Section */}
+          <div className="space-y-4">
+            <div className="flex items-center gap-2">
+              <div className="h-8 w-1 bg-gradient-to-b from-indigo-500 to-purple-500 rounded-full"></div>
+              <h3 className="text-lg font-semibold text-slate-900">Status & Follow-up</h3>
             </div>
-            <div className="space-y-2">
-              <Label>Follow-up Date {formData.status === 'follow_up' && '*'}</Label>
-              <Input
-                type="date"
-                required={formData.status === 'follow_up'}
-                value={formData.follow_up_date}
-                onChange={(e) => setFormData({ ...formData, follow_up_date: e.target.value })}
-              />
-              <p className="text-xs text-slate-500">When to contact this lead next</p>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label className="text-sm font-semibold">Lead Status</Label>
+                <Select value={formData.status} onValueChange={(v) => setFormData({ ...formData, status: v })}>
+                  <SelectTrigger className="h-11">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="new">🆕 New</SelectItem>
+                    <SelectItem value="follow_up">📞 Follow Up</SelectItem>
+                    <SelectItem value="negotiation">💼 Negotiation</SelectItem>
+                    <SelectItem value="on_hold">⏸️ On Hold</SelectItem>
+                    <SelectItem value="closed_won">✅ Closed Won</SelectItem>
+                    <SelectItem value="closed_lost">❌ Closed Lost</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label className="text-sm font-semibold">
+                  Follow-up Date {formData.status === 'follow_up' && <span className="text-red-500">*</span>}
+                </Label>
+                <Input
+                  type="date"
+                  className="h-11"
+                  required={formData.status === 'follow_up'}
+                  value={formData.follow_up_date}
+                  onChange={(e) => setFormData({ ...formData, follow_up_date: e.target.value })}
+                />
+              </div>
             </div>
           </div>
 
+          {/* Notes Section */}
           <div className="space-y-2">
-            <Label>Notes (Optional)</Label>
+            <Label className="text-sm font-semibold">Additional Notes (Optional)</Label>
             <Textarea
+              className="min-h-[100px] resize-none"
               value={formData.notes}
               onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-              placeholder="Add any notes..."
+              placeholder="Add any additional remarks, observations, or important details about this interaction..."
             />
-            <p className="text-xs text-slate-500">Additional remarks or observations about this interaction</p>
           </div>
 
           </form>
         </ScrollArea>
-        <DialogFooter className="pt-4">
-          <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+        <DialogFooter className="pt-6 border-t mt-4">
+          <Button type="button" variant="outline" onClick={() => setOpen(false)} className="h-11 px-6">
             Cancel
           </Button>
-          <Button type="submit" form="sales-activity-form" disabled={logActivityMutation.isPending} className="bg-indigo-600 hover:bg-indigo-700">
+          <Button 
+            type="submit" 
+            form="sales-activity-form" 
+            disabled={logActivityMutation.isPending} 
+            className="h-11 px-8 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-base font-semibold shadow-lg"
+          >
             {logActivityMutation.isPending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-            Log Activity
+            {logActivityMutation.isPending ? 'Logging...' : 'Log Activity'}
           </Button>
         </DialogFooter>
       </DialogContent>
