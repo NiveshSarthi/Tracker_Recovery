@@ -19,7 +19,7 @@ export default function SalesUnderperformers({ userStats }) {
         </CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="space-y-4">
+        <div className="space-y-4 max-h-[400px] overflow-y-auto pr-2">
           {underperformers.map((stat, index) => (
             <div key={index} className="flex items-center justify-between p-3 bg-white rounded-lg border border-red-100 shadow-sm">
               <div className="flex items-center gap-3">
