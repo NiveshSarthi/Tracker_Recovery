@@ -25,7 +25,6 @@ import Meetings from './pages/Meetings';
 import ScheduleMeeting from './pages/ScheduleMeeting';
 import MeetingRoom from './pages/MeetingRoom';
 import EditMeeting from './pages/EditMeeting';
-import SalesActivity from './pages/SalesActivity';
 import SalesAdmin from './pages/SalesAdmin';
 import SalesPerformance from './pages/SalesPerformance';
 import TeamTasks from './pages/TeamTasks';
@@ -67,7 +66,6 @@ export const PAGES = {
     "ScheduleMeeting": ScheduleMeeting,
     "MeetingRoom": MeetingRoom,
     "EditMeeting": EditMeeting,
-    "SalesActivity": SalesActivity,
     "SalesAdmin": SalesAdmin,
     "SalesPerformance": SalesPerformance,
     "TeamTasks": TeamTasks,
