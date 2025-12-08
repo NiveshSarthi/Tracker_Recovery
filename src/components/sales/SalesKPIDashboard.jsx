@@ -115,9 +115,6 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
     
     // MTD Walk-ins
     const mtdWalkIns = mtdPerformance.reduce((acc, p) => acc + (p.walkins_count || 0), 0) + mtdActivities.filter(a => a.type === 'walk_in').length;
-    
-    // Forecast Walk-ins
-    const forecastWalkIns = dayOfMonth > 0 ? Math.round((mtdWalkIns / dayOfMonth) * daysInMonth) : 0;
 
     // 1. User Stats & Daily Progress
     const userStats = salesUsers.map(user => {
@@ -236,6 +233,7 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
     const dayOfMonth = today.getDate();
     const daysInMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
     const forecastBookings = dayOfMonth > 0 ? Math.round((mtdBookings / dayOfMonth) * daysInMonth) : 0;
+    const forecastWalkIns = dayOfMonth > 0 ? Math.round((mtdWalkIns / dayOfMonth) * daysInMonth) : 0;
 
     // 3. Chart Data (Aggregation by Date)
     const chartData = periodDays.map(day => {
