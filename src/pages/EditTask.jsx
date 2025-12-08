@@ -288,18 +288,17 @@ export default function EditTask() {
               </div>
 
               <div className="space-y-2">
-                <Label className="text-sm font-medium">Task Section (Optional)</Label>
+                <Label className="text-sm font-medium">Group (Optional)</Label>
                 <Select 
-                  value={formData.group_id || "none"} 
-                  onValueChange={(value) => setFormData(prev => ({ ...prev, group_id: value === "none" ? '' : value }))}
-                  disabled={!formData.project_id || taskGroups.length === 0}
+                  value={formData.assigned_group_id || "none"} 
+                  onValueChange={(value) => setFormData(prev => ({ ...prev, assigned_group_id: value === "none" ? '' : value }))}
                 >
                   <SelectTrigger>
-                    <SelectValue placeholder={!formData.project_id ? "Select a project first" : taskGroups.length === 0 ? "No sections available" : "Select section"} />
+                    <SelectValue placeholder="Select group" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="none">No Section</SelectItem>
-                    {taskGroups.map(group => (
+                    <SelectItem value="none">No Group</SelectItem>
+                    {userGroups.map(group => (
                       <SelectItem key={group.id} value={group.id}>
                         <div className="flex items-center gap-2">
                           <div 
