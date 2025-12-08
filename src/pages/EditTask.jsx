@@ -291,7 +291,7 @@ export default function EditTask() {
                   disabled={!formData.project_id || taskGroups.length === 0}
                 >
                   <SelectTrigger>
-                    <SelectValue placeholder={taskGroups.length === 0 ? "No sections found" : "Select section"} />
+                    <SelectValue placeholder={!formData.project_id ? "Select a project first" : taskGroups.length === 0 ? "No sections available" : "Select section"} />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="none">No Section</SelectItem>
