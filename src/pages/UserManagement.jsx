@@ -76,6 +76,8 @@ export default function UserManagement() {
   const [editingUser, setEditingUser] = useState(null);
   const [inviteData, setInviteData] = useState({ email: '', role_id: '', department_id: '', project_ids: [], reports_to: '', user_category: 'internal', territory: '' });
   const [selectedUsers, setSelectedUsers] = useState([]);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [userToDelete, setUserToDelete] = useState(null);
 
   const queryClient = useQueryClient();
 
@@ -251,6 +253,32 @@ export default function UserManagement() {
     },
     onSuccess: () => {
       toast.success('Invitation resent');
+    },
+  });
+
+  const deleteUserMutation = useMutation({
+    mutationFn: async ({ user }) => {
+      if (user.type === 'invitation') {
+        await base44.entities.UserInvitation.delete(user.id);
+      } else {
+        await base44.entities.User.delete(user.id);
+      }
+      await base44.entities.AuditLog.create({
+        user_email: currentUser?.email,
+        action: 'user_removed',
+        target_type: 'user',
+        target_id: user.id,
+        target_name: user.email,
+        old_value: { email: user.email, role_id: user.role_id }
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['users'] });
+      queryClient.invalidateQueries({ queryKey: ['invitations'] });
+      queryClient.invalidateQueries({ queryKey: ['team-data'] });
+      setDeleteDialogOpen(false);
+      setUserToDelete(null);
+      toast.success('User deleted successfully');
     },
   });
 
@@ -635,6 +663,19 @@ export default function UserManagement() {
                                 Activate
                               </DropdownMenuItem>
                             )}
+                            
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem 
+                              onClick={() => {
+                                setUserToDelete(user);
+                                setDeleteDialogOpen(true);
+                              }}
+                              disabled={user.id === currentUser?.id}
+                              className="text-red-600"
+                            >
+                              <Trash2 className="w-4 h-4 mr-2" />
+                              Delete User
+                            </DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
                       </td>
@@ -1122,6 +1163,30 @@ export default function UserManagement() {
             </DialogFooter>
           </DialogContent>
         </Dialog>
+
+        {/* Delete User Confirmation Dialog */}
+        <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Delete User</AlertDialogTitle>
+              <AlertDialogDescription>
+                Are you sure you want to delete <strong>{userToDelete?.full_name || userToDelete?.email}</strong>?
+                <br /><br />
+                This action cannot be undone. All user data, assignments, and permissions will be permanently removed.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={() => deleteUserMutation.mutate({ user: userToDelete })}
+                className="bg-red-600 hover:bg-red-700"
+                disabled={deleteUserMutation.isPending}
+              >
+                {deleteUserMutation.isPending ? 'Deleting...' : 'Delete User'}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </div>
     </ProtectedRoute>
   );
