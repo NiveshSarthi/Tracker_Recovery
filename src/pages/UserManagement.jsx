@@ -261,34 +261,7 @@ export default function UserManagement() {
 
   const deleteUserMutation = useMutation({
     mutationFn: async ({ user }) => {
-      if (user.type === 'invitation') {
-        await base44.entities.UserInvitation.delete(user.id);
-      } else {
-        await base44.entities.User.delete(user.id);
-      }
-      await base44.entities.AuditLog.create({
-        user_email: currentUser?.email,
-        action: 'user_removed',
-        target_type: 'user',
-        target_id: user.id,
-        target_name: user.email,
-        old_value: { email: user.email, role_id: user.role_id }
-      });
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['users'] });
-      queryClient.invalidateQueries({ queryKey: ['invitations'] });
-      queryClient.invalidateQueries({ queryKey: ['team-data'] });
-      setDeleteDialogOpen(false);
-      setUserToDelete(null);
-      toast.success('User deleted successfully');
-    },
-  });
-
-  const handleBulkDelete = async () => {
-    for (const userId of selectedUsers) {
-      const user = allUsers.find(u => u.id === userId);
-      if (user && user.id !== currentUser?.id) {
+      try {
         if (user.type === 'invitation') {
           await base44.entities.UserInvitation.delete(user.id);
         } else {
@@ -302,6 +275,46 @@ export default function UserManagement() {
           target_name: user.email,
           old_value: { email: user.email, role_id: user.role_id }
         });
+      } catch (error) {
+        throw new Error(`Failed to delete user: ${error.message}`);
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['users'] });
+      queryClient.invalidateQueries({ queryKey: ['invitations'] });
+      queryClient.invalidateQueries({ queryKey: ['team-data'] });
+      setDeleteDialogOpen(false);
+      setUserToDelete(null);
+      toast.success('User deleted successfully');
+    },
+    onError: (error) => {
+      toast.error(error.message || 'Failed to delete user');
+    },
+  });
+
+  const handleBulkDelete = async () => {
+    let successCount = 0;
+    for (const userId of selectedUsers) {
+      const user = allUsers.find(u => u.id === userId);
+      if (user && user.id !== currentUser?.id) {
+        try {
+          if (user.type === 'invitation') {
+            await base44.entities.UserInvitation.delete(user.id);
+          } else {
+            await base44.entities.User.delete(user.id);
+          }
+          await base44.entities.AuditLog.create({
+            user_email: currentUser?.email,
+            action: 'user_removed',
+            target_type: 'user',
+            target_id: user.id,
+            target_name: user.email,
+            old_value: { email: user.email, role_id: user.role_id }
+          });
+          successCount++;
+        } catch (error) {
+          console.error(`Failed to delete user ${user.email}:`, error);
+        }
       }
     }
     queryClient.invalidateQueries({ queryKey: ['users'] });
@@ -309,7 +322,7 @@ export default function UserManagement() {
     queryClient.invalidateQueries({ queryKey: ['team-data'] });
     setSelectedUsers([]);
     setBulkDeleteDialogOpen(false);
-    toast.success(`${selectedUsers.length} user(s) deleted`);
+    toast.success(`${successCount} user(s) deleted successfully`);
   };
 
   const addMemberMutation = useMutation({
