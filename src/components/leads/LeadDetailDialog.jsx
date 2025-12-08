@@ -1,0 +1,459 @@
+import React, { useState } from 'react';
+import { base44 } from '@/api/base44Client';
+import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query';
+import { format } from 'date-fns';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Badge } from '@/components/ui/badge';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { 
+  Phone, 
+  Mail, 
+  Building, 
+  MapPin, 
+  Calendar,
+  FileText,
+  Activity,
+  User,
+  Save,
+  Loader2
+} from 'lucide-react';
+import { toast } from 'sonner';
+
+const statusConfig = {
+  new: { label: 'New', color: 'bg-blue-100 text-blue-700' },
+  contacted: { label: 'Contacted', color: 'bg-purple-100 text-purple-700' },
+  follow_up: { label: 'Follow-Up', color: 'bg-amber-100 text-amber-700' },
+  meeting_done: { label: 'Meeting Done', color: 'bg-indigo-100 text-indigo-700' },
+  proposal: { label: 'Proposal', color: 'bg-cyan-100 text-cyan-700' },
+  negotiation: { label: 'Negotiation', color: 'bg-orange-100 text-orange-700' },
+  closed_won: { label: 'Closed Won', color: 'bg-emerald-100 text-emerald-700' },
+  closed_lost: { label: 'Closed Lost', color: 'bg-red-100 text-red-700' }
+};
+
+export default function LeadDetailDialog({ lead, open, onOpenChange, salesUsers }) {
+  const [editMode, setEditMode] = useState(false);
+  const [formData, setFormData] = useState({});
+  const queryClient = useQueryClient();
+
+  const { data: currentUser } = useQuery({
+    queryKey: ['current-user'],
+    queryFn: () => base44.auth.me(),
+  });
+
+  React.useEffect(() => {
+    if (lead) {
+      setFormData({
+        lead_name: lead.lead_name || '',
+        phone: lead.phone || '',
+        email: lead.email || '',
+        company: lead.company || '',
+        status: lead.status || 'new',
+        priority: lead.priority || 'medium',
+        source: lead.source || 'csv_import',
+        assigned_to: lead.assigned_to || '',
+        property_interest: lead.property_interest || '',
+        location: lead.location || '',
+        follow_up_date: lead.follow_up_date || '',
+        deal_value: lead.deal_value || 0,
+        notes: lead.notes || ''
+      });
+      setEditMode(false);
+    }
+  }, [lead]);
+
+  const updateMutation = useMutation({
+    mutationFn: async (data) => {
+      const activityLog = [
+        ...(lead.activity_log || []),
+        {
+          action: 'updated',
+          actor_email: currentUser?.email,
+          timestamp: new Date().toISOString(),
+          note: 'Lead details updated'
+        }
+      ];
+
+      // Track status changes
+      if (data.status !== lead.status) {
+        activityLog.push({
+          action: 'status_changed',
+          actor_email: currentUser?.email,
+          timestamp: new Date().toISOString(),
+          note: `Status changed from ${lead.status} to ${data.status}`
+        });
+
+        if (data.status === 'contacted' && !lead.contacted_date) {
+          data.contacted_date = new Date().toISOString();
+        }
+
+        if ((data.status === 'closed_won' || data.status === 'closed_lost') && !lead.closed_date) {
+          data.closed_date = new Date().toISOString();
+        }
+      }
+
+      // Track assignment changes
+      if (data.assigned_to !== lead.assigned_to) {
+        const assignedUser = salesUsers.find(u => u.email === data.assigned_to);
+        activityLog.push({
+          action: 'reassigned',
+          actor_email: currentUser?.email,
+          timestamp: new Date().toISOString(),
+          note: `Reassigned to ${assignedUser?.full_name || data.assigned_to}`
+        });
+      }
+
+      await base44.entities.Lead.update(lead.id, {
+        ...data,
+        activity_log: activityLog,
+        last_activity_date: new Date().toISOString()
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['leads'] });
+      toast.success('Lead updated successfully');
+      setEditMode(false);
+    },
+    onError: () => {
+      toast.error('Failed to update lead');
+    }
+  });
+
+  if (!lead) return null;
+
+  const getInitials = (name) => name?.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2) || '??';
+  const getUserName = (email) => salesUsers.find(u => u.email === email)?.full_name || email;
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <div className="flex items-start justify-between">
+            <div className="flex items-center gap-3">
+              <Avatar className="w-12 h-12">
+                <AvatarFallback className="bg-indigo-100 text-indigo-600">
+                  {getInitials(lead.lead_name)}
+                </AvatarFallback>
+              </Avatar>
+              <div>
+                <DialogTitle className="text-xl">{lead.lead_name}</DialogTitle>
+                <div className="flex items-center gap-2 mt-1">
+                  <Badge className={statusConfig[lead.status]?.color}>
+                    {statusConfig[lead.status]?.label}
+                  </Badge>
+                  <Badge variant="outline">{lead.priority}</Badge>
+                </div>
+              </div>
+            </div>
+            <Button
+              size="sm"
+              variant={editMode ? 'outline' : 'default'}
+              onClick={() => editMode ? setEditMode(false) : setEditMode(true)}
+            >
+              {editMode ? 'Cancel' : 'Edit'}
+            </Button>
+          </div>
+        </DialogHeader>
+
+        <Tabs defaultValue="details" className="mt-6">
+          <TabsList className="grid grid-cols-2 w-full">
+            <TabsTrigger value="details">Lead Details</TabsTrigger>
+            <TabsTrigger value="activity">Activity Log</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="details" className="space-y-6 mt-6">
+            {editMode ? (
+              // Edit Mode
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label>Lead Name *</Label>
+                    <Input
+                      value={formData.lead_name}
+                      onChange={(e) => setFormData({ ...formData, lead_name: e.target.value })}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Phone *</Label>
+                    <Input
+                      value={formData.phone}
+                      onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label>Email</Label>
+                    <Input
+                      type="email"
+                      value={formData.email}
+                      onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Company</Label>
+                    <Input
+                      value={formData.company}
+                      onChange={(e) => setFormData({ ...formData, company: e.target.value })}
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-3 gap-4">
+                  <div className="space-y-2">
+                    <Label>Status</Label>
+                    <Select value={formData.status} onValueChange={(v) => setFormData({ ...formData, status: v })}>
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {Object.entries(statusConfig).map(([key, val]) => (
+                          <SelectItem key={key} value={key}>{val.label}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Priority</Label>
+                    <Select value={formData.priority} onValueChange={(v) => setFormData({ ...formData, priority: v })}>
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="low">Low</SelectItem>
+                        <SelectItem value="medium">Medium</SelectItem>
+                        <SelectItem value="high">High</SelectItem>
+                        <SelectItem value="urgent">Urgent</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Source</Label>
+                    <Select value={formData.source} onValueChange={(v) => setFormData({ ...formData, source: v })}>
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="csv_import">CSV Import</SelectItem>
+                        <SelectItem value="walk_in">Walk-In</SelectItem>
+                        <SelectItem value="referral">Referral</SelectItem>
+                        <SelectItem value="online">Online</SelectItem>
+                        <SelectItem value="phone">Phone</SelectItem>
+                        <SelectItem value="social_media">Social Media</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Assigned To</Label>
+                  <Select value={formData.assigned_to || 'unassigned'} onValueChange={(v) => setFormData({ ...formData, assigned_to: v === 'unassigned' ? '' : v })}>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="unassigned">Unassigned</SelectItem>
+                      {salesUsers.map(u => (
+                        <SelectItem key={u.email} value={u.email}>{u.full_name || u.email}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label>Property Interest</Label>
+                    <Input
+                      value={formData.property_interest}
+                      onChange={(e) => setFormData({ ...formData, property_interest: e.target.value })}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Location</Label>
+                    <Input
+                      value={formData.location}
+                      onChange={(e) => setFormData({ ...formData, location: e.target.value })}
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label>Follow-up Date</Label>
+                    <Input
+                      type="date"
+                      value={formData.follow_up_date}
+                      onChange={(e) => setFormData({ ...formData, follow_up_date: e.target.value })}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Deal Value</Label>
+                    <Input
+                      type="number"
+                      value={formData.deal_value}
+                      onChange={(e) => setFormData({ ...formData, deal_value: parseFloat(e.target.value) || 0 })}
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Notes</Label>
+                  <Textarea
+                    value={formData.notes}
+                    onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+                    rows={4}
+                  />
+                </div>
+
+                <Button
+                  onClick={() => updateMutation.mutate(formData)}
+                  disabled={updateMutation.isPending}
+                  className="w-full bg-indigo-600 hover:bg-indigo-700"
+                >
+                  {updateMutation.isPending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+                  <Save className="w-4 h-4 mr-2" />
+                  Save Changes
+                </Button>
+              </div>
+            ) : (
+              // View Mode
+              <div className="space-y-6">
+                <div className="grid grid-cols-2 gap-6">
+                  <div className="space-y-4">
+                    <div className="flex items-center gap-2 text-slate-600">
+                      <Phone className="w-4 h-4" />
+                      <span className="text-sm font-medium">{lead.phone}</span>
+                    </div>
+                    {lead.email && (
+                      <div className="flex items-center gap-2 text-slate-600">
+                        <Mail className="w-4 h-4" />
+                        <span className="text-sm">{lead.email}</span>
+                      </div>
+                    )}
+                    {lead.company && (
+                      <div className="flex items-center gap-2 text-slate-600">
+                        <Building className="w-4 h-4" />
+                        <span className="text-sm">{lead.company}</span>
+                      </div>
+                    )}
+                    {lead.location && (
+                      <div className="flex items-center gap-2 text-slate-600">
+                        <MapPin className="w-4 h-4" />
+                        <span className="text-sm">{lead.location}</span>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="space-y-4">
+                    {lead.assigned_to && (
+                      <div>
+                        <Label className="text-xs text-slate-500">Assigned To</Label>
+                        <div className="flex items-center gap-2 mt-1">
+                          <Avatar className="w-6 h-6">
+                            <AvatarFallback className="text-xs">
+                              {getInitials(getUserName(lead.assigned_to))}
+                            </AvatarFallback>
+                          </Avatar>
+                          <span className="text-sm font-medium">{getUserName(lead.assigned_to)}</span>
+                        </div>
+                      </div>
+                    )}
+                    {lead.follow_up_date && (
+                      <div>
+                        <Label className="text-xs text-slate-500">Follow-up Date</Label>
+                        <div className="flex items-center gap-2 mt-1">
+                          <Calendar className="w-4 h-4 text-slate-400" />
+                          <span className="text-sm">{format(new Date(lead.follow_up_date), 'PPP')}</span>
+                        </div>
+                      </div>
+                    )}
+                    {lead.deal_value > 0 && (
+                      <div>
+                        <Label className="text-xs text-slate-500">Deal Value</Label>
+                        <p className="text-lg font-semibold text-emerald-600 mt-1">
+                          ${lead.deal_value.toLocaleString()}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {lead.property_interest && (
+                  <div>
+                    <Label className="text-xs text-slate-500">Property Interest</Label>
+                    <p className="text-sm mt-1">{lead.property_interest}</p>
+                  </div>
+                )}
+
+                {lead.notes && (
+                  <div>
+                    <Label className="text-xs text-slate-500">Notes</Label>
+                    <p className="text-sm mt-1 p-3 bg-slate-50 rounded-lg">{lead.notes}</p>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-3 gap-4 pt-4 border-t">
+                  <div>
+                    <Label className="text-xs text-slate-500">Source</Label>
+                    <p className="text-sm mt-1 capitalize">{lead.source?.replace('_', ' ')}</p>
+                  </div>
+                  <div>
+                    <Label className="text-xs text-slate-500">Created</Label>
+                    <p className="text-sm mt-1">{format(new Date(lead.created_date), 'PPP')}</p>
+                  </div>
+                  {lead.import_batch_id && (
+                    <div>
+                      <Label className="text-xs text-slate-500">Import Batch</Label>
+                      <p className="text-xs mt-1 font-mono text-slate-400">{lead.import_batch_id.slice(-8)}</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+          </TabsContent>
+
+          <TabsContent value="activity" className="mt-6">
+            <div className="space-y-4">
+              {lead.activity_log && lead.activity_log.length > 0 ? (
+                lead.activity_log.slice().reverse().map((log, idx) => (
+                  <div key={idx} className="flex gap-3 p-3 bg-slate-50 rounded-lg">
+                    <Activity className="w-4 h-4 text-slate-400 mt-0.5" />
+                    <div className="flex-1">
+                      <p className="text-sm font-medium capitalize">{log.action.replace('_', ' ')}</p>
+                      <p className="text-xs text-slate-500">{log.note}</p>
+                      <p className="text-xs text-slate-400 mt-1">
+                        {format(new Date(log.timestamp), 'PPP p')} • {getUserName(log.actor_email)}
+                      </p>
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <div className="text-center py-8 text-slate-500">
+                  <Activity className="w-12 h-12 mx-auto mb-2 text-slate-300" />
+                  <p>No activity recorded yet</p>
+                </div>
+              )}
+            </div>
+          </TabsContent>
+        </Tabs>
+      </DialogContent>
+    </Dialog>
+  );
+}
