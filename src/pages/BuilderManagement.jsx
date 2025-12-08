@@ -140,13 +140,15 @@ export default function BuilderManagement() {
       });
     } else {
       setEditingBuilder(null);
+      // Auto-assign all sales users to new builders
+      const allSalesEmails = salesUsers.map(u => u.email);
       setFormData({
         builder_name: '',
         location: '',
         contact_person_name: '',
         phone: '',
         email: '',
-        assigned_users: []
+        assigned_users: allSalesEmails
       });
     }
     setDialogOpen(true);
