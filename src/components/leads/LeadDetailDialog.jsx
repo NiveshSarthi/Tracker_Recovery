@@ -299,8 +299,7 @@ export default function LeadDetailDialog({ lead, open, onOpenChange, salesUsers 
                     Save Changes
                   </Button>
                 </div>
-              )
-            ) : (
+              ) : (
                 // Admin - Full Edit Mode
                 <div className="space-y-4">
                 <div className="space-y-2">
@@ -503,7 +502,8 @@ export default function LeadDetailDialog({ lead, open, onOpenChange, salesUsers 
                   <Save className="w-4 h-4 mr-2" />
                   Save Changes
                 </Button>
-              </div>
+                </div>
+              )
             ) : (
               // View Mode
               <div className="space-y-6">
