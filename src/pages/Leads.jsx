@@ -145,6 +145,9 @@ export default function Leads() {
 
   const visibleLeads = leads;
 
+  // Check if user is sales member (non-admin)
+  const isSalesMember = user?.department_id && salesDeptIds.includes(user.department_id) && user?.role !== 'admin';
+
   const filteredLeads = visibleLeads.filter(lead => {
     if (statusFilter !== 'all' && lead.status !== statusFilter) return false;
     if (priorityFilter !== 'all' && lead.priority !== priorityFilter) return false;
@@ -234,18 +237,22 @@ export default function Leads() {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Leads Management</h1>
-          <p className="text-slate-500 mt-1">Import, assign, track, and convert leads</p>
+          {!isSalesMember && (
+            <p className="text-slate-500 mt-1">Import, assign, track, and convert leads</p>
+          )}
         </div>
-        <div className="flex gap-2">
-          <Button variant="outline" onClick={exportToCSV}>
-            <Download className="w-4 h-4 mr-2" />
-            Export
-          </Button>
-          <Button onClick={() => setShowImportDialog(true)} className="bg-indigo-600 hover:bg-indigo-700">
-            <Upload className="w-4 h-4 mr-2" />
-            Import CSV
-          </Button>
-        </div>
+        {!isSalesMember && (
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={exportToCSV}>
+              <Download className="w-4 h-4 mr-2" />
+              Export
+            </Button>
+            <Button onClick={() => setShowImportDialog(true)} className="bg-indigo-600 hover:bg-indigo-700">
+              <Upload className="w-4 h-4 mr-2" />
+              Import CSV
+            </Button>
+          </div>
+        )}
       </div>
 
       {/* Stats Cards */}
