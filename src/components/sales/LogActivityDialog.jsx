@@ -37,7 +37,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 
-export default function LogActivityDialog({ user, className }) {
+export default function LogActivityDialog({ user, builders, allUsers, departments, projects, invitations, className }) {
   const [open, setOpen] = useState(false);
   const [type, setType] = useState('walk_in');
   const [onBehalfOf, setOnBehalfOf] = useState('self');
@@ -62,33 +62,19 @@ export default function LogActivityDialog({ user, className }) {
 
   const queryClient = useQueryClient();
 
-  const { data: departments = [] } = useQuery({
-    queryKey: ['departments'],
-    queryFn: () => base44.entities.Department.list(),
-  });
-
-  const { data: users = [] } = useQuery({
-    queryKey: ['users'],
-    queryFn: () => base44.entities.User.list('-created_date', 2000),
-  });
-
-  const { data: invitations = [] } = useQuery({
-    queryKey: ['user-invitations'],
-    queryFn: () => base44.entities.UserInvitation.filter({ status: 'accepted' }, '-created_date', 500),
-  });
-
-  const { data: buildersData = [] } = useQuery({
-    queryKey: ['builders'],
-    queryFn: () => base44.entities.Builder.list('builder_name', 1000),
-    enabled: !!user,
-  });
+  // Use props instead of fetching (data is passed from parent)
+  const buildersData = builders || [];
+  const users = allUsers || [];
+  const depts = departments || [];
+  const invites = invitations || [];
+  const projectsList = projects || [];
 
   // Get sales department users
-  const salesDeptIds = departments.filter(d => d.name?.toLowerCase().includes('sales')).map(d => d.id);
+  const salesDeptIds = depts.filter(d => d.name?.toLowerCase().includes('sales')).map(d => d.id);
   
-  const allUsers = useMemo(() => [
+  const combinedUsers = useMemo(() => [
     ...users,
-    ...invitations
+    ...invites
       .filter(inv => !users.some(u => u.email?.toLowerCase() === inv.email?.toLowerCase()))
       .map(inv => ({
         id: inv.id,
@@ -96,7 +82,7 @@ export default function LogActivityDialog({ user, className }) {
         full_name: inv.full_name || inv.email?.split('@')[0],
         department_id: inv.department_id,
       }))
-  ], [users, invitations]);
+  ], [users, invites]);
 
   // Get target email for builder filtering
   const targetEmail = useMemo(() => {
@@ -107,9 +93,9 @@ export default function LogActivityDialog({ user, className }) {
     }
     
     // When admin logs on behalf of someone
-    const targetUser = allUsers.find(u => u.email?.toLowerCase() === onBehalfOf?.toLowerCase());
+    const targetUser = combinedUsers.find(u => u.email?.toLowerCase() === onBehalfOf?.toLowerCase());
     return (targetUser?.email || user.email).toLowerCase();
-  }, [onBehalfOf, allUsers, user]);
+  }, [onBehalfOf, combinedUsers, user]);
 
   // Filter builders assigned to current user
   const userBuilders = useMemo(() => {
