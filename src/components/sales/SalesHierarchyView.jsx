@@ -25,7 +25,6 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { format, startOfMonth, endOfMonth, subDays } from 'date-fns';
 import jsPDF from 'jspdf';
-import 'jspdf-autotable';
 
 const CATEGORY_CONFIG = {
   internal: { label: 'Internal Team', color: 'bg-blue-100 text-blue-700', icon: Users },
@@ -243,22 +242,20 @@ export default function SalesHierarchyView() {
     const doc = new jsPDF();
     doc.setFontSize(18);
     doc.text('Team Hierarchy Performance Report', 14, 20);
-    doc.setFontSize(11);
+    doc.setFontSize(10);
     doc.text(`Generated: ${format(new Date(), 'PPP')}`, 14, 28);
+    doc.text(`Total Members: ${summaryStats.totalMembers} | Total Walk-Ins: ${summaryStats.totalWalkIns} | Total Closures: ${summaryStats.totalClosures}`, 14, 35);
     
-    const tableData = allNodes.map(n => [
-      n.user.full_name,
-      CATEGORY_CONFIG[n.user.user_category || 'internal'].label,
-      n.self_metrics.walk_ins.toString(),
-      n.self_metrics.closures.toString(),
-      n.team_metrics.walk_ins.toString(),
-      n.team_metrics.closures.toString()
-    ]);
-    
-    doc.autoTable({
-      startY: 35,
-      head: [['Member', 'Category', 'Walk-Ins', 'Closures', 'Team Walk-Ins', 'Team Closures']],
-      body: tableData,
+    let yPos = 45;
+    doc.setFontSize(9);
+    allNodes.forEach((n, idx) => {
+      if (yPos > 270) {
+        doc.addPage();
+        yPos = 20;
+      }
+      const cat = CATEGORY_CONFIG[n.user.user_category || 'internal'].label;
+      doc.text(`${n.user.full_name} (${cat}) - Walk-Ins: ${n.self_metrics.walk_ins}, Closures: ${n.self_metrics.closures}`, 14, yPos);
+      yPos += 6;
     });
     
     doc.save('hierarchy-performance.pdf');
