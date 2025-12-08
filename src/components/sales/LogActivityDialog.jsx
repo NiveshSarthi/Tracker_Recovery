@@ -404,28 +404,25 @@ export default function LogActivityDialog({ user, className }) {
             </div>
           </div>
 
-          <div className="space-y-2">
-            <Label>Builder (Optional)</Label>
-              <Select 
-                value={formData.builder_email || 'none'} 
-                onValueChange={(v) => setFormData({ ...formData, builder_email: v === 'none' ? '' : v })}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder={userBuilders.length === 0 ? "No builders assigned to you" : "Select builder if applicable"} />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="none">None</SelectItem>
-                  {userBuilders.map(builder => (
-                    <SelectItem key={builder.id} value={builder.email}>
-                      {builder.builder_name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {userBuilders.length === 0 && (
-                <p className="text-xs text-amber-600">No builders assigned to you</p>
-              )}
-            </div>
+            <Select 
+              value={formData.builder_email || 'none'} 
+              onValueChange={(v) => setFormData({ ...formData, builder_email: v === 'none' ? '' : v })}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder={userBuilders.length === 0 ? "No builders assigned to you" : "Select builder if applicable"} />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">None</SelectItem>
+                {userBuilders.map(builder => (
+                  <SelectItem key={builder.id} value={builder.email}>
+                    {builder.builder_name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {userBuilders.length === 0 && (
+              <p className="text-xs text-amber-600">No builders assigned to you</p>
+            )}
           </div>
 
           <div className="grid grid-cols-2 gap-4">
