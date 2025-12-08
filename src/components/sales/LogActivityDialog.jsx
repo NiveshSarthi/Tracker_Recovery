@@ -51,6 +51,7 @@ export default function LogActivityDialog({ user, className }) {
     follow_up_date: '',
     status: 'new',
     lead_type: 'fresh_lead',
+    builder_email: '',
     notes: ''
   });
 
@@ -107,10 +108,20 @@ export default function LogActivityDialog({ user, className }) {
       const hasManager = currentUserData?.reports_to && currentUserData.reports_to !== '' && currentUserData.reports_to !== 'none';
       const reportingOfficer = hasManager ? allUsers.find(u => u.email?.toLowerCase() === currentUserData.reports_to?.toLowerCase()) : null;
 
-      // If no manager, route to admins (pending_assignment), otherwise pending review
-      const initialStatus = hasManager ? 'pending' : 'pending_assignment';
+      // Determine initial status based on builder selection
+      let initialStatus;
+      if (data.builder_email) {
+        // If builder selected, goes to builder first
+        initialStatus = 'pending_builder';
+      } else if (hasManager) {
+        // No builder but has manager, goes directly to manager
+        initialStatus = 'pending';
+      } else {
+        // No builder and no manager, needs assignment
+        initialStatus = 'pending_assignment';
+      }
 
-      await base44.entities.SalesActivity.create({
+      const activityData = await base44.entities.SalesActivity.create({
         user_email: targetUserEmail,
         created_on_behalf_of: onBehalfOf !== 'self' ? targetUserEmail : null,
         type: type,
@@ -124,12 +135,23 @@ export default function LogActivityDialog({ user, className }) {
             action: 'submitted',
             actor_email: user.email,
             timestamp: new Date().toISOString(),
-            note: 'Activity created'
+            note: data.builder_email ? 'Activity submitted for builder verification' : 'Activity created'
           }
         ]
       });
 
-      return { hasManager, reportingOfficer };
+      // Send notification to builder if selected
+      if (data.builder_email) {
+        await base44.entities.Notification.create({
+          user_email: data.builder_email,
+          type: 'review_requested',
+          title: 'Builder Verification Required',
+          message: `Sales activity from ${currentUserData?.full_name || targetUserEmail} requires your verification.`,
+          read: false
+        });
+      }
+
+      return { hasManager, reportingOfficer, hasBuilder: !!data.builder_email };
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['sales-activities'] });
@@ -138,9 +160,11 @@ export default function LogActivityDialog({ user, className }) {
       queryClient.invalidateQueries({ queryKey: ['sales-activities-check'] });
       queryClient.invalidateQueries({ queryKey: ['sales-hierarchy'] });
       
-      const { hasManager, reportingOfficer } = data;
+      const { hasManager, reportingOfficer, hasBuilder } = data;
       
-      if (hasManager && reportingOfficer) {
+      if (hasBuilder) {
+        toast.success('Sales Activity logged successfully. Sent to Builder for verification.');
+      } else if (hasManager && reportingOfficer) {
         toast.success(`Sales Activity logged successfully. This has been forwarded to your Reporting Officer: ${reportingOfficer.full_name || reportingOfficer.email}`);
       } else {
         toast.success('Sales Activity logged successfully.');
@@ -157,6 +181,7 @@ export default function LogActivityDialog({ user, className }) {
         follow_up_date: '',
         status: 'new',
         lead_type: 'fresh_lead',
+        builder_email: '',
         notes: ''
       });
       setOnBehalfOf('self');
@@ -306,6 +331,22 @@ export default function LogActivityDialog({ user, className }) {
                   <SelectItem value="repeat_lead">Repeat Lead</SelectItem>
                   <SelectItem value="referral_lead">Referral Lead</SelectItem>
                   <SelectItem value="channel_partner_lead">Channel Partner Lead</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label>Builder (Optional)</Label>
+              <Select value={formData.builder_email} onValueChange={(v) => setFormData({ ...formData, builder_email: v })}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select builder if applicable" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={null}>None</SelectItem>
+                  {salesUsers.map(u => (
+                    <SelectItem key={u.email} value={u.email}>
+                      {u.full_name || u.email}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>

@@ -398,6 +398,182 @@ export default function SalesPerformance() {
         </TabsContent>
 
         <TabsContent value="approvals">
+          {/* Builder Verification Section */}
+          <div className="mb-6">
+            <h2 className="text-lg font-semibold text-slate-900 mb-4 flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-orange-500 animate-pulse"/>
+              Builder Verification Queue
+            </h2>
+            <p className="text-sm text-slate-500 mb-4">
+              Activities requiring builder verification before reporting officer approval
+            </p>
+            <Card className="border-orange-200 bg-orange-50/30">
+              <CardContent className="p-0">
+                <Table>
+                  <TableHeader>
+                     <TableRow>
+                       <TableHead>Sales Member</TableHead>
+                       <TableHead>Activity</TableHead>
+                       <TableHead>Customer</TableHead>
+                       <TableHead>Date</TableHead>
+                       <TableHead>Builder</TableHead>
+                       <TableHead>Actions</TableHead>
+                     </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {activities
+                      .filter(a => {
+                         // Show to assigned builder or admin
+                         if (user.role === 'admin') return a.approval_status === 'pending_builder';
+                         return a.approval_status === 'pending_builder' && a.builder_email?.toLowerCase() === user.email?.toLowerCase();
+                      })
+                      .map(activity => (
+                        <TableRow key={activity.id}>
+                          <TableCell>
+                            <div className="flex items-center gap-2">
+                              <Avatar className="w-6 h-6">
+                                <AvatarFallback className="text-xs">{getInitials(getUserName(activity.user_email))}</AvatarFallback>
+                              </Avatar>
+                              <span className="text-sm font-medium">{getUserName(activity.user_email)}</span>
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant="outline">{activity.type === 'walk_in' ? 'Walk-In' : 'Closure'}</Badge>
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex flex-col">
+                              <span className="font-medium">{activity.customer_name}</span>
+                              <span className="text-xs text-slate-500">{activity.customer_email}</span>
+                            </div>
+                          </TableCell>
+                          <TableCell>{format(parseISO(activity.date), 'MMM d, p')}</TableCell>
+                          <TableCell>
+                            <div className="flex items-center gap-2">
+                              <Avatar className="w-6 h-6">
+                                <AvatarFallback className="bg-orange-100 text-orange-600 text-xs">
+                                  {getInitials(getUserName(activity.builder_email))}
+                                </AvatarFallback>
+                              </Avatar>
+                              <span className="text-sm">{getUserName(activity.builder_email)}</span>
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex gap-2">
+                              <Button 
+                                size="sm" 
+                                variant="outline"
+                                className="h-8"
+                                onClick={() => handleView(activity)}
+                              >
+                                <Eye className="w-3 h-3 mr-1" />
+                                View
+                              </Button>
+                              <Button 
+                                size="sm" 
+                                className="bg-emerald-600 hover:bg-emerald-700 h-8"
+                                onClick={async () => {
+                                  const creator = allUsers.find(u => u.email?.toLowerCase() === activity.user_email?.toLowerCase());
+                                  const hasManager = creator?.reports_to && creator.reports_to !== '';
+
+                                  const newLog = {
+                                    action: 'builder_approved',
+                                    actor_email: user.email,
+                                    timestamp: new Date().toISOString(),
+                                    note: 'Verified by builder'
+                                  };
+
+                                  await base44.entities.SalesActivity.update(activity.id, {
+                                    approval_status: hasManager ? 'pending' : 'pending_assignment',
+                                    builder_reviewed_by: user.email,
+                                    builder_reviewed_at: new Date().toISOString(),
+                                    workflow_logs: [...(activity.workflow_logs || []), newLog]
+                                  });
+
+                                  // Notify reporting officer and sales member
+                                  if (hasManager) {
+                                    await base44.entities.Notification.create({
+                                      user_email: creator.reports_to,
+                                      type: 'review_requested',
+                                      title: 'Activity Verified by Builder',
+                                      message: `Activity from ${creator.full_name || activity.user_email} has been verified and awaits your approval.`,
+                                      read: false
+                                    });
+                                  }
+
+                                  await base44.entities.Notification.create({
+                                    user_email: activity.user_email,
+                                    type: 'status_changed',
+                                    title: 'Builder Approved Your Activity',
+                                    message: `Your activity has been verified by the builder and forwarded for final approval.`,
+                                    read: false
+                                  });
+
+                                  queryClient.invalidateQueries({ queryKey: ['all-sales-activities'] });
+                                  toast.success('Activity verified and forwarded to reporting officer');
+                                }}
+                              >
+                                <CheckCircle2 className="w-3 h-3 mr-1" />
+                                Verify
+                              </Button>
+                              <Button 
+                                size="sm" 
+                                variant="destructive" 
+                                className="h-8"
+                                onClick={async () => {
+                                  const note = prompt("Enter reason for rejection:");
+                                  if (note) {
+                                    const newLog = {
+                                      action: 'builder_rejected',
+                                      actor_email: user.email,
+                                      timestamp: new Date().toISOString(),
+                                      note
+                                    };
+
+                                    await base44.entities.SalesActivity.update(activity.id, {
+                                      approval_status: 'builder_rejected',
+                                      builder_reviewed_by: user.email,
+                                      builder_reviewed_at: new Date().toISOString(),
+                                      builder_note: note,
+                                      workflow_logs: [...(activity.workflow_logs || []), newLog]
+                                    });
+
+                                    // Notify sales member
+                                    await base44.entities.Notification.create({
+                                      user_email: activity.user_email,
+                                      type: 'status_changed',
+                                      title: 'Builder Rejected Your Activity',
+                                      message: `Builder rejected your activity. Reason: ${note}. Please review and resubmit.`,
+                                      read: false
+                                    });
+
+                                    queryClient.invalidateQueries({ queryKey: ['all-sales-activities'] });
+                                    toast.success('Activity rejected and sent back to member');
+                                  }
+                                }}
+                              >
+                                Reject
+                              </Button>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                      {activities.filter(a => {
+                         if (user.role === 'admin') return a.approval_status === 'pending_builder';
+                         return a.approval_status === 'pending_builder' && a.builder_email?.toLowerCase() === user.email?.toLowerCase();
+                      }).length === 0 && (
+                        <TableRow>
+                          <TableCell colSpan={6} className="text-center py-4 text-slate-500">
+                            No activities pending builder verification
+                          </TableCell>
+                        </TableRow>
+                      )}
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Reporting Officer Approvals Section */}
           <div className="mb-6">
             <h2 className="text-lg font-semibold text-slate-900 mb-4">
               {user.role === 'admin' ? 'All Pending Approvals (Organization-Wide)' : 'Pending Approvals'}
@@ -543,6 +719,7 @@ export default function SalesPerformance() {
                     <TableHeader>
                       <TableRow>
                         <TableHead>Sales Member</TableHead>
+                        <TableHead>Activity</TableHead>
                         <TableHead>Activity Date</TableHead>
                         <TableHead>Action Required</TableHead>
                         <TableHead>Assign Manager</TableHead>
@@ -561,6 +738,9 @@ export default function SalesPerformance() {
                                  <div className="text-xs text-slate-500">Has no reporting officer</div>
                                </div>
                              </div>
+                           </TableCell>
+                           <TableCell>
+                             <Badge variant="outline">{activity.type === 'walk_in' ? 'Walk-In' : 'Closure'}</Badge>
                            </TableCell>
                            <TableCell>{format(parseISO(activity.date), 'MMM d, p')}</TableCell>
                            <TableCell className="text-amber-600 text-sm">
@@ -592,7 +772,7 @@ export default function SalesPerformance() {
                       ))}
                       {activities.filter(a => a.approval_status === 'pending_assignment').length === 0 && (
                          <TableRow>
-                           <TableCell colSpan={4} className="text-center py-4 text-slate-500">
+                           <TableCell colSpan={5} className="text-center py-4 text-slate-500">
                              No unassigned activities
                            </TableCell>
                          </TableRow>
