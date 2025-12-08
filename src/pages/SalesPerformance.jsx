@@ -1057,70 +1057,187 @@ export default function SalesPerformance() {
 
       {/* View Dialog */}
       <Dialog open={viewDialogOpen} onOpenChange={setViewDialogOpen}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader>
-            <DialogTitle>Activity Details</DialogTitle>
+        <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
+          <DialogHeader className="pb-4 border-b">
+            <DialogTitle className="text-xl">Activity Details</DialogTitle>
           </DialogHeader>
           {selectedActivity && (
-            <div className="space-y-4">
-              <div className="flex items-center gap-3 p-4 bg-slate-50 rounded-lg">
-                <Badge className={selectedActivity.type === 'walk_in' ? 'bg-blue-100 text-blue-700' : 'bg-emerald-100 text-emerald-700'}>
-                  {selectedActivity.type === 'walk_in' ? 'Walk-In' : 'Closure'}
+            <div className="space-y-6 py-4">
+              {/* Header Section */}
+              <div className="flex items-center justify-between p-4 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl border border-blue-100">
+                <div className="flex items-center gap-3">
+                  <div className="p-2 bg-white rounded-lg shadow-sm">
+                    {selectedActivity.type === 'walk_in' ? (
+                      <Footprints className="w-6 h-6 text-blue-600" />
+                    ) : (
+                      <CheckCircle2 className="w-6 h-6 text-emerald-600" />
+                    )}
+                  </div>
+                  <div>
+                    <Badge className={selectedActivity.type === 'walk_in' ? 'bg-blue-600 text-white' : 'bg-emerald-600 text-white'}>
+                      {selectedActivity.type === 'walk_in' ? 'Walk-In' : 'Closure'}
+                    </Badge>
+                    <p className="text-sm text-slate-600 mt-1 font-medium">
+                      {format(parseISO(selectedActivity.date), 'MMMM do, yyyy · h:mm a')}
+                    </p>
+                  </div>
+                </div>
+                <Badge variant="outline" className={`${
+                  selectedActivity.approval_status === 'approved' ? 'border-emerald-500 text-emerald-700 bg-emerald-50' :
+                  selectedActivity.approval_status === 'pending' ? 'border-amber-500 text-amber-700 bg-amber-50' :
+                  'border-slate-300 text-slate-600'
+                }`}>
+                  {selectedActivity.approval_status?.replace('_', ' ').toUpperCase() || 'PENDING'}
                 </Badge>
-                <span className="text-sm text-slate-500">
-                  {format(parseISO(selectedActivity.date), 'PPP p')}
-                </span>
               </div>
-              
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <Label className="text-slate-500">Sales Member</Label>
-                  <p className="font-medium">{getUserName(selectedActivity.user_email)}</p>
+
+              {/* Main Details Grid */}
+              <div className="grid grid-cols-2 gap-6">
+                <div className="space-y-2">
+                  <Label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Sales Member</Label>
+                  <div className="flex items-center gap-2 p-3 bg-slate-50 rounded-lg">
+                    <User className="w-4 h-4 text-indigo-600" />
+                    <p className="font-semibold text-slate-900">{getUserName(selectedActivity.user_email)}</p>
+                  </div>
                 </div>
-                <div>
-                  <Label className="text-slate-500">Customer Name</Label>
-                  <p className="font-medium">{selectedActivity.customer_name || '-'}</p>
-                </div>
-                <div>
-                  <Label className="text-slate-500">Phone</Label>
-                  <p className="font-medium">{selectedActivity.customer_phone || '-'}</p>
-                </div>
-                <div>
-                  <Label className="text-slate-500">Email</Label>
-                  <p className="font-medium">{selectedActivity.customer_email || '-'}</p>
-                </div>
-                <div>
-                  <Label className="text-slate-500">Source</Label>
-                  <p className="font-medium">{sourceLabels[selectedActivity.source] || '-'}</p>
-                </div>
-                <div>
-                  <Label className="text-slate-500">Status</Label>
-                  <p className="font-medium">{statusLabels[selectedActivity.status]?.label || '-'}</p>
-                </div>
-                <div>
-                  <Label className="text-slate-500">Property Interest</Label>
-                  <p className="font-medium">{selectedActivity.property_interest || '-'}</p>
-                </div>
-                <div>
-                  <Label className="text-slate-500">Follow-up Date</Label>
-                  <p className="font-medium">{selectedActivity.follow_up_date ? format(parseISO(selectedActivity.follow_up_date), 'PPP') : '-'}</p>
+                <div className="space-y-2">
+                  <Label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Customer Name</Label>
+                  <div className="flex items-center gap-2 p-3 bg-slate-50 rounded-lg">
+                    <User className="w-4 h-4 text-slate-600" />
+                    <p className="font-semibold text-slate-900">{selectedActivity.customer_name || '—'}</p>
+                  </div>
                 </div>
               </div>
-              
-              {selectedActivity.notes && (
-                <div>
-                  <Label className="text-slate-500">Notes</Label>
-                  <p className="mt-1 p-3 bg-slate-50 rounded-lg text-sm">{selectedActivity.notes}</p>
+
+              {/* Contact Information */}
+              <div className="grid grid-cols-2 gap-6">
+                <div className="space-y-2">
+                  <Label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Phone</Label>
+                  <div className="flex items-center gap-2 p-3 bg-slate-50 rounded-lg">
+                    <Phone className="w-4 h-4 text-blue-600" />
+                    <p className="font-medium text-slate-900">{selectedActivity.customer_phone || '—'}</p>
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Email</Label>
+                  <div className="flex items-center gap-2 p-3 bg-slate-50 rounded-lg">
+                    <Mail className="w-4 h-4 text-purple-600" />
+                    <p className="font-medium text-slate-900 truncate">{selectedActivity.customer_email || '—'}</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Activity Metadata */}
+              <div className="grid grid-cols-2 gap-6">
+                <div className="space-y-2">
+                  <Label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Source</Label>
+                  <div className="p-3 bg-slate-50 rounded-lg">
+                    <p className="font-semibold text-slate-900">{sourceLabels[selectedActivity.source] || '—'}</p>
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Status</Label>
+                  <div className="p-3 bg-slate-50 rounded-lg">
+                    <Badge className={statusLabels[selectedActivity.status]?.color || 'bg-slate-100 text-slate-700'}>
+                      {statusLabels[selectedActivity.status]?.label || '—'}
+                    </Badge>
+                  </div>
+                </div>
+              </div>
+
+              {/* Additional Details */}
+              <div className="grid grid-cols-2 gap-6">
+                <div className="space-y-2">
+                  <Label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Property Interest</Label>
+                  <div className="flex items-center gap-2 p-3 bg-slate-50 rounded-lg">
+                    <Building className="w-4 h-4 text-amber-600" />
+                    <p className="font-medium text-slate-900">{selectedActivity.property_interest || '—'}</p>
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Follow-up Date</Label>
+                  <div className="flex items-center gap-2 p-3 bg-slate-50 rounded-lg">
+                    <CalendarIcon className="w-4 h-4 text-emerald-600" />
+                    <p className="font-medium text-slate-900">
+                      {selectedActivity.follow_up_date ? format(parseISO(selectedActivity.follow_up_date), 'MMM d, yyyy') : '—'}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Deal Value for Closures */}
+              {selectedActivity.type === 'closure' && selectedActivity.deal_value && (
+                <div className="space-y-2">
+                  <Label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Deal Value</Label>
+                  <div className="flex items-center gap-2 p-4 bg-gradient-to-r from-emerald-50 to-green-50 rounded-lg border border-emerald-200">
+                    <DollarSign className="w-5 h-5 text-emerald-600" />
+                    <p className="text-2xl font-bold text-emerald-700">
+                      ${selectedActivity.deal_value?.toLocaleString()}
+                    </p>
+                  </div>
                 </div>
               )}
 
+              {/* Property Type & Walk-in At */}
+              {(selectedActivity.property_type || selectedActivity.walk_in_at) && (
+                <div className="grid grid-cols-2 gap-6">
+                  {selectedActivity.property_type && (
+                    <div className="space-y-2">
+                      <Label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Property Type</Label>
+                      <div className="p-3 bg-slate-50 rounded-lg">
+                        <p className="font-semibold text-slate-900 capitalize">{selectedActivity.property_type}</p>
+                      </div>
+                    </div>
+                  )}
+                  {selectedActivity.walk_in_at && selectedActivity.walk_in_at.length > 0 && (
+                    <div className="space-y-2">
+                      <Label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Walk-in At</Label>
+                      <div className="flex flex-wrap gap-1 p-3 bg-slate-50 rounded-lg">
+                        {selectedActivity.walk_in_at.map((location, i) => (
+                          <Badge key={i} variant="outline" className="text-xs">{location}</Badge>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Notes Section */}
+              {selectedActivity.notes && (
+                <div className="space-y-2">
+                  <Label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Notes</Label>
+                  <div className="p-4 bg-blue-50 rounded-lg border border-blue-100">
+                    <p className="text-sm text-slate-700 leading-relaxed">{selectedActivity.notes}</p>
+                  </div>
+                </div>
+              )}
+
+              {/* Reviewer Feedback */}
               {selectedActivity.reviewer_note && (
-                <div className="border-t pt-4 mt-4">
-                  <Label className="text-red-600 font-semibold">Reviewer Feedback</Label>
-                  <p className="mt-1 p-3 bg-red-50 border border-red-100 rounded-lg text-sm text-red-800">
-                    {selectedActivity.reviewer_note}
-                  </p>
-                  <p className="text-xs text-slate-400 mt-1">Reviewed by {selectedActivity.reviewed_by}</p>
+                <div className="space-y-2 pt-4 border-t">
+                  <Label className="text-xs font-semibold text-red-600 uppercase tracking-wide flex items-center gap-2">
+                    <AlertCircle className="w-4 h-4" />
+                    Reviewer Feedback
+                  </Label>
+                  <div className="p-4 bg-red-50 border border-red-200 rounded-lg">
+                    <p className="text-sm text-red-800 leading-relaxed">{selectedActivity.reviewer_note}</p>
+                    <p className="text-xs text-red-600 mt-2 font-medium">
+                      Reviewed by {selectedActivity.reviewed_by} on {selectedActivity.reviewed_at ? format(parseISO(selectedActivity.reviewed_at), 'MMM d, yyyy') : ''}
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {/* Builder Review */}
+              {selectedActivity.builder_note && (
+                <div className="space-y-2 pt-4 border-t">
+                  <Label className="text-xs font-semibold text-orange-600 uppercase tracking-wide">Builder Feedback</Label>
+                  <div className="p-4 bg-orange-50 border border-orange-200 rounded-lg">
+                    <p className="text-sm text-orange-800 leading-relaxed">{selectedActivity.builder_note}</p>
+                    <p className="text-xs text-orange-600 mt-2 font-medium">
+                      Reviewed by {selectedActivity.builder_reviewed_by}
+                    </p>
+                  </div>
                 </div>
               )}
             </div>
