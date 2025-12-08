@@ -117,10 +117,10 @@ export default function LogActivityDialog({ user, builders, allUsers, department
     });
   }, [buildersData, user?.role, targetEmail]);
 
-  const salesUsers = allUsers.filter(u => 
+  const salesUsers = combinedUsers.filter(u => 
     u.department_id && 
     salesDeptIds.includes(u.department_id) &&
-    u.active !== false // Only show active users
+    u.active !== false
   );
 
 
@@ -135,10 +135,10 @@ export default function LogActivityDialog({ user, builders, allUsers, department
       const targetUserEmail = onBehalfOf === 'self' ? user.email : onBehalfOf;
       
       // Check if user reports to someone (case insensitive email match)
-      const currentUserData = allUsers.find(u => u.email?.toLowerCase() === targetUserEmail?.toLowerCase());
+      const currentUserData = combinedUsers.find(u => u.email?.toLowerCase() === targetUserEmail?.toLowerCase());
       // Ensure we treat empty string as no manager
       const hasManager = currentUserData?.reports_to && currentUserData.reports_to !== '' && currentUserData.reports_to !== 'none';
-      const reportingOfficer = hasManager ? allUsers.find(u => u.email?.toLowerCase() === currentUserData.reports_to?.toLowerCase()) : null;
+      const reportingOfficer = hasManager ? combinedUsers.find(u => u.email?.toLowerCase() === currentUserData.reports_to?.toLowerCase()) : null;
 
       // Determine initial status based on builder selection
       let initialStatus;
