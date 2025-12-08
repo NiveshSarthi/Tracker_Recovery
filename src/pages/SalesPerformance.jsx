@@ -19,7 +19,12 @@ import {
   DollarSign,
   Building,
   TrendingUp,
-  Loader2
+  Loader2,
+  Target,
+  Zap,
+  BarChart3,
+  AlertCircle,
+  Sparkles
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -349,10 +354,16 @@ export default function SalesPerformance() {
   return (
     <div className="p-6 lg:p-8 space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-2">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Sales Performance</h1>
-          <p className="text-slate-500 mt-1">Track targets, daily efforts, and achievements</p>
+          <h1 className="text-4xl font-bold bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 bg-clip-text text-transparent flex items-center gap-3">
+            <Zap className="w-10 h-10 text-indigo-600" />
+            Sales Performance
+          </h1>
+          <p className="text-slate-600 mt-2 flex items-center gap-2 ml-1">
+            <BarChart3 className="w-4 h-4 text-purple-500" />
+            Track targets, daily efforts, and achievements
+          </p>
         </div>
         <div className="flex items-center gap-2">
            <DailyPerformanceUpdate user={user} projects={projects} />
@@ -360,20 +371,52 @@ export default function SalesPerformance() {
       </div>
 
       <Tabs defaultValue="overview" className="w-full">
-        <TabsList className="mb-6 flex-wrap h-auto gap-2">
-          <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="leads">Assigned Leads</TabsTrigger>
-          <TabsTrigger value="comparison">Member Comparison</TabsTrigger>
-          <TabsTrigger value="targets">Targets & KPIs</TabsTrigger>
-          <TabsTrigger value="hierarchy">Hierarchy View</TabsTrigger>
-          <TabsTrigger value="approvals">Approvals</TabsTrigger>
-          <TabsTrigger value="activities">Activity Logs</TabsTrigger>
-          {user.role === 'admin' && <TabsTrigger value="monitor" className="text-indigo-600">Workflow Monitor</TabsTrigger>}
+        <TabsList className="mb-6 flex-wrap h-auto gap-2 p-2 bg-gradient-to-r from-slate-50 to-slate-100 border-2 border-slate-200">
+          <TabsTrigger value="overview" className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-indigo-500 data-[state=active]:to-purple-500 data-[state=active]:text-white">
+            <BarChart3 className="w-4 h-4 mr-2" />
+            Overview
+          </TabsTrigger>
+          <TabsTrigger value="leads" className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-500 data-[state=active]:to-cyan-500 data-[state=active]:text-white">
+            <User className="w-4 h-4 mr-2" />
+            Assigned Leads
+          </TabsTrigger>
+          <TabsTrigger value="comparison" className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-emerald-500 data-[state=active]:to-teal-500 data-[state=active]:text-white">
+            <TrendingUp className="w-4 h-4 mr-2" />
+            Member Comparison
+          </TabsTrigger>
+          <TabsTrigger value="targets" className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-amber-500 data-[state=active]:to-orange-500 data-[state=active]:text-white">
+            <Target className="w-4 h-4 mr-2" />
+            Targets & KPIs
+          </TabsTrigger>
+          <TabsTrigger value="hierarchy" className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-500 data-[state=active]:to-pink-500 data-[state=active]:text-white">
+            Hierarchy View
+          </TabsTrigger>
+          <TabsTrigger value="approvals" className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-red-500 data-[state=active]:to-rose-500 data-[state=active]:text-white">
+            <CheckCircle2 className="w-4 h-4 mr-2" />
+            Approvals
+          </TabsTrigger>
+          <TabsTrigger value="activities" className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-slate-600 data-[state=active]:to-slate-700 data-[state=active]:text-white">
+            Activity Logs
+          </TabsTrigger>
+          {user.role === 'admin' && (
+            <TabsTrigger value="monitor" className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-indigo-600 data-[state=active]:to-purple-600 data-[state=active]:text-white">
+              <AlertCircle className="w-4 h-4 mr-2" />
+              Workflow Monitor
+            </TabsTrigger>
+          )}
         </TabsList>
 
         <TabsContent value="overview">
           <div className="mb-8">
-            <h2 className="text-lg font-semibold text-slate-900 mb-4">Deep Dive Analytics</h2>
+            <div className="flex items-center gap-3 mb-6">
+              <div className="p-3 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-xl shadow-lg">
+                <Sparkles className="w-6 h-6 text-white" />
+              </div>
+              <div>
+                <h2 className="text-2xl font-bold text-slate-900">Deep Dive Analytics</h2>
+                <p className="text-sm text-slate-500">Comprehensive performance insights and metrics</p>
+              </div>
+            </div>
             <SalesKPIDashboard 
               currentUser={user} 
               users={allUsers} 
@@ -416,14 +459,21 @@ export default function SalesPerformance() {
         <TabsContent value="approvals">
           {/* Builder Verification Section (Sales Activities) */}
           <div className="mb-6">
-            <h2 className="text-lg font-semibold text-slate-900 mb-4 flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-orange-500 animate-pulse"/>
-              Builder Verification Queue
-            </h2>
-            <p className="text-sm text-slate-500 mb-4">
-              Activities requiring builder verification before reporting officer approval
-            </p>
-            <Card className="border-orange-200 bg-orange-50/30">
+            <div className="flex items-center gap-3 mb-4 p-4 bg-gradient-to-r from-orange-50 to-amber-50 rounded-xl border-2 border-orange-200">
+              <div className="p-2 bg-gradient-to-br from-orange-500 to-amber-500 rounded-lg shadow-lg">
+                <Building className="w-6 h-6 text-white" />
+              </div>
+              <div>
+                <h2 className="text-xl font-bold text-orange-900 flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-orange-500 animate-pulse"/>
+                  Builder Verification Queue
+                </h2>
+                <p className="text-sm text-orange-700">
+                  Activities requiring builder verification before reporting officer approval
+                </p>
+              </div>
+            </div>
+            <Card className="border-2 border-orange-300 bg-gradient-to-br from-orange-50/50 to-white shadow-lg">
               <CardContent className="p-0">
                 <Table>
                   <TableHeader>
@@ -591,15 +641,22 @@ export default function SalesPerformance() {
 
           {/* Reporting Officer Approvals Section */}
           <div className="mb-6">
-            <h2 className="text-lg font-semibold text-slate-900 mb-4">
-              {user.role === 'admin' ? 'All Pending Approvals (Organization-Wide)' : 'Pending Approvals'}
-            </h2>
-            <p className="text-sm text-slate-500 mb-4">
-              {user.role === 'admin' 
-                ? 'View all activities pending approval from reporting officers across the organization'
-                : 'Activities submitted to you for review'}
-            </p>
-            <Card>
+            <div className="flex items-center gap-3 mb-4 p-4 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl border-2 border-blue-200">
+              <div className="p-2 bg-gradient-to-br from-blue-500 to-indigo-500 rounded-lg shadow-lg">
+                <CheckCircle2 className="w-6 h-6 text-white" />
+              </div>
+              <div>
+                <h2 className="text-xl font-bold text-blue-900">
+                  {user.role === 'admin' ? 'All Pending Approvals (Organization-Wide)' : 'Pending Approvals'}
+                </h2>
+                <p className="text-sm text-blue-700">
+                  {user.role === 'admin' 
+                    ? 'View all activities pending approval from reporting officers across the organization'
+                    : 'Activities submitted to you for review'}
+                </p>
+              </div>
+            </div>
+            <Card className="border-2 border-blue-200 shadow-lg">
               <CardContent className="p-0">
                 <Table>
                   <TableHeader>
@@ -725,11 +782,21 @@ export default function SalesPerformance() {
           {/* Admin Section: Unassigned Activities */}
           {user.role === 'admin' && (
             <div className="mb-6">
-              <h2 className="text-lg font-semibold text-slate-900 mb-4 flex items-center gap-2">
-                 <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse"/>
-                 Action Required: Missing Reporting Officer
-              </h2>
-              <Card className="border-red-200 bg-red-50/30">
+              <div className="flex items-center gap-3 mb-4 p-4 bg-gradient-to-r from-red-50 to-rose-50 rounded-xl border-2 border-red-300">
+                <div className="p-2 bg-gradient-to-br from-red-500 to-rose-500 rounded-lg shadow-lg animate-pulse">
+                  <AlertCircle className="w-6 h-6 text-white" />
+                </div>
+                <div>
+                  <h2 className="text-xl font-bold text-red-900 flex items-center gap-2">
+                    <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse"/>
+                    Action Required: Missing Reporting Officer
+                  </h2>
+                  <p className="text-sm text-red-700">
+                    These activities need a reporting officer assignment
+                  </p>
+                </div>
+              </div>
+              <Card className="border-2 border-red-300 bg-gradient-to-br from-red-50/50 to-white shadow-lg">
                 <CardContent className="p-0">
                   <Table>
                     <TableHeader>
@@ -804,9 +871,14 @@ export default function SalesPerformance() {
         {user.role === 'admin' && (
           <TabsContent value="monitor">
             <div className="space-y-6">
-               <div>
-                  <h2 className="text-lg font-semibold text-slate-900 mb-2">Workflow Monitor</h2>
-                  <p className="text-slate-500 mb-4">Track approval delays and audit trails.</p>
+               <div className="flex items-center gap-3 mb-4 p-4 bg-gradient-to-r from-purple-50 to-indigo-50 rounded-xl border-2 border-purple-200">
+                <div className="p-2 bg-gradient-to-br from-purple-500 to-indigo-500 rounded-lg shadow-lg">
+                  <AlertCircle className="w-6 h-6 text-white" />
+                </div>
+                <div>
+                  <h2 className="text-2xl font-bold text-purple-900">Workflow Monitor</h2>
+                  <p className="text-sm text-purple-700">Track approval delays and audit trails</p>
+                </div>
                </div>
 
                <Card>
@@ -908,7 +980,15 @@ export default function SalesPerformance() {
         <TabsContent value="activities">
           {/* Detailed Activity Log Section */}
           <div>
-            <h2 className="text-lg font-semibold text-slate-900 mb-4">Activity Logs</h2>
+            <div className="flex items-center gap-3 mb-6 p-4 bg-gradient-to-r from-slate-50 to-slate-100 rounded-xl border-2 border-slate-200">
+              <div className="p-2 bg-gradient-to-br from-slate-600 to-slate-700 rounded-lg shadow-lg">
+                <Footprints className="w-6 h-6 text-white" />
+              </div>
+              <div>
+                <h2 className="text-2xl font-bold text-slate-900">Activity Logs</h2>
+                <p className="text-sm text-slate-600">Complete history of all sales activities</p>
+              </div>
+            </div>
             
             {/* Filters */}
             <Card className="mb-6">
