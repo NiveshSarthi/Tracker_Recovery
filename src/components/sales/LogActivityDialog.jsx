@@ -55,6 +55,7 @@ export default function LogActivityDialog({ user, className }) {
     follow_up_date: '',
     status: 'new',
     lead_type: 'fresh_lead',
+    lead_quality: '',
     builder_email: '',
     notes: ''
   });
@@ -207,6 +208,7 @@ export default function LogActivityDialog({ user, className }) {
         follow_up_date: '',
         status: 'new',
         lead_type: 'fresh_lead',
+        lead_quality: '',
         builder_email: '',
         notes: ''
       });
@@ -402,6 +404,19 @@ export default function LogActivityDialog({ user, className }) {
                 </SelectContent>
               </Select>
             </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label>Lead Quality (RM Feedback)</Label>
+            <Select value={formData.lead_quality} onValueChange={(v) => setFormData({ ...formData, lead_quality: v })}>
+              <SelectTrigger>
+                <SelectValue placeholder="Select lead quality" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="genuine">Genuine</SelectItem>
+                <SelectItem value="not_genuine">Not Genuine</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
 
           <div className="space-y-2">

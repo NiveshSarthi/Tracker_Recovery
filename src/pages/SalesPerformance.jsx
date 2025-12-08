@@ -1279,6 +1279,18 @@ export default function SalesPerformance() {
                 </div>
               )}
 
+              {/* Lead Quality */}
+              {selectedActivity.lead_quality && (
+                <div className="space-y-2">
+                  <Label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Lead Quality (RM Feedback)</Label>
+                  <div className="p-3 bg-slate-50 rounded-lg">
+                    <Badge className={selectedActivity.lead_quality === 'genuine' ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}>
+                      {selectedActivity.lead_quality === 'genuine' ? 'Genuine' : 'Not Genuine'}
+                    </Badge>
+                  </div>
+                </div>
+              )}
+
               {/* Notes Section */}
               {selectedActivity.notes && (
                 <div className="space-y-2">
