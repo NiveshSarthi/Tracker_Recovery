@@ -83,26 +83,36 @@ export default function LogActivityDialog({ user, className }) {
     enabled: !!user,
   });
 
+  // Get target email for builder filtering
+  const targetEmail = useMemo(() => {
+    if (!user?.email) return null;
+    
+    if (onBehalfOf === 'self') {
+      return user.email.toLowerCase();
+    }
+    
+    // When admin logs on behalf of someone
+    const targetUser = allUsers.find(u => u.email?.toLowerCase() === onBehalfOf?.toLowerCase());
+    return (targetUser?.email || user.email).toLowerCase();
+  }, [onBehalfOf, allUsers, user]);
+
   // Filter builders assigned to current user
-  const currentUserData = onBehalfOf === 'self' 
-    ? users.find(u => u.email?.toLowerCase() === user?.email?.toLowerCase())
-    : users.find(u => u.email?.toLowerCase() === onBehalfOf?.toLowerCase());
-  
-  const targetEmail = (currentUserData?.email || user?.email)?.toLowerCase();
-  
-  // Admin sees all active builders, others see only assigned builders
-  const userBuilders = React.useMemo(() => {
+  const userBuilders = useMemo(() => {
     if (!buildersData || buildersData.length === 0) return [];
+    if (!targetEmail) return [];
     
     const activeBuilders = buildersData.filter(b => b.is_active !== false);
     
+    // Admin sees all active builders
     if (user?.role === 'admin') {
       return activeBuilders;
     }
     
+    // Regular users see only assigned builders
     return activeBuilders.filter(builder => {
       if (!builder.assigned_users || !Array.isArray(builder.assigned_users)) return false;
-      return builder.assigned_users.some(email => email?.toLowerCase() === targetEmail);
+      const normalizedAssignments = builder.assigned_users.map(e => e?.toLowerCase());
+      return normalizedAssignments.includes(targetEmail);
     });
   }, [buildersData, user?.role, targetEmail]);
 
