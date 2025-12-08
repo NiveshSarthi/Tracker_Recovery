@@ -55,7 +55,8 @@ const HierarchyRow = ({ node, level = 0, targets = {} }) => {
   };
 
   const ranking = getRankingBadge();
-  const category = CATEGORY_CONFIG[node.user.user_category || 'internal'];
+  const userCategory = node.user.user_category || 'internal';
+  const category = CATEGORY_CONFIG[userCategory];
 
   return (
     <>
@@ -189,7 +190,8 @@ export default function SalesHierarchyView() {
     if (!data?.hierarchy) return [];
     
     const filterNode = (node) => {
-      const categoryMatch = selectedCategory === 'all' || node.user.user_category === selectedCategory;
+      const userCategory = node.user.user_category || 'internal';
+      const categoryMatch = selectedCategory === 'all' || userCategory === selectedCategory;
       const territoryMatch = filterTerritory === 'all' || node.user.territory === filterTerritory;
       
       let performanceMatch = true;
