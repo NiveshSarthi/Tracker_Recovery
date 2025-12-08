@@ -111,11 +111,13 @@ export default function LogSalesActivity() {
     return allUsers.find(u => u.email?.toLowerCase() === onBehalfOf?.toLowerCase());
   }, [onBehalfOf, allUsers, user]);
 
-  const targetEmail = (currentUserData?.email || user?.email)?.toLowerCase();
+  const targetEmail = useMemo(() => {
+    return (currentUserData?.email || user?.email)?.toLowerCase();
+  }, [currentUserData, user]);
 
   // Filter builders assigned to current user
   const userBuilders = useMemo(() => {
-    if (!buildersData || buildersData.length === 0) return [];
+    if (!buildersData || buildersData.length === 0 || !targetEmail) return [];
     
     const activeBuilders = buildersData.filter(b => b.is_active !== false);
     
