@@ -248,6 +248,37 @@ export default function LogActivityDialog({ user, className }) {
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
+              <Label>Lead Name *</Label>
+              <Input
+                required
+                value={formData.customer_name}
+                onChange={(e) => setFormData({ ...formData, customer_name: e.target.value })}
+                placeholder="Enter lead name"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Phone *</Label>
+              <Input
+                required
+                value={formData.customer_phone}
+                onChange={(e) => setFormData({ ...formData, customer_phone: e.target.value })}
+                placeholder="Enter phone number"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label>Email</Label>
+            <Input
+              type="email"
+              value={formData.customer_email}
+              onChange={(e) => setFormData({ ...formData, customer_email: e.target.value })}
+              placeholder="Enter email address"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
               <Label>Lead Source</Label>
               <Select value={formData.source} onValueChange={(v) => setFormData({ ...formData, source: v })}>
                 <SelectTrigger>
@@ -276,27 +307,6 @@ export default function LogActivityDialog({ user, className }) {
                   <SelectItem value="channel_partner_lead">Channel Partner Lead</SelectItem>
                 </SelectContent>
               </Select>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label>Lead Name *</Label>
-              <Input
-                required
-                value={formData.customer_name}
-                onChange={(e) => setFormData({ ...formData, customer_name: e.target.value })}
-                placeholder="Enter lead name"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label>Phone *</Label>
-              <Input
-                required
-                value={formData.customer_phone}
-                onChange={(e) => setFormData({ ...formData, customer_phone: e.target.value })}
-                placeholder="Enter phone number"
-              />
             </div>
           </div>
 
