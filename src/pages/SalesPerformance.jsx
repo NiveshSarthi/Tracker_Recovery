@@ -479,30 +479,27 @@ export default function SalesPerformance() {
                                   <Eye className="w-3 h-3 mr-1" />
                                   View
                                 </Button>
-                                {user.role !== 'admin' && (
-                                  <>
-                                    <Button 
-                                      size="sm" 
-                                      className="bg-emerald-600 hover:bg-emerald-700 h-8"
-                                      onClick={() => approvalMutation.mutate({ id: activity.id, status: 'approved', activity })}
-                                    >
-                                      Approve
-                                    </Button>
-                                    <Button 
-                                      size="sm" 
-                                      variant="destructive" 
-                                      className="h-8"
-                                      onClick={() => {
-                                        const note = prompt("Enter reason for requesting changes:");
-                                        if (note) {
-                                           approvalMutation.mutate({ id: activity.id, status: 'changes_requested', note, activity });
-                                        }
-                                      }}
-                                    >
-                                      Request Changes
-                                    </Button>
-                                  </>
-                                )}
+                                <Button 
+                                  size="sm" 
+                                  className="bg-emerald-600 hover:bg-emerald-700 h-8"
+                                  onClick={() => approvalMutation.mutate({ id: activity.id, status: 'approved', activity })}
+                                >
+                                  <CheckCircle2 className="w-3 h-3 mr-1" />
+                                  Approve
+                                </Button>
+                                <Button 
+                                  size="sm" 
+                                  variant="destructive" 
+                                  className="h-8"
+                                  onClick={() => {
+                                    const note = prompt("Enter reason for requesting changes:");
+                                    if (note) {
+                                       approvalMutation.mutate({ id: activity.id, status: 'changes_requested', note, activity });
+                                    }
+                                  }}
+                                >
+                                  Request Changes
+                                </Button>
                               </div>
                             </TableCell>
                           </TableRow>
