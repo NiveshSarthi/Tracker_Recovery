@@ -72,6 +72,11 @@ export default function LogActivityDialog({ user, className }) {
     queryFn: () => base44.entities.UserInvitation.filter({ status: 'accepted' }, '-created_date', 500),
   });
 
+  const { data: builders = [] } = useQuery({
+    queryKey: ['builders'],
+    queryFn: () => base44.entities.Builder.filter({ is_active: true }, 'builder_name'),
+  });
+
   // Get sales department users
   const salesDeptIds = departments.filter(d => d.name?.toLowerCase().includes('sales')).map(d => d.id);
   
@@ -92,6 +97,14 @@ export default function LogActivityDialog({ user, className }) {
     salesDeptIds.includes(u.department_id) &&
     u.active !== false // Only show active users
   );
+
+  // Get builders assigned to current user
+  const currentUserData = onBehalfOf === 'self' 
+    ? users.find(u => u.email?.toLowerCase() === user?.email?.toLowerCase())
+    : users.find(u => u.email?.toLowerCase() === onBehalfOf?.toLowerCase());
+  
+  const userBuilderIds = currentUserData?.builder_ids || [];
+  const userBuilders = builders.filter(b => userBuilderIds.includes(b.id));
 
   const { data: existingActivities = [] } = useQuery({
     queryKey: ['sales-activities-check'],

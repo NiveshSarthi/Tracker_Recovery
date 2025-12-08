@@ -98,6 +98,11 @@ export default function UserManagement() {
     queryFn: () => base44.entities.Department.list('name'),
   });
 
+  const { data: builders = [] } = useQuery({
+    queryKey: ['builders'],
+    queryFn: () => base44.entities.Builder.filter({ is_active: true }, 'builder_name'),
+  });
+
   const { data: invitations = [] } = useQuery({
     queryKey: ['invitations'],
     queryFn: () => base44.entities.UserInvitation.list('-created_date', 1000),
