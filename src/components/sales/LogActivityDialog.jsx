@@ -483,7 +483,7 @@ export default function LogActivityDialog({ user, builders, allUsers, department
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label className="text-sm font-semibold">Lead Quality (RM Feedback)</Label>
+                <Label className="text-sm font-semibold">Lead Quality</Label>
                 <Select value={formData.lead_quality} onValueChange={(v) => setFormData({ ...formData, lead_quality: v })}>
                   <SelectTrigger className="h-11">
                     <SelectValue placeholder="Select quality" />
