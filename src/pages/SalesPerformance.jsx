@@ -71,6 +71,7 @@ import DailyPerformanceUpdate from '@/components/sales/DailyPerformanceUpdate';
 import TargetVsActual from '@/components/sales/TargetVsActual';
 import SalesMemberComparison from '@/components/sales/SalesMemberComparison';
 import AssignedLeadsSection from '@/components/sales/AssignedLeadsSection';
+import BuilderLeadVerificationQueue from '@/components/leads/BuilderLeadVerificationQueue';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 const sourceLabels = {
@@ -399,7 +400,10 @@ export default function SalesPerformance() {
         </TabsContent>
 
         <TabsContent value="approvals">
-          {/* Builder Verification Section */}
+          {/* Builder Lead Verification Queue */}
+          <BuilderLeadVerificationQueue user={user} allUsers={allUsers} />
+
+          {/* Builder Verification Section (Sales Activities) */}
           <div className="mb-6">
             <h2 className="text-lg font-semibold text-slate-900 mb-4 flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-orange-500 animate-pulse"/>
