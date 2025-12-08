@@ -284,27 +284,6 @@ export default function LeadDetailDialog({ lead, open, onOpenChange, salesUsers 
                   </Select>
                 </div>
 
-                {/* Builder Selection - Only shown when contact_status = 'interested' */}
-                {formData.contact_status === 'interested' && (
-                  <div className="space-y-2">
-                    <Label className="flex items-center gap-2">
-                      Builder *
-                      <AlertCircle className="w-4 h-4 text-amber-500" />
-                    </Label>
-                    <Select value={formData.builder_email || ''} onValueChange={(v) => setFormData({ ...formData, builder_email: v })}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select builder" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {builders.map(b => (
-                          <SelectItem key={b.id} value={b.email}>{b.builder_name}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <p className="text-xs text-slate-500">Builder validation required for interested leads</p>
-                  </div>
-                )}
-
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label>Property Interest</Label>
