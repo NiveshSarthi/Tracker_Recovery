@@ -327,6 +327,19 @@ export default function LogActivityDialog({ user, className }) {
             </div>
           )}
 
+          <div className="space-y-2">
+            <Label>Activity Type *</Label>
+            <Select value={type} onValueChange={setType}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="walk_in">Walk-In</SelectItem>
+                <SelectItem value="closure">Closure / Booking</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>Lead Name *</Label>
