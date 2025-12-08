@@ -35,6 +35,7 @@ import MarketingKPITracking from './pages/MarketingKPITracking';
 import Leads from './pages/Leads';
 import BuilderManagement from './pages/BuilderManagement';
 import MyActivity from './pages/MyActivity';
+import LogSalesActivity from './pages/LogSalesActivity';
 import __Layout from './Layout.jsx';
 
 
@@ -76,6 +77,7 @@ export const PAGES = {
     "Leads": Leads,
     "BuilderManagement": BuilderManagement,
     "MyActivity": MyActivity,
+    "LogSalesActivity": LogSalesActivity,
 }
 
 export const pagesConfig = {
