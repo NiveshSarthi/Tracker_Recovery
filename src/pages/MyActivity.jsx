@@ -587,3 +587,6 @@ export default function MyActivity() {
     </div>
   );
 }
+    </div>
+  );
+}
