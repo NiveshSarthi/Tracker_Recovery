@@ -1,4 +1,4 @@
-// Updated: Lead Name, Phone*, Lead Type, Project/Requirement fields
+// UPDATED v2: Lead Name*, Phone*, Lead Type dropdown, conditional Follow-up Date
 import React, { useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
