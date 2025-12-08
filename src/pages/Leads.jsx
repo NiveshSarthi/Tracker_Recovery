@@ -270,192 +270,253 @@ export default function Leads() {
   }
 
   return (
-    <div className="p-6 lg:p-8 space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Leads Management</h1>
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50">
+      <div className="p-6 lg:p-8 space-y-6">
+        {/* Header */}
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+          <div>
+            <h1 className="text-3xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
+              Leads Management
+            </h1>
+            {!isSalesMember && (
+              <p className="text-slate-600 mt-1 flex items-center gap-2">
+                <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 animate-pulse"></span>
+                Import, assign, track, and convert leads
+              </p>
+            )}
+          </div>
           {!isSalesMember && (
-            <p className="text-slate-500 mt-1">Import, assign, track, and convert leads</p>
+            <div className="flex gap-3">
+              <Button variant="outline" onClick={exportToCSV} className="border-indigo-200 hover:bg-indigo-50">
+                <Download className="w-4 h-4 mr-2" />
+                Export
+              </Button>
+              <Button onClick={() => setShowImportDialog(true)} className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 shadow-lg shadow-indigo-500/30">
+                <Upload className="w-4 h-4 mr-2" />
+                Import CSV
+              </Button>
+            </div>
           )}
         </div>
-        {!isSalesMember && (
-          <div className="flex gap-2">
-            <Button variant="outline" onClick={exportToCSV}>
-              <Download className="w-4 h-4 mr-2" />
-              Export
-            </Button>
-            <Button onClick={() => setShowImportDialog(true)} className="bg-indigo-600 hover:bg-indigo-700">
-              <Upload className="w-4 h-4 mr-2" />
-              Import CSV
-            </Button>
-          </div>
-        )}
-      </div>
 
-      {/* Stats Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-4">
-        <Card>
-          <CardContent className="p-4">
-            <div className="text-2xl font-bold text-slate-900">{stats.total}</div>
-            <div className="text-xs text-slate-500">Total Leads</div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4">
-            <div className="text-2xl font-bold text-red-600">{stats.notContacted}</div>
-            <div className="text-xs text-slate-500">Not Contacted</div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4">
-            <div className="text-2xl font-bold text-blue-600">{stats.contacted}</div>
-            <div className="text-xs text-slate-500">Contacted</div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4">
-            <div className="text-2xl font-bold text-green-600">{stats.interested}</div>
-            <div className="text-xs text-slate-500">Interested</div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4">
-            <div className="text-2xl font-bold text-purple-600">{stats.assigned}</div>
-            <div className="text-xs text-slate-500">Assigned</div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4">
-            <div className="text-2xl font-bold text-emerald-600">{stats.closedWon}</div>
-            <div className="text-xs text-slate-500">Won</div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4">
-            <div className="text-2xl font-bold text-indigo-600">{stats.conversionRate}%</div>
-            <div className="text-xs text-slate-500">Conversion</div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Filters */}
-      <Card>
-        <CardContent className="p-4">
-          <div className="flex flex-wrap gap-3">
-            <div className="relative flex-1 min-w-[200px]">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-              <Input
-                placeholder="Search leads..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-10"
-              />
-            </div>
-            <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className="w-[150px]">
-                <SelectValue placeholder="Status" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Status</SelectItem>
-                {Object.entries(statusConfig).map(([key, val]) => (
-                  <SelectItem key={key} value={key}>{val.label}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Select value={priorityFilter} onValueChange={setPriorityFilter}>
-              <SelectTrigger className="w-[140px]">
-                <SelectValue placeholder="Priority" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Priority</SelectItem>
-                <SelectItem value="low">Low</SelectItem>
-                <SelectItem value="medium">Medium</SelectItem>
-                <SelectItem value="high">High</SelectItem>
-                <SelectItem value="urgent">Urgent</SelectItem>
-              </SelectContent>
-            </Select>
-            <Select value={contactStatusFilter} onValueChange={setContactStatusFilter}>
-              <SelectTrigger className="w-[180px]">
-                <SelectValue placeholder="Contact Status" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Status</SelectItem>
-                <SelectItem value="not_contacted">Not Contacted</SelectItem>
-                <SelectItem value="not_interested">Not Interested</SelectItem>
-                <SelectItem value="not_picked">Not Picked</SelectItem>
-                <SelectItem value="switched_off">Switched Off</SelectItem>
-                <SelectItem value="connected">Connected</SelectItem>
-                <SelectItem value="follow_up">Follow Up</SelectItem>
-                <SelectItem value="wrong_number">Wrong Number</SelectItem>
-                <SelectItem value="out_of_network">Out of Network</SelectItem>
-              </SelectContent>
-            </Select>
-            <Select value={assignedFilter} onValueChange={setAssignedFilter}>
-              <SelectTrigger className="w-[180px]">
-                <SelectValue placeholder="Assignment" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Leads</SelectItem>
-                <SelectItem value="assigned">Assigned</SelectItem>
-                <SelectItem value="unassigned">Unassigned</SelectItem>
-                {visibleSalesUsers.map(u => (
-                  <SelectItem key={u.email} value={u.email}>{u.full_name}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Select value={batchFilter} onValueChange={setBatchFilter}>
-              <SelectTrigger className="w-[200px]">
-                <SelectValue placeholder="Import Batch" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Batches</SelectItem>
-                {[...new Set(visibleLeads.map(l => l.import_batch_name).filter(Boolean))].sort().map(batch => (
-                  <SelectItem key={batch} value={batch}>{batch}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Bulk Actions - Admin Only */}
-      {!isSalesMember && selectedLeads.length > 0 && (
-        <Card className="bg-indigo-50 border-indigo-200">
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-medium text-indigo-700">
-                {selectedLeads.length} lead(s) selected
-              </span>
-              <div className="flex gap-2">
-                <Button 
-                  size="sm" 
-                  onClick={() => setShowAssignDialog(true)}
-                  className="bg-indigo-600 hover:bg-indigo-700"
-                >
-                  <Users className="w-4 h-4 mr-2" />
-                  Assign
-                </Button>
-                <Button 
-                  size="sm" 
-                  variant="outline"
-                  onClick={() => setSelectedLeads([])}
-                >
-                  Clear
-                </Button>
+        {/* Stats Cards */}
+        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-4">
+          <Card className="bg-white/80 backdrop-blur-sm border-slate-200 shadow-sm hover:shadow-md transition-all">
+            <CardContent className="p-5">
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-gradient-to-br from-slate-100 to-slate-200 rounded-lg">
+                  <Users className="w-5 h-5 text-slate-700" />
+                </div>
+                <div>
+                  <div className="text-2xl font-bold text-slate-900">{stats.total}</div>
+                  <div className="text-xs text-slate-500 font-medium">Total Leads</div>
+                </div>
               </div>
+            </CardContent>
+          </Card>
+          <Card className="bg-white/80 backdrop-blur-sm border-red-200 shadow-sm hover:shadow-md transition-all">
+            <CardContent className="p-5">
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-gradient-to-br from-red-100 to-red-200 rounded-lg">
+                  <AlertCircle className="w-5 h-5 text-red-700" />
+                </div>
+                <div>
+                  <div className="text-2xl font-bold text-red-600">{stats.notContacted}</div>
+                  <div className="text-xs text-slate-500 font-medium">Not Contacted</div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+          <Card className="bg-white/80 backdrop-blur-sm border-blue-200 shadow-sm hover:shadow-md transition-all">
+            <CardContent className="p-5">
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-gradient-to-br from-blue-100 to-blue-200 rounded-lg">
+                  <PhoneIcon className="w-5 h-5 text-blue-700" />
+                </div>
+                <div>
+                  <div className="text-2xl font-bold text-blue-600">{stats.contacted}</div>
+                  <div className="text-xs text-slate-500 font-medium">Contacted</div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+          <Card className="bg-white/80 backdrop-blur-sm border-green-200 shadow-sm hover:shadow-md transition-all">
+            <CardContent className="p-5">
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-gradient-to-br from-green-100 to-green-200 rounded-lg">
+                  <TrendingUp className="w-5 h-5 text-green-700" />
+                </div>
+                <div>
+                  <div className="text-2xl font-bold text-green-600">{stats.interested}</div>
+                  <div className="text-xs text-slate-500 font-medium">Interested</div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+          <Card className="bg-white/80 backdrop-blur-sm border-purple-200 shadow-sm hover:shadow-md transition-all">
+            <CardContent className="p-5">
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-gradient-to-br from-purple-100 to-purple-200 rounded-lg">
+                  <User className="w-5 h-5 text-purple-700" />
+                </div>
+                <div>
+                  <div className="text-2xl font-bold text-purple-600">{stats.assigned}</div>
+                  <div className="text-xs text-slate-500 font-medium">Assigned</div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+          <Card className="bg-white/80 backdrop-blur-sm border-emerald-200 shadow-sm hover:shadow-md transition-all">
+            <CardContent className="p-5">
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-gradient-to-br from-emerald-100 to-emerald-200 rounded-lg">
+                  <CheckCircle2 className="w-5 h-5 text-emerald-700" />
+                </div>
+                <div>
+                  <div className="text-2xl font-bold text-emerald-600">{stats.closedWon}</div>
+                  <div className="text-xs text-slate-500 font-medium">Won</div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+          <Card className="bg-gradient-to-br from-indigo-500 to-purple-600 text-white shadow-lg shadow-indigo-500/30 hover:shadow-xl hover:shadow-indigo-500/40 transition-all">
+            <CardContent className="p-5">
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-white/20 backdrop-blur-sm rounded-lg">
+                  <TrendingUp className="w-5 h-5 text-white" />
+                </div>
+                <div>
+                  <div className="text-2xl font-bold">{stats.conversionRate}%</div>
+                  <div className="text-xs text-indigo-100 font-medium">Conversion</div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Filters */}
+        <Card className="bg-white/80 backdrop-blur-sm shadow-md border-slate-200">
+          <CardContent className="p-5">
+            <div className="flex flex-wrap gap-3">
+              <div className="relative flex-1 min-w-[240px]">
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+                <Input
+                  placeholder="Search by name, phone, email, company..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="pl-12 h-11 bg-white border-slate-300 focus:border-indigo-500 focus:ring-indigo-500"
+                />
+              </div>
+              <Select value={statusFilter} onValueChange={setStatusFilter}>
+                <SelectTrigger className="w-[160px] h-11 bg-white border-slate-300">
+                  <SelectValue placeholder="Status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Status</SelectItem>
+                  {Object.entries(statusConfig).map(([key, val]) => (
+                    <SelectItem key={key} value={key}>{val.label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Select value={priorityFilter} onValueChange={setPriorityFilter}>
+                <SelectTrigger className="w-[150px] h-11 bg-white border-slate-300">
+                  <SelectValue placeholder="Priority" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Priority</SelectItem>
+                  <SelectItem value="low">Low</SelectItem>
+                  <SelectItem value="medium">Medium</SelectItem>
+                  <SelectItem value="high">High</SelectItem>
+                  <SelectItem value="urgent">Urgent</SelectItem>
+                </SelectContent>
+              </Select>
+              <Select value={contactStatusFilter} onValueChange={setContactStatusFilter}>
+                <SelectTrigger className="w-[180px] h-11 bg-white border-slate-300">
+                  <SelectValue placeholder="Contact Status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Status</SelectItem>
+                  <SelectItem value="not_contacted">Not Contacted</SelectItem>
+                  <SelectItem value="not_interested">Not Interested</SelectItem>
+                  <SelectItem value="not_picked">Not Picked</SelectItem>
+                  <SelectItem value="switched_off">Switched Off</SelectItem>
+                  <SelectItem value="connected">Connected</SelectItem>
+                  <SelectItem value="follow_up">Follow Up</SelectItem>
+                  <SelectItem value="wrong_number">Wrong Number</SelectItem>
+                  <SelectItem value="out_of_network">Out of Network</SelectItem>
+                </SelectContent>
+              </Select>
+              <Select value={assignedFilter} onValueChange={setAssignedFilter}>
+                <SelectTrigger className="w-[200px] h-11 bg-white border-slate-300">
+                  <SelectValue placeholder="Assignment" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Leads</SelectItem>
+                  <SelectItem value="assigned">Assigned</SelectItem>
+                  <SelectItem value="unassigned">Unassigned</SelectItem>
+                  {visibleSalesUsers.map(u => (
+                    <SelectItem key={u.email} value={u.email}>{u.full_name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Select value={batchFilter} onValueChange={setBatchFilter}>
+                <SelectTrigger className="w-[220px] h-11 bg-white border-slate-300">
+                  <SelectValue placeholder="Import Batch" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Batches</SelectItem>
+                  {[...new Set(visibleLeads.map(l => l.import_batch_name).filter(Boolean))].sort().map(batch => (
+                    <SelectItem key={batch} value={batch}>{batch}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
           </CardContent>
         </Card>
-      )}
 
-      {/* Leads Cards Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {filteredLeads.length > 0 ? (
-          filteredLeads.map(lead => {
-            const StatusIcon = statusConfig[lead.status]?.icon || AlertCircle;
-            return (
-              <Card key={lead.id} className="hover:shadow-lg transition-all duration-200 relative group">
+        {/* Bulk Actions - Admin Only */}
+        {!isSalesMember && selectedLeads.length > 0 && (
+          <Card className="bg-gradient-to-r from-indigo-50 to-purple-50 border-2 border-indigo-300 shadow-lg">
+            <CardContent className="p-5">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="p-2 bg-indigo-500 rounded-lg">
+                    <CheckCircle2 className="w-5 h-5 text-white" />
+                  </div>
+                  <span className="text-base font-semibold text-indigo-900">
+                    {selectedLeads.length} lead{selectedLeads.length > 1 ? 's' : ''} selected
+                  </span>
+                </div>
+                <div className="flex gap-3">
+                  <Button 
+                    size="sm" 
+                    onClick={() => setShowAssignDialog(true)}
+                    className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 shadow-md"
+                  >
+                    <Users className="w-4 h-4 mr-2" />
+                    Assign
+                  </Button>
+                  <Button 
+                    size="sm" 
+                    variant="outline"
+                    onClick={() => setSelectedLeads([])}
+                    className="border-indigo-300 hover:bg-indigo-100"
+                  >
+                    Clear
+                  </Button>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Leads Cards Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {filteredLeads.length > 0 ? (
+            filteredLeads.map(lead => {
+              const StatusIcon = statusConfig[lead.status]?.icon || AlertCircle;
+              return (
+                <Card key={lead.id} className="bg-white/90 backdrop-blur-sm border-slate-200 hover:shadow-2xl hover:border-indigo-300 hover:-translate-y-1 transition-all duration-300 relative group">
                 {!isSalesMember && (
                   <div className="absolute top-3 left-3 z-10">
                     <input
@@ -467,43 +528,46 @@ export default function Leads() {
                   </div>
                 )}
                 
-                <CardHeader className="pb-3">
-                  <div className={`flex items-center gap-3 ${!isSalesMember ? 'ml-8' : ''}`}>
-                    <Avatar className="w-12 h-12 border-2 border-slate-100">
-                      <AvatarFallback className="bg-gradient-to-br from-indigo-500 to-purple-500 text-white font-semibold">
-                        {getInitials(lead.lead_name)}
-                      </AvatarFallback>
-                    </Avatar>
-                    <div className="flex-1 min-w-0">
-                      {lead.title && (
-                        <div className="text-xs font-medium text-indigo-600 mb-0.5 truncate">{lead.title}</div>
-                      )}
-                      <CardTitle className="text-base truncate">{lead.lead_name}</CardTitle>
-                      {lead.company && (
-                        <p className="text-xs text-slate-500 truncate">{lead.company}</p>
-                      )}
+                  <CardHeader className="pb-4 bg-gradient-to-r from-slate-50 to-blue-50 border-b border-slate-100">
+                    <div className={`flex items-center gap-4 ${!isSalesMember ? 'ml-8' : ''}`}>
+                      <Avatar className="w-14 h-14 border-3 border-white shadow-lg ring-2 ring-indigo-100">
+                        <AvatarFallback className="bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 text-white font-bold text-lg">
+                          {getInitials(lead.lead_name)}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="flex-1 min-w-0">
+                        {lead.title && (
+                          <div className="text-xs font-semibold text-indigo-600 mb-1 truncate">{lead.title}</div>
+                        )}
+                        <CardTitle className="text-lg font-bold text-slate-900 truncate">{lead.lead_name}</CardTitle>
+                        {lead.company && (
+                          <p className="text-sm text-slate-600 truncate flex items-center gap-1 mt-0.5">
+                            <Building className="w-3 h-3" />
+                            {lead.company}
+                          </p>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                </CardHeader>
+                  </CardHeader>
                 
-                <CardContent className="space-y-3">
-                  {/* Contact Info */}
-                  <div className="space-y-2">
-                    <div className="flex items-center gap-2 text-sm">
-                      <div className="p-1.5 bg-blue-50 rounded">
-                        <PhoneIcon className="w-3.5 h-3.5 text-blue-600" />
-                      </div>
-                      <span className="font-medium text-slate-700">{lead.phone}</span>
-                    </div>
-                    {lead.email && (
-                      <div className="flex items-center gap-2 text-sm">
-                        <div className="p-1.5 bg-purple-50 rounded">
-                          <Mail className="w-3.5 h-3.5 text-purple-600" />
+                  <CardContent className="space-y-4 p-5">
+                    {/* Contact Info */}
+                    <div className="space-y-2.5">
+                      <div className="flex items-center gap-3 text-sm bg-blue-50 p-3 rounded-lg border border-blue-100">
+                        <div className="p-2 bg-blue-500 rounded-lg shadow-sm">
+                          <PhoneIcon className="w-4 h-4 text-white" />
                         </div>
-                        <span className="text-slate-600 truncate">{lead.email}</span>
+                        <span className="font-semibold text-slate-800">{lead.phone}</span>
                       </div>
-                    )}
-                  </div>
+                      {lead.email && (
+                        <div className="flex items-center gap-3 text-sm bg-purple-50 p-3 rounded-lg border border-purple-100">
+                          <div className="p-2 bg-purple-500 rounded-lg shadow-sm">
+                            <Mail className="w-4 h-4 text-white" />
+                          </div>
+                          <span className="text-slate-700 truncate font-medium">{lead.email}</span>
+                        </div>
+                      )}
+                    </div>
                   
                   {/* Status Badges */}
                   <div className="flex flex-wrap gap-2">
@@ -551,102 +615,118 @@ export default function Leads() {
                     </div>
                   )}
 
-                  {/* Location/Address */}
-                  {lead.location && (
-                    <div className="flex items-start gap-2 text-sm p-2 bg-slate-50 rounded">
-                      <Building className="w-4 h-4 text-slate-500 mt-0.5" />
-                      <span className="text-slate-600 line-clamp-2">{lead.location}</span>
-                    </div>
-                  )}
-                  
-                  {/* Follow-up Date */}
-                  {lead.follow_up_date && (
-                    <div className="flex items-center gap-2 text-sm text-amber-600 bg-amber-50 p-2 rounded">
-                      <Calendar className="w-4 h-4" />
-                      <span className="font-medium">Follow-up: {format(new Date(lead.follow_up_date), 'MMM d, yyyy')}</span>
-                    </div>
-                  )}
-                  
-                  {/* Assigned User */}
-                  <div className="pt-2 border-t border-slate-100">
-                    {lead.assigned_to ? (
-                      <div className="space-y-2">
-                        <div className="flex items-center gap-2">
-                          <Avatar className="w-7 h-7">
-                            <AvatarFallback className="text-xs bg-indigo-100 text-indigo-600">
-                              {getInitials(getUserName(lead.assigned_to))}
-                            </AvatarFallback>
-                          </Avatar>
-                          <div className="overflow-hidden flex-1">
-                            <p className="text-xs text-slate-500">Assigned to</p>
-                            <p className="text-sm font-medium text-slate-700 truncate">
-                              {getUserName(lead.assigned_to).split('—')[0].trim()}
-                            </p>
-                          </div>
-                          <Button 
-                            variant="ghost" 
-                            size="icon"
-                            onClick={() => setViewingLead(lead)}
-                            className="h-8 w-8"
-                          >
-                            <Eye className="w-4 h-4" />
-                          </Button>
+                    {/* Location/Address */}
+                    {lead.location && (
+                      <div className="flex items-start gap-3 text-sm p-3 bg-slate-50 rounded-lg border border-slate-200">
+                        <div className="p-1.5 bg-slate-200 rounded">
+                          <Building className="w-4 h-4 text-slate-600" />
                         </div>
-                        <div className="flex gap-2">
-                          <Button 
-                            variant="outline" 
-                            size="sm"
-                            onClick={() => setStatusUpdateLead(lead)}
-                            className="flex-1"
-                          >
-                            <AlertCircle className="w-3.5 h-3.5 mr-1.5" />
-                            Update Status
-                          </Button>
-                          <Button 
-                            variant="outline" 
-                            size="sm"
-                            onClick={() => window.location.href = `tel:${lead.phone}`}
-                            className="flex-1"
-                          >
-                            <PhoneIcon className="w-3.5 h-3.5 mr-1.5" />
-                            Call Lead
-                          </Button>
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="space-y-2">
-                        <span className="text-sm text-slate-400">Unassigned</span>
-                        {!isSalesMember && (
-                          <Button 
-                            variant="outline" 
-                            size="sm"
-                            onClick={() => {
-                              setSelectedLeads([lead.id]);
-                              setShowAssignDialog(true);
-                            }}
-                            className="w-full"
-                          >
-                            <User className="w-3.5 h-3.5 mr-1.5" />
-                            Assign Lead
-                          </Button>
-                        )}
+                        <span className="text-slate-700 line-clamp-2 font-medium">{lead.location}</span>
                       </div>
                     )}
-                  </div>
+                  
+                    {/* Follow-up Date */}
+                    {lead.follow_up_date && (
+                      <div className="flex items-center gap-3 text-sm bg-amber-50 p-3 rounded-lg border-2 border-amber-300">
+                        <div className="p-1.5 bg-amber-500 rounded-lg shadow-sm">
+                          <Calendar className="w-4 h-4 text-white" />
+                        </div>
+                        <div>
+                          <div className="text-xs text-amber-700 font-medium">Follow-up</div>
+                          <div className="font-bold text-amber-900">{format(new Date(lead.follow_up_date), 'MMM d, yyyy')}</div>
+                        </div>
+                      </div>
+                    )}
+                  
+                    {/* Assigned User */}
+                    <div className="pt-4 border-t-2 border-slate-100">
+                      {lead.assigned_to ? (
+                        <div className="space-y-3">
+                          <div className="flex items-center gap-3 p-3 bg-gradient-to-r from-indigo-50 to-purple-50 rounded-lg border border-indigo-200">
+                            <Avatar className="w-9 h-9 border-2 border-white shadow-sm">
+                              <AvatarFallback className="text-xs font-bold bg-gradient-to-br from-indigo-500 to-purple-600 text-white">
+                                {getInitials(getUserName(lead.assigned_to))}
+                              </AvatarFallback>
+                            </Avatar>
+                            <div className="overflow-hidden flex-1">
+                              <p className="text-xs font-medium text-indigo-600 uppercase tracking-wide">Assigned to</p>
+                              <p className="text-sm font-bold text-slate-900 truncate">
+                                {getUserName(lead.assigned_to).split('—')[0].trim()}
+                              </p>
+                            </div>
+                            <Button 
+                              variant="ghost" 
+                              size="icon"
+                              onClick={() => setViewingLead(lead)}
+                              className="h-9 w-9 hover:bg-indigo-100"
+                            >
+                              <Eye className="w-4 h-4 text-indigo-600" />
+                            </Button>
+                          </div>
+                          <div className="grid grid-cols-2 gap-2">
+                            <Button 
+                              variant="outline" 
+                              size="sm"
+                              onClick={() => setStatusUpdateLead(lead)}
+                              className="border-indigo-300 hover:bg-indigo-50 hover:border-indigo-400 text-indigo-700 font-medium h-10"
+                            >
+                              <AlertCircle className="w-4 h-4 mr-1.5" />
+                              Update
+                            </Button>
+                            <Button 
+                              variant="outline" 
+                              size="sm"
+                              onClick={() => window.location.href = `tel:${lead.phone}`}
+                              className="border-green-300 hover:bg-green-50 hover:border-green-400 text-green-700 font-medium h-10"
+                            >
+                              <PhoneIcon className="w-4 h-4 mr-1.5" />
+                              Call
+                            </Button>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="space-y-3 p-3 bg-slate-50 rounded-lg border border-slate-200">
+                          <div className="flex items-center gap-2">
+                            <div className="w-2 h-2 rounded-full bg-slate-400"></div>
+                            <span className="text-sm font-medium text-slate-500">Unassigned</span>
+                          </div>
+                          {!isSalesMember && (
+                            <Button 
+                              variant="outline" 
+                              size="sm"
+                              onClick={() => {
+                                setSelectedLeads([lead.id]);
+                                setShowAssignDialog(true);
+                              }}
+                              className="w-full border-indigo-300 hover:bg-indigo-50 text-indigo-700 font-medium"
+                            >
+                              <User className="w-4 h-4 mr-2" />
+                              Assign Lead
+                            </Button>
+                          )}
+                        </div>
+                      )}
+                    </div>
                 </CardContent>
               </Card>
             );
           })
-        ) : (
-          <div className="col-span-full text-center py-12">
-            <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-slate-100 mb-4">
-              <User className="w-8 h-8 text-slate-400" />
+          ) : (
+            <div className="col-span-full text-center py-20">
+              <div className="inline-flex items-center justify-center w-24 h-24 rounded-full bg-gradient-to-br from-slate-100 to-slate-200 mb-6 shadow-inner">
+                <User className="w-12 h-12 text-slate-400" />
+              </div>
+              <h3 className="text-xl font-bold text-slate-900 mb-2">No leads found</h3>
+              <p className="text-slate-600 mb-6">Try adjusting your filters or import new leads</p>
+              {!isSalesMember && (
+                <Button onClick={() => setShowImportDialog(true)} className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 shadow-lg">
+                  <Upload className="w-4 h-4 mr-2" />
+                  Import Leads
+                </Button>
+              )}
             </div>
-            <h3 className="text-lg font-medium text-slate-900 mb-1">No leads found</h3>
-            <p className="text-slate-500">Try adjusting your filters or import new leads</p>
-          </div>
-        )}
-      </div>
+          )}
+        </div>
 
       {/* Dialogs */}
       <ImportLeadsDialog 
@@ -741,7 +821,8 @@ export default function Leads() {
             </Button>
           </DialogFooter>
         </DialogContent>
-      </Dialog>
+        </Dialog>
+      </div>
     </div>
   );
 }
