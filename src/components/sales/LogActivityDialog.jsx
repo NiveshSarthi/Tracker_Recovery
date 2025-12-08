@@ -485,6 +485,19 @@ export default function LogActivityDialog({ user, className }) {
             </div>
           </div>
 
+          {type === 'closure' && (
+            <div className="space-y-2">
+              <Label>Deal Value *</Label>
+              <Input
+                type="number"
+                required={type === 'closure'}
+                value={formData.deal_value}
+                onChange={(e) => setFormData({ ...formData, deal_value: e.target.value })}
+                placeholder="Enter deal amount"
+              />
+            </div>
+          )}
+
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>Status</Label>
