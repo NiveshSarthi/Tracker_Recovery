@@ -167,7 +167,7 @@ export default function Leads() {
 
   const stats = {
     total: visibleLeads.length,
-    notContacted: visibleLeads.filter(l => l.contact_status === 'not_contacted').length,
+    notContacted: visibleLeads.filter(l => !l.contact_status || l.contact_status === 'not_contacted').length,
     contacted: visibleLeads.filter(l => l.contact_status === 'contacted').length,
     interested: visibleLeads.filter(l => l.contact_status === 'interested').length,
     assigned: visibleLeads.filter(l => l.assigned_to).length,
