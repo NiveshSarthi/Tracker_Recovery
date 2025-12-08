@@ -489,27 +489,28 @@ export default function Leads() {
                   {/* Status Badges */}
                   <div className="flex flex-wrap gap-2">
                     {lead.status && (
-                      <Badge className={statusConfig[lead.status]?.color || 'bg-slate-100 text-slate-700'}>
-                        <StatusIcon className="w-3 h-3 mr-1" />
+                      <Badge className={`${statusConfig[lead.status]?.color || 'bg-slate-100 text-slate-700'} flex items-center gap-1.5`}>
+                        <span className="w-2 h-2 rounded-full bg-current animate-pulse" />
                         {statusConfig[lead.status]?.label || lead.status}
                       </Badge>
                     )}
-                    <Badge className={
+                    <Badge className={`flex items-center gap-1.5 ${
                       lead.contact_status === 'not_contacted' ? 'bg-red-100 text-red-700' :
                       lead.contact_status === 'contacted' ? 'bg-blue-100 text-blue-700' :
                       lead.contact_status === 'interested' ? 'bg-green-100 text-green-700' :
                       lead.contact_status === 'not_interested' ? 'bg-slate-100 text-slate-700' :
                       'bg-amber-100 text-amber-700'
-                    }>
+                    }`}>
+                      <span className="w-2 h-2 rounded-full bg-current" />
                       {lead.contact_status?.replace('_', ' ').replace(/\b\w/g, c => c.toUpperCase())}
                     </Badge>
                     {lead.priority && (
-                      <Badge variant="outline" className={
-                        lead.priority === 'urgent' ? 'border-red-500 text-red-700 bg-red-50' :
-                        lead.priority === 'high' ? 'border-orange-500 text-orange-700 bg-orange-50' :
-                        lead.priority === 'medium' ? 'border-blue-500 text-blue-700 bg-blue-50' :
-                        'border-slate-300 text-slate-600'
-                      }>
+                      <Badge className={`flex items-center gap-1.5 ${
+                        lead.priority === 'urgent' ? 'border-red-500 text-red-700 bg-red-50 border' :
+                        lead.priority === 'high' ? 'border-orange-500 text-orange-700 bg-orange-50 border' :
+                        lead.priority === 'medium' ? 'border-blue-500 text-blue-700 bg-blue-50 border' :
+                        'border-slate-300 text-slate-600 border'
+                      }`}>
                         {lead.priority}
                       </Badge>
                     )}
