@@ -38,7 +38,9 @@ Deno.serve(async (req) => {
                     full_name: inv.full_name || inv.email?.split('@')[0],
                     reports_to: inv.reports_to,
                     department_id: inv.department_id,
-                    job_title: inv.job_title
+                    job_title: inv.job_title,
+                    user_category: inv.user_category || 'internal',
+                    territory: inv.territory
                 }))
         ];
 
@@ -68,12 +70,16 @@ Deno.serve(async (req) => {
                 const selfMetrics = calculateMetrics(report.email);
                 const subordinates = buildHierarchy(report.email);
                 
-                // Aggregate metrics from subordinates
+                // Aggregate metrics: SELF + ALL SUBORDINATES (recursive rollup)
                 const teamMetrics = subordinates.reduce((acc, sub) => ({
                     walk_ins: acc.walk_ins + sub.team_metrics.walk_ins,
                     closures: acc.closures + sub.team_metrics.closures,
                     total_revenue: acc.total_revenue + sub.team_metrics.total_revenue
-                }), { ...selfMetrics }); // Start with self metrics
+                }), { 
+                    walk_ins: selfMetrics.walk_ins,
+                    closures: selfMetrics.closures,
+                    total_revenue: selfMetrics.total_revenue
+                });
 
                 return {
                     user: {
@@ -81,7 +87,9 @@ Deno.serve(async (req) => {
                         email: report.email,
                         full_name: report.full_name,
                         department_id: report.department_id,
-                        job_title: report.job_title
+                        job_title: report.job_title,
+                        user_category: report.user_category || 'internal',
+                        territory: report.territory
                     },
                     self_metrics: selfMetrics,
                     team_metrics: teamMetrics,
@@ -95,11 +103,16 @@ Deno.serve(async (req) => {
             const selfMetrics = calculateMetrics(u.email);
             const subordinatesList = buildHierarchy(u.email); // This builds full recursive children
             
+            // Team metrics = SELF + ALL SUBORDINATES (recursive rollup)
             const teamMetrics = subordinatesList.reduce((acc, sub) => ({
                 walk_ins: acc.walk_ins + sub.team_metrics.walk_ins,
                 closures: acc.closures + sub.team_metrics.closures,
                 total_revenue: acc.total_revenue + sub.team_metrics.total_revenue
-            }), { ...selfMetrics });
+            }), { 
+                walk_ins: selfMetrics.walk_ins,
+                closures: selfMetrics.closures,
+                total_revenue: selfMetrics.total_revenue
+            });
 
             return {
                 user: {
@@ -107,7 +120,9 @@ Deno.serve(async (req) => {
                     email: u.email,
                     full_name: u.full_name,
                     department_id: u.department_id,
-                    job_title: u.job_title
+                    job_title: u.job_title,
+                    user_category: u.user_category || 'internal',
+                    territory: u.territory
                 },
                 self_metrics: selfMetrics,
                 team_metrics: teamMetrics,

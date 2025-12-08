@@ -127,13 +127,25 @@ const HierarchyRow = ({ node, level = 0, targets = {} }) => {
           </div>
         </TableCell>
         
-        <TableCell className="text-right bg-slate-50/50 font-medium">
-           {hasSubordinates ? node.team_metrics.walk_ins : '-'}
+        <TableCell className="text-right bg-slate-50/50">
+           <div className="flex flex-col items-end gap-0.5">
+             <span className="font-medium text-blue-700">{node.team_metrics.walk_ins}</span>
+             {hasSubordinates && (
+               <span className="text-[10px] text-slate-400">
+                 (Self: {node.self_metrics.walk_ins})
+               </span>
+             )}
+           </div>
         </TableCell>
-        <TableCell className="text-right bg-slate-50/50 font-medium">
-           {hasSubordinates ? (
-             <span className="text-emerald-700">{node.team_metrics.closures}</span>
-           ) : '-'}
+        <TableCell className="text-right bg-slate-50/50">
+           <div className="flex flex-col items-end gap-0.5">
+             <span className="font-medium text-emerald-700">{node.team_metrics.closures}</span>
+             {hasSubordinates && (
+               <span className="text-[10px] text-slate-400">
+                 (Self: {node.self_metrics.closures})
+               </span>
+             )}
+           </div>
         </TableCell>
       </TableRow>
       
