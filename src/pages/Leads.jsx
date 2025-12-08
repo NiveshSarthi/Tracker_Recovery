@@ -62,7 +62,7 @@ export default function Leads() {
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [priorityFilter, setPriorityFilter] = useState('all');
-  const [sourceFilter, setSourceFilter] = useState('all');
+  const [contactStatusFilter, setContactStatusFilter] = useState('all');
   const [assignedFilter, setAssignedFilter] = useState('all');
   const [showImportDialog, setShowImportDialog] = useState(false);
   const [showAssignDialog, setShowAssignDialog] = useState(false);
@@ -112,10 +112,29 @@ export default function Leads() {
 
   const salesUsers = allUsers.filter(u => u.department_id && salesDeptIds.includes(u.department_id));
 
-  const filteredLeads = leads.filter(lead => {
+  // Filter leads based on role
+  const visibleLeads = React.useMemo(() => {
+    if (!user) return [];
+    
+    if (user.role === 'admin') {
+      return leads; // Admin sees all
+    }
+    
+    // Get current user's subordinates (if reporting officer)
+    const subordinateEmails = allUsers
+      .filter(u => u.reports_to?.toLowerCase() === user.email?.toLowerCase())
+      .map(u => u.email);
+    
+    // Sales member sees their own + subordinates
+    return leads.filter(lead => {
+      return lead.assigned_to === user.email || subordinateEmails.includes(lead.assigned_to);
+    });
+  }, [leads, user, allUsers]);
+
+  const filteredLeads = visibleLeads.filter(lead => {
     if (statusFilter !== 'all' && lead.status !== statusFilter) return false;
     if (priorityFilter !== 'all' && lead.priority !== priorityFilter) return false;
-    if (sourceFilter !== 'all' && lead.source !== sourceFilter) return false;
+    if (contactStatusFilter !== 'all' && lead.contact_status !== contactStatusFilter) return false;
     if (assignedFilter !== 'all') {
       if (assignedFilter === 'unassigned' && lead.assigned_to) return false;
       if (assignedFilter === 'assigned' && !lead.assigned_to) return false;
@@ -134,14 +153,15 @@ export default function Leads() {
   });
 
   const stats = {
-    total: leads.length,
-    new: leads.filter(l => l.status === 'new').length,
-    assigned: leads.filter(l => l.assigned_to).length,
-    unassigned: leads.filter(l => !l.assigned_to).length,
-    closedWon: leads.filter(l => l.status === 'closed_won').length,
-    closedLost: leads.filter(l => l.status === 'closed_lost').length,
-    conversionRate: leads.length > 0 
-      ? Math.round((leads.filter(l => l.status === 'closed_won').length / leads.length) * 100) 
+    total: visibleLeads.length,
+    notContacted: visibleLeads.filter(l => l.contact_status === 'not_contacted').length,
+    contacted: visibleLeads.filter(l => l.contact_status === 'contacted').length,
+    interested: visibleLeads.filter(l => l.contact_status === 'interested').length,
+    assigned: visibleLeads.filter(l => l.assigned_to).length,
+    unassigned: visibleLeads.filter(l => !l.assigned_to).length,
+    closedWon: visibleLeads.filter(l => l.status === 'closed_won').length,
+    conversionRate: visibleLeads.length > 0 
+      ? Math.round((visibleLeads.filter(l => l.status === 'closed_won').length / visibleLeads.length) * 100) 
       : 0
   };
 
@@ -222,8 +242,20 @@ export default function Leads() {
         </Card>
         <Card>
           <CardContent className="p-4">
-            <div className="text-2xl font-bold text-blue-600">{stats.new}</div>
-            <div className="text-xs text-slate-500">New</div>
+            <div className="text-2xl font-bold text-red-600">{stats.notContacted}</div>
+            <div className="text-xs text-slate-500">Not Contacted</div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-4">
+            <div className="text-2xl font-bold text-blue-600">{stats.contacted}</div>
+            <div className="text-xs text-slate-500">Contacted</div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-4">
+            <div className="text-2xl font-bold text-green-600">{stats.interested}</div>
+            <div className="text-xs text-slate-500">Interested</div>
           </CardContent>
         </Card>
         <Card>
@@ -234,20 +266,8 @@ export default function Leads() {
         </Card>
         <Card>
           <CardContent className="p-4">
-            <div className="text-2xl font-bold text-amber-600">{stats.unassigned}</div>
-            <div className="text-xs text-slate-500">Unassigned</div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4">
             <div className="text-2xl font-bold text-emerald-600">{stats.closedWon}</div>
             <div className="text-xs text-slate-500">Won</div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4">
-            <div className="text-2xl font-bold text-red-600">{stats.closedLost}</div>
-            <div className="text-xs text-slate-500">Lost</div>
           </CardContent>
         </Card>
         <Card>
@@ -294,18 +314,17 @@ export default function Leads() {
                 <SelectItem value="urgent">Urgent</SelectItem>
               </SelectContent>
             </Select>
-            <Select value={sourceFilter} onValueChange={setSourceFilter}>
-              <SelectTrigger className="w-[150px]">
-                <SelectValue placeholder="Source" />
+            <Select value={contactStatusFilter} onValueChange={setContactStatusFilter}>
+              <SelectTrigger className="w-[180px]">
+                <SelectValue placeholder="Contact Status" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All Sources</SelectItem>
-                <SelectItem value="csv_import">CSV Import</SelectItem>
-                <SelectItem value="walk_in">Walk-In</SelectItem>
-                <SelectItem value="referral">Referral</SelectItem>
-                <SelectItem value="online">Online</SelectItem>
-                <SelectItem value="phone">Phone</SelectItem>
-                <SelectItem value="social_media">Social Media</SelectItem>
+                <SelectItem value="all">All Status</SelectItem>
+                <SelectItem value="not_contacted">Not Contacted</SelectItem>
+                <SelectItem value="contacted">Contacted</SelectItem>
+                <SelectItem value="interested">Interested</SelectItem>
+                <SelectItem value="not_interested">Not Interested</SelectItem>
+                <SelectItem value="follow_up_scheduled">Follow-up Scheduled</SelectItem>
               </SelectContent>
             </Select>
             <Select value={assignedFilter} onValueChange={setAssignedFilter}>
@@ -371,9 +390,9 @@ export default function Leads() {
                 </TableHead>
                 <TableHead>Lead Name</TableHead>
                 <TableHead>Contact</TableHead>
-                <TableHead>Status</TableHead>
+                <TableHead>Contact Status</TableHead>
+                <TableHead>Lead Status</TableHead>
                 <TableHead>Priority</TableHead>
-                <TableHead>Source</TableHead>
                 <TableHead>Assigned To</TableHead>
                 <TableHead>Follow-up Date</TableHead>
                 <TableHead>Created</TableHead>
@@ -382,7 +401,7 @@ export default function Leads() {
             <TableBody>
               {filteredLeads.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={9} className="text-center py-12 text-slate-500">
+                  <TableCell colSpan={8} className="text-center py-12 text-slate-500">
                     No leads found. Import CSV or create a new lead.
                   </TableCell>
                 </TableRow>
@@ -431,6 +450,17 @@ export default function Leads() {
                         </div>
                       </TableCell>
                       <TableCell>
+                        <Badge className={
+                          lead.contact_status === 'not_contacted' ? 'bg-red-100 text-red-700' :
+                          lead.contact_status === 'contacted' ? 'bg-blue-100 text-blue-700' :
+                          lead.contact_status === 'interested' ? 'bg-green-100 text-green-700' :
+                          lead.contact_status === 'not_interested' ? 'bg-slate-100 text-slate-700' :
+                          'bg-amber-100 text-amber-700'
+                        }>
+                          {lead.contact_status?.replace('_', ' ').replace(/\b\w/g, c => c.toUpperCase())}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
                         <Badge className={statusConfig[lead.status]?.color}>
                           <StatusIcon className="w-3 h-3 mr-1" />
                           {statusConfig[lead.status]?.label}
@@ -446,7 +476,6 @@ export default function Leads() {
                           {lead.priority}
                         </Badge>
                       </TableCell>
-                      <TableCell className="text-sm text-slate-600">{lead.source?.replace('_', ' ')}</TableCell>
                       <TableCell>
                         {lead.assigned_to ? (
                           <div className="flex items-center gap-2">

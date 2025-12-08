@@ -35,6 +35,7 @@ export default function AssignLeadsDialog({
   const assignMutation = useMutation({
     mutationFn: async (userEmail) => {
       const leadsToAssign = leads.filter(l => selectedLeads.includes(l.id));
+      const currentUser = await base44.auth.me();
       
       for (const lead of leadsToAssign) {
         await base44.entities.Lead.update(lead.id, {
@@ -43,11 +44,20 @@ export default function AssignLeadsDialog({
             ...(lead.activity_log || []),
             {
               action: 'assigned',
-              actor_email: (await base44.auth.me()).email,
+              actor_email: currentUser.email,
               timestamp: new Date().toISOString(),
               note: `Assigned to ${salesUsers.find(u => u.email === userEmail)?.full_name || userEmail}`
             }
           ]
+        });
+
+        // Create notification
+        await base44.entities.Notification.create({
+          user_email: userEmail,
+          type: 'task_assigned',
+          title: 'New Lead Assigned',
+          message: `New lead assigned: ${lead.lead_name}. Please contact and update status.`,
+          read: false
         });
       }
     },

@@ -69,6 +69,7 @@ import SalesTargetsManager from '@/components/sales/SalesTargetsManager';
 import DailyPerformanceUpdate from '@/components/sales/DailyPerformanceUpdate';
 import TargetVsActual from '@/components/sales/TargetVsActual';
 import SalesMemberComparison from '@/components/sales/SalesMemberComparison';
+import AssignedLeadsSection from '@/components/sales/AssignedLeadsSection';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 const sourceLabels = {
@@ -345,6 +346,7 @@ export default function SalesPerformance() {
       <Tabs defaultValue="overview" className="w-full">
         <TabsList className="mb-6 flex-wrap h-auto gap-2">
           <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="leads">Assigned Leads</TabsTrigger>
           <TabsTrigger value="comparison">Member Comparison</TabsTrigger>
           <TabsTrigger value="targets">Targets & KPIs</TabsTrigger>
           <TabsTrigger value="hierarchy">Hierarchy View</TabsTrigger>
@@ -362,6 +364,10 @@ export default function SalesPerformance() {
               departments={departments}
             />
           </div>
+        </TabsContent>
+
+        <TabsContent value="leads">
+          <AssignedLeadsSection user={user} allUsers={allUsers} />
         </TabsContent>
 
         <TabsContent value="comparison">

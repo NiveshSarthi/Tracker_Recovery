@@ -66,7 +66,7 @@ export default function LeadDetailDialog({ lead, open, onOpenChange, salesUsers 
         company: lead.company || '',
         status: lead.status || 'new',
         priority: lead.priority || 'medium',
-        source: lead.source || 'csv_import',
+        contact_status: lead.contact_status || 'not_contacted',
         assigned_to: lead.assigned_to || '',
         property_interest: lead.property_interest || '',
         location: lead.location || '',
@@ -90,7 +90,21 @@ export default function LeadDetailDialog({ lead, open, onOpenChange, salesUsers 
         }
       ];
 
-      // Track status changes
+      // Track contact status changes
+      if (data.contact_status !== lead.contact_status) {
+        activityLog.push({
+          action: 'contact_status_changed',
+          actor_email: currentUser?.email,
+          timestamp: new Date().toISOString(),
+          note: `Contact status changed from ${lead.contact_status} to ${data.contact_status}`
+        });
+
+        if (data.contact_status === 'contacted' && !lead.contacted_date) {
+          data.contacted_date = new Date().toISOString();
+        }
+      }
+
+      // Track lead status changes
       if (data.status !== lead.status) {
         activityLog.push({
           action: 'status_changed',
@@ -98,10 +112,6 @@ export default function LeadDetailDialog({ lead, open, onOpenChange, salesUsers 
           timestamp: new Date().toISOString(),
           note: `Status changed from ${lead.status} to ${data.status}`
         });
-
-        if (data.status === 'contacted' && !lead.contacted_date) {
-          data.contacted_date = new Date().toISOString();
-        }
 
         if ((data.status === 'closed_won' || data.status === 'closed_lost') && !lead.closed_date) {
           data.closed_date = new Date().toISOString();
@@ -216,9 +226,24 @@ export default function LeadDetailDialog({ lead, open, onOpenChange, salesUsers 
                   </div>
                 </div>
 
-                <div className="grid grid-cols-3 gap-4">
+                <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label>Status</Label>
+                    <Label>Contact Status</Label>
+                    <Select value={formData.contact_status} onValueChange={(v) => setFormData({ ...formData, contact_status: v })}>
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="not_contacted">Not Contacted</SelectItem>
+                        <SelectItem value="contacted">Contacted</SelectItem>
+                        <SelectItem value="interested">Interested</SelectItem>
+                        <SelectItem value="not_interested">Not Interested</SelectItem>
+                        <SelectItem value="follow_up_scheduled">Follow-up Scheduled</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Lead Status</Label>
                     <Select value={formData.status} onValueChange={(v) => setFormData({ ...formData, status: v })}>
                       <SelectTrigger>
                         <SelectValue />
@@ -230,36 +255,21 @@ export default function LeadDetailDialog({ lead, open, onOpenChange, salesUsers 
                       </SelectContent>
                     </Select>
                   </div>
-                  <div className="space-y-2">
-                    <Label>Priority</Label>
-                    <Select value={formData.priority} onValueChange={(v) => setFormData({ ...formData, priority: v })}>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="low">Low</SelectItem>
-                        <SelectItem value="medium">Medium</SelectItem>
-                        <SelectItem value="high">High</SelectItem>
-                        <SelectItem value="urgent">Urgent</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Source</Label>
-                    <Select value={formData.source} onValueChange={(v) => setFormData({ ...formData, source: v })}>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="csv_import">CSV Import</SelectItem>
-                        <SelectItem value="walk_in">Walk-In</SelectItem>
-                        <SelectItem value="referral">Referral</SelectItem>
-                        <SelectItem value="online">Online</SelectItem>
-                        <SelectItem value="phone">Phone</SelectItem>
-                        <SelectItem value="social_media">Social Media</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Priority</Label>
+                  <Select value={formData.priority} onValueChange={(v) => setFormData({ ...formData, priority: v })}>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="low">Low</SelectItem>
+                      <SelectItem value="medium">Medium</SelectItem>
+                      <SelectItem value="high">High</SelectItem>
+                      <SelectItem value="urgent">Urgent</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
 
                 <div className="space-y-2">
@@ -409,21 +419,23 @@ export default function LeadDetailDialog({ lead, open, onOpenChange, salesUsers 
                   </div>
                 )}
 
-                <div className="grid grid-cols-3 gap-4 pt-4 border-t">
+                <div className="grid grid-cols-2 gap-4 pt-4 border-t">
                   <div>
-                    <Label className="text-xs text-slate-500">Source</Label>
-                    <p className="text-sm mt-1 capitalize">{lead.source?.replace('_', ' ')}</p>
+                    <Label className="text-xs text-slate-500">Contact Status</Label>
+                    <Badge className={`mt-1 ${
+                      lead.contact_status === 'not_contacted' ? 'bg-red-100 text-red-700' :
+                      lead.contact_status === 'contacted' ? 'bg-blue-100 text-blue-700' :
+                      lead.contact_status === 'interested' ? 'bg-green-100 text-green-700' :
+                      lead.contact_status === 'not_interested' ? 'bg-slate-100 text-slate-700' :
+                      'bg-amber-100 text-amber-700'
+                    }`}>
+                      {lead.contact_status?.replace('_', ' ').replace(/\b\w/g, c => c.toUpperCase())}
+                    </Badge>
                   </div>
                   <div>
                     <Label className="text-xs text-slate-500">Created</Label>
                     <p className="text-sm mt-1">{format(new Date(lead.created_date), 'PPP')}</p>
                   </div>
-                  {lead.import_batch_id && (
-                    <div>
-                      <Label className="text-xs text-slate-500">Import Batch</Label>
-                      <p className="text-xs mt-1 font-mono text-slate-400">{lead.import_batch_id.slice(-8)}</p>
-                    </div>
-                  )}
                 </div>
               </div>
             )}

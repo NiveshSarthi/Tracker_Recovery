@@ -68,7 +68,6 @@ export default function ImportLeadsDialog({ open, onOpenChange, salesUsers }) {
             phone: { type: 'string' },
             email: { type: 'string' },
             company: { type: 'string' },
-            source: { type: 'string' },
             priority: { type: 'string' },
             property_interest: { type: 'string' },
             location: { type: 'string' },
@@ -125,7 +124,7 @@ export default function ImportLeadsDialog({ open, onOpenChange, salesUsers }) {
             phone: leadData.phone,
             email: leadData.email || null,
             company: leadData.company || null,
-            source: leadData.source || 'csv_import',
+            contact_status: 'not_contacted',
             priority: leadData.priority || 'medium',
             property_interest: leadData.property_interest || null,
             location: leadData.location || null,
@@ -136,6 +135,17 @@ export default function ImportLeadsDialog({ open, onOpenChange, salesUsers }) {
             import_date: new Date().toISOString(),
             status: 'new'
           });
+
+          // Create notification if assigned
+          if (assignedTo) {
+            await base44.entities.Notification.create({
+              user_email: assignedTo,
+              type: 'task_assigned',
+              title: 'New Lead Assigned',
+              message: `New lead assigned: ${leadData.lead_name}. Please contact and update status.`,
+              read: false
+            });
+          }
 
           imported++;
           existingPhones.add(leadData.phone);
