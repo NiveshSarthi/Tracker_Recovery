@@ -134,6 +134,20 @@ export default function TaskDetail() {
 
   const taskSprint = task ? (sprints.find(s => s.id === task.sprint_id) || (task.sprint_id ? { id: task.sprint_id, name: 'Unknown Sprint' } : null)) : null;
 
+  const { data: userGroups = [] } = useQuery({
+    queryKey: ['groups'],
+    queryFn: () => base44.entities.Group.list(),
+  });
+
+  const { data: taskGroups = [] } = useQuery({
+    queryKey: ['task-groups', task?.project_id],
+    queryFn: () => base44.entities.TaskGroup.filter({ project_id: task.project_id }),
+    enabled: !!task?.project_id,
+  });
+
+  const assignedGroup = task?.assigned_group_id ? userGroups.find(g => g.id === task.assigned_group_id) : null;
+  const taskGroup = task?.group_id ? taskGroups.find(g => g.id === task.group_id) : null;
+
   const { data: comments = [] } = useQuery({
     queryKey: ['task-comments', taskId],
     queryFn: () => base44.entities.Comment.filter({ task_id: taskId }, 'created_date'),
@@ -495,6 +509,22 @@ export default function TaskDetail() {
 
             <Separator />
 
+            {taskGroup && (
+              <>
+                <div>
+                  <label className="text-sm font-medium text-slate-500 block mb-2">Task Section</label>
+                  <Badge variant="outline" className="flex items-center gap-2 w-fit">
+                    <div 
+                      className="w-2 h-2 rounded-full"
+                      style={{ backgroundColor: taskGroup.color || '#6366F1' }}
+                    />
+                    {taskGroup.name}
+                  </Badge>
+                </div>
+                <Separator />
+              </>
+            )}
+
             <div>
               <label className="text-sm font-medium text-slate-500 block mb-2">Assignee</label>
               {task.assignee_email ? (
@@ -512,6 +542,22 @@ export default function TaskDetail() {
             </div>
 
             <Separator />
+
+            {assignedGroup && (
+              <>
+                <div>
+                  <label className="text-sm font-medium text-slate-500 block mb-2">Assigned Group</label>
+                  <Badge variant="outline" className="flex items-center gap-2 w-fit">
+                    <div 
+                      className="w-2 h-2 rounded-full"
+                      style={{ backgroundColor: assignedGroup.color || '#6366F1' }}
+                    />
+                    {assignedGroup.name}
+                  </Badge>
+                </div>
+                <Separator />
+              </>
+            )}
 
             <div>
               <label className="text-sm font-medium text-slate-500 block mb-2">Reporter</label>
