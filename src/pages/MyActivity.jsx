@@ -579,6 +579,7 @@ export default function MyActivity() {
               )}
             </TableBody>
           </Table>
+          </ScrollArea>
         </CardContent>
       </Card>
     </div>
