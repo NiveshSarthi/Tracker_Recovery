@@ -24,9 +24,10 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import { cn } from '@/lib/utils';
-import { Search, Calendar, AlertCircle, ArrowUpCircle, CheckCircle2, Circle, Clock, Flame, TrendingUp, Users as UsersIcon, Target } from 'lucide-react';
+import { Search, Calendar, AlertCircle, ArrowUpCircle, CheckCircle2, Circle, Clock, Flame, TrendingUp, Users as UsersIcon, Target, Download } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent } from '@/components/ui/card';
+import { jsPDF } from 'jspdf';
 
 const statusConfig = {
   backlog: { label: 'Backlog', color: 'text-slate-400', bg: 'bg-slate-100' },
@@ -52,6 +53,7 @@ export default function TeamTasksView() {
     timeline: 'all',
     search: ''
   });
+  const [exportDept, setExportDept] = useState('all');
 
   // Fetch Users & Invitations
   const { data: teamData } = useQuery({
@@ -164,6 +166,76 @@ export default function TeamTasksView() {
   const assignedTasks = tasks.filter(t => t.assignee_email).length;
   const completionRate = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
 
+  const handleExportPDF = () => {
+    const doc = new jsPDF();
+    
+    // Filter tasks by selected department
+    const tasksToExport = tasks.filter(task => {
+      if (exportDept === 'all') return true;
+      const assignee = users.find(u => u.email === task.assignee_email);
+      return assignee?.department_id === exportDept;
+    });
+
+    const deptName = exportDept === 'all' 
+      ? 'All Departments' 
+      : departments.find(d => d.id === exportDept)?.name || 'Unknown';
+
+    // Title
+    doc.setFontSize(20);
+    doc.text(`Team Tasks Report - ${deptName}`, 14, 20);
+
+    // Metadata
+    doc.setFontSize(10);
+    doc.text(`Generated: ${format(new Date(), 'MMM d, yyyy h:mm a')}`, 14, 30);
+    doc.text(`Total Tasks: ${tasksToExport.length}`, 14, 36);
+
+    // Table Header
+    doc.setFontSize(11);
+    doc.setFont(undefined, 'bold');
+    let y = 50;
+    doc.text('Task', 14, y);
+    doc.text('Assignee', 80, y);
+    doc.text('Status', 130, y);
+    doc.text('Priority', 160, y);
+
+    // Table Content
+    doc.setFont(undefined, 'normal');
+    doc.setFontSize(9);
+    y += 7;
+
+    tasksToExport.forEach((task, index) => {
+      if (y > 270) {
+        doc.addPage();
+        y = 20;
+        // Repeat headers
+        doc.setFont(undefined, 'bold');
+        doc.setFontSize(11);
+        doc.text('Task', 14, y);
+        doc.text('Assignee', 80, y);
+        doc.text('Status', 130, y);
+        doc.text('Priority', 160, y);
+        doc.setFont(undefined, 'normal');
+        doc.setFontSize(9);
+        y += 7;
+      }
+
+      const assignee = users.find(u => u.email === task.assignee_email);
+      const taskTitle = task.title.length > 35 ? task.title.substring(0, 32) + '...' : task.title;
+      const assigneeName = assignee ? (assignee.full_name || assignee.email.split('@')[0]) : 'Unassigned';
+      const assigneeShort = assigneeName.length > 20 ? assigneeName.substring(0, 17) + '...' : assigneeName;
+
+      doc.text(taskTitle, 14, y);
+      doc.text(assigneeShort, 80, y);
+      doc.text(statusConfig[task.status]?.label || task.status, 130, y);
+      doc.text(priorityConfig[task.priority]?.label || task.priority, 160, y);
+
+      y += 7;
+    });
+
+    // Save PDF
+    doc.save(`team-tasks-${deptName.replace(/\s+/g, '-')}-${format(new Date(), 'yyyy-MM-dd')}.pdf`);
+  };
+
   if (isLoading) {
     return (
       <div className="space-y-4">
@@ -247,6 +319,32 @@ export default function TeamTasksView() {
             <p className="text-2xl font-bold text-white">{assignedTasks}</p>
           </CardContent>
         </Card>
+      </div>
+
+      {/* Export Section */}
+      <div className="flex flex-col sm:flex-row gap-3 p-5 bg-gradient-to-r from-emerald-50 to-teal-50 rounded-2xl border-2 border-emerald-200 shadow-lg">
+        <div className="flex items-center gap-2 flex-1">
+          <Download className="w-5 h-5 text-emerald-600" />
+          <span className="font-semibold text-emerald-900">Export Tasks to PDF</span>
+        </div>
+        <Select value={exportDept} onValueChange={setExportDept}>
+          <SelectTrigger className="w-full sm:w-56 bg-white border-emerald-300">
+            <SelectValue placeholder="Select Department" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Departments</SelectItem>
+            {departments.map(d => (
+              <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Button 
+          onClick={handleExportPDF}
+          className="bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white shadow-lg hover:shadow-xl transition-all"
+        >
+          <Download className="w-4 h-4 mr-2" />
+          Export PDF
+        </Button>
       </div>
 
       {/* Filters */}
