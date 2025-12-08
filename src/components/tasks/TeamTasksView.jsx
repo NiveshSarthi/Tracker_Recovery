@@ -24,8 +24,9 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import { cn } from '@/lib/utils';
-import { Search, Calendar, AlertCircle, ArrowUpCircle, CheckCircle2, Circle, Clock } from 'lucide-react';
+import { Search, Calendar, AlertCircle, ArrowUpCircle, CheckCircle2, Circle, Clock, Flame, TrendingUp, Users as UsersIcon } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Card, CardContent } from '@/components/ui/card';
 
 const statusConfig = {
   backlog: { label: 'Backlog', color: 'text-slate-400', bg: 'bg-slate-100' },
@@ -154,6 +155,15 @@ export default function TeamTasksView() {
     });
   }, [tasks, filters, users]);
 
+  // Calculate statistics
+  const totalTasks = tasks.length;
+  const completedTasks = tasks.filter(t => t.status === 'done').length;
+  const inProgressTasks = tasks.filter(t => t.status === 'in_progress').length;
+  const overdueTasks = tasks.filter(t => t.due_date && t.status !== 'done' && isPast(new Date(t.due_date)) && !isToday(new Date(t.due_date))).length;
+  const todayTasks = tasks.filter(t => t.due_date && isToday(new Date(t.due_date))).length;
+  const assignedTasks = tasks.filter(t => t.assignee_email).length;
+  const completionRate = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
+
   if (isLoading) {
     return (
       <div className="space-y-4">
@@ -169,8 +179,78 @@ export default function TeamTasksView() {
 
   return (
     <div className="space-y-6">
+      {/* Stats Cards */}
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+        <Card className="relative overflow-hidden bg-gradient-to-br from-indigo-500 to-indigo-600 border-0 shadow-lg hover:shadow-xl transition-all group">
+          <div className="absolute top-0 right-0 w-20 h-20 bg-white/10 rounded-full -mr-10 -mt-10 group-hover:scale-110 transition-transform" />
+          <CardContent className="p-4 relative">
+            <div className="flex items-center justify-between mb-1">
+              <span className="text-indigo-100 text-xs font-medium">Total Tasks</span>
+              <Target className="w-4 h-4 text-indigo-200" />
+            </div>
+            <p className="text-2xl font-bold text-white">{totalTasks}</p>
+          </CardContent>
+        </Card>
+
+        <Card className="relative overflow-hidden bg-gradient-to-br from-amber-500 to-orange-600 border-0 shadow-lg hover:shadow-xl transition-all group">
+          <div className="absolute top-0 right-0 w-20 h-20 bg-white/10 rounded-full -mr-10 -mt-10 group-hover:scale-110 transition-transform" />
+          <CardContent className="p-4 relative">
+            <div className="flex items-center justify-between mb-1">
+              <span className="text-orange-100 text-xs font-medium">In Progress</span>
+              <ArrowUpCircle className="w-4 h-4 text-orange-200" />
+            </div>
+            <p className="text-2xl font-bold text-white">{inProgressTasks}</p>
+          </CardContent>
+        </Card>
+
+        <Card className="relative overflow-hidden bg-gradient-to-br from-emerald-500 to-green-600 border-0 shadow-lg hover:shadow-xl transition-all group">
+          <div className="absolute top-0 right-0 w-20 h-20 bg-white/10 rounded-full -mr-10 -mt-10 group-hover:scale-110 transition-transform" />
+          <CardContent className="p-4 relative">
+            <div className="flex items-center justify-between mb-1">
+              <span className="text-green-100 text-xs font-medium">Completed</span>
+              <CheckCircle2 className="w-4 h-4 text-green-200" />
+            </div>
+            <p className="text-2xl font-bold text-white">{completedTasks}</p>
+            <p className="text-xs text-green-100 mt-0.5">{completionRate}%</p>
+          </CardContent>
+        </Card>
+
+        <Card className="relative overflow-hidden bg-gradient-to-br from-red-500 to-rose-600 border-0 shadow-lg hover:shadow-xl transition-all group">
+          <div className="absolute top-0 right-0 w-20 h-20 bg-white/10 rounded-full -mr-10 -mt-10 group-hover:scale-110 transition-transform" />
+          <CardContent className="p-4 relative">
+            <div className="flex items-center justify-between mb-1">
+              <span className="text-red-100 text-xs font-medium">Overdue</span>
+              <Flame className="w-4 h-4 text-red-200" />
+            </div>
+            <p className="text-2xl font-bold text-white">{overdueTasks}</p>
+          </CardContent>
+        </Card>
+
+        <Card className="relative overflow-hidden bg-gradient-to-br from-blue-500 to-cyan-600 border-0 shadow-lg hover:shadow-xl transition-all group">
+          <div className="absolute top-0 right-0 w-20 h-20 bg-white/10 rounded-full -mr-10 -mt-10 group-hover:scale-110 transition-transform" />
+          <CardContent className="p-4 relative">
+            <div className="flex items-center justify-between mb-1">
+              <span className="text-cyan-100 text-xs font-medium">Due Today</span>
+              <Calendar className="w-4 h-4 text-cyan-200" />
+            </div>
+            <p className="text-2xl font-bold text-white">{todayTasks}</p>
+          </CardContent>
+        </Card>
+
+        <Card className="relative overflow-hidden bg-gradient-to-br from-purple-500 to-pink-600 border-0 shadow-lg hover:shadow-xl transition-all group">
+          <div className="absolute top-0 right-0 w-20 h-20 bg-white/10 rounded-full -mr-10 -mt-10 group-hover:scale-110 transition-transform" />
+          <CardContent className="p-4 relative">
+            <div className="flex items-center justify-between mb-1">
+              <span className="text-pink-100 text-xs font-medium">Assigned</span>
+              <UsersIcon className="w-4 h-4 text-pink-200" />
+            </div>
+            <p className="text-2xl font-bold text-white">{assignedTasks}</p>
+          </CardContent>
+        </Card>
+      </div>
+
       {/* Filters */}
-      <div className="flex flex-col lg:flex-row gap-4 p-4 bg-slate-50 rounded-xl border border-slate-200">
+      <div className="flex flex-col lg:flex-row gap-4 p-5 bg-white/80 backdrop-blur-sm rounded-2xl border-2 border-slate-200/50 shadow-lg">
         <div className="flex-1 relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
           <Input 
@@ -232,17 +312,17 @@ export default function TeamTasksView() {
       </div>
 
       {/* Task Table */}
-      <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+      <div className="bg-white/80 backdrop-blur-sm rounded-2xl border-2 border-slate-200/50 shadow-lg overflow-hidden">
         <Table>
           <TableHeader>
-            <TableRow>
-              <TableHead className="w-[300px]">Task</TableHead>
-              <TableHead>Assignee</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Priority</TableHead>
-              <TableHead>Sprint</TableHead>
-              <TableHead>Due Date</TableHead>
-              <TableHead className="text-right">Action</TableHead>
+            <TableRow className="bg-gradient-to-r from-slate-50 to-indigo-50/50 border-b-2">
+              <TableHead className="w-[300px] font-bold text-slate-700">Task</TableHead>
+              <TableHead className="font-bold text-slate-700">Assignee</TableHead>
+              <TableHead className="font-bold text-slate-700">Status</TableHead>
+              <TableHead className="font-bold text-slate-700">Priority</TableHead>
+              <TableHead className="font-bold text-slate-700">Sprint</TableHead>
+              <TableHead className="font-bold text-slate-700">Due Date</TableHead>
+              <TableHead className="text-right font-bold text-slate-700">Action</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -259,13 +339,14 @@ export default function TeamTasksView() {
                 const isOverdue = task.due_date && isPast(new Date(task.due_date)) && !isToday(new Date(task.due_date)) && task.status !== 'done';
 
                 return (
-                  <TableRow key={task.id} className="hover:bg-slate-50">
+                  <TableRow key={task.id} className="hover:bg-gradient-to-r hover:from-indigo-50/30 hover:to-purple-50/30 transition-all border-b border-slate-100">
                     <TableCell>
                       <div className="flex flex-col">
-                        <span className="font-medium text-slate-900 truncate max-w-[280px]" title={task.title}>
+                        <span className="font-semibold text-slate-900 truncate max-w-[280px] group-hover:text-indigo-600 transition-colors" title={task.title}>
                           {task.title}
                         </span>
-                        <span className="text-xs text-slate-500">
+                        <span className="text-xs text-slate-500 flex items-center gap-1 mt-0.5">
+                          <Clock className="w-3 h-3" />
                           Updated {format(new Date(task.updated_date || task.created_date), 'MMM d')}
                         </span>
                       </div>
@@ -273,51 +354,75 @@ export default function TeamTasksView() {
                     <TableCell>
                       {assignee ? (
                         <div className="flex items-center gap-2">
-                          <Avatar className="w-6 h-6">
-                            <AvatarFallback className="text-[10px] bg-indigo-50 text-indigo-600">
+                          <Avatar className="w-7 h-7 border-2 border-white shadow-sm">
+                            <AvatarFallback className="text-xs bg-gradient-to-br from-indigo-500 to-purple-500 text-white font-semibold">
                               {getInitials(assignee.full_name)}
                             </AvatarFallback>
                           </Avatar>
-                          <span className="text-sm text-slate-700 truncate max-w-[120px]" title={assignee.full_name}>
+                          <span className="text-sm font-medium text-slate-700 truncate max-w-[120px]" title={assignee.full_name}>
                             {assignee.full_name || assignee.email.split('@')[0]}
                           </span>
                         </div>
                       ) : (
-                        <span className="text-sm text-slate-400 italic">Unassigned</span>
+                        <span className="text-sm text-slate-400 italic font-medium">Unassigned</span>
                       )}
                     </TableCell>
                     <TableCell>
-                      <Badge variant="secondary" className={cn("font-normal", statusConfig[task.status]?.bg, statusConfig[task.status]?.color)}>
+                      <Badge 
+                        variant="secondary" 
+                        className={cn(
+                          "font-semibold shadow-sm",
+                          task.status === 'done' && "bg-gradient-to-r from-emerald-100 to-green-100 text-emerald-700 border border-emerald-200",
+                          task.status === 'in_progress' && "bg-gradient-to-r from-amber-100 to-orange-100 text-amber-700 border border-amber-200",
+                          task.status === 'todo' && "bg-gradient-to-r from-blue-100 to-cyan-100 text-blue-700 border border-blue-200",
+                          task.status === 'review' && "bg-gradient-to-r from-purple-100 to-pink-100 text-purple-700 border border-purple-200",
+                          task.status === 'blocked' && "bg-gradient-to-r from-red-100 to-rose-100 text-red-700 border border-red-200"
+                        )}
+                      >
                         {statusConfig[task.status]?.label || task.status}
                       </Badge>
                     </TableCell>
                     <TableCell>
-                      <Badge variant="outline" className={cn("font-normal border-0", priorityConfig[task.priority]?.bg, priorityConfig[task.priority]?.color)}>
+                      <Badge 
+                        variant="outline" 
+                        className={cn(
+                          "font-semibold shadow-sm border-0",
+                          task.priority === 'critical' && "bg-gradient-to-r from-red-100 to-rose-100 text-red-700",
+                          task.priority === 'high' && "bg-gradient-to-r from-orange-100 to-amber-100 text-orange-700",
+                          task.priority === 'medium' && "bg-gradient-to-r from-blue-100 to-cyan-100 text-blue-700",
+                          task.priority === 'low' && "bg-gradient-to-r from-slate-100 to-gray-100 text-slate-700"
+                        )}
+                      >
                         {priorityConfig[task.priority]?.label || task.priority}
                       </Badge>
                     </TableCell>
                     <TableCell>
                       {sprint ? (
-                        <Badge variant="outline" className="font-normal text-slate-600">
+                        <Badge variant="outline" className="font-medium text-purple-700 bg-gradient-to-r from-purple-50 to-pink-50 border-purple-200 shadow-sm">
                           {sprint.name}
                         </Badge>
                       ) : (
-                        <span className="text-slate-400 text-sm">-</span>
+                        <span className="text-slate-400 text-sm font-medium">-</span>
                       )}
                     </TableCell>
                     <TableCell>
                       {task.due_date ? (
-                        <div className={cn("flex items-center gap-1 text-sm", isOverdue ? "text-red-600 font-medium" : "text-slate-600")}>
-                          {isOverdue && <AlertCircle className="w-3 h-3" />}
+                        <div className={cn(
+                          "flex items-center gap-1.5 text-sm font-medium px-2.5 py-1 rounded-lg w-fit",
+                          isOverdue ? "bg-gradient-to-r from-red-100 to-rose-100 text-red-700 border border-red-200" : 
+                          isToday(new Date(task.due_date)) ? "bg-gradient-to-r from-blue-100 to-cyan-100 text-blue-700 border border-blue-200" :
+                          "bg-slate-100 text-slate-600 border border-slate-200"
+                        )}>
+                          {isOverdue ? <Flame className="w-3.5 h-3.5" /> : <Calendar className="w-3.5 h-3.5" />}
                           {format(new Date(task.due_date), 'MMM d, yyyy')}
                         </div>
                       ) : (
-                        <span className="text-slate-400 text-sm">-</span>
+                        <span className="text-slate-400 text-sm font-medium">-</span>
                       )}
                     </TableCell>
                     <TableCell className="text-right">
                       <Link to={createPageUrl(`TaskDetail?id=${task.id}`)}>
-                        <Button variant="ghost" size="sm" className="h-8 px-2 text-slate-500 hover:text-indigo-600">
+                        <Button variant="ghost" size="sm" className="h-8 px-3 font-medium text-slate-600 hover:text-white hover:bg-gradient-to-r hover:from-indigo-600 hover:to-purple-600 hover:shadow-lg transition-all">
                           View
                         </Button>
                       </Link>
