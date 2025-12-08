@@ -15,6 +15,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
+import { ScrollArea } from '@/components/ui/scroll-area';
 import {
   Select,
   SelectContent,
@@ -291,14 +292,15 @@ export default function LogActivityDialog({ user, className }) {
           Log Sales Activity
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-w-lg">
+      <DialogContent className="max-w-lg max-h-[90vh]">
         <DialogHeader>
           <DialogTitle>Log Sales Activity</DialogTitle>
           <DialogDescription>
             Record new walk-in or deal closure with lead details.
           </DialogDescription>
         </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-4 py-2">
+        <ScrollArea className="max-h-[60vh] pr-4">
+          <form id="sales-activity-form" onSubmit={handleSubmit} className="space-y-4 py-2">
           {user?.role === 'admin' && (
             <div className="space-y-2">
               <Label>Created on behalf of</Label>
@@ -508,16 +510,17 @@ export default function LogActivityDialog({ user, className }) {
             />
           </div>
 
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setOpen(false)}>
-              Cancel
-            </Button>
-            <Button type="submit" disabled={logActivityMutation.isPending} className="bg-indigo-600 hover:bg-indigo-700">
-              {logActivityMutation.isPending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-              Log Activity
-            </Button>
-          </DialogFooter>
-        </form>
+          </form>
+        </ScrollArea>
+        <DialogFooter className="pt-4">
+          <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+            Cancel
+          </Button>
+          <Button type="submit" form="sales-activity-form" disabled={logActivityMutation.isPending} className="bg-indigo-600 hover:bg-indigo-700">
+            {logActivityMutation.isPending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+            Log Activity
+          </Button>
+        </DialogFooter>
       </DialogContent>
 
       {/* Duplicate Check Alert Dialog */}
