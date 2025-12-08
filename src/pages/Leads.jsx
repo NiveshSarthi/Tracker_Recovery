@@ -419,8 +419,8 @@ export default function Leads() {
         </CardContent>
       </Card>
 
-      {/* Bulk Actions */}
-      {selectedLeads.length > 0 && (
+      {/* Bulk Actions - Admin Only */}
+      {!isSalesMember && selectedLeads.length > 0 && (
         <Card className="bg-indigo-50 border-indigo-200">
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
@@ -456,17 +456,19 @@ export default function Leads() {
             const StatusIcon = statusConfig[lead.status]?.icon || AlertCircle;
             return (
               <Card key={lead.id} className="hover:shadow-lg transition-all duration-200 relative group">
-                <div className="absolute top-3 left-3 z-10">
-                  <input
-                    type="checkbox"
-                    checked={selectedLeads.includes(lead.id)}
-                    onChange={() => handleSelectLead(lead.id)}
-                    className="w-4 h-4 rounded border-slate-300 bg-white"
-                  />
-                </div>
+                {!isSalesMember && (
+                  <div className="absolute top-3 left-3 z-10">
+                    <input
+                      type="checkbox"
+                      checked={selectedLeads.includes(lead.id)}
+                      onChange={() => handleSelectLead(lead.id)}
+                      className="w-4 h-4 rounded border-slate-300 bg-white"
+                    />
+                  </div>
+                )}
                 
                 <CardHeader className="pb-3">
-                  <div className="flex items-center gap-3 ml-8">
+                  <div className={`flex items-center gap-3 ${!isSalesMember ? 'ml-8' : ''}`}>
                     <Avatar className="w-12 h-12 border-2 border-slate-100">
                       <AvatarFallback className="bg-gradient-to-br from-indigo-500 to-purple-500 text-white font-semibold">
                         {getInitials(lead.lead_name)}
@@ -614,18 +616,20 @@ export default function Leads() {
                     ) : (
                       <div className="space-y-2">
                         <span className="text-sm text-slate-400">Unassigned</span>
-                        <Button 
-                          variant="outline" 
-                          size="sm"
-                          onClick={() => {
-                            setSelectedLeads([lead.id]);
-                            setShowAssignDialog(true);
-                          }}
-                          className="w-full"
-                        >
-                          <User className="w-3.5 h-3.5 mr-1.5" />
-                          Assign Lead
-                        </Button>
+                        {!isSalesMember && (
+                          <Button 
+                            variant="outline" 
+                            size="sm"
+                            onClick={() => {
+                              setSelectedLeads([lead.id]);
+                              setShowAssignDialog(true);
+                            }}
+                            className="w-full"
+                          >
+                            <User className="w-3.5 h-3.5 mr-1.5" />
+                            Assign Lead
+                          </Button>
+                        )}
                       </div>
                     )}
                   </div>
