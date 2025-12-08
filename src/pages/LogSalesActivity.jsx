@@ -41,7 +41,6 @@ export default function LogSalesActivity() {
     customer_phone: '',
     customer_email: '',
     source: 'walk_in',
-    property_interest: '',
     property_type: 'residential',
     walk_in_at: [],
     deal_value: '',
@@ -258,7 +257,6 @@ export default function LogSalesActivity() {
         customer_phone: '',
         customer_email: '',
         source: 'walk_in',
-        property_interest: '',
         property_type: 'residential',
         walk_in_at: [],
         deal_value: '',
@@ -542,36 +540,25 @@ export default function LogSalesActivity() {
                   )}
                 </div>
 
-                {/* Project & Property Type - NEW */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label>Project / Requirement</Label>
-                    <Input
-                      className="h-11"
-                      value={formData.property_interest}
-                      onChange={(e) => setFormData({ ...formData, property_interest: e.target.value })}
-                      placeholder="Project name or requirement"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>
-                      Type of Property
-                      {(formData.status === 'negotiation' || formData.status === 'follow_up') && <span className="text-red-500"> *</span>}
-                    </Label>
-                    <Select 
-                      value={formData.property_type} 
-                      onValueChange={(v) => setFormData({ ...formData, property_type: v })}
-                    >
-                      <SelectTrigger className="h-11">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="residential">🏘️ Residential</SelectItem>
-                        <SelectItem value="commercial">🏢 Commercial</SelectItem>
-                        <SelectItem value="others">📦 Others</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
+                {/* Property Type */}
+                <div className="space-y-2">
+                  <Label>
+                    Type of Property
+                    {(formData.status === 'negotiation' || formData.status === 'follow_up') && <span className="text-red-500"> *</span>}
+                  </Label>
+                  <Select 
+                    value={formData.property_type} 
+                    onValueChange={(v) => setFormData({ ...formData, property_type: v })}
+                  >
+                    <SelectTrigger className="h-11">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="residential">🏘️ Residential</SelectItem>
+                      <SelectItem value="commercial">🏢 Commercial</SelectItem>
+                      <SelectItem value="others">📦 Others</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
 
                 {/* Walk-in At - NEW MULTI-TAG */}
