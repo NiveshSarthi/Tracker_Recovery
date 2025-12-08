@@ -64,6 +64,7 @@ export default function ImportLeadsDialog({ open, onOpenChange, salesUsers }) {
         json_schema: {
           type: 'object',
           properties: {
+            title: { type: 'string' },
             lead_name: { type: 'string' },
             phone: { type: 'string' },
             email: { type: 'string' },
@@ -121,6 +122,7 @@ export default function ImportLeadsDialog({ open, onOpenChange, salesUsers }) {
 
           // Track which fields were imported (non-empty values)
           const importedFields = [];
+          if (leadData.title) importedFields.push('title');
           if (leadData.lead_name) importedFields.push('lead_name');
           if (leadData.phone) importedFields.push('phone');
           if (leadData.email) importedFields.push('email');
@@ -131,6 +133,7 @@ export default function ImportLeadsDialog({ open, onOpenChange, salesUsers }) {
           if (leadData.follow_up_date) importedFields.push('follow_up_date');
 
           await base44.entities.Lead.create({
+            title: leadData.title || null,
             lead_name: leadData.lead_name,
             phone: leadData.phone,
             email: leadData.email || null,
@@ -224,7 +227,7 @@ export default function ImportLeadsDialog({ open, onOpenChange, salesUsers }) {
                   <div>
                     <Upload className="w-12 h-12 mx-auto text-slate-400 mb-2" />
                     <p className="text-sm font-medium">Click to upload CSV</p>
-                    <p className="text-xs text-slate-500 mt-1">Supports: lead_name, phone, email, company, etc.</p>
+                    <p className="text-xs text-slate-500 mt-1">Supports: title, lead_name, phone, email, company, etc.</p>
                   </div>
                 )}
               </label>
