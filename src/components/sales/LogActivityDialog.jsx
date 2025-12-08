@@ -22,7 +22,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Plus, Loader2, User, AlertCircle } from 'lucide-react';
+import { Plus, Loader2, User, AlertCircle, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { getUserDisplayName } from '@/components/utils/userDisplay';
 import {
@@ -48,6 +48,8 @@ export default function LogActivityDialog({ user, className }) {
     customer_email: '',
     source: 'walk_in',
     property_interest: '',
+    property_type: 'residential',
+    walk_in_at: [],
     deal_value: '',
     follow_up_date: '',
     status: 'new',
@@ -55,6 +57,7 @@ export default function LogActivityDialog({ user, className }) {
     builder_email: '',
     notes: ''
   });
+  const [walkInInput, setWalkInInput] = useState('');
 
   const queryClient = useQueryClient();
 
@@ -83,8 +86,12 @@ export default function LogActivityDialog({ user, className }) {
     ? users.find(u => u.email?.toLowerCase() === user?.email?.toLowerCase())
     : users.find(u => u.email?.toLowerCase() === onBehalfOf?.toLowerCase());
   
-  const userBuilderIds = currentUserData?.builder_ids || [];
-  const userBuilders = buildersData.filter(b => userBuilderIds.includes(b.id));
+  // Admin sees all builders, others see only assigned builders
+  const userBuilders = user?.role === 'admin' 
+    ? buildersData 
+    : buildersData.filter(builder => 
+        builder.assigned_users?.includes(currentUserData?.email || user?.email)
+      );
 
   // Get sales department users
   const salesDeptIds = departments.filter(d => d.name?.toLowerCase().includes('sales')).map(d => d.id);
@@ -193,6 +200,8 @@ export default function LogActivityDialog({ user, className }) {
         customer_email: '',
         source: 'walk_in',
         property_interest: '',
+        property_type: 'residential',
+        walk_in_at: [],
         deal_value: '',
         follow_up_date: '',
         status: 'new',
@@ -200,6 +209,7 @@ export default function LogActivityDialog({ user, className }) {
         builder_email: '',
         notes: ''
       });
+      setWalkInInput('');
       setOnBehalfOf('self');
     },
   });
@@ -229,6 +239,12 @@ export default function LogActivityDialog({ user, className }) {
       return;
     }
     
+    // Validate property type if status is interested or meeting scheduled
+    if ((formData.status === 'negotiation' || formData.status === 'follow_up') && !formData.property_type) {
+      toast.error('Property Type is required for Interested or Meeting Scheduled status');
+      return;
+    }
+    
     // Check for duplicate
     const duplicate = checkDuplicate();
     if (duplicate) {
@@ -244,6 +260,27 @@ export default function LogActivityDialog({ user, className }) {
   const handleConfirmDuplicate = () => {
     setDuplicateDialogOpen(false);
     logActivityMutation.mutate(formData);
+  };
+
+  const handleWalkInKeyDown = (e) => {
+    if (e.key === 'Enter' || e.key === ',') {
+      e.preventDefault();
+      const value = walkInInput.trim();
+      if (value && !formData.walk_in_at.includes(value)) {
+        setFormData({
+          ...formData,
+          walk_in_at: [...formData.walk_in_at, value]
+        });
+        setWalkInInput('');
+      }
+    }
+  };
+
+  const removeWalkInTag = (tagToRemove) => {
+    setFormData({
+      ...formData,
+      walk_in_at: formData.walk_in_at.filter(tag => tag !== tagToRemove)
+    });
   };
 
   return (
@@ -352,12 +389,15 @@ export default function LogActivityDialog({ user, className }) {
             </div>
             <div className="space-y-2">
               <Label>Builder (Optional)</Label>
-              <Select value={formData.builder_email} onValueChange={(v) => setFormData({ ...formData, builder_email: v })}>
+              <Select 
+                value={formData.builder_email || 'none'} 
+                onValueChange={(v) => setFormData({ ...formData, builder_email: v === 'none' ? '' : v })}
+              >
                 <SelectTrigger>
-                  <SelectValue placeholder="Select builder if applicable" />
+                  <SelectValue placeholder={userBuilders.length === 0 ? "No builders assigned to you" : "Select builder if applicable"} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value={null}>None</SelectItem>
+                  <SelectItem value="none">None</SelectItem>
                   {userBuilders.map(builder => (
                     <SelectItem key={builder.id} value={builder.email}>
                       {builder.builder_name}
@@ -371,13 +411,64 @@ export default function LogActivityDialog({ user, className }) {
             </div>
           </div>
 
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label>Project / Requirement</Label>
+              <Input
+                value={formData.property_interest}
+                onChange={(e) => setFormData({ ...formData, property_interest: e.target.value })}
+                placeholder="Enter project or requirement details"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>
+                Type of Property
+                {(formData.status === 'negotiation' || formData.status === 'follow_up') && ' *'}
+              </Label>
+              <Select 
+                value={formData.property_type} 
+                onValueChange={(v) => setFormData({ ...formData, property_type: v })}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="residential">Residential</SelectItem>
+                  <SelectItem value="commercial">Commercial</SelectItem>
+                  <SelectItem value="others">Others</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
           <div className="space-y-2">
-            <Label>Project / Requirement</Label>
-            <Input
-              value={formData.property_interest}
-              onChange={(e) => setFormData({ ...formData, property_interest: e.target.value })}
-              placeholder="Enter project or requirement details"
-            />
+            <Label>Walk-in At (Optional)</Label>
+            <div className="space-y-2">
+              <div className="flex flex-wrap gap-2 min-h-[40px] p-2 border rounded-md bg-slate-50">
+                {formData.walk_in_at.map((tag, index) => (
+                  <span 
+                    key={index} 
+                    className="inline-flex items-center gap-1 px-2 py-1 bg-indigo-100 text-indigo-700 rounded-md text-sm"
+                  >
+                    {tag}
+                    <button 
+                      type="button"
+                      onClick={() => removeWalkInTag(tag)}
+                      className="hover:text-indigo-900"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </span>
+                ))}
+              </div>
+              <Input
+                value={walkInInput}
+                onChange={(e) => setWalkInInput(e.target.value)}
+                onKeyDown={handleWalkInKeyDown}
+                placeholder="Type and press Enter or comma to add (e.g., Office, Site Visit, Expo)"
+              />
+              <p className="text-xs text-slate-500">Examples: Office, Site Visit, Expo/Booth, Online Inquiry, Referral Meeting</p>
+            </div>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
