@@ -15,6 +15,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { ScrollArea } from '@/components/ui/scroll-area';
 import {
   Select,
   SelectContent,
@@ -505,6 +506,7 @@ export default function MyActivity() {
           <CardTitle>My Sales Activities ({filteredActivities.length})</CardTitle>
         </CardHeader>
         <CardContent>
+          <ScrollArea className="h-[600px]">
           <Table>
             <TableHeader>
               <TableRow>
