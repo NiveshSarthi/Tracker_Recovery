@@ -70,7 +70,6 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
     { name: 'Calendar', icon: Calendar, page: 'TaskCalendar' },
     { name: 'Meetings', icon: Video, page: 'Meetings' },
     { name: 'Sprints', icon: Zap, page: 'Sprints' },
-    { name: 'Campaign Analytics', icon: TrendingUp, page: 'MarketingReports' },
     { name: 'Reports', icon: BarChart3, page: 'Reports' },
   ];
 
