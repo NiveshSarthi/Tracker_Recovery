@@ -66,6 +66,7 @@ import { Switch } from '@/components/ui/switch';
 import { Checkbox } from '@/components/ui/checkbox';
 import { toast } from 'sonner';
 import ProtectedRoute from '@/components/rbac/ProtectedRoute';
+import { getUserDisplayName } from '@/components/utils/userDisplay';
 
 export default function UserManagement() {
   const [search, setSearch] = useState('');
@@ -511,7 +512,7 @@ export default function UserManagement() {
                             </AvatarFallback>
                           </Avatar>
                           <div>
-                            <p className="font-medium text-slate-900">{user.full_name || 'No Name'}</p>
+                            <p className="font-medium text-slate-900">{getUserDisplayName(user)}</p>
                             <p className="text-xs text-slate-500">{user.email}</p>
                           </div>
                         </div>
@@ -823,7 +824,7 @@ export default function UserManagement() {
                     <SelectItem value="none">No Manager</SelectItem>
                     {allUsers.map(u => (
                       <SelectItem key={u.id} value={u.email}>
-                        {u.full_name || u.email}
+                        {getUserDisplayName(u)}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -988,7 +989,7 @@ export default function UserManagement() {
                         .filter(u => u.email !== editingUser?.email) // Prevent selecting self
                         .map(u => (
                         <SelectItem key={u.id} value={u.email}>
-                          {u.full_name || u.email}
+                          {getUserDisplayName(u)}
                         </SelectItem>
                       ))}
                     </SelectContent>
