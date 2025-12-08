@@ -294,14 +294,14 @@ export default function LogActivityDialog({ user, className }) {
           Log Sales Activity
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-w-lg max-h-[90vh]">
+      <DialogContent className="max-w-2xl max-h-[95vh]">
         <DialogHeader>
           <DialogTitle>Log Sales Activity</DialogTitle>
           <DialogDescription>
             Record new walk-in or deal closure with lead details.
           </DialogDescription>
         </DialogHeader>
-        <ScrollArea className="max-h-[60vh] pr-4">
+        <ScrollArea className="max-h-[70vh] pr-4">
           <form id="sales-activity-form" onSubmit={handleSubmit} className="space-y-4 py-2">
           {user?.role === 'admin' && (
             <div className="space-y-2">
