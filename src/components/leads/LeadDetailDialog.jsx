@@ -32,9 +32,11 @@ import {
   Activity,
   User,
   Save,
-  Loader2
+  Loader2,
+  AlertCircle
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { getUserDisplayByEmail } from '@/components/utils/userDisplay';
 
 const statusConfig = {
   new: { label: 'New', color: 'bg-blue-100 text-blue-700' },
@@ -57,6 +59,11 @@ export default function LeadDetailDialog({ lead, open, onOpenChange, salesUsers 
     queryFn: () => base44.auth.me(),
   });
 
+  const { data: builders = [] } = useQuery({
+    queryKey: ['builders'],
+    queryFn: () => base44.entities.Builder.filter({ is_active: true }),
+  });
+
   React.useEffect(() => {
     if (lead) {
       setFormData({
@@ -68,6 +75,7 @@ export default function LeadDetailDialog({ lead, open, onOpenChange, salesUsers 
         priority: lead.priority || 'medium',
         contact_status: lead.contact_status || 'not_contacted',
         assigned_to: lead.assigned_to || '',
+        builder_email: lead.builder_email || '',
         property_interest: lead.property_interest || '',
         location: lead.location || '',
         follow_up_date: lead.follow_up_date || '',
@@ -80,15 +88,14 @@ export default function LeadDetailDialog({ lead, open, onOpenChange, salesUsers 
 
   const updateMutation = useMutation({
     mutationFn: async (data) => {
-      const activityLog = [
-        ...(lead.activity_log || []),
-        {
-          action: 'updated',
-          actor_email: currentUser?.email,
-          timestamp: new Date().toISOString(),
-          note: 'Lead details updated'
-        }
-      ];
+      // Validation: If contact_status = 'interested', builder_email is required
+      if (data.contact_status === 'interested' && !data.builder_email) {
+        throw new Error('Builder selection is required when lead is interested');
+      }
+
+      const activityLog = [...(lead.activity_log || [])];
+      const workflowLogs = [...(lead.workflow_logs || [])];
+      let approvalStatus = lead.approval_status || 'approved';
 
       // Track contact status changes
       if (data.contact_status !== lead.contact_status) {
@@ -101,6 +108,37 @@ export default function LeadDetailDialog({ lead, open, onOpenChange, salesUsers 
 
         if (data.contact_status === 'contacted' && !lead.contacted_date) {
           data.contacted_date = new Date().toISOString();
+        }
+
+        // If status changed to 'interested' and builder selected, trigger builder approval
+        if (data.contact_status === 'interested' && data.builder_email && data.builder_email !== lead.builder_email) {
+          approvalStatus = 'pending_builder';
+          data.builder_approval_status = 'pending';
+          workflowLogs.push({
+            action: 'sent_to_builder',
+            actor_email: currentUser?.email,
+            timestamp: new Date().toISOString(),
+            note: `Sent to builder ${data.builder_email} for validation`
+          });
+
+          // Notify builder
+          const builder = builders.find(b => b.email === data.builder_email);
+          if (builder) {
+            await base44.entities.Notification.create({
+              user_email: data.builder_email,
+              type: 'review_requested',
+              title: 'Lead Validation Required',
+              message: `Lead ${lead.lead_name} requires your validation`,
+              link: `/leads`
+            });
+          }
+        }
+
+        // If status changed from 'interested' to anything else, clear builder approval
+        if (lead.contact_status === 'interested' && data.contact_status !== 'interested') {
+          approvalStatus = 'approved';
+          data.builder_email = null;
+          data.builder_approval_status = null;
         }
       }
 
@@ -131,24 +169,27 @@ export default function LeadDetailDialog({ lead, open, onOpenChange, salesUsers 
 
       await base44.entities.Lead.update(lead.id, {
         ...data,
+        approval_status: approvalStatus,
         activity_log: activityLog,
+        workflow_logs: workflowLogs,
         last_activity_date: new Date().toISOString()
       });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['leads'] });
+      queryClient.invalidateQueries({ queryKey: ['assigned-leads'] });
       toast.success('Lead updated successfully');
       setEditMode(false);
     },
-    onError: () => {
-      toast.error('Failed to update lead');
+    onError: (error) => {
+      toast.error(error.message || 'Failed to update lead');
     }
   });
 
   if (!lead) return null;
 
   const getInitials = (name) => name?.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2) || '??';
-  const getUserName = (email) => salesUsers.find(u => u.email === email)?.full_name || email;
+  const getUserName = (email) => getUserDisplayByEmail(email, salesUsers);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -281,11 +322,32 @@ export default function LeadDetailDialog({ lead, open, onOpenChange, salesUsers 
                     <SelectContent>
                       <SelectItem value="unassigned">Unassigned</SelectItem>
                       {salesUsers.map(u => (
-                        <SelectItem key={u.email} value={u.email}>{u.full_name || u.email}</SelectItem>
+                        <SelectItem key={u.email} value={u.email}>{getUserDisplayByEmail(u.email, salesUsers)}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                 </div>
+
+                {/* Builder Selection - Only shown when contact_status = 'interested' */}
+                {formData.contact_status === 'interested' && (
+                  <div className="space-y-2">
+                    <Label className="flex items-center gap-2">
+                      Builder *
+                      <AlertCircle className="w-4 h-4 text-amber-500" />
+                    </Label>
+                    <Select value={formData.builder_email || ''} onValueChange={(v) => setFormData({ ...formData, builder_email: v })}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select builder" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {builders.map(b => (
+                          <SelectItem key={b.id} value={b.email}>{b.builder_name}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <p className="text-xs text-slate-500">Builder validation required for interested leads</p>
+                  </div>
+                )}
 
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
@@ -382,6 +444,24 @@ export default function LeadDetailDialog({ lead, open, onOpenChange, salesUsers 
                             </AvatarFallback>
                           </Avatar>
                           <span className="text-sm font-medium">{getUserName(lead.assigned_to)}</span>
+                        </div>
+                      </div>
+                    )}
+                    {lead.builder_email && (
+                      <div>
+                        <Label className="text-xs text-slate-500">Builder</Label>
+                        <div className="flex items-center gap-2 mt-1">
+                          <Building className="w-4 h-4 text-slate-400" />
+                          <span className="text-sm font-medium">{builders.find(b => b.email === lead.builder_email)?.builder_name || lead.builder_email}</span>
+                          {lead.builder_approval_status && (
+                            <Badge className={
+                              lead.builder_approval_status === 'approved' ? 'bg-green-100 text-green-700' :
+                              lead.builder_approval_status === 'rejected' ? 'bg-red-100 text-red-700' :
+                              'bg-amber-100 text-amber-700'
+                            }>
+                              {lead.builder_approval_status}
+                            </Badge>
+                          )}
                         </div>
                       </div>
                     )}
