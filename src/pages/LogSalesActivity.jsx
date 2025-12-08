@@ -85,7 +85,11 @@ export default function LogSalesActivity() {
 
   const { data: buildersData = [] } = useQuery({
     queryKey: ['builders'],
-    queryFn: () => base44.entities.Builder.list('builder_name', 1000),
+    queryFn: async () => {
+      const builders = await base44.entities.Builder.list('builder_name', 1000);
+      console.log('Fetched builders:', builders);
+      return builders;
+    },
     enabled: !!user,
   });
 
@@ -117,20 +121,36 @@ export default function LogSalesActivity() {
 
   // Filter builders assigned to current user
   const userBuilders = useMemo(() => {
-    if (!buildersData || buildersData.length === 0 || !targetEmail) return [];
+    if (!buildersData || buildersData.length === 0 || !targetEmail) {
+      console.log('No builders data or target email:', { buildersData, targetEmail });
+      return [];
+    }
     
     const activeBuilders = buildersData.filter(b => b.is_active !== false);
+    console.log('Active builders:', activeBuilders);
+    console.log('Target email:', targetEmail);
+    console.log('User role:', user?.role);
     
     // Admin sees all active builders
     if (user?.role === 'admin') {
+      console.log('Admin user - showing all builders');
       return activeBuilders;
     }
     
     // Regular users see only assigned builders
-    return activeBuilders.filter(builder => {
-      if (!builder.assigned_users || !Array.isArray(builder.assigned_users)) return false;
-      return builder.assigned_users.some(email => email?.toLowerCase() === targetEmail);
+    const filteredBuilders = activeBuilders.filter(builder => {
+      console.log('Checking builder:', builder.builder_name, 'assigned_users:', builder.assigned_users);
+      if (!builder.assigned_users || !Array.isArray(builder.assigned_users)) {
+        console.log('No assigned users for builder:', builder.builder_name);
+        return false;
+      }
+      const isAssigned = builder.assigned_users.some(email => email?.toLowerCase() === targetEmail);
+      console.log('Builder', builder.builder_name, 'is assigned to user:', isAssigned);
+      return isAssigned;
     });
+    
+    console.log('Filtered builders for user:', filteredBuilders);
+    return filteredBuilders;
   }, [buildersData, user?.role, targetEmail]);
 
   // Get sales department users
