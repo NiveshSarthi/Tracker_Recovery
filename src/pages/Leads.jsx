@@ -466,76 +466,21 @@ export default function Leads() {
                 </div>
                 
                 <CardHeader className="pb-3">
-                  <div className="flex items-start justify-between">
-                    <div className="flex items-center gap-3 flex-1 ml-8">
-                      <Avatar className="w-12 h-12 border-2 border-slate-100">
-                        <AvatarFallback className="bg-gradient-to-br from-indigo-500 to-purple-500 text-white font-semibold">
-                          {getInitials(lead.lead_name)}
-                        </AvatarFallback>
-                      </Avatar>
-                      <div className="flex-1 min-w-0">
-                        {lead.title && (
-                          <div className="text-xs font-medium text-indigo-600 mb-0.5 truncate">{lead.title}</div>
-                        )}
-                        <CardTitle className="text-base truncate">{lead.lead_name}</CardTitle>
-                        {lead.company && (
-                          <p className="text-xs text-slate-500 truncate">{lead.company}</p>
-                        )}
-                      </div>
+                  <div className="flex items-center gap-3 ml-8">
+                    <Avatar className="w-12 h-12 border-2 border-slate-100">
+                      <AvatarFallback className="bg-gradient-to-br from-indigo-500 to-purple-500 text-white font-semibold">
+                        {getInitials(lead.lead_name)}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div className="flex-1 min-w-0">
+                      {lead.title && (
+                        <div className="text-xs font-medium text-indigo-600 mb-0.5 truncate">{lead.title}</div>
+                      )}
+                      <CardTitle className="text-base truncate">{lead.lead_name}</CardTitle>
+                      {lead.company && (
+                        <p className="text-xs text-slate-500 truncate">{lead.company}</p>
+                      )}
                     </div>
-                    
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" className="h-8 w-8">
-                          <MoreHorizontal className="w-4 h-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem onClick={() => setViewingLead(lead)}>
-                          <Eye className="w-4 h-4 mr-2" />
-                          View Details
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => window.location.href = `tel:${lead.phone}`}>
-                          <PhoneIcon className="w-4 h-4 mr-2" />
-                          Call Lead
-                        </DropdownMenuItem>
-                        {isSalesMember && (
-                          <DropdownMenuItem onClick={() => setStatusUpdateLead(lead)}>
-                            <AlertCircle className="w-4 h-4 mr-2" />
-                            Update Status
-                          </DropdownMenuItem>
-                        )}
-                        {lead.email && (
-                          <DropdownMenuItem onClick={() => window.location.href = `mailto:${lead.email}`}>
-                            <Mail className="w-4 h-4 mr-2" />
-                            Send Email
-                          </DropdownMenuItem>
-                        )}
-                        {!isSalesMember && (
-                          <>
-                            <DropdownMenuItem onClick={() => {
-                              setSelectedLeads([lead.id]);
-                              setShowAssignDialog(true);
-                            }}>
-                              <User className="w-4 h-4 mr-2" />
-                              Reassign
-                            </DropdownMenuItem>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem 
-                              className="text-red-600"
-                              onClick={() => {
-                                if (confirm('Delete this lead?')) {
-                                  toast.info('Delete functionality coming soon');
-                                }
-                              }}
-                            >
-                              <Trash2 className="w-4 h-4 mr-2" />
-                              Delete
-                            </DropdownMenuItem>
-                          </>
-                        )}
-                      </DropdownMenuContent>
-                    </DropdownMenu>
                   </div>
                 </CardHeader>
                 
@@ -604,11 +549,11 @@ export default function Leads() {
                     </div>
                   )}
 
-                  {/* Property Interest */}
-                  {lead.property_interest && (
+                  {/* Location/Address */}
+                  {lead.location && (
                     <div className="flex items-start gap-2 text-sm p-2 bg-slate-50 rounded">
                       <Building className="w-4 h-4 text-slate-500 mt-0.5" />
-                      <span className="text-slate-600 line-clamp-2">{lead.property_interest}</span>
+                      <span className="text-slate-600 line-clamp-2">{lead.location}</span>
                     </div>
                   )}
                   
@@ -623,32 +568,51 @@ export default function Leads() {
                   {/* Assigned User */}
                   <div className="pt-2 border-t border-slate-100">
                     {lead.assigned_to ? (
-                      <div className="flex items-center justify-between">
+                      <div className="space-y-2">
                         <div className="flex items-center gap-2">
                           <Avatar className="w-7 h-7">
                             <AvatarFallback className="text-xs bg-indigo-100 text-indigo-600">
                               {getInitials(getUserName(lead.assigned_to))}
                             </AvatarFallback>
                           </Avatar>
-                          <div className="overflow-hidden">
+                          <div className="overflow-hidden flex-1">
                             <p className="text-xs text-slate-500">Assigned to</p>
                             <p className="text-sm font-medium text-slate-700 truncate">
                               {getUserName(lead.assigned_to).split('—')[0].trim()}
                             </p>
                           </div>
+                          <Button 
+                            variant="ghost" 
+                            size="icon"
+                            onClick={() => setViewingLead(lead)}
+                            className="h-8 w-8"
+                          >
+                            <Eye className="w-4 h-4" />
+                          </Button>
                         </div>
-                        <Button 
-                          variant="outline" 
-                          size="sm"
-                          onClick={() => setViewingLead(lead)}
-                          className="h-8"
-                        >
-                          <Eye className="w-3 h-3 mr-1" />
-                          View
-                        </Button>
+                        <div className="flex gap-2">
+                          <Button 
+                            variant="outline" 
+                            size="sm"
+                            onClick={() => setStatusUpdateLead(lead)}
+                            className="flex-1"
+                          >
+                            <AlertCircle className="w-3.5 h-3.5 mr-1.5" />
+                            Update Status
+                          </Button>
+                          <Button 
+                            variant="outline" 
+                            size="sm"
+                            onClick={() => window.location.href = `tel:${lead.phone}`}
+                            className="flex-1"
+                          >
+                            <PhoneIcon className="w-3.5 h-3.5 mr-1.5" />
+                            Call Lead
+                          </Button>
+                        </div>
                       </div>
                     ) : (
-                      <div className="flex items-center justify-between">
+                      <div className="space-y-2">
                         <span className="text-sm text-slate-400">Unassigned</span>
                         <Button 
                           variant="outline" 
@@ -657,10 +621,10 @@ export default function Leads() {
                             setSelectedLeads([lead.id]);
                             setShowAssignDialog(true);
                           }}
-                          className="h-8"
+                          className="w-full"
                         >
-                          <User className="w-3 h-3 mr-1" />
-                          Assign
+                          <User className="w-3.5 h-3.5 mr-1.5" />
+                          Assign Lead
                         </Button>
                       </div>
                     )}
