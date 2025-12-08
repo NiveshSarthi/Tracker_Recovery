@@ -190,10 +190,10 @@ export default function SalesPerformance() {
     },
   });
 
-  const approvalMutation = useMutation({
+  const builderVerifyMutation = useMutation({
     mutationFn: async ({ id, status, note, activity }) => {
        const newLog = {
-          action: status,
+          action: `builder_${status}`,
           actor_email: user.email,
           timestamp: new Date().toISOString(),
           note: note || ''
@@ -202,27 +202,59 @@ export default function SalesPerformance() {
        const updatedLogs = [...(activity.workflow_logs || []), newLog];
 
        await base44.entities.SalesActivity.update(id, {
-         approval_status: status,
-         reviewer_note: note,
-         reviewed_by: user.email,
-         reviewed_at: new Date().toISOString(),
+         builder_verification_status: status,
+         builder_verified_by: user.email,
+         builder_verified_at: new Date().toISOString(),
+         builder_note: note,
          workflow_logs: updatedLogs
        });
 
-       // Also log to generic activity stream for audit
-       await base44.entities.Activity.create({
-          action: 'status_changed',
-          task_id: id,
-          actor_email: user.email,
-          new_value: status,
-          metadata: { 
-            type: 'sales_activity_approval', 
-            note: note 
-          }
+       // Notify sales member
+       await base44.entities.Notification.create({
+         user_email: activity.user_email,
+         type: 'status_changed',
+         title: `Builder ${status === 'verified' ? 'Verified' : 'Did Not Verify'} Your Activity`,
+         message: note || `Activity verification ${status} by builder.`,
+         read: false
        });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['all-sales-activities'] });
+      toast.success('Builder verification recorded');
+    }
+  });
+
+  const roVerifyMutation = useMutation({
+    mutationFn: async ({ id, status, note, activity }) => {
+       const newLog = {
+          action: `ro_${status}`,
+          actor_email: user.email,
+          timestamp: new Date().toISOString(),
+          note: note || ''
+       };
+       
+       const updatedLogs = [...(activity.workflow_logs || []), newLog];
+
+       await base44.entities.SalesActivity.update(id, {
+         ro_verification_status: status,
+         ro_verified_by: user.email,
+         ro_verified_at: new Date().toISOString(),
+         ro_note: note,
+         workflow_logs: updatedLogs
+       });
+
+       // Notify sales member
+       await base44.entities.Notification.create({
+         user_email: activity.user_email,
+         type: 'status_changed',
+         title: `Manager ${status === 'verified' ? 'Verified' : 'Did Not Verify'} Your Activity`,
+         message: note || `Activity verification ${status} by reporting officer.`,
+         read: false
+       });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['all-sales-activities'] });
+      toast.success('RO verification recorded');
     }
   });
 
@@ -482,19 +514,16 @@ export default function SalesPerformance() {
         </TabsContent>
 
         <TabsContent value="approvals">
-          {/* Builder Verification Section (Sales Activities) */}
+          {/* Builder Verification Section */}
           <div className="mb-6">
             <div className="flex items-center gap-3 mb-4 p-4 bg-gradient-to-r from-orange-50 to-amber-50 rounded-xl border-2 border-orange-200">
               <div className="p-2 bg-gradient-to-br from-orange-500 to-amber-500 rounded-lg shadow-lg">
                 <Building className="w-6 h-6 text-white" />
               </div>
               <div>
-                <h2 className="text-xl font-bold text-orange-900 flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-orange-500 animate-pulse"/>
-                  Builder Verification Queue
-                </h2>
+                <h2 className="text-xl font-bold text-orange-900">Builder Verification</h2>
                 <p className="text-sm text-orange-700">
-                  Activities requiring builder verification before reporting officer approval
+                  Independent builder verification for sales activities
                 </p>
               </div>
             </div>
@@ -514,9 +543,10 @@ export default function SalesPerformance() {
                   <TableBody>
                     {activities
                       .filter(a => {
+                         if (!a.builder_email) return false;
                          // Show to assigned builder or admin
-                         if (user.role === 'admin') return a.approval_status === 'pending_builder';
-                         return a.approval_status === 'pending_builder' && a.builder_email?.toLowerCase() === user.email?.toLowerCase();
+                         if (user.role === 'admin') return a.builder_verification_status === 'pending';
+                         return a.builder_verification_status === 'pending' && a.builder_email?.toLowerCase() === user.email?.toLowerCase();
                       })
                       .map(activity => (
                         <TableRow key={activity.id}>
@@ -562,95 +592,32 @@ export default function SalesPerformance() {
                               <Button 
                                 size="sm" 
                                 className="bg-emerald-600 hover:bg-emerald-700 h-8"
-                                onClick={async () => {
-                                  const creator = allUsers.find(u => u.email?.toLowerCase() === activity.user_email?.toLowerCase());
-                                  const hasManager = creator?.reports_to && creator.reports_to !== '';
-
-                                  const newLog = {
-                                    action: 'builder_approved',
-                                    actor_email: user.email,
-                                    timestamp: new Date().toISOString(),
-                                    note: 'Verified by builder'
-                                  };
-
-                                  await base44.entities.SalesActivity.update(activity.id, {
-                                    approval_status: hasManager ? 'pending' : 'pending_assignment',
-                                    builder_reviewed_by: user.email,
-                                    builder_reviewed_at: new Date().toISOString(),
-                                    workflow_logs: [...(activity.workflow_logs || []), newLog]
-                                  });
-
-                                  // Notify reporting officer and sales member
-                                  if (hasManager) {
-                                    await base44.entities.Notification.create({
-                                      user_email: creator.reports_to,
-                                      type: 'review_requested',
-                                      title: 'Activity Verified by Builder',
-                                      message: `Activity from ${creator.full_name || activity.user_email} has been verified and awaits your approval.`,
-                                      read: false
-                                    });
-                                  }
-
-                                  await base44.entities.Notification.create({
-                                    user_email: activity.user_email,
-                                    type: 'status_changed',
-                                    title: 'Builder Approved Your Activity',
-                                    message: `Your activity has been verified by the builder and forwarded for final approval.`,
-                                    read: false
-                                  });
-
-                                  queryClient.invalidateQueries({ queryKey: ['all-sales-activities'] });
-                                  toast.success('Activity verified and forwarded to reporting officer');
+                                onClick={() => {
+                                  builderVerifyMutation.mutate({ id: activity.id, status: 'verified', activity });
                                 }}
                               >
                                 <CheckCircle2 className="w-3 h-3 mr-1" />
-                                Verify
+                                Verified
                               </Button>
                               <Button 
                                 size="sm" 
-                                variant="destructive" 
-                                className="h-8"
-                                onClick={async () => {
-                                  const note = prompt("Enter reason for rejection:");
-                                  if (note) {
-                                    const newLog = {
-                                      action: 'builder_rejected',
-                                      actor_email: user.email,
-                                      timestamp: new Date().toISOString(),
-                                      note
-                                    };
-
-                                    await base44.entities.SalesActivity.update(activity.id, {
-                                      approval_status: 'builder_rejected',
-                                      builder_reviewed_by: user.email,
-                                      builder_reviewed_at: new Date().toISOString(),
-                                      builder_note: note,
-                                      workflow_logs: [...(activity.workflow_logs || []), newLog]
-                                    });
-
-                                    // Notify sales member
-                                    await base44.entities.Notification.create({
-                                      user_email: activity.user_email,
-                                      type: 'status_changed',
-                                      title: 'Builder Rejected Your Activity',
-                                      message: `Builder rejected your activity. Reason: ${note}. Please review and resubmit.`,
-                                      read: false
-                                    });
-
-                                    queryClient.invalidateQueries({ queryKey: ['all-sales-activities'] });
-                                    toast.success('Activity rejected and sent back to member');
-                                  }
+                                variant="outline"
+                                className="h-8 border-red-300 text-red-600 hover:bg-red-50"
+                                onClick={() => {
+                                  const note = prompt("Optional note (why not verified):");
+                                  builderVerifyMutation.mutate({ id: activity.id, status: 'not_verified', note: note || '', activity });
                                 }}
                               >
-                                Reject
+                                Not Verified
                               </Button>
                             </div>
                           </TableCell>
                         </TableRow>
                       ))}
                       {activities.filter(a => {
-                         if (user.role === 'admin') return a.approval_status === 'pending_builder';
-                         return a.approval_status === 'pending_builder' && a.builder_email?.toLowerCase() === user.email?.toLowerCase();
+                         if (!a.builder_email) return false;
+                         if (user.role === 'admin') return a.builder_verification_status === 'pending';
+                         return a.builder_verification_status === 'pending' && a.builder_email?.toLowerCase() === user.email?.toLowerCase();
                       }).length === 0 && (
                         <TableRow>
                           <TableCell colSpan={6} className="text-center py-4 text-slate-500">
@@ -664,20 +631,16 @@ export default function SalesPerformance() {
             </Card>
           </div>
 
-          {/* Reporting Officer Approvals Section */}
+          {/* Reporting Officer Verification Section */}
           <div className="mb-6">
             <div className="flex items-center gap-3 mb-4 p-4 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl border-2 border-blue-200">
               <div className="p-2 bg-gradient-to-br from-blue-500 to-indigo-500 rounded-lg shadow-lg">
                 <CheckCircle2 className="w-6 h-6 text-white" />
               </div>
               <div>
-                <h2 className="text-xl font-bold text-blue-900">
-                  {user.role === 'admin' ? 'All Pending Approvals (Organization-Wide)' : 'Pending Approvals'}
-                </h2>
+                <h2 className="text-xl font-bold text-blue-900">Reporting Officer Verification</h2>
                 <p className="text-sm text-blue-700">
-                  {user.role === 'admin' 
-                    ? 'View all activities pending approval from reporting officers across the organization'
-                    : 'Activities submitted to you for review'}
+                  Independent manager verification for sales activities
                 </p>
               </div>
             </div>
@@ -698,15 +661,13 @@ export default function SalesPerformance() {
                     {activities
                       .filter(a => {
                          if (user.role === 'admin') {
-                           // Admin sees ALL activities with status 'pending' (waiting for reporting officer)
-                           return a.approval_status === 'pending';
+                           return a.ro_verification_status === 'pending';
                          } else {
-                           // Regular users see only activities where they are the reporting officer
                            const creator = allUsers.find(u => u.email?.toLowerCase() === a.user_email?.toLowerCase());
                            const reportsTo = creator?.reports_to?.toLowerCase();
                            const currentUserEmail = user?.email?.toLowerCase();
-                           
-                           return reportsTo && reportsTo === currentUserEmail && a.approval_status === 'pending';
+
+                           return reportsTo && reportsTo === currentUserEmail && a.ro_verification_status === 'pending';
                          }
                       })
                       .map(activity => {
@@ -762,23 +723,21 @@ export default function SalesPerformance() {
                                 <Button 
                                   size="sm" 
                                   className="bg-emerald-600 hover:bg-emerald-700 h-8"
-                                  onClick={() => approvalMutation.mutate({ id: activity.id, status: 'approved', activity })}
+                                  onClick={() => roVerifyMutation.mutate({ id: activity.id, status: 'verified', activity })}
                                 >
                                   <CheckCircle2 className="w-3 h-3 mr-1" />
-                                  Approve
+                                  Verified
                                 </Button>
                                 <Button 
                                   size="sm" 
-                                  variant="destructive" 
-                                  className="h-8"
+                                  variant="outline"
+                                  className="h-8 border-red-300 text-red-600 hover:bg-red-50"
                                   onClick={() => {
-                                    const note = prompt("Enter reason for requesting changes:");
-                                    if (note) {
-                                       approvalMutation.mutate({ id: activity.id, status: 'changes_requested', note, activity });
-                                    }
+                                    const note = prompt("Optional note (why not verified):");
+                                    roVerifyMutation.mutate({ id: activity.id, status: 'not_verified', note: note || '', activity });
                                   }}
                                 >
-                                  Request Changes
+                                  Not Verified
                                 </Button>
                               </div>
                             </TableCell>
@@ -787,14 +746,14 @@ export default function SalesPerformance() {
                       })}
                       {activities.filter(a => {
                          if (user.role === 'admin') {
-                           return a.approval_status === 'pending';
+                           return a.ro_verification_status === 'pending';
                          }
                          const creator = allUsers.find(u => u.email?.toLowerCase() === a.user_email?.toLowerCase());
-                         return creator?.reports_to?.toLowerCase() === user?.email?.toLowerCase() && a.approval_status === 'pending';
+                         return creator?.reports_to?.toLowerCase() === user?.email?.toLowerCase() && a.ro_verification_status === 'pending';
                       }).length === 0 && (
                         <TableRow>
                           <TableCell colSpan={user.role === 'admin' ? 6 : 5} className="text-center py-8 text-slate-500">
-                            No pending approvals found
+                            No pending verifications found
                           </TableCell>
                         </TableRow>
                       )}
@@ -901,8 +860,8 @@ export default function SalesPerformance() {
                   <AlertCircle className="w-6 h-6 text-white" />
                 </div>
                 <div>
-                  <h2 className="text-2xl font-bold text-purple-900">Workflow Monitor</h2>
-                  <p className="text-sm text-purple-700">Track approval delays and audit trails</p>
+                  <h2 className="text-2xl font-bold text-purple-900">Verification Status Monitor</h2>
+                  <p className="text-sm text-purple-700">Track dual verification progress</p>
                 </div>
                </div>
 
@@ -912,39 +871,42 @@ export default function SalesPerformance() {
                      <TableHeader>
                        <TableRow>
                          <TableHead>Activity</TableHead>
-                         <TableHead>Current Status</TableHead>
-                         <TableHead>Pending With</TableHead>
-                         <TableHead>Time Pending</TableHead>
-                         <TableHead>Workflow History</TableHead>
+                         <TableHead>Builder Status</TableHead>
+                         <TableHead>RO Status</TableHead>
+                         <TableHead>Final Status</TableHead>
+                         <TableHead>Time Since Created</TableHead>
                        </TableRow>
                      </TableHeader>
                      <TableBody>
                        {activities
-                         .filter(a => a.approval_status !== 'approved')
-                         .sort((a, b) => new Date(a.date) - new Date(b.date)) // Oldest pending first
+                         .filter(a => 
+                           a.builder_verification_status !== 'verified' || 
+                           a.ro_verification_status !== 'verified'
+                         )
+                         .sort((a, b) => new Date(a.date) - new Date(b.date))
                          .map(activity => {
                            const createdDate = new Date(activity.date);
                            const hoursPending = Math.floor((new Date() - createdDate) / (1000 * 60 * 60));
-                           const isDelayed = hoursPending > 24;
-                           
-                           // Determine who it is pending with
-                           let pendingWith = 'Unknown';
-                           let pendingEmail = '';
-                           
-                           if (activity.approval_status === 'pending_assignment') {
-                             pendingWith = 'Admins (Needs Assignment)';
-                           } else if (activity.approval_status === 'changes_requested') {
-                             pendingWith = `Sales Member (${getUserName(activity.user_email)})`;
-                             pendingEmail = activity.user_email;
-                           } else if (activity.approval_status === 'pending') {
-                             const creator = allUsers.find(u => u.email === activity.user_email);
-                             const managerEmail = creator?.reports_to;
-                             pendingWith = managerEmail ? `Manager (${getUserName(managerEmail)})` : 'System Error';
-                             pendingEmail = managerEmail;
+
+                           const builderStatus = activity.builder_email ? activity.builder_verification_status || 'pending' : 'N/A';
+                           const roStatus = activity.ro_verification_status || 'pending';
+
+                           const bothVerified = builderStatus === 'verified' && roStatus === 'verified';
+                           const anyNotVerified = builderStatus === 'not_verified' || roStatus === 'not_verified';
+
+                           let finalStatus = 'Pending';
+                           let statusColor = 'bg-amber-100 text-amber-700';
+
+                           if (bothVerified) {
+                             finalStatus = 'Approved (Valid for KPI)';
+                             statusColor = 'bg-emerald-100 text-emerald-700';
+                           } else if (anyNotVerified) {
+                             finalStatus = 'Flagged – Needs Review';
+                             statusColor = 'bg-red-100 text-red-700';
                            }
 
                            return (
-                             <TableRow key={activity.id} className={isDelayed ? "bg-red-50/50" : ""}>
+                             <TableRow key={activity.id}>
                                <TableCell>
                                  <div className="font-medium">
                                    {activity.type === 'walk_in' ? 'Walk-In' : 'Closure'}
@@ -952,45 +914,50 @@ export default function SalesPerformance() {
                                  <div className="text-xs text-slate-500">by {getUserName(activity.user_email)}</div>
                                </TableCell>
                                <TableCell>
-                                 <Badge variant="outline" className="capitalize">
-                                   {activity.approval_status.replace('_', ' ')}
+                                 <Badge className={
+                                   builderStatus === 'verified' ? 'bg-emerald-100 text-emerald-700' :
+                                   builderStatus === 'not_verified' ? 'bg-red-100 text-red-700' :
+                                   builderStatus === 'N/A' ? 'bg-slate-100 text-slate-500' :
+                                   'bg-amber-100 text-amber-700'
+                                 }>
+                                   {builderStatus === 'verified' ? '✔ Verified' :
+                                    builderStatus === 'not_verified' ? '❌ Not Verified' :
+                                    builderStatus === 'N/A' ? 'N/A' :
+                                    'Pending'}
                                  </Badge>
                                </TableCell>
                                <TableCell>
-                                 <div className="flex items-center gap-2">
-                                    <span className="text-sm">{pendingWith}</span>
-                                    {pendingEmail && (
-                                      <a href={`mailto:${pendingEmail}`} title="Send Reminder">
-                                        <Mail className="w-3 h-3 text-slate-400 hover:text-indigo-600" />
-                                      </a>
-                                    )}
-                                 </div>
+                                 <Badge className={
+                                   roStatus === 'verified' ? 'bg-emerald-100 text-emerald-700' :
+                                   roStatus === 'not_verified' ? 'bg-red-100 text-red-700' :
+                                   'bg-amber-100 text-amber-700'
+                                 }>
+                                   {roStatus === 'verified' ? '✔ Verified' :
+                                    roStatus === 'not_verified' ? '❌ Not Verified' :
+                                    'Pending'}
+                                 </Badge>
                                </TableCell>
                                <TableCell>
-                                 <div className={`font-mono ${isDelayed ? "text-red-600 font-bold" : "text-slate-600"}`}>
+                                 <Badge className={statusColor}>
+                                   {finalStatus}
+                                 </Badge>
+                               </TableCell>
+                               <TableCell>
+                                 <div className="font-mono text-sm text-slate-600">
                                    {hoursPending}h
-                                   {isDelayed && <span className="ml-2 text-xs bg-red-100 text-red-600 px-1 rounded">DELAYED</span>}
-                                 </div>
-                               </TableCell>
-                               <TableCell>
-                                 <div className="text-xs space-y-1 max-h-24 overflow-y-auto">
-                                   {activity.workflow_logs?.map((log, i) => (
-                                     <div key={i} className="text-slate-600">
-                                       <span className="font-semibold">{format(parseISO(log.timestamp), 'MM/dd HH:mm')}</span>: 
-                                       <span className="ml-1 capitalize">{log.action}</span>
-                                       {log.note && <span className="italic text-slate-400"> - "{log.note}"</span>}
-                                     </div>
-                                   )) || <span className="text-slate-400">No logs</span>}
                                  </div>
                                </TableCell>
                              </TableRow>
                            );
                          })}
-                         {activities.filter(a => a.approval_status !== 'approved').length === 0 && (
+                         {activities.filter(a => 
+                           a.builder_verification_status !== 'verified' || 
+                           a.ro_verification_status !== 'verified'
+                         ).length === 0 && (
                            <TableRow>
                              <TableCell colSpan={5} className="text-center py-8 text-emerald-600 font-medium">
                                <CheckCircle2 className="w-6 h-6 mx-auto mb-2" />
-                               All activities approved! No backlog.
+                               All activities fully verified!
                              </TableCell>
                            </TableRow>
                          )}

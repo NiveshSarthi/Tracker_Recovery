@@ -88,24 +88,45 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
       dateStr: format(new Date(p.date), 'yyyy-MM-dd')
     }));
 
-    // Filter Sales Activities by Date Range
+    // Filter Sales Activities by Date Range - Only count fully verified activities
     const periodActivities = salesActivities.filter(a => {
       const d = new Date(a.date);
-      return d >= startDate && d <= endDate;
+      if (d < startDate || d > endDate) return false;
+      
+      // KPI Counting Rule: Only count if BOTH verifications are completed (verified or not_verified)
+      const builderComplete = !a.builder_email || (a.builder_verification_status && a.builder_verification_status !== 'pending');
+      const roComplete = a.ro_verification_status && a.ro_verification_status !== 'pending';
+      
+      return builderComplete && roComplete;
     }).map(a => ({
       ...a,
       dateStr: format(new Date(a.date), 'yyyy-MM-dd')
     }));
     
-    // MTD Calculations
+    // MTD Calculations - Only count fully verified activities
     const startOfMonthDate = new Date(today.getFullYear(), today.getMonth(), 1);
     const mtdPerformance = dailyPerformance.filter(p => new Date(p.date) >= startOfMonthDate && new Date(p.date) <= endDate);
-    const mtdActivities = salesActivities.filter(a => new Date(a.date) >= startOfMonthDate && new Date(a.date) <= endDate);
+    const mtdActivities = salesActivities.filter(a => {
+      const d = new Date(a.date);
+      if (d < startOfMonthDate || d > endDate) return false;
+      
+      const builderComplete = !a.builder_email || (a.builder_verification_status && a.builder_verification_status !== 'pending');
+      const roComplete = a.ro_verification_status && a.ro_verification_status !== 'pending';
+      
+      return builderComplete && roComplete;
+    });
     
-    // Today's Stats
+    // Today's Stats - Only count fully verified activities
     const todayStr = format(today, 'yyyy-MM-dd');
     const todayPerformance = dailyPerformance.filter(p => format(new Date(p.date), 'yyyy-MM-dd') === todayStr);
-    const todayActivities = salesActivities.filter(a => format(new Date(a.date), 'yyyy-MM-dd') === todayStr);
+    const todayActivities = salesActivities.filter(a => {
+      if (format(new Date(a.date), 'yyyy-MM-dd') !== todayStr) return false;
+      
+      const builderComplete = !a.builder_email || (a.builder_verification_status && a.builder_verification_status !== 'pending');
+      const roComplete = a.ro_verification_status && a.ro_verification_status !== 'pending';
+      
+      return builderComplete && roComplete;
+    });
     
     const todayWalkIns = todayPerformance.reduce((acc, p) => acc + (p.walkins_count || 0), 0) + todayActivities.filter(a => a.type === 'walk_in').length;
     const todayMeetings = todayPerformance.reduce((acc, p) => acc + (p.meetings_count || 0), 0);

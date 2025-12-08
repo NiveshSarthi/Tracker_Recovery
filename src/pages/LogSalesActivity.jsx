@@ -147,20 +147,14 @@ export default function LogSalesActivity() {
   const logActivityMutation = useMutation({
     mutationFn: async (data) => {
       const targetUserEmail = onBehalfOf === 'self' ? user.email : onBehalfOf;
-      
+
       const currentUser = allUsers.find(u => u.email?.toLowerCase() === targetUserEmail?.toLowerCase());
       const hasManager = currentUser?.reports_to && currentUser.reports_to !== '' && currentUser.reports_to !== 'none';
       const reportingOfficer = hasManager ? allUsers.find(u => u.email?.toLowerCase() === currentUser.reports_to?.toLowerCase()) : null;
 
-      // Determine initial status based on builder selection
-      let initialStatus;
-      if (data.builder_email) {
-        initialStatus = 'pending_builder';
-      } else if (hasManager) {
-        initialStatus = 'pending';
-      } else {
-        initialStatus = 'pending_assignment';
-      }
+      // Dual verification statuses
+      const builderStatus = data.builder_email ? 'pending' : null;
+      const roStatus = hasManager ? 'pending' : null;
 
       const activityData = await base44.entities.SalesActivity.create({
         user_email: targetUserEmail,
@@ -170,13 +164,14 @@ export default function LogSalesActivity() {
         ...data,
         deal_value: data.deal_value ? parseFloat(data.deal_value) : 0,
         status: type === 'closure' ? 'closed_won' : data.status,
-        approval_status: initialStatus,
+        builder_verification_status: builderStatus || 'pending',
+        ro_verification_status: roStatus || 'pending',
         workflow_logs: [
           {
             action: 'submitted',
             actor_email: user.email,
             timestamp: new Date().toISOString(),
-            note: data.builder_email ? 'Activity submitted for builder verification' : 'Activity created'
+            note: 'Activity submitted for verification'
           }
         ]
       });
@@ -192,6 +187,17 @@ export default function LogSalesActivity() {
         });
       }
 
+      // Send notification to RO if exists
+      if (hasManager && reportingOfficer) {
+        await base44.entities.Notification.create({
+          user_email: reportingOfficer.email,
+          type: 'review_requested',
+          title: 'Activity Verification Required',
+          message: `Sales activity from ${currentUser?.full_name || targetUserEmail} requires your verification.`,
+          read: false
+        });
+      }
+
       return { hasManager, reportingOfficer, hasBuilder: !!data.builder_email };
     },
     onSuccess: (data) => {
@@ -200,17 +206,9 @@ export default function LogSalesActivity() {
       queryClient.invalidateQueries({ queryKey: ['all-sales-activities'] });
       queryClient.invalidateQueries({ queryKey: ['sales-activities-check'] });
       queryClient.invalidateQueries({ queryKey: ['sales-hierarchy'] });
-      
-      const { hasManager, reportingOfficer, hasBuilder } = data;
-      
-      if (hasBuilder) {
-        toast.success('Sales Activity logged successfully. Sent to Builder for verification.');
-      } else if (hasManager && reportingOfficer) {
-        toast.success(`Sales Activity logged successfully. Forwarded to ${reportingOfficer.full_name || reportingOfficer.email}`);
-      } else {
-        toast.success('Sales Activity logged successfully.');
-      }
-      
+
+      toast.success('Sales Activity logged successfully and sent for verification.');
+
       // Reset form
       setFormData({
         customer_name: '',
