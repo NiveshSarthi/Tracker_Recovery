@@ -48,7 +48,6 @@ export default function LogActivityDialog({ user, className }) {
     customer_phone: '',
     customer_email: '',
     source: 'walk_in',
-    property_interest: '',
     property_type: 'residential',
     walk_in_at: [],
     deal_value: '',
@@ -213,7 +212,6 @@ export default function LogActivityDialog({ user, className }) {
         customer_phone: '',
         customer_email: '',
         source: 'walk_in',
-        property_interest: '',
         property_type: 'residential',
         walk_in_at: [],
         deal_value: '',
@@ -463,36 +461,25 @@ export default function LogActivityDialog({ user, className }) {
             )}
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label>Project / Requirement</Label>
-              <Input
-                value={formData.property_interest}
-                onChange={(e) => setFormData({ ...formData, property_interest: e.target.value })}
-                placeholder="Enter project or requirement details"
-              />
-              <p className="text-xs text-slate-500">Project name or customer requirement</p>
-            </div>
-            <div className="space-y-2">
-              <Label>
-                Type of Property
-                {(formData.status === 'negotiation' || formData.status === 'follow_up') && ' *'}
-              </Label>
-              <Select 
-                value={formData.property_type} 
-                onValueChange={(v) => setFormData({ ...formData, property_type: v })}
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="residential">Residential</SelectItem>
-                  <SelectItem value="commercial">Commercial</SelectItem>
-                  <SelectItem value="others">Others</SelectItem>
-                </SelectContent>
-              </Select>
-              <p className="text-xs text-slate-500">Property category customer is interested in</p>
-            </div>
+          <div className="space-y-2">
+            <Label>
+              Type of Property
+              {(formData.status === 'negotiation' || formData.status === 'follow_up') && ' *'}
+            </Label>
+            <Select 
+              value={formData.property_type} 
+              onValueChange={(v) => setFormData({ ...formData, property_type: v })}
+            >
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="residential">Residential</SelectItem>
+                <SelectItem value="commercial">Commercial</SelectItem>
+                <SelectItem value="others">Others</SelectItem>
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-slate-500">Property category customer is interested in</p>
           </div>
 
           <div className="space-y-2">
