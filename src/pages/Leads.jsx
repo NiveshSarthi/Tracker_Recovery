@@ -85,8 +85,6 @@ const statusConfig = {
 
 export default function Leads() {
   const [searchQuery, setSearchQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState('all');
-  const [priorityFilter, setPriorityFilter] = useState('all');
   const [contactStatusFilter, setContactStatusFilter] = useState('all');
   const [assignedFilter, setAssignedFilter] = useState('all');
   const [batchFilter, setBatchFilter] = useState('all');
@@ -161,8 +159,6 @@ export default function Leads() {
   const isSalesMember = user?.department_id && salesDeptIds.includes(user.department_id) && user?.role !== 'admin';
 
   const filteredLeads = visibleLeads.filter(lead => {
-    if (statusFilter !== 'all' && lead.status !== statusFilter) return false;
-    if (priorityFilter !== 'all' && lead.priority !== priorityFilter) return false;
     if (contactStatusFilter !== 'all' && lead.contact_status !== contactStatusFilter) return false;
     if (batchFilter !== 'all' && lead.import_batch_name !== batchFilter) return false;
     if (assignedFilter !== 'all') {
@@ -177,6 +173,7 @@ export default function Leads() {
         lead.phone?.includes(query) ||
         lead.email?.toLowerCase().includes(query) ||
         lead.company?.toLowerCase().includes(query) ||
+        lead.location?.toLowerCase().includes(query) ||
         lead.import_batch_name?.toLowerCase().includes(query)
       );
     }
@@ -407,29 +404,6 @@ export default function Leads() {
                   className="pl-12 h-11 bg-white border-slate-300 focus:border-indigo-500 focus:ring-indigo-500"
                 />
               </div>
-              <Select value={statusFilter} onValueChange={setStatusFilter}>
-                <SelectTrigger className="w-[160px] h-11 bg-white border-slate-300">
-                  <SelectValue placeholder="Status" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Status</SelectItem>
-                  {Object.entries(statusConfig).map(([key, val]) => (
-                    <SelectItem key={key} value={key}>{val.label}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <Select value={priorityFilter} onValueChange={setPriorityFilter}>
-                <SelectTrigger className="w-[150px] h-11 bg-white border-slate-300">
-                  <SelectValue placeholder="Priority" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Priority</SelectItem>
-                  <SelectItem value="low">Low</SelectItem>
-                  <SelectItem value="medium">Medium</SelectItem>
-                  <SelectItem value="high">High</SelectItem>
-                  <SelectItem value="urgent">Urgent</SelectItem>
-                </SelectContent>
-              </Select>
               <Select value={contactStatusFilter} onValueChange={setContactStatusFilter}>
                 <SelectTrigger className="w-[180px] h-11 bg-white border-slate-300">
                   <SelectValue placeholder="Contact Status" />
