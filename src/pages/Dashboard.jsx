@@ -260,12 +260,6 @@ export default function Dashboard() {
               </Link>
             </>
           )}
-          {(isSalesUser || isAdmin) && (
-            <LogActivityDialog 
-              user={user} 
-              className="bg-emerald-600 hover:bg-emerald-700"
-            />
-          )}
           {isAdmin && (
             <Select 
               value={viewAllTasks ? "team" : "my_tasks"} 
@@ -299,12 +293,6 @@ export default function Dashboard() {
               </SelectContent>
             </Select>
           )}
-          <Link to={createPageUrl('NewTask')}>
-            <Button className="bg-indigo-600 hover:bg-indigo-700 text-sm sm:text-base">
-              <Plus className="w-4 h-4 sm:mr-2" />
-              <span className="hidden sm:inline">New Task</span>
-            </Button>
-          </Link>
           {!isSalesExec && (
             <Link to={createPageUrl('NewProject')}>
               <Button variant="outline" className="text-sm sm:text-base">
