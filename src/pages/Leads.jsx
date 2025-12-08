@@ -86,8 +86,6 @@ const statusConfig = {
 export default function Leads() {
   const [searchQuery, setSearchQuery] = useState('');
   const [contactStatusFilter, setContactStatusFilter] = useState('all');
-  const [assignedFilter, setAssignedFilter] = useState('all');
-  const [batchFilter, setBatchFilter] = useState('all');
   const [showImportDialog, setShowImportDialog] = useState(false);
   const [showAssignDialog, setShowAssignDialog] = useState(false);
   const [selectedLeads, setSelectedLeads] = useState([]);
@@ -160,12 +158,6 @@ export default function Leads() {
 
   const filteredLeads = visibleLeads.filter(lead => {
     if (contactStatusFilter !== 'all' && lead.contact_status !== contactStatusFilter) return false;
-    if (batchFilter !== 'all' && lead.import_batch_name !== batchFilter) return false;
-    if (assignedFilter !== 'all') {
-      if (assignedFilter === 'unassigned' && lead.assigned_to) return false;
-      if (assignedFilter === 'assigned' && !lead.assigned_to) return false;
-      if (assignedFilter !== 'assigned' && assignedFilter !== 'unassigned' && lead.assigned_to !== assignedFilter) return false;
-    }
     if (searchQuery) {
       const query = searchQuery.toLowerCase();
       return (
@@ -418,30 +410,6 @@ export default function Leads() {
                   <SelectItem value="follow_up">Follow Up</SelectItem>
                   <SelectItem value="wrong_number">Wrong Number</SelectItem>
                   <SelectItem value="out_of_network">Out of Network</SelectItem>
-                </SelectContent>
-              </Select>
-              <Select value={assignedFilter} onValueChange={setAssignedFilter}>
-                <SelectTrigger className="w-[200px] h-11 bg-white border-slate-300">
-                  <SelectValue placeholder="Assignment" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Leads</SelectItem>
-                  <SelectItem value="assigned">Assigned</SelectItem>
-                  <SelectItem value="unassigned">Unassigned</SelectItem>
-                  {visibleSalesUsers.map(u => (
-                    <SelectItem key={u.email} value={u.email}>{u.full_name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <Select value={batchFilter} onValueChange={setBatchFilter}>
-                <SelectTrigger className="w-[220px] h-11 bg-white border-slate-300">
-                  <SelectValue placeholder="Import Batch" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Batches</SelectItem>
-                  {[...new Set(visibleLeads.map(l => l.import_batch_name).filter(Boolean))].sort().map(batch => (
-                    <SelectItem key={batch} value={batch}>{batch}</SelectItem>
-                  ))}
                 </SelectContent>
               </Select>
             </div>
