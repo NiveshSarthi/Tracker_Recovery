@@ -111,6 +111,13 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
     const todayWalkIns = todayPerformance.reduce((acc, p) => acc + (p.walkins_count || 0), 0) + todayActivities.filter(a => a.type === 'walk_in').length;
     const todayMeetings = todayPerformance.reduce((acc, p) => acc + (p.meetings_count || 0), 0);
     const todayFollowups = todayPerformance.reduce((acc, p) => acc + (p.followups_count || 0), 0);
+    const todayClosures = todayPerformance.reduce((acc, p) => acc + (p.bookings_count || 0), 0) + todayActivities.filter(a => (a.type === 'closure' || a.status === 'closed_won')).length;
+    
+    // MTD Walk-ins
+    const mtdWalkIns = mtdPerformance.reduce((acc, p) => acc + (p.walkins_count || 0), 0) + mtdActivities.filter(a => a.type === 'walk_in').length;
+    
+    // Forecast Walk-ins
+    const forecastWalkIns = dayOfMonth > 0 ? Math.round((mtdWalkIns / dayOfMonth) * daysInMonth) : 0;
 
     // 1. User Stats & Daily Progress
     const userStats = salesUsers.map(user => {
@@ -266,6 +273,9 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
         todayWalkIns,
         todayMeetings,
         todayFollowups,
+        todayClosures,
+        mtdWalkIns,
+        forecastWalkIns,
         // Kept for backward compat or other uses
         walkIns: totalWalkIns,
         meetings: totalMeetings,
@@ -291,6 +301,9 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
         todayWalkIns={dashboardData.totals.todayWalkIns}
         todayMeetings={dashboardData.totals.todayMeetings}
         todayFollowups={dashboardData.totals.todayFollowups}
+        todayClosures={dashboardData.totals.todayClosures}
+        mtdWalkIns={dashboardData.totals.mtdWalkIns}
+        forecastWalkIns={dashboardData.totals.forecastWalkIns}
       />
 
       {/* Underperformer Alerts - Moved to top row */}
