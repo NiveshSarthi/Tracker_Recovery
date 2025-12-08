@@ -127,7 +127,11 @@ export default function NewTask() {
 
   const { data: taskGroups = [] } = useQuery({
     queryKey: ['task-groups', formData.project_id],
-    queryFn: () => base44.entities.TaskGroup.filter({ project_id: formData.project_id }),
+    queryFn: async () => {
+      if (!formData.project_id) return [];
+      const groups = await base44.entities.TaskGroup.filter({ project_id: formData.project_id });
+      return groups;
+    },
     enabled: !!formData.project_id,
   });
 
