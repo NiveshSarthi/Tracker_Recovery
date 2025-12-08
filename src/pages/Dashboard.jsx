@@ -317,7 +317,7 @@ export default function Dashboard() {
       </div>
 
       {/* Quick Actions */}
-      <QuickActions />
+      <QuickActions isSalesExec={isSalesExec} />
 
       {/* Sales KPI Dashboard - Moved to SalesPerformance page */}
 
@@ -461,13 +461,15 @@ export default function Dashboard() {
            />
         </div>
         <div className="md:col-span-2 space-y-6">
-           <TeamWorkload 
-             tasks={tasks} 
-             users={allTeamMembers} 
-             taskGroups={taskGroups} 
-             departments={departments}
-             userGroups={userGroups}
-           />
+           {!isSalesExec && (
+             <TeamWorkload 
+               tasks={tasks} 
+               users={allTeamMembers} 
+               taskGroups={taskGroups} 
+               departments={departments}
+               userGroups={userGroups}
+             />
+           )}
            <RecentTasks 
              users={allTeamMembers}
              tasks={filteredActiveTasks.slice(0, 5)} 
@@ -546,25 +548,27 @@ export default function Dashboard() {
       </div>
 
       {/* Activity, Feed and Meetings */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-        <div className="sm:col-span-1">
-          <TeamActivityFeed activities={activities} users={users} tasks={tasks} />
+      {!isSalesExec && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+          <div className="sm:col-span-1">
+            <TeamActivityFeed activities={activities} users={users} tasks={tasks} />
+          </div>
+          <div className="sm:col-span-1">
+            <RecentActivities activities={activities} users={users} />
+          </div>
+          <div className="sm:col-span-2 lg:col-span-1">
+            <UpcomingMeetings 
+              meetings={meetings.filter(m => 
+                (m.participants?.includes(user?.email) || m.created_by === user?.email) &&
+                new Date(m.end_date) > new Date() &&
+                m.status !== 'cancelled'
+              )}
+              users={users}
+              currentUserEmail={user?.email}
+            />
+          </div>
         </div>
-        <div className="sm:col-span-1">
-          <RecentActivities activities={activities} users={users} />
-        </div>
-        <div className="sm:col-span-2 lg:col-span-1">
-          <UpcomingMeetings 
-            meetings={meetings.filter(m => 
-              (m.participants?.includes(user?.email) || m.created_by === user?.email) &&
-              new Date(m.end_date) > new Date() &&
-              m.status !== 'cancelled'
-            )}
-            users={users}
-            currentUserEmail={user?.email}
-          />
-        </div>
-      </div>
+      )}
 
       {/* Admin Team Overview */}
       {isAdmin && (
@@ -585,75 +589,77 @@ export default function Dashboard() {
       )}
 
       {/* Projects Overview */}
-      <div className="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-sm border border-slate-100 dark:border-slate-700">
-        <div className="flex items-center justify-between mb-6">
-          <h3 className="font-semibold text-slate-900 dark:text-white">Active Projects</h3>
-          <Link to={createPageUrl('Projects')}>
-            <Button variant="ghost" size="sm" className="text-slate-500 hover:text-indigo-600">
-              View all
-              <ArrowRight className="w-4 h-4 ml-1" />
-            </Button>
-          </Link>
-        </div>
+      {!isSalesExec && (
+        <div className="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-sm border border-slate-100 dark:border-slate-700">
+          <div className="flex items-center justify-between mb-6">
+            <h3 className="font-semibold text-slate-900 dark:text-white">Active Projects</h3>
+            <Link to={createPageUrl('Projects')}>
+              <Button variant="ghost" size="sm" className="text-slate-500 hover:text-indigo-600">
+                View all
+                <ArrowRight className="w-4 h-4 ml-1" />
+              </Button>
+            </Link>
+          </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-          {projects.filter(p => p.status === 'active').slice(0, 3).map((project) => {
-            const projectTasks = tasks.filter(t => t.project_id === project.id);
-            const completed = projectTasks.filter(t => t.status === 'done').length;
-            const total = projectTasks.length;
-            const progress = total > 0 ? Math.round((completed / total) * 100) : 0;
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+            {projects.filter(p => p.status === 'active').slice(0, 3).map((project) => {
+              const projectTasks = tasks.filter(t => t.project_id === project.id);
+              const completed = projectTasks.filter(t => t.status === 'done').length;
+              const total = projectTasks.length;
+              const progress = total > 0 ? Math.round((completed / total) * 100) : 0;
 
-            return (
-              <Link 
-                key={project.id} 
-                to={createPageUrl(`ProjectBoard?id=${project.id}`)}
-                className="block"
-              >
-                <div className="p-4 rounded-xl border border-slate-100 dark:border-slate-700 hover:border-indigo-200 dark:hover:border-indigo-500 hover:shadow-md transition-all group">
-                  <div className="flex items-start gap-3">
-                    <div 
-                      className="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0"
-                      style={{ backgroundColor: `${project.color}20` }}
-                    >
-                      <FolderKanban className="w-5 h-5" style={{ color: project.color }} />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <h4 className="font-medium text-slate-900 dark:text-white truncate group-hover:text-indigo-600 transition-colors">
-                        {project.name}
-                      </h4>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                        {total} tasks · {progress}% complete
-                      </p>
-                      <div className="mt-3 h-1.5 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
-                        <div 
-                          className="h-full rounded-full transition-all duration-500"
-                          style={{ 
-                            width: `${progress}%`,
-                            backgroundColor: project.color || '#6366F1'
-                          }}
-                        />
+              return (
+                <Link 
+                  key={project.id} 
+                  to={createPageUrl(`ProjectBoard?id=${project.id}`)}
+                  className="block"
+                >
+                  <div className="p-4 rounded-xl border border-slate-100 dark:border-slate-700 hover:border-indigo-200 dark:hover:border-indigo-500 hover:shadow-md transition-all group">
+                    <div className="flex items-start gap-3">
+                      <div 
+                        className="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0"
+                        style={{ backgroundColor: `${project.color}20` }}
+                      >
+                        <FolderKanban className="w-5 h-5" style={{ color: project.color }} />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <h4 className="font-medium text-slate-900 dark:text-white truncate group-hover:text-indigo-600 transition-colors">
+                          {project.name}
+                        </h4>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                          {total} tasks · {progress}% complete
+                        </p>
+                        <div className="mt-3 h-1.5 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
+                          <div 
+                            className="h-full rounded-full transition-all duration-500"
+                            style={{ 
+                              width: `${progress}%`,
+                              backgroundColor: project.color || '#6366F1'
+                            }}
+                          />
+                        </div>
                       </div>
                     </div>
                   </div>
-                </div>
-              </Link>
-            );
-          })}
+                </Link>
+              );
+            })}
 
-          {projects.filter(p => p.status === 'active').length === 0 && (
-            <div className="col-span-full text-center py-8">
-              <FolderKanban className="w-12 h-12 text-slate-300 mx-auto mb-3" />
-              <p className="text-slate-500 text-sm mb-4">No projects yet</p>
-              <Link to={createPageUrl('NewProject')}>
-                <Button size="sm" variant="outline">
-                  <Plus className="w-4 h-4 mr-2" />
-                  Create Project
-                </Button>
-              </Link>
-            </div>
-          )}
+            {projects.filter(p => p.status === 'active').length === 0 && (
+              <div className="col-span-full text-center py-8">
+                <FolderKanban className="w-12 h-12 text-slate-300 mx-auto mb-3" />
+                <p className="text-slate-500 text-sm mb-4">No projects yet</p>
+                <Link to={createPageUrl('NewProject')}>
+                  <Button size="sm" variant="outline">
+                    <Plus className="w-4 h-4 mr-2" />
+                    Create Project
+                  </Button>
+                </Link>
+              </div>
+            )}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

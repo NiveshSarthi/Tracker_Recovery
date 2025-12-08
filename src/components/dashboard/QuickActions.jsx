@@ -33,7 +33,8 @@ const actions = [
     icon: FolderPlus, 
     href: 'NewProject', 
     color: 'bg-purple-500 hover:bg-purple-600',
-    description: 'Start a project'
+    description: 'Start a project',
+    hiddenForSalesExec: true
   },
   { 
     label: 'View Calendar', 
@@ -44,7 +45,7 @@ const actions = [
   },
 ];
 
-export default function QuickActions() {
+export default function QuickActions({ isSalesExec }) {
   return (
     <div className="bg-white dark:bg-slate-800 rounded-xl sm:rounded-2xl border border-slate-200 dark:border-slate-700 p-4 sm:p-6">
       <div className="flex items-center gap-2 mb-3 sm:mb-4">
@@ -53,19 +54,21 @@ export default function QuickActions() {
       </div>
       
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
-        {actions.map((action) => (
-          <Link key={action.label} to={createPageUrl(action.href)}>
-            <div className="p-2 sm:p-3 rounded-lg sm:rounded-xl border border-slate-100 dark:border-slate-700 hover:border-slate-200 dark:hover:border-slate-600 hover:shadow-sm transition-all group cursor-pointer flex items-center gap-2 sm:gap-3">
-              <div className={`w-8 h-8 sm:w-9 sm:h-9 rounded-lg ${action.color} flex items-center justify-center flex-shrink-0 transition-transform group-hover:scale-105`}>
-                <action.icon className="w-4 h-4 text-white" />
+        {actions
+          .filter(action => !(action.hiddenForSalesExec && isSalesExec))
+          .map((action) => (
+            <Link key={action.label} to={createPageUrl(action.href)}>
+              <div className="p-2 sm:p-3 rounded-lg sm:rounded-xl border border-slate-100 dark:border-slate-700 hover:border-slate-200 dark:hover:border-slate-600 hover:shadow-sm transition-all group cursor-pointer flex items-center gap-2 sm:gap-3">
+                <div className={`w-8 h-8 sm:w-9 sm:h-9 rounded-lg ${action.color} flex items-center justify-center flex-shrink-0 transition-transform group-hover:scale-105`}>
+                  <action.icon className="w-4 h-4 text-white" />
+                </div>
+                <div className="min-w-0">
+                  <p className="font-medium text-xs sm:text-sm text-slate-900 dark:text-white truncate">{action.label}</p>
+                  <p className="text-[10px] sm:text-xs text-slate-500 dark:text-slate-400 truncate hidden sm:block">{action.description}</p>
+                </div>
               </div>
-              <div className="min-w-0">
-                <p className="font-medium text-xs sm:text-sm text-slate-900 dark:text-white truncate">{action.label}</p>
-                <p className="text-[10px] sm:text-xs text-slate-500 dark:text-slate-400 truncate hidden sm:block">{action.description}</p>
-              </div>
-            </div>
-          </Link>
-        ))}
+            </Link>
+          ))}
       </div>
     </div>
   );
