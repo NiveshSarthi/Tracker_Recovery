@@ -107,51 +107,72 @@ export default function LogSalesActivity() {
       }))
   ], [users, invitations]);
 
-  // Get current user data based on selection
-  const currentUserData = useMemo(() => {
-    if (onBehalfOf === 'self') {
-      return allUsers.find(u => u.email?.toLowerCase() === user?.email?.toLowerCase());
-    }
-    return allUsers.find(u => u.email?.toLowerCase() === onBehalfOf?.toLowerCase());
-  }, [onBehalfOf, allUsers, user]);
-
+  // Get target email for builder filtering
   const targetEmail = useMemo(() => {
-    return (currentUserData?.email || user?.email)?.toLowerCase();
-  }, [currentUserData, user]);
+    if (!user?.email) return null;
+    
+    if (onBehalfOf === 'self') {
+      return user.email.toLowerCase();
+    }
+    
+    // When admin logs on behalf of someone
+    const targetUser = allUsers.find(u => u.email?.toLowerCase() === onBehalfOf?.toLowerCase());
+    return (targetUser?.email || user.email).toLowerCase();
+  }, [onBehalfOf, allUsers, user]);
 
   // Filter builders assigned to current user
   const userBuilders = useMemo(() => {
-    if (!buildersData || buildersData.length === 0 || !targetEmail) {
-      console.log('No builders data or target email:', { buildersData, targetEmail });
+    console.log('=== Builder Filtering Debug ===');
+    console.log('User email:', user?.email);
+    console.log('On behalf of:', onBehalfOf);
+    console.log('Target email:', targetEmail);
+    console.log('Builders data:', buildersData);
+    console.log('User role:', user?.role);
+    
+    if (!buildersData || buildersData.length === 0) {
+      console.log('❌ No builders data');
+      return [];
+    }
+    
+    if (!targetEmail) {
+      console.log('❌ No target email');
       return [];
     }
     
     const activeBuilders = buildersData.filter(b => b.is_active !== false);
-    console.log('Active builders:', activeBuilders);
-    console.log('Target email:', targetEmail);
-    console.log('User role:', user?.role);
+    console.log('✓ Active builders count:', activeBuilders.length);
     
     // Admin sees all active builders
     if (user?.role === 'admin') {
-      console.log('Admin user - showing all builders');
+      console.log('✓ Admin user - showing all active builders');
       return activeBuilders;
     }
     
     // Regular users see only assigned builders
     const filteredBuilders = activeBuilders.filter(builder => {
-      console.log('Checking builder:', builder.builder_name, 'assigned_users:', builder.assigned_users);
+      console.log(`Checking builder: ${builder.builder_name}`);
+      console.log('  - assigned_users:', builder.assigned_users);
+      
       if (!builder.assigned_users || !Array.isArray(builder.assigned_users)) {
-        console.log('No assigned users for builder:', builder.builder_name);
+        console.log('  ❌ No assigned_users array');
         return false;
       }
-      const isAssigned = builder.assigned_users.some(email => email?.toLowerCase() === targetEmail);
-      console.log('Builder', builder.builder_name, 'is assigned to user:', isAssigned);
+      
+      const normalizedAssignments = builder.assigned_users.map(e => e?.toLowerCase());
+      console.log('  - normalized assignments:', normalizedAssignments);
+      console.log('  - looking for:', targetEmail);
+      
+      const isAssigned = normalizedAssignments.includes(targetEmail);
+      console.log(`  ${isAssigned ? '✓' : '❌'} Is assigned:`, isAssigned);
+      
       return isAssigned;
     });
     
-    console.log('Filtered builders for user:', filteredBuilders);
+    console.log('Final filtered builders:', filteredBuilders.map(b => b.builder_name));
+    console.log('=== End Debug ===');
+    
     return filteredBuilders;
-  }, [buildersData, user?.role, targetEmail]);
+  }, [buildersData, user?.role, user?.email, targetEmail, onBehalfOf]);
 
   // Get sales department users
   const salesDeptIds = departments.filter(d => d.name?.toLowerCase().includes('sales')).map(d => d.id);
