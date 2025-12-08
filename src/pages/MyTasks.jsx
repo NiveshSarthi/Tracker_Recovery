@@ -21,7 +21,11 @@ import {
   Edit,
   Eye,
   GripVertical,
-  Zap
+  Zap,
+  Sparkles,
+  TrendingUp,
+  Target,
+  Flame
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -219,55 +223,136 @@ export default function MyTasks() {
     );
   }
 
+  const todayTasks = myTasks.filter(t => t.due_date && isToday(new Date(t.due_date)));
+  const overdueTasks = myTasks.filter(t => t.due_date && t.status !== 'done' && isPast(new Date(t.due_date)) && !isToday(new Date(t.due_date)));
+  const completedTasks = myTasks.filter(t => t.status === 'done');
+  const inProgressTasks = myTasks.filter(t => t.status === 'in_progress');
+  const completionRate = myTasks.length > 0 ? Math.round((completedTasks.length / myTasks.length) * 100) : 0;
+
   return (
-    <div className="p-6 lg:p-8 space-y-6">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-purple-50/30 p-6 lg:p-8 space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">My Tasks</h1>
-          <p className="text-slate-500 mt-1">{myTasks.length} tasks assigned to you</p>
+          <h1 className="text-4xl font-bold bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 bg-clip-text text-transparent flex items-center gap-3">
+            <Sparkles className="w-10 h-10 text-indigo-600" />
+            My Tasks
+          </h1>
+          <p className="text-slate-600 mt-2 flex items-center gap-2">
+            <Target className="w-4 h-4 text-purple-500" />
+            {myTasks.length} tasks assigned • {completionRate}% complete
+          </p>
         </div>
         <Link to={createPageUrl('NewTask')}>
-          <Button className="bg-indigo-600 hover:bg-indigo-700">
+          <Button className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 shadow-lg hover:shadow-xl transition-all">
             <Plus className="w-4 h-4 mr-2" />
             New Task
           </Button>
         </Link>
       </div>
 
+      {/* Stats Cards */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div className="relative overflow-hidden bg-gradient-to-br from-blue-500 to-blue-600 rounded-2xl p-5 shadow-lg hover:shadow-xl transition-all group">
+          <div className="absolute top-0 right-0 w-24 h-24 bg-white/10 rounded-full -mr-12 -mt-12 group-hover:scale-110 transition-transform" />
+          <div className="relative">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-blue-100 text-sm font-medium">Today</span>
+              <CalendarIcon className="w-5 h-5 text-blue-200" />
+            </div>
+            <p className="text-3xl font-bold text-white">{todayTasks.length}</p>
+            <p className="text-xs text-blue-100 mt-1">Due today</p>
+          </div>
+        </div>
+
+        <div className="relative overflow-hidden bg-gradient-to-br from-amber-500 to-orange-600 rounded-2xl p-5 shadow-lg hover:shadow-xl transition-all group">
+          <div className="absolute top-0 right-0 w-24 h-24 bg-white/10 rounded-full -mr-12 -mt-12 group-hover:scale-110 transition-transform" />
+          <div className="relative">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-orange-100 text-sm font-medium">In Progress</span>
+              <ArrowUpCircle className="w-5 h-5 text-orange-200" />
+            </div>
+            <p className="text-3xl font-bold text-white">{inProgressTasks.length}</p>
+            <p className="text-xs text-orange-100 mt-1">Active tasks</p>
+          </div>
+        </div>
+
+        <div className="relative overflow-hidden bg-gradient-to-br from-emerald-500 to-green-600 rounded-2xl p-5 shadow-lg hover:shadow-xl transition-all group">
+          <div className="absolute top-0 right-0 w-24 h-24 bg-white/10 rounded-full -mr-12 -mt-12 group-hover:scale-110 transition-transform" />
+          <div className="relative">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-green-100 text-sm font-medium">Completed</span>
+              <CheckCircle2 className="w-5 h-5 text-green-200" />
+            </div>
+            <p className="text-3xl font-bold text-white">{completedTasks.length}</p>
+            <p className="text-xs text-green-100 mt-1">{completionRate}% done</p>
+          </div>
+        </div>
+
+        <div className="relative overflow-hidden bg-gradient-to-br from-red-500 to-rose-600 rounded-2xl p-5 shadow-lg hover:shadow-xl transition-all group">
+          <div className="absolute top-0 right-0 w-24 h-24 bg-white/10 rounded-full -mr-12 -mt-12 group-hover:scale-110 transition-transform" />
+          <div className="relative">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-red-100 text-sm font-medium">Overdue</span>
+              <Flame className="w-5 h-5 text-red-200" />
+            </div>
+            <p className="text-3xl font-bold text-white">{overdueTasks.length}</p>
+            <p className="text-xs text-red-100 mt-1">Needs attention</p>
+          </div>
+        </div>
+      </div>
+
       {/* Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <div className="flex flex-col sm:flex-row justify-between gap-4">
-          <TabsList className="bg-slate-100">
-            <TabsTrigger value="all" className="data-[state=active]:bg-white">
+          <TabsList className="bg-white/80 backdrop-blur-sm border-2 border-slate-200/50 shadow-lg p-1.5">
+            <TabsTrigger 
+              value="all" 
+              className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-indigo-500 data-[state=active]:to-purple-500 data-[state=active]:text-white data-[state=active]:shadow-md transition-all"
+            >
               All ({myTasks.length})
             </TabsTrigger>
-            <TabsTrigger value="today" className="data-[state=active]:bg-white">
-              Today ({myTasks.filter(t => t.due_date && isToday(new Date(t.due_date))).length})
+            <TabsTrigger 
+              value="today" 
+              className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-500 data-[state=active]:to-cyan-500 data-[state=active]:text-white data-[state=active]:shadow-md transition-all"
+            >
+              Today ({todayTasks.length})
             </TabsTrigger>
-            <TabsTrigger value="tomorrow" className="data-[state=active]:bg-white">
+            <TabsTrigger 
+              value="tomorrow" 
+              className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-emerald-500 data-[state=active]:to-teal-500 data-[state=active]:text-white data-[state=active]:shadow-md transition-all"
+            >
               Tomorrow ({myTasks.filter(t => t.due_date && isTomorrow(new Date(t.due_date))).length})
             </TabsTrigger>
-            <TabsTrigger value="upcoming" className="data-[state=active]:bg-white">
+            <TabsTrigger 
+              value="upcoming" 
+              className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-amber-500 data-[state=active]:to-orange-500 data-[state=active]:text-white data-[state=active]:shadow-md transition-all"
+            >
               Upcoming
             </TabsTrigger>
-            <TabsTrigger value="overdue" className="data-[state=active]:bg-white text-red-600">
-              Overdue ({myTasks.filter(t => t.due_date && t.status !== 'done' && isPast(new Date(t.due_date)) && !isToday(new Date(t.due_date))).length})
+            <TabsTrigger 
+              value="overdue" 
+              className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-red-500 data-[state=active]:to-rose-600 data-[state=active]:text-white data-[state=active]:shadow-md transition-all"
+            >
+              <Flame className="w-3 h-3 mr-1" />
+              Overdue ({overdueTasks.length})
             </TabsTrigger>
           </TabsList>
 
           <div className="flex gap-2">
             <Button
-              variant={viewMode === 'list' ? 'secondary' : 'ghost'}
+              variant={viewMode === 'list' ? 'default' : 'outline'}
               size="icon"
               onClick={() => setViewMode('list')}
+              className={viewMode === 'list' ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-lg' : ''}
             >
               <List className="w-4 h-4" />
             </Button>
             <Button
-              variant={viewMode === 'grid' ? 'secondary' : 'ghost'}
+              variant={viewMode === 'grid' ? 'default' : 'outline'}
               size="icon"
               onClick={() => setViewMode('grid')}
+              className={viewMode === 'grid' ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-lg' : ''}
             >
               <LayoutGrid className="w-4 h-4" />
             </Button>
@@ -284,16 +369,20 @@ export default function MyTasks() {
           {/* Task List */}
           <div className="mt-6">
             {filteredTasks.length === 0 ? (
-            <div className="text-center py-16 bg-slate-50 rounded-2xl">
-              <CheckCircle2 className="w-12 h-12 text-slate-300 mx-auto mb-4" />
-              <h3 className="text-lg font-medium text-slate-900 mb-2">No tasks found</h3>
-              <p className="text-slate-500 mb-6">
+            <div className="text-center py-16 bg-gradient-to-br from-white to-slate-50 rounded-2xl border-2 border-slate-200/50 shadow-lg">
+              <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-gradient-to-br from-emerald-100 to-green-100 mb-4">
+                <CheckCircle2 className="w-10 h-10 text-emerald-600" />
+              </div>
+              <h3 className="text-xl font-bold text-slate-900 mb-2">
+                {activeTab === 'overdue' ? '🎉 All Caught Up!' : 'No tasks found'}
+              </h3>
+              <p className="text-slate-600 mb-6 max-w-md mx-auto">
                 {activeTab === 'overdue' 
-                  ? "Great job! You have no overdue tasks" 
-                  : "Create a new task to get started"}
+                  ? "Excellent work! You have no overdue tasks. Keep up the great momentum!" 
+                  : "Create a new task to get started on your goals"}
               </p>
               <Link to={createPageUrl('NewTask')}>
-                <Button>
+                <Button className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 shadow-lg">
                   <Plus className="w-4 h-4 mr-2" />
                   Create Task
                 </Button>
@@ -302,12 +391,12 @@ export default function MyTasks() {
           ) : viewMode === 'list' ? (
             <DragDropContext onDragEnd={handleDragEnd}>
               <Droppable droppableId="tasks">
-                {(provided) => (
-                  <div 
-                    ref={provided.innerRef}
-                    {...provided.droppableProps}
-                    className="bg-white rounded-xl border border-slate-200 divide-y divide-slate-100"
-                  >
+              {(provided) => (
+                <div 
+                  ref={provided.innerRef}
+                  {...provided.droppableProps}
+                  className="bg-white/80 backdrop-blur-sm rounded-2xl border-2 border-slate-200/50 divide-y divide-slate-100/50 shadow-lg overflow-hidden"
+                >
                     {filteredTasks.map((task, index) => {
                       const StatusIcon = statusConfig[task.status]?.icon || Circle;
                       const dueLabel = getDueDateLabel(task.due_date);
@@ -321,8 +410,8 @@ export default function MyTasks() {
                               ref={provided.innerRef}
                               {...provided.draggableProps}
                               className={cn(
-                                "flex items-center gap-4 p-4 hover:bg-slate-50 transition-colors group bg-white",
-                                snapshot.isDragging && "shadow-lg rounded-lg border border-slate-200"
+                                "flex items-center gap-4 p-4 hover:bg-gradient-to-r hover:from-indigo-50/50 hover:to-purple-50/50 transition-all group bg-white/50",
+                                snapshot.isDragging && "shadow-2xl rounded-xl border-2 border-indigo-300 bg-white scale-105"
                               )}
                             >
                               <div 
@@ -340,9 +429,14 @@ export default function MyTasks() {
 
                               <Link to={createPageUrl(`TaskDetail?id=${task.id}`)} className="flex-1 min-w-0">
                                 <div className="flex items-center gap-3">
-                                  <StatusIcon className={cn("w-4 h-4 flex-shrink-0", statusConfig[task.status]?.color)} />
+                                  <div className="relative">
+                                    <StatusIcon className={cn("w-5 h-5 flex-shrink-0", statusConfig[task.status]?.color)} />
+                                    {task.status === 'in_progress' && (
+                                      <span className="absolute -top-1 -right-1 w-2 h-2 bg-amber-500 rounded-full animate-pulse" />
+                                    )}
+                                  </div>
                                   <span className={cn(
-                                    "font-medium text-slate-900 truncate group-hover:text-indigo-600 transition-colors",
+                                    "font-semibold text-slate-900 truncate group-hover:text-transparent group-hover:bg-gradient-to-r group-hover:from-indigo-600 group-hover:to-purple-600 group-hover:bg-clip-text transition-all",
                                     task.status === 'done' && "line-through text-slate-500"
                                   )}>
                                     {task.title}
@@ -351,25 +445,36 @@ export default function MyTasks() {
                               </Link>
 
                               <div className="hidden md:flex items-center gap-3">
-                                <Badge variant="outline" className={cn("text-xs", priorityConfig[task.priority]?.color)}>
+                                <Badge 
+                                  variant="outline" 
+                                  className={cn(
+                                    "text-xs font-semibold shadow-sm",
+                                    task.priority === 'critical' && "border-red-300 bg-gradient-to-r from-red-50 to-rose-50 text-red-700",
+                                    task.priority === 'high' && "border-orange-300 bg-gradient-to-r from-orange-50 to-amber-50 text-orange-700",
+                                    task.priority === 'medium' && "border-blue-300 bg-gradient-to-r from-blue-50 to-cyan-50 text-blue-700",
+                                    task.priority === 'low' && "border-slate-300 bg-gradient-to-r from-slate-50 to-gray-50 text-slate-700"
+                                  )}
+                                >
                                   {task.priority}
                                 </Badge>
 
                                 {taskSprint && (
-                                  <Badge variant="outline" className="text-xs border-slate-200 text-slate-500">
+                                  <Badge variant="outline" className="text-xs border-purple-200 bg-gradient-to-r from-purple-50 to-pink-50 text-purple-700 font-medium shadow-sm">
                                     <Zap className="w-3 h-3 mr-1" />
                                     {taskSprint.name}
                                   </Badge>
                                 )}
 
                                 {dueLabel && (
-                                  <span className={cn(
-                                    "text-xs flex items-center gap-1",
-                                    isOverdue ? "text-red-600 font-medium" : "text-slate-500"
+                                  <div className={cn(
+                                    "text-xs flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-medium shadow-sm",
+                                    isOverdue ? "bg-gradient-to-r from-red-100 to-rose-100 text-red-700 border border-red-200" : 
+                                    dueLabel === 'Today' ? "bg-gradient-to-r from-blue-100 to-cyan-100 text-blue-700 border border-blue-200" :
+                                    "bg-slate-100 text-slate-600 border border-slate-200"
                                   )}>
-                                    {isOverdue ? <AlertCircle className="w-3 h-3" /> : <CalendarIcon className="w-3 h-3" />}
+                                    {isOverdue ? <Flame className="w-3.5 h-3.5" /> : <CalendarIcon className="w-3.5 h-3.5" />}
                                     {dueLabel}
-                                  </span>
+                                  </div>
                                 )}
                               </div>
 
