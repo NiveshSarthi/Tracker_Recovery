@@ -72,10 +72,18 @@ export default function LogActivityDialog({ user, className }) {
     queryFn: () => base44.entities.UserInvitation.filter({ status: 'accepted' }, '-created_date', 500),
   });
 
-  const { data: builders = [] } = useQuery({
+  const { data: buildersData = [] } = useQuery({
     queryKey: ['builders'],
     queryFn: () => base44.entities.Builder.filter({ is_active: true }, 'builder_name'),
   });
+
+  // Filter builders assigned to current user
+  const currentUserData = onBehalfOf === 'self' 
+    ? users.find(u => u.email?.toLowerCase() === user?.email?.toLowerCase())
+    : users.find(u => u.email?.toLowerCase() === onBehalfOf?.toLowerCase());
+  
+  const userBuilderIds = currentUserData?.builder_ids || [];
+  const userBuilders = buildersData.filter(b => userBuilderIds.includes(b.id));
 
   // Get sales department users
   const salesDeptIds = departments.filter(d => d.name?.toLowerCase().includes('sales')).map(d => d.id);
@@ -98,13 +106,7 @@ export default function LogActivityDialog({ user, className }) {
     u.active !== false // Only show active users
   );
 
-  // Get builders assigned to current user
-  const currentUserData = onBehalfOf === 'self' 
-    ? users.find(u => u.email?.toLowerCase() === user?.email?.toLowerCase())
-    : users.find(u => u.email?.toLowerCase() === onBehalfOf?.toLowerCase());
-  
-  const userBuilderIds = currentUserData?.builder_ids || [];
-  const userBuilders = builders.filter(b => userBuilderIds.includes(b.id));
+
 
   const { data: existingActivities = [] } = useQuery({
     queryKey: ['sales-activities-check'],
@@ -355,13 +357,16 @@ export default function LogActivityDialog({ user, className }) {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value={null}>None</SelectItem>
-                  {salesUsers.map(u => (
-                    <SelectItem key={u.email} value={u.email}>
-                      {u.full_name || u.email}
+                  {userBuilders.map(builder => (
+                    <SelectItem key={builder.id} value={builder.email}>
+                      {builder.builder_name}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
+              {userBuilders.length === 0 && (
+                <p className="text-xs text-amber-600">No builders assigned to you</p>
+              )}
             </div>
           </div>
 
