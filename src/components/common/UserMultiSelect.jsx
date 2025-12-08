@@ -113,7 +113,7 @@ export default function UserMultiSelect({
               </SelectContent>
             </Select>
           </div>
-          <Command shouldFilter={false}>
+          <Command>
             <CommandInput placeholder="Search team members..." />
             <CommandList>
               <CommandEmpty>No members found.</CommandEmpty>
