@@ -24,6 +24,7 @@ import { toast } from 'sonner';
 
 export default function ImportLeadsDialog({ open, onOpenChange, salesUsers }) {
   const [file, setFile] = useState(null);
+  const [batchName, setBatchName] = useState('');
   const [assignmentMode, setAssignmentMode] = useState('unassigned');
   const [selectedUser, setSelectedUser] = useState('');
   const [importing, setImporting] = useState(false);
@@ -44,6 +45,11 @@ export default function ImportLeadsDialog({ open, onOpenChange, salesUsers }) {
   const handleImport = async () => {
     if (!file) {
       toast.error('Please select a CSV file');
+      return;
+    }
+
+    if (!batchName || batchName.trim() === '') {
+      toast.error('Please enter an import batch name');
       return;
     }
 
@@ -146,6 +152,7 @@ export default function ImportLeadsDialog({ open, onOpenChange, salesUsers }) {
             follow_up_date: leadData.follow_up_date || null,
             assigned_to: assignedTo,
             import_batch_id: batchId,
+            import_batch_name: batchName.trim(),
             import_date: new Date().toISOString(),
             imported_fields: importedFields,
             status: 'new'
@@ -186,6 +193,7 @@ export default function ImportLeadsDialog({ open, onOpenChange, salesUsers }) {
 
   const handleClose = () => {
     setFile(null);
+    setBatchName('');
     setAssignmentMode('unassigned');
     setSelectedUser('');
     setImportResult(null);
@@ -203,6 +211,21 @@ export default function ImportLeadsDialog({ open, onOpenChange, salesUsers }) {
         </DialogHeader>
 
         <div className="space-y-6 py-4">
+          {/* Import Batch Name */}
+          <div className="space-y-2">
+            <Label htmlFor="batch-name">Import Batch Name *</Label>
+            <Input
+              id="batch-name"
+              placeholder="e.g., Expo 2025 Leads, Website Leads Jan 2025"
+              value={batchName}
+              onChange={(e) => setBatchName(e.target.value)}
+              className="font-medium"
+            />
+            <p className="text-xs text-slate-500">
+              This name will help identify and track the origin of imported leads
+            </p>
+          </div>
+
           {/* File Upload */}
           <div className="space-y-2">
             <Label>CSV File *</Label>
@@ -302,7 +325,7 @@ export default function ImportLeadsDialog({ open, onOpenChange, salesUsers }) {
           {!importResult && (
             <Button 
               onClick={handleImport} 
-              disabled={!file || importing}
+              disabled={!file || !batchName || importing}
               className="bg-indigo-600 hover:bg-indigo-700"
             >
               {importing && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
