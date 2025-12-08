@@ -37,6 +37,7 @@ import TeamWorkload from '@/components/dashboard/TeamWorkload';
 import AdminTeamOverview from '@/components/dashboard/AdminTeamOverview';
 // import SalesKPIDashboard from '@/components/sales/SalesKPIDashboard'; // Moved to SalesPerformance
 import LogActivityDialog from '@/components/sales/LogActivityDialog';
+import { isSalesExecutive } from '@/components/utils/salesPermissions';
 import {
   Select,
   SelectContent,
@@ -143,6 +144,7 @@ export default function Dashboard() {
   const salesDepts = departments.filter(d => d.name?.toLowerCase().includes('sales'));
   const salesDeptIds = salesDepts.map(d => d.id);
   const isSalesUser = salesDeptIds.includes(user?.department_id);
+  const isSalesExec = isSalesExecutive(user);
   
   const showSalesKPI = isAdmin;
 
@@ -248,7 +250,7 @@ export default function Dashboard() {
         </div>
         <div className="flex flex-wrap gap-2 sm:gap-3 items-center">
           {/* Admin Toggle - View All Tasks */}
-          {(isSalesUser || isAdmin) && (
+          {(isSalesUser || isAdmin) && !isSalesExec && (
             <>
               <Link to={createPageUrl('SalesPerformance')}>
                 <Button variant="outline" className="text-sm sm:text-base border-indigo-200 text-indigo-700 hover:bg-indigo-50">
@@ -256,11 +258,13 @@ export default function Dashboard() {
                   <span className="hidden sm:inline">Sales Dashboard</span>
                 </Button>
               </Link>
-              <LogActivityDialog 
-                user={user} 
-                className="bg-emerald-600 hover:bg-emerald-700"
-              />
             </>
+          )}
+          {(isSalesUser || isAdmin) && (
+            <LogActivityDialog 
+              user={user} 
+              className="bg-emerald-600 hover:bg-emerald-700"
+            />
           )}
           {isAdmin && (
             <Select 
@@ -301,12 +305,14 @@ export default function Dashboard() {
               <span className="hidden sm:inline">New Task</span>
             </Button>
           </Link>
-          <Link to={createPageUrl('NewProject')}>
-            <Button variant="outline" className="text-sm sm:text-base">
-              <FolderKanban className="w-4 h-4 sm:mr-2" />
-              <span className="hidden sm:inline">New Project</span>
-            </Button>
-          </Link>
+          {!isSalesExec && (
+            <Link to={createPageUrl('NewProject')}>
+              <Button variant="outline" className="text-sm sm:text-base">
+                <FolderKanban className="w-4 h-4 sm:mr-2" />
+                <span className="hidden sm:inline">New Project</span>
+              </Button>
+            </Link>
+          )}
         </div>
       </div>
 
