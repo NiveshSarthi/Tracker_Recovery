@@ -204,10 +204,14 @@ export default function SalesPerformance() {
 
   const assignManagerMutation = useMutation({
     mutationFn: async ({ activity, managerEmail }) => {
-       // 1. Update the User's reporting officer
-       const targetUser = allUsers.find(u => u.email === activity.user_email);
-       if (targetUser) {
-         await base44.entities.User.update(targetUser.id, { reports_to: managerEmail });
+       // 1. Update the User's or UserInvitation's reporting officer
+       const targetUserFromEntity = usersFromEntity.find(u => u.email?.toLowerCase() === activity.user_email?.toLowerCase());
+       const targetInvitation = invitations.find(inv => inv.email?.toLowerCase() === activity.user_email?.toLowerCase());
+       
+       if (targetUserFromEntity) {
+         await base44.entities.User.update(targetUserFromEntity.id, { reports_to: managerEmail });
+       } else if (targetInvitation) {
+         await base44.entities.UserInvitation.update(targetInvitation.id, { reports_to: managerEmail });
        }
 
        // 2. Forward activity to new manager (set to pending)
@@ -222,10 +226,20 @@ export default function SalesPerformance() {
          approval_status: 'pending',
          workflow_logs: [...(activity.workflow_logs || []), newLog]
        });
+
+       // 3. Notify the assigned manager
+       await base44.entities.Notification.create({
+         user_email: managerEmail,
+         type: 'review_requested',
+         title: 'New Activity Assigned for Approval',
+         message: `Activity from ${activity.user_email} has been assigned to you for review.`,
+         read: false
+       });
     },
     onSuccess: () => {
        queryClient.invalidateQueries({ queryKey: ['all-sales-activities'] });
-       queryClient.invalidateQueries({ queryKey: ['users'] }); // Refresh users to see new reports_to
+       queryClient.invalidateQueries({ queryKey: ['users'] });
+       queryClient.invalidateQueries({ queryKey: ['user-invitations'] });
        toast.success('Manager assigned successfully! Activity forwarded for approval.');
     }
   });
