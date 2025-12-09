@@ -865,7 +865,6 @@ export default function SalesPerformance() {
             </div>
           )}
         </TabsContent>
-        )}
 
         {user.role === 'admin' && (
           <TabsContent value="monitor">
