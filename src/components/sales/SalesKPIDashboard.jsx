@@ -385,12 +385,14 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
           </div>
         </div>
         
-        <div className="space-y-8">
-          <SalesPerformanceBreakdown 
-            activities={dailyPerformance} 
-            currentUser={currentUser}
-          />
-        </div>
+        {!isSalesExec && (
+          <div className="space-y-8">
+            <SalesPerformanceBreakdown 
+              activities={dailyPerformance} 
+              currentUser={currentUser}
+            />
+          </div>
+        )}
       </div>
 
       <div className="mt-8">
