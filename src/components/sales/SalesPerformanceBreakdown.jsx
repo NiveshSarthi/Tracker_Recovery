@@ -89,10 +89,16 @@ export default function SalesPerformanceBreakdown({ activities = [], currentUser
   ], [usersFromEntity, invitations]);
 
   const isSalesMgr = isSalesManager(currentUser);
+  const isSalesExec = currentUser?.job_title === 'Sales Executive';
 
-  // Get visible user emails (for Sales Manager: self + direct reports)
+  // Get visible user emails (for Sales Manager: self + direct reports, for Sales Executive: self only)
   const visibleUserEmails = useMemo(() => {
     if (!currentUser) return [];
+    
+    // Sales Executive: only themselves
+    if (isSalesExec) {
+      return [currentUser.email?.toLowerCase()];
+    }
     
     // Admin or non-Sales Manager sees all
     if (currentUser.role === 'admin' || !isSalesMgr) {
@@ -107,7 +113,7 @@ export default function SalesPerformanceBreakdown({ activities = [], currentUser
     }).map(u => u.email?.toLowerCase());
     
     return visible;
-  }, [currentUser, isSalesMgr, allUsers]);
+  }, [currentUser, isSalesMgr, isSalesExec, allUsers]);
 
   // Filter activities based on selected date range AND visible users
   const filteredActivities = useMemo(() => {
