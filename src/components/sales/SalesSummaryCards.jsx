@@ -23,7 +23,8 @@ export default function SalesSummaryCards({
   todayFollowups,
   mtdWalkIns,
   forecastWalkIns,
-  todayClosures
+  todayClosures,
+  teamWalkInTarget = 0
 }) {
   const [meetingFilter, setMeetingFilter] = useState('today');
   const [customDate, setCustomDate] = useState('');
@@ -74,7 +75,7 @@ export default function SalesSummaryCards({
         {/* 1. MTD Booking Target - Walk-ins & Closures */}
         <SplitMetricCard 
           label="MTD Booking Target"
-          value1={mtdWalkIns || 0}
+          value1={`${mtdWalkIns || 0} / ${teamWalkInTarget}`}
           label1="Walk-ins"
           value2={`${mtdBookings} / ${teamBookingTarget}`}
           label2="Closures"
