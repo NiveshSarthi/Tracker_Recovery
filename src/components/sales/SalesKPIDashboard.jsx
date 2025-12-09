@@ -155,11 +155,15 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
       return builderComplete && roComplete;
     });
     
-    // Today's Stats - Only count fully verified activities
+    // Today's Stats - Only count fully verified activities AND visible users
     const todayStr = format(today, 'yyyy-MM-dd');
-    const todayPerformance = dailyPerformance.filter(p => format(new Date(p.date), 'yyyy-MM-dd') === todayStr);
+    const todayPerformance = dailyPerformance.filter(p => {
+      if (format(new Date(p.date), 'yyyy-MM-dd') !== todayStr) return false;
+      return visibleUserEmails.includes(p.user_email?.toLowerCase());
+    });
     const todayActivities = salesActivities.filter(a => {
       if (format(new Date(a.date), 'yyyy-MM-dd') !== todayStr) return false;
+      if (!visibleUserEmails.includes(a.user_email?.toLowerCase())) return false;
       
       const builderComplete = !a.builder_email || (a.builder_verification_status && a.builder_verification_status !== 'pending');
       const roComplete = a.ro_verification_status && a.ro_verification_status !== 'pending';
