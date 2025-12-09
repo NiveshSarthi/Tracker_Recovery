@@ -92,6 +92,7 @@ export default function Leads() {
   const [selectedLeads, setSelectedLeads] = useState([]);
   const [viewingLead, setViewingLead] = useState(null);
   const [statusUpdateLead, setStatusUpdateLead] = useState(null);
+  const [deletingLead, setDeletingLead] = useState(null);
 
   const queryClient = useQueryClient();
 
@@ -281,6 +282,17 @@ export default function Leads() {
       queryClient.invalidateQueries({ queryKey: ['leads'] });
       toast.success('Status updated successfully');
       setStatusUpdateLead(null);
+    },
+  });
+
+  const deleteLeadMutation = useMutation({
+    mutationFn: async (leadId) => {
+      await base44.entities.Lead.delete(leadId);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['leads'] });
+      toast.success('Lead deleted successfully');
+      setDeletingLead(null);
     },
   });
 
@@ -625,6 +637,14 @@ export default function Leads() {
                             >
                               <PhoneIcon className="w-4 h-4" />
                             </Button>
+                            <Button 
+                              variant="ghost" 
+                              size="sm"
+                              onClick={() => setDeletingLead(lead)}
+                              className="h-8 w-8 p-0 text-red-600 hover:text-red-700 hover:bg-red-50"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </Button>
                           </div>
                         </TableCell>
                       </TableRow>
@@ -960,6 +980,33 @@ export default function Leads() {
           </DialogFooter>
         </DialogContent>
         </Dialog>
+
+      {/* Delete Confirmation Dialog */}
+      <Dialog open={!!deletingLead} onOpenChange={(open) => !open && setDeletingLead(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Delete Lead</DialogTitle>
+            <DialogDescription>
+              Are you sure you want to delete {deletingLead?.lead_name}? This action cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDeletingLead(null)}>Cancel</Button>
+            <Button 
+              variant="destructive"
+              onClick={() => {
+                if (deletingLead) {
+                  deleteLeadMutation.mutate(deletingLead.id);
+                }
+              }}
+              disabled={deleteLeadMutation.isPending}
+            >
+              {deleteLeadMutation.isPending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+              Delete
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       </div>
     </div>
   );
