@@ -387,13 +387,13 @@ export default function SalesPerformance() {
   const getInitials = (name) => name?.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2) || '??';
   const getUserName = (email) => getUserDisplayByEmail(email, allUsers);
 
-  // Allow access to Admins OR Sales Team
+  // Allow access to Admins OR Sales Team OR Sales Executives
   const isSalesUser = user?.department_id && salesDeptIds.includes(user.department_id);
   const isAdmin = user?.role === 'admin';
   const isSalesMgr = isSalesManager(user);
   const isSalesExec = user?.job_title === 'Sales Executive';
 
-  if (user && !isSalesUser && !isAdmin) {
+  if (user && !isSalesUser && !isAdmin && !isSalesExec) {
     return (
       <div className="p-8 text-center">
         <h2 className="text-xl font-semibold text-slate-900">Access Denied</h2>
