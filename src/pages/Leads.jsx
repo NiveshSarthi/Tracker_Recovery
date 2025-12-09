@@ -440,10 +440,163 @@ export default function Leads() {
           </Card>
         )}
 
-        {/* Leads Cards Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {filteredLeads.length > 0 ? (
-            filteredLeads.map(lead => {
+        {/* Leads Display - Table for Admin, Cards for Others */}
+        {user?.role === 'admin' ? (
+          <Card className="bg-white/90 backdrop-blur-sm shadow-md border-slate-200">
+            <CardContent className="p-0">
+              <Table>
+                <TableHeader>
+                  <TableRow className="bg-slate-50">
+                    <TableHead className="w-12">
+                      <input
+                        type="checkbox"
+                        checked={selectedLeads.length === filteredLeads.length && filteredLeads.length > 0}
+                        onChange={handleSelectAll}
+                        className="w-4 h-4 rounded border-slate-300"
+                      />
+                    </TableHead>
+                    <TableHead>Lead</TableHead>
+                    <TableHead>Contact</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Assigned To</TableHead>
+                    <TableHead>Batch</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {filteredLeads.map(lead => {
+                    const StatusIcon = statusConfig[lead.status]?.icon || AlertCircle;
+                    return (
+                      <TableRow key={lead.id} className="hover:bg-slate-50">
+                        <TableCell>
+                          <input
+                            type="checkbox"
+                            checked={selectedLeads.includes(lead.id)}
+                            onChange={() => handleSelectLead(lead.id)}
+                            className="w-4 h-4 rounded border-slate-300"
+                          />
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex items-center gap-3">
+                            <Avatar className="w-10 h-10 border-2 border-slate-100">
+                              <AvatarFallback className="bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 text-white font-bold text-sm">
+                                {getInitials(lead.lead_name)}
+                              </AvatarFallback>
+                            </Avatar>
+                            <div>
+                              <div className="font-semibold text-slate-900">{lead.lead_name}</div>
+                              {lead.company && (
+                                <div className="text-xs text-slate-500 flex items-center gap-1">
+                                  <Building className="w-3 h-3" />
+                                  {lead.company}
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="space-y-1">
+                            <div className="flex items-center gap-2 text-sm">
+                              <PhoneIcon className="w-3 h-3 text-slate-400" />
+                              <span className="font-medium">{lead.phone}</span>
+                            </div>
+                            {lead.email && (
+                              <div className="flex items-center gap-2 text-xs text-slate-600">
+                                <Mail className="w-3 h-3 text-slate-400" />
+                                <span className="truncate max-w-[200px]">{lead.email}</span>
+                              </div>
+                            )}
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="space-y-1.5">
+                            {lead.status && (
+                              <Badge className={`${statusConfig[lead.status]?.color || 'bg-slate-100 text-slate-700'} flex items-center gap-1 w-fit text-xs`}>
+                                <span className="w-1.5 h-1.5 rounded-full bg-current" />
+                                {statusConfig[lead.status]?.label || lead.status}
+                              </Badge>
+                            )}
+                            <Badge className={`flex items-center gap-1 w-fit text-xs ${
+                              !lead.contact_status || lead.contact_status === 'not_contacted' ? 'bg-slate-100 text-slate-700' :
+                              lead.contact_status === 'connected' ? 'bg-green-100 text-green-700' :
+                              lead.contact_status === 'follow_up' ? 'bg-blue-100 text-blue-700' :
+                              lead.contact_status === 'not_interested' ? 'bg-red-100 text-red-700' :
+                              lead.contact_status === 'not_picked' ? 'bg-amber-100 text-amber-700' :
+                              lead.contact_status === 'switched_off' ? 'bg-orange-100 text-orange-700' :
+                              lead.contact_status === 'wrong_number' ? 'bg-rose-100 text-rose-700' :
+                              'bg-slate-100 text-slate-700'
+                            }`}>
+                              <span className="w-1.5 h-1.5 rounded-full bg-current" />
+                              {!lead.contact_status || lead.contact_status === 'not_contacted' ? 'Not Contacted' :
+                               lead.contact_status?.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())}
+                            </Badge>
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          {lead.assigned_to ? (
+                            <div className="flex items-center gap-2">
+                              <Avatar className="w-8 h-8 border border-slate-200">
+                                <AvatarFallback className="text-xs font-bold bg-gradient-to-br from-indigo-500 to-purple-600 text-white">
+                                  {getInitials(getUserName(lead.assigned_to))}
+                                </AvatarFallback>
+                              </Avatar>
+                              <span className="text-sm font-medium text-slate-700 truncate max-w-[120px]">
+                                {getUserName(lead.assigned_to).split('—')[0].trim()}
+                              </span>
+                            </div>
+                          ) : (
+                            <span className="text-xs text-slate-400">Unassigned</span>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          {lead.import_batch_name && (
+                            <div className="text-xs">
+                              <div className="font-medium text-indigo-700">{lead.import_batch_name}</div>
+                              {lead.import_date && (
+                                <div className="text-slate-500">{format(new Date(lead.import_date), 'dd MMM yyyy')}</div>
+                              )}
+                            </div>
+                          )}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <div className="flex items-center justify-end gap-1">
+                            <Button 
+                              variant="ghost" 
+                              size="sm"
+                              onClick={() => setViewingLead(lead)}
+                              className="h-8 w-8 p-0"
+                            >
+                              <Eye className="w-4 h-4" />
+                            </Button>
+                            <Button 
+                              variant="ghost" 
+                              size="sm"
+                              onClick={() => setStatusUpdateLead(lead)}
+                              className="h-8 w-8 p-0"
+                            >
+                              <AlertCircle className="w-4 h-4" />
+                            </Button>
+                            <Button 
+                              variant="ghost" 
+                              size="sm"
+                              onClick={() => window.location.href = `tel:${lead.phone}`}
+                              className="h-8 w-8 p-0 text-green-600 hover:text-green-700 hover:bg-green-50"
+                            >
+                              <PhoneIcon className="w-4 h-4" />
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {filteredLeads.length > 0 ? (
+              filteredLeads.map(lead => {
               const StatusIcon = statusConfig[lead.status]?.icon || AlertCircle;
               return (
                 <Card key={lead.id} className="bg-white/90 backdrop-blur-sm border-slate-200 hover:shadow-2xl hover:border-indigo-300 hover:-translate-y-1 transition-all duration-300 relative group">
@@ -640,8 +793,8 @@ export default function Leads() {
                 </CardContent>
               </Card>
             );
-          })
-          ) : (
+            })
+            ) : (
             <div className="col-span-full text-center py-20">
               <div className="inline-flex items-center justify-center w-24 h-24 rounded-full bg-gradient-to-br from-slate-100 to-slate-200 mb-6 shadow-inner">
                 <User className="w-12 h-12 text-slate-400" />
@@ -654,9 +807,23 @@ export default function Leads() {
                   Import Leads
                 </Button>
               )}
+              </div>
+            )}
+          </div>
+        )}
+        {user?.role === 'admin' && filteredLeads.length === 0 && (
+          <div className="text-center py-20">
+            <div className="inline-flex items-center justify-center w-24 h-24 rounded-full bg-gradient-to-br from-slate-100 to-slate-200 mb-6 shadow-inner">
+              <User className="w-12 h-12 text-slate-400" />
             </div>
-          )}
-        </div>
+            <h3 className="text-xl font-bold text-slate-900 mb-2">No leads found</h3>
+            <p className="text-slate-600 mb-6">Try adjusting your filters or import new leads</p>
+            <Button onClick={() => setShowImportDialog(true)} className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 shadow-lg">
+              <Upload className="w-4 h-4 mr-2" />
+              Import Leads
+            </Button>
+          </div>
+        )}
 
       {/* Dialogs */}
       <ImportLeadsDialog 
