@@ -231,8 +231,14 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
         };
       });
 
-      // Target Calculation for User
-      let assignedTarget = targets.find(t => t.user_email === user.email);
+      // Target Calculation for User - Deduplicate and prefer "All Projects" target
+      const userTargets = targets.filter(t => t.user_email?.toLowerCase() === user.email?.toLowerCase());
+      
+      let assignedTarget = null;
+      if (userTargets.length > 0) {
+        // Prefer "All Projects" target (project_id is null)
+        assignedTarget = userTargets.find(t => !t.project_id) || userTargets[0];
+      }
       
       // If no individual target, look for group target (Department/Team)
       if (!assignedTarget) {
