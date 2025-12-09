@@ -86,6 +86,7 @@ const statusConfig = {
 export default function Leads() {
   const [searchQuery, setSearchQuery] = useState('');
   const [contactStatusFilter, setContactStatusFilter] = useState('all');
+  const [dateFilter, setDateFilter] = useState('all');
   const [showImportDialog, setShowImportDialog] = useState(false);
   const [showAssignDialog, setShowAssignDialog] = useState(false);
   const [selectedLeads, setSelectedLeads] = useState([]);
@@ -158,6 +159,34 @@ export default function Leads() {
 
   const filteredLeads = visibleLeads.filter(lead => {
     if (contactStatusFilter !== 'all' && lead.contact_status !== contactStatusFilter) return false;
+    
+    // Date filter
+    if (dateFilter !== 'all' && lead.created_date) {
+      const leadDate = new Date(lead.created_date);
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      
+      if (dateFilter === 'today') {
+        const todayEnd = new Date(today);
+        todayEnd.setHours(23, 59, 59, 999);
+        if (leadDate < today || leadDate > todayEnd) return false;
+      } else if (dateFilter === 'yesterday') {
+        const yesterday = new Date(today);
+        yesterday.setDate(yesterday.getDate() - 1);
+        const yesterdayEnd = new Date(yesterday);
+        yesterdayEnd.setHours(23, 59, 59, 999);
+        if (leadDate < yesterday || leadDate > yesterdayEnd) return false;
+      } else if (dateFilter === 'week') {
+        const weekAgo = new Date(today);
+        weekAgo.setDate(weekAgo.getDate() - 7);
+        if (leadDate < weekAgo) return false;
+      } else if (dateFilter === 'month') {
+        const monthAgo = new Date(today);
+        monthAgo.setDate(monthAgo.getDate() - 30);
+        if (leadDate < monthAgo) return false;
+      }
+    }
+    
     if (searchQuery) {
       const query = searchQuery.toLowerCase();
       return (
@@ -398,6 +427,18 @@ export default function Leads() {
                   <SelectItem value="follow_up">Follow Up</SelectItem>
                   <SelectItem value="wrong_number">Wrong Number</SelectItem>
                   <SelectItem value="out_of_network">Out of Network</SelectItem>
+                </SelectContent>
+              </Select>
+              <Select value={dateFilter} onValueChange={setDateFilter}>
+                <SelectTrigger className="w-[160px] h-11 bg-white border-slate-300">
+                  <SelectValue placeholder="Date Range" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Time</SelectItem>
+                  <SelectItem value="today">Today</SelectItem>
+                  <SelectItem value="yesterday">Yesterday</SelectItem>
+                  <SelectItem value="week">Last 7 Days</SelectItem>
+                  <SelectItem value="month">Last 30 Days</SelectItem>
                 </SelectContent>
               </Select>
             </div>
