@@ -304,7 +304,7 @@ export default function Dashboard() {
       </div>
 
       {/* Quick Actions */}
-      <QuickActions isSalesExec={isSalesExec} />
+      <QuickActions isSalesExec={isSalesExec} isSalesManager={user?.job_title === 'Sales Manager'} />
 
       {/* Sales KPI Dashboard - Moved to SalesPerformance page */}
 
@@ -576,7 +576,7 @@ export default function Dashboard() {
       )}
 
       {/* Projects Overview */}
-      {!isSalesExec && (
+      {!isSalesExec && user?.job_title !== 'Sales Manager' && (
         <div className="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-sm border border-slate-100 dark:border-slate-700">
           <div className="flex items-center justify-between mb-6">
             <h3 className="font-semibold text-slate-900 dark:text-white">Active Projects</h3>

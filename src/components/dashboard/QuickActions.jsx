@@ -34,7 +34,8 @@ const actions = [
     href: 'NewProject', 
     color: 'bg-purple-500 hover:bg-purple-600',
     description: 'Start a project',
-    hiddenForSalesExec: true
+    hiddenForSalesExec: true,
+    hiddenForSalesManager: true
   },
   { 
     label: 'View Calendar', 
@@ -45,7 +46,7 @@ const actions = [
   },
 ];
 
-export default function QuickActions({ isSalesExec }) {
+export default function QuickActions({ isSalesExec, isSalesManager }) {
   return (
     <div className="bg-white dark:bg-slate-800 rounded-xl sm:rounded-2xl border border-slate-200 dark:border-slate-700 p-4 sm:p-6">
       <div className="flex items-center gap-2 mb-3 sm:mb-4">
@@ -55,7 +56,11 @@ export default function QuickActions({ isSalesExec }) {
       
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
         {actions
-          .filter(action => !(action.hiddenForSalesExec && isSalesExec))
+          .filter(action => {
+            if (action.hiddenForSalesExec && isSalesExec) return false;
+            if (action.hiddenForSalesManager && isSalesManager) return false;
+            return true;
+          })
           .map((action) => (
             <Link key={action.label} to={createPageUrl(action.href)}>
               <div className="p-2 sm:p-3 rounded-lg sm:rounded-xl border border-slate-100 dark:border-slate-700 hover:border-slate-200 dark:hover:border-slate-600 hover:shadow-sm transition-all group cursor-pointer flex items-center gap-2 sm:gap-3">
