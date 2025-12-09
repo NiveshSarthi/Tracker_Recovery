@@ -296,6 +296,18 @@ export default function Leads() {
     },
   });
 
+  const bulkDeleteMutation = useMutation({
+    mutationFn: async (leadIds) => {
+      await Promise.all(leadIds.map(id => base44.entities.Lead.delete(id)));
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['leads'] });
+      toast.success(`${selectedLeads.length} lead(s) deleted successfully`);
+      setSelectedLeads([]);
+      setDeletingLead(null);
+    },
+  });
+
   if (isLoading) {
     return <div className="p-8 text-center">Loading...</div>;
   }
@@ -478,6 +490,14 @@ export default function Leads() {
                   >
                     <Users className="w-4 h-4 mr-2" />
                     Assign
+                  </Button>
+                  <Button 
+                    size="sm" 
+                    variant="destructive"
+                    onClick={() => setDeletingLead({ isBulk: true })}
+                  >
+                    <Trash2 className="w-4 h-4 mr-2" />
+                    Delete
                   </Button>
                   <Button 
                     size="sm" 
@@ -985,9 +1005,12 @@ export default function Leads() {
       <Dialog open={!!deletingLead} onOpenChange={(open) => !open && setDeletingLead(null)}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Delete Lead</DialogTitle>
+            <DialogTitle>Delete Lead{deletingLead?.isBulk ? 's' : ''}</DialogTitle>
             <DialogDescription>
-              Are you sure you want to delete {deletingLead?.lead_name}? This action cannot be undone.
+              {deletingLead?.isBulk 
+                ? `Are you sure you want to delete ${selectedLeads.length} lead(s)? This action cannot be undone.`
+                : `Are you sure you want to delete ${deletingLead?.lead_name}? This action cannot be undone.`
+              }
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -995,13 +1018,15 @@ export default function Leads() {
             <Button 
               variant="destructive"
               onClick={() => {
-                if (deletingLead) {
+                if (deletingLead?.isBulk) {
+                  bulkDeleteMutation.mutate(selectedLeads);
+                } else if (deletingLead) {
                   deleteLeadMutation.mutate(deletingLead.id);
                 }
               }}
-              disabled={deleteLeadMutation.isPending}
+              disabled={deleteLeadMutation.isPending || bulkDeleteMutation.isPending}
             >
-              {deleteLeadMutation.isPending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+              {(deleteLeadMutation.isPending || bulkDeleteMutation.isPending) && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
               Delete
             </Button>
           </DialogFooter>
