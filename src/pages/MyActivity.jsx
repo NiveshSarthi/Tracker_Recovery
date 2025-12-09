@@ -407,46 +407,69 @@ export default function MyActivity() {
                       </Badge>
                     </TableCell>
                     <TableCell>
-                      <div className="flex flex-col gap-1">
-                        <Badge
-                          variant="outline"
-                          className={
-                            activity.approval_status === 'approved' ? 'bg-emerald-50 text-emerald-600 border-emerald-200' :
-                            activity.approval_status === 'pending_builder' ? 'bg-orange-50 text-orange-600 border-orange-200' :
-                            activity.approval_status === 'pending' ? 'bg-amber-50 text-amber-600 border-amber-200' :
-                            activity.approval_status === 'changes_requested' ? 'bg-red-50 text-red-600 border-red-200' :
-                            activity.approval_status === 'pending_assignment' ? 'bg-purple-50 text-purple-600 border-purple-200' :
-                            'bg-slate-50 text-slate-600 border-slate-200'
-                          }
-                        >
-                          {activity.approval_status === 'approved' ? 'Approved ✓' :
-                           activity.approval_status === 'pending_builder' ? 'Builder Review' :
-                           activity.approval_status === 'pending' ? 'Manager Review' :
-                           activity.approval_status === 'changes_requested' ? 'Changes Requested' :
-                           activity.approval_status === 'pending_assignment' ? 'Pending Assignment' :
-                           'Pending Verification'}
-                        </Badge>
-                        <div className="flex gap-1 text-xs">
-                          {activity.builder_email && (
-                            <span className={
-                              activity.builder_verification_status === 'verified' ? 'text-emerald-600' :
-                              activity.builder_verification_status === 'not_verified' ? 'text-red-600' :
-                              'text-amber-600'
-                            }>
-                              Builder: {activity.builder_verification_status === 'verified' ? '✓' : 
-                                       activity.builder_verification_status === 'not_verified' ? '✗' : '⏳'}
-                            </span>
-                          )}
-                          <span className={
-                            activity.ro_verification_status === 'verified' ? 'text-emerald-600' :
-                            activity.ro_verification_status === 'not_verified' ? 'text-red-600' :
-                            'text-amber-600'
-                          }>
-                            RO: {activity.ro_verification_status === 'verified' ? '✓' : 
-                                 activity.ro_verification_status === 'not_verified' ? '✗' : '⏳'}
-                          </span>
-                        </div>
-                      </div>
+                      {(() => {
+                        // Calculate final status based on verification states
+                        const builderComplete = !activity.builder_email || 
+                          (activity.builder_verification_status === 'verified' || activity.builder_verification_status === 'not_verified');
+                        const roComplete = activity.ro_verification_status === 'verified' || activity.ro_verification_status === 'not_verified';
+                        
+                        const builderVerified = !activity.builder_email || activity.builder_verification_status === 'verified';
+                        const roVerified = activity.ro_verification_status === 'verified';
+                        
+                        const isFullyApproved = builderVerified && roVerified;
+                        const hasRejection = activity.builder_verification_status === 'not_verified' || 
+                                           activity.ro_verification_status === 'not_verified';
+                        
+                        let statusText, statusClass;
+                        
+                        if (isFullyApproved) {
+                          statusText = 'Approved ✓';
+                          statusClass = 'bg-emerald-50 text-emerald-600 border-emerald-200';
+                        } else if (hasRejection) {
+                          statusText = 'Changes Requested';
+                          statusClass = 'bg-red-50 text-red-600 border-red-200';
+                        } else if (activity.approval_status === 'pending_assignment') {
+                          statusText = 'Pending Assignment';
+                          statusClass = 'bg-purple-50 text-purple-600 border-purple-200';
+                        } else if (activity.builder_verification_status === 'pending') {
+                          statusText = 'Builder Review';
+                          statusClass = 'bg-orange-50 text-orange-600 border-orange-200';
+                        } else if (activity.ro_verification_status === 'pending') {
+                          statusText = 'Manager Review';
+                          statusClass = 'bg-amber-50 text-amber-600 border-amber-200';
+                        } else {
+                          statusText = 'Pending Verification';
+                          statusClass = 'bg-slate-50 text-slate-600 border-slate-200';
+                        }
+                        
+                        return (
+                          <div className="flex flex-col gap-1">
+                            <Badge variant="outline" className={statusClass}>
+                              {statusText}
+                            </Badge>
+                            <div className="flex gap-1 text-xs">
+                              {activity.builder_email && (
+                                <span className={
+                                  activity.builder_verification_status === 'verified' ? 'text-emerald-600' :
+                                  activity.builder_verification_status === 'not_verified' ? 'text-red-600' :
+                                  'text-amber-600'
+                                }>
+                                  Builder: {activity.builder_verification_status === 'verified' ? '✓' : 
+                                           activity.builder_verification_status === 'not_verified' ? '✗' : '⏳'}
+                                </span>
+                              )}
+                              <span className={
+                                activity.ro_verification_status === 'verified' ? 'text-emerald-600' :
+                                activity.ro_verification_status === 'not_verified' ? 'text-red-600' :
+                                'text-amber-600'
+                              }>
+                                RO: {activity.ro_verification_status === 'verified' ? '✓' : 
+                                     activity.ro_verification_status === 'not_verified' ? '✗' : '⏳'}
+                              </span>
+                            </div>
+                          </div>
+                        );
+                      })()}
                     </TableCell>
                   </TableRow>
                 ))
