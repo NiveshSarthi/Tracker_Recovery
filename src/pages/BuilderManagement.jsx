@@ -128,6 +128,9 @@ export default function BuilderManagement() {
   });
 
   const handleOpenDialog = (builder = null) => {
+    // Always assign all sales users (for both create and edit)
+    const allSalesEmails = salesUsers.map(u => u.email);
+    
     if (builder) {
       setEditingBuilder(builder);
       setFormData({
@@ -136,12 +139,10 @@ export default function BuilderManagement() {
         contact_person_name: builder.contact_person_name || '',
         phone: builder.phone || '',
         email: builder.email || '',
-        assigned_users: builder.assigned_users || []
+        assigned_users: allSalesEmails
       });
     } else {
       setEditingBuilder(null);
-      // Auto-assign all sales users to new builders
-      const allSalesEmails = salesUsers.map(u => u.email);
       setFormData({
         builder_name: '',
         location: '',
