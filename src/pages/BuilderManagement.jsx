@@ -376,14 +376,10 @@ export default function BuilderManagement() {
               </div>
             </div>
 
-            <div className="space-y-2">
-              <Label>Assigned Users</Label>
-              <UserMultiSelect
-                users={salesUsers}
-                selectedEmails={formData.assigned_users}
-                onChange={(users) => setFormData({ ...formData, assigned_users: users })}
-                placeholder="Select sales team members..."
-              />
+            <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg">
+              <p className="text-sm text-blue-800">
+                <strong>Note:</strong> This builder will be automatically assigned to all sales team members ({salesUsers.length} members).
+              </p>
             </div>
 
             <DialogFooter>
