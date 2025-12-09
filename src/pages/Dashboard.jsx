@@ -249,16 +249,14 @@ export default function Dashboard() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2 sm:gap-3 items-center">
-          {/* Admin Toggle - View All Tasks */}
-          {(isSalesUser || isAdmin) && !isSalesExec && (
-            <>
-              <Link to={createPageUrl('SalesPerformance')}>
-                <Button variant="outline" className="text-sm sm:text-base border-indigo-200 text-indigo-700 hover:bg-indigo-50">
-                  <TrendingUp className="w-4 h-4 sm:mr-2" />
-                  <span className="hidden sm:inline">Sales Dashboard</span>
-                </Button>
-              </Link>
-            </>
+          {/* Sales Dashboard - Only for Admin and Sales Head */}
+          {(isAdmin || (isSalesUser && user?.job_title === 'Sales Head')) && (
+            <Link to={createPageUrl('SalesPerformance')}>
+              <Button variant="outline" className="text-sm sm:text-base border-indigo-200 text-indigo-700 hover:bg-indigo-50">
+                <TrendingUp className="w-4 h-4 sm:mr-2" />
+                <span className="hidden sm:inline">Sales Dashboard</span>
+              </Button>
+            </Link>
           )}
           {isAdmin && (
             <Select 
@@ -293,7 +291,8 @@ export default function Dashboard() {
               </SelectContent>
             </Select>
           )}
-          {!isSalesExec && (
+          {/* New Project - Only for Admin */}
+          {isAdmin && (
             <Link to={createPageUrl('NewProject')}>
               <Button variant="outline" className="text-sm sm:text-base">
                 <FolderKanban className="w-4 h-4 sm:mr-2" />
