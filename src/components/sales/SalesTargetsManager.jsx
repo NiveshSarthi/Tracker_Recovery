@@ -659,8 +659,9 @@ export default function SalesTargetsManager({ users = [], projects = [] }) {
               )}
             </DialogFooter>
           </DialogContent>
-        </Dialog>
-      </CardHeader>
+          </Dialog>
+          </div>
+          </CardHeader>
       <CardContent>
         <Table>
           <TableHeader>
