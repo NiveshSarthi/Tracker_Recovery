@@ -201,11 +201,25 @@ export default function SalesPerformance() {
        
        const updatedLogs = [...(activity.workflow_logs || []), newLog];
 
+       // Determine final approval_status based on both verifications
+       let finalApprovalStatus = activity.approval_status;
+       
+       const builderVerified = status === 'verified';
+       const roVerified = activity.ro_verification_status === 'verified';
+       
+       // If both are verified, mark as approved
+       if (builderVerified && roVerified) {
+         finalApprovalStatus = 'approved';
+       } else if (status === 'not_verified') {
+         finalApprovalStatus = 'changes_requested';
+       }
+
        await base44.entities.SalesActivity.update(id, {
          builder_verification_status: status,
          builder_verified_by: user.email,
          builder_verified_at: new Date().toISOString(),
          builder_note: note,
+         approval_status: finalApprovalStatus,
          workflow_logs: updatedLogs
        });
 
@@ -214,12 +228,14 @@ export default function SalesPerformance() {
          user_email: activity.user_email,
          type: 'status_changed',
          title: `Builder ${status === 'verified' ? 'Verified' : 'Did Not Verify'} Your Activity`,
-         message: note || `Activity verification ${status} by builder.`,
+         message: note || `Activity verification ${status} by builder. Status: ${finalApprovalStatus}`,
          read: false
        });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['all-sales-activities'] });
+      queryClient.invalidateQueries({ queryKey: ['my-sales-activities'] });
+      queryClient.invalidateQueries({ queryKey: ['sales-activities-dashboard'] });
       toast.success('Builder verification recorded');
     }
   });
@@ -235,11 +251,26 @@ export default function SalesPerformance() {
        
        const updatedLogs = [...(activity.workflow_logs || []), newLog];
 
+       // Determine final approval_status based on both verifications
+       let finalApprovalStatus = activity.approval_status;
+       
+       // Check if builder verification exists and what its status is
+       const builderVerified = !activity.builder_email || activity.builder_verification_status === 'verified';
+       const roVerified = status === 'verified';
+       
+       // If both are verified (or builder not required), mark as approved
+       if (builderVerified && roVerified) {
+         finalApprovalStatus = 'approved';
+       } else if (status === 'not_verified') {
+         finalApprovalStatus = 'changes_requested';
+       }
+
        await base44.entities.SalesActivity.update(id, {
          ro_verification_status: status,
          ro_verified_by: user.email,
          ro_verified_at: new Date().toISOString(),
          ro_note: note,
+         approval_status: finalApprovalStatus,
          workflow_logs: updatedLogs
        });
 
@@ -248,12 +279,14 @@ export default function SalesPerformance() {
          user_email: activity.user_email,
          type: 'status_changed',
          title: `Manager ${status === 'verified' ? 'Verified' : 'Did Not Verify'} Your Activity`,
-         message: note || `Activity verification ${status} by reporting officer.`,
+         message: note || `Activity verification ${status} by reporting officer. Status: ${finalApprovalStatus}`,
          read: false
        });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['all-sales-activities'] });
+      queryClient.invalidateQueries({ queryKey: ['my-sales-activities'] });
+      queryClient.invalidateQueries({ queryKey: ['sales-activities-dashboard'] });
       toast.success('RO verification recorded');
     }
   });
