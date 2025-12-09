@@ -25,6 +25,9 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
+import { base44 } from '@/api/base44Client';
+import { useQuery } from '@tanstack/react-query';
+import { isSalesManager } from '@/components/utils/salesPermissions';
 
 const METRICS_CONFIG = {
   walk_ins: { 
@@ -61,7 +64,52 @@ export default function SalesPerformanceBreakdown({ activities = [], currentUser
   const [dateRange, setDateRange] = useState('month'); // today, week, month, custom
   const [customDate, setCustomDate] = useState({ from: undefined, to: undefined });
 
-  // Filter activities based on selected date range
+  const { data: usersFromEntity = [] } = useQuery({
+    queryKey: ['users-breakdown'],
+    queryFn: () => base44.entities.User.list('-created_date', 2000),
+  });
+
+  const { data: invitations = [] } = useQuery({
+    queryKey: ['invitations-breakdown'],
+    queryFn: () => base44.entities.UserInvitation.filter({ status: 'accepted' }, '-created_date', 500),
+  });
+
+  const allUsers = useMemo(() => [
+    ...usersFromEntity,
+    ...invitations
+      .filter(inv => !usersFromEntity.some(u => u.email?.toLowerCase() === inv.email?.toLowerCase()))
+      .map(inv => ({
+        id: inv.id,
+        email: inv.email,
+        full_name: inv.full_name || inv.email?.split('@')[0],
+        department_id: inv.department_id,
+        job_title: inv.job_title,
+        reports_to: inv.reports_to,
+      }))
+  ], [usersFromEntity, invitations]);
+
+  const isSalesMgr = isSalesManager(currentUser);
+
+  // Get visible user emails (for Sales Manager: self + direct reports)
+  const visibleUserEmails = useMemo(() => {
+    if (!currentUser) return [];
+    
+    // Admin or non-Sales Manager sees all
+    if (currentUser.role === 'admin' || !isSalesMgr) {
+      return null; // null = no filtering
+    }
+    
+    // Sales Manager: only themselves + direct reports
+    const visible = allUsers.filter(u => {
+      if (u.email?.toLowerCase() === currentUser.email?.toLowerCase()) return true;
+      if (u.reports_to?.toLowerCase() === currentUser.email?.toLowerCase()) return true;
+      return false;
+    }).map(u => u.email?.toLowerCase());
+    
+    return visible;
+  }, [currentUser, isSalesMgr, allUsers]);
+
+  // Filter activities based on selected date range AND visible users
   const filteredActivities = useMemo(() => {
     const now = new Date();
     let start, end;
@@ -94,9 +142,16 @@ export default function SalesPerformanceBreakdown({ activities = [], currentUser
 
     return activities.filter(a => {
       const date = new Date(a.date);
-      return isWithinInterval(date, { start, end });
+      if (!isWithinInterval(date, { start, end })) return false;
+      
+      // Filter by visible users for Sales Managers
+      if (visibleUserEmails && visibleUserEmails.length > 0) {
+        return visibleUserEmails.includes(a.user_email?.toLowerCase());
+      }
+      
+      return true;
     });
-  }, [activities, dateRange, customDate]);
+  }, [activities, dateRange, customDate, visibleUserEmails]);
 
   // Calculate metrics from DailySalesPerformance records
   const stats = useMemo(() => {
