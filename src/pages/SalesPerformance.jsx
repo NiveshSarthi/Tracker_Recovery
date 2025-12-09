@@ -31,7 +31,7 @@ import {
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { getUserDisplayByEmail } from '@/components/utils/userDisplay';
-import { getVisibleSalesActivities, getVisibleSalesUsers } from '@/components/utils/salesPermissions';
+import { getVisibleSalesActivities, getVisibleSalesUsers, isSalesManager } from '@/components/utils/salesPermissions';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -390,6 +390,7 @@ export default function SalesPerformance() {
   // Allow access to Admins OR Sales Team
   const isSalesUser = user?.department_id && salesDeptIds.includes(user.department_id);
   const isAdmin = user?.role === 'admin';
+  const isSalesMgr = isSalesManager(user);
 
   if (user && !isSalesUser && !isAdmin) {
     return (
@@ -433,28 +434,36 @@ export default function SalesPerformance() {
             <BarChart3 className="w-4 h-4 mr-2" />
             Overview
           </TabsTrigger>
-          <TabsTrigger value="leads" className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-500 data-[state=active]:to-cyan-500 data-[state=active]:text-white">
-            <User className="w-4 h-4 mr-2" />
-            Assigned Leads
-          </TabsTrigger>
+          {!isSalesMgr && (
+            <TabsTrigger value="leads" className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-500 data-[state=active]:to-cyan-500 data-[state=active]:text-white">
+              <User className="w-4 h-4 mr-2" />
+              Assigned Leads
+            </TabsTrigger>
+          )}
           <TabsTrigger value="comparison" className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-emerald-500 data-[state=active]:to-teal-500 data-[state=active]:text-white">
             <TrendingUp className="w-4 h-4 mr-2" />
             Member Comparison
           </TabsTrigger>
-          <TabsTrigger value="targets" className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-amber-500 data-[state=active]:to-orange-500 data-[state=active]:text-white">
-            <Target className="w-4 h-4 mr-2" />
-            Targets & KPIs
-          </TabsTrigger>
-          <TabsTrigger value="hierarchy" className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-500 data-[state=active]:to-pink-500 data-[state=active]:text-white">
-            Hierarchy View
-          </TabsTrigger>
+          {!isSalesMgr && (
+            <TabsTrigger value="targets" className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-amber-500 data-[state=active]:to-orange-500 data-[state=active]:text-white">
+              <Target className="w-4 h-4 mr-2" />
+              Targets & KPIs
+            </TabsTrigger>
+          )}
+          {!isSalesMgr && (
+            <TabsTrigger value="hierarchy" className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-500 data-[state=active]:to-pink-500 data-[state=active]:text-white">
+              Hierarchy View
+            </TabsTrigger>
+          )}
           <TabsTrigger value="approvals" className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-red-500 data-[state=active]:to-rose-500 data-[state=active]:text-white">
             <CheckCircle2 className="w-4 h-4 mr-2" />
             Approvals
           </TabsTrigger>
-          <TabsTrigger value="activities" className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-slate-600 data-[state=active]:to-slate-700 data-[state=active]:text-white">
-            Activity Logs
-          </TabsTrigger>
+          {!isSalesMgr && (
+            <TabsTrigger value="activities" className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-slate-600 data-[state=active]:to-slate-700 data-[state=active]:text-white">
+              Activity Logs
+            </TabsTrigger>
+          )}
           {user.role === 'admin' && (
             <TabsTrigger value="monitor" className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-indigo-600 data-[state=active]:to-purple-600 data-[state=active]:text-white">
               <AlertCircle className="w-4 h-4 mr-2" />
@@ -482,9 +491,11 @@ export default function SalesPerformance() {
           </div>
         </TabsContent>
 
-        <TabsContent value="leads">
-          <AssignedLeadsSection user={user} allUsers={allUsers} />
-        </TabsContent>
+        {!isSalesMgr && (
+          <TabsContent value="leads">
+            <AssignedLeadsSection user={user} allUsers={allUsers} />
+          </TabsContent>
+        )}
 
         <TabsContent value="comparison">
           <SalesMemberComparison 
@@ -494,24 +505,28 @@ export default function SalesPerformance() {
           />
         </TabsContent>
 
-        <TabsContent value="targets">
-           <div className="space-y-8">
-              <div className="w-full">
-                 <TargetVsActual user={user} allUsers={salesUsers} />
-              </div>
+        {!isSalesMgr && (
+          <TabsContent value="targets">
+             <div className="space-y-8">
+                <div className="w-full">
+                   <TargetVsActual user={user} allUsers={salesUsers} />
+                </div>
 
-              {user.role === 'admin' && (
-                 <div>
-                    <h2 className="text-lg font-semibold text-slate-900 mb-4">Assign Targets</h2>
-                    <SalesTargetsManager users={salesUsers} projects={projects} />
-                 </div>
-              )}
-           </div>
-        </TabsContent>
+                {user.role === 'admin' && (
+                   <div>
+                      <h2 className="text-lg font-semibold text-slate-900 mb-4">Assign Targets</h2>
+                      <SalesTargetsManager users={salesUsers} projects={projects} />
+                   </div>
+                )}
+             </div>
+          </TabsContent>
+        )}
 
-        <TabsContent value="hierarchy">
-          <SalesHierarchyView />
-        </TabsContent>
+        {!isSalesMgr && (
+          <TabsContent value="hierarchy">
+            <SalesHierarchyView />
+          </TabsContent>
+        )}
 
         <TabsContent value="approvals">
           {/* Builder Verification Section */}
@@ -969,9 +984,10 @@ export default function SalesPerformance() {
           </TabsContent>
         )}
 
-        <TabsContent value="activities">
-          {/* Detailed Activity Log Section */}
-          <div>
+        {!isSalesMgr && (
+          <TabsContent value="activities">
+            {/* Detailed Activity Log Section */}
+            <div>
             <div className="flex items-center gap-3 mb-6 p-4 bg-gradient-to-r from-slate-50 to-slate-100 rounded-xl border-2 border-slate-200">
               <div className="p-2 bg-gradient-to-br from-slate-600 to-slate-700 rounded-lg shadow-lg">
                 <Footprints className="w-6 h-6 text-white" />
@@ -1121,7 +1137,8 @@ export default function SalesPerformance() {
           </CardContent>
         </Card>
       </div>
-      </TabsContent>
+          </TabsContent>
+        )}
       </Tabs>
 
       {/* View Dialog */}

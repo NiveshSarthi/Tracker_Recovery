@@ -36,7 +36,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from '@/components/ui/collapsible';
-import { isSalesExecutive } from '@/components/utils/salesPermissions';
+import { isSalesExecutive, isSalesManager, canAccessReportsAndProjects } from '@/components/utils/salesPermissions';
 
 const domainIcons = {
   it: Code2,
@@ -60,6 +60,8 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
   const isMarketingUser = user?.department_id && marketingDeptIds.includes(user.department_id);
 
   const isSalesExec = isSalesExecutive(user);
+  const isSalesMgr = isSalesManager(user);
+  const canAccessReportsProjects = canAccessReportsAndProjects(user, departments);
 
   const navItems = [
     { name: 'Dashboard', icon: LayoutDashboard, page: 'Dashboard' },
@@ -148,6 +150,8 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
               if (item.adminOnly && !isAdmin) return null;
               // Hide items from Sales Executives
               if (item.hiddenForSalesExec && isSalesExec) return null;
+              // Hide Reports and Projects from Sales Managers and Executives
+              if ((item.name === 'Reports' || item.name === 'Projects') && !canAccessReportsProjects) return null;
               
               const Icon = item.icon;
               const isActive = currentPage === item.page;
@@ -204,8 +208,8 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
             </div>
           )}
 
-          {/* Projects Section - Hidden for Sales Executives */}
-          {!collapsed && !isSalesExec && (
+          {/* Projects Section - Hidden for Sales Executives and Sales Managers */}
+          {!collapsed && canAccessReportsProjects && (
             <div className="mt-6 px-3">
               <Collapsible open={projectsOpen} onOpenChange={setProjectsOpen}>
                 <div className="flex items-center justify-between mb-2">

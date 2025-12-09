@@ -56,6 +56,23 @@ export const isSalesExecutive = (user) => {
 };
 
 /**
+ * Check if user can access reports and projects
+ * Sales Managers and Sales Executives cannot access these modules
+ */
+export const canAccessReportsAndProjects = (user, departments) => {
+  // Admin can always access
+  if (user?.role === 'admin') return true;
+  
+  // Check if user is in sales department
+  if (!isSalesUser(user, departments)) return true;
+  
+  // Sales Managers and Sales Executives cannot access
+  if (isSalesManager(user) || isSalesExecutive(user)) return false;
+  
+  return true;
+};
+
+/**
  * Get list of users visible to current user based on sales hierarchy
  * 
  * @param {Object} currentUser - The current logged-in user
