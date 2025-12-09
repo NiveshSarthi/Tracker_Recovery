@@ -288,20 +288,35 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
     const totalClosures = userStats.reduce((acc, s) => acc + s.closuresCount, 0);
     
     // MTD & Target Aggregations - Only for visible users
-    // For Sales Executives: sum only their own targets (may have multiple projects)
-    // For others: sum all visible users' targets
-    const teamBookingTarget = targets
-      .filter(t => {
-        if (!t.user_email) return false;
-        return visibleUserEmails.includes(t.user_email?.toLowerCase());
-      })
-      .reduce((acc, t) => acc + (t.booking_count_target || 0), 0);
-    const teamWalkInTarget = targets
-      .filter(t => {
-        if (!t.user_email) return false;
-        return visibleUserEmails.includes(t.user_email?.toLowerCase());
-      })
-      .reduce((acc, t) => acc + (t.walkin_target || 0), 0);
+    // Deduplicate targets: For each user, prefer "All Projects" target (project_id=null), 
+    // or take the most recent one if multiple exist
+    const userTargetsMap = new Map();
+    targets
+      .filter(t => t.user_email && visibleUserEmails.includes(t.user_email?.toLowerCase()))
+      .forEach(t => {
+        const email = t.user_email.toLowerCase();
+        const existing = userTargetsMap.get(email);
+        
+        if (!existing) {
+          userTargetsMap.set(email, t);
+        } else {
+          // Prefer "All Projects" (project_id is null/undefined)
+          if (!t.project_id && existing.project_id) {
+            userTargetsMap.set(email, t);
+          } else if (t.project_id && !existing.project_id) {
+            // Keep existing "All Projects" target
+          } else {
+            // Both same type, take most recent
+            if (new Date(t.updated_date || t.created_date) > new Date(existing.updated_date || existing.created_date)) {
+              userTargetsMap.set(email, t);
+            }
+          }
+        }
+      });
+    
+    const deduplicatedTargets = Array.from(userTargetsMap.values());
+    const teamBookingTarget = deduplicatedTargets.reduce((acc, t) => acc + (t.booking_count_target || 0), 0);
+    const teamWalkInTarget = deduplicatedTargets.reduce((acc, t) => acc + (t.walkin_target || 0), 0);
     const mtdBookings = mtdPerformance.reduce((acc, p) => acc + (p.bookings_count || 0), 0) + mtdActivities.filter(a => (a.type === 'closure' || a.status === 'closed_won')).length;
     const mtdPerformancePct = teamBookingTarget > 0 ? Math.round((mtdBookings / teamBookingTarget) * 100) : 0;
     
