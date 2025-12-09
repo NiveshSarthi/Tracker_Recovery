@@ -152,10 +152,12 @@ export default function MyActivity() {
       totalActivities: filteredActivities.length,
       todayActivities: todayActivities.length,
       pendingApprovals: myActivities.filter(a => 
+        a.ro_verification_status === 'pending' ||
+        a.builder_verification_status === 'pending' ||
         a.approval_status === 'pending_builder' || 
         a.approval_status === 'pending' ||
         a.approval_status === 'changes_requested' ||
-        a.approval_status === 'builder_rejected'
+        a.approval_status === 'pending_assignment'
       ).length,
       leadsFollowUp: myLeads.filter(l => 
         l.follow_up_date && 
@@ -405,24 +407,46 @@ export default function MyActivity() {
                       </Badge>
                     </TableCell>
                     <TableCell>
-                      <Badge
-                        variant="outline"
-                        className={
-                          activity.approval_status === 'approved' ? 'bg-emerald-50 text-emerald-600 border-emerald-200' :
-                          activity.approval_status === 'pending_builder' ? 'bg-orange-50 text-orange-600 border-orange-200' :
-                          activity.approval_status === 'builder_rejected' ? 'bg-red-50 text-red-600 border-red-200' :
-                          activity.approval_status === 'changes_requested' ? 'bg-red-50 text-red-600 border-red-200' :
-                          'bg-amber-50 text-amber-600 border-amber-200'
-                        }
-                      >
-                        {activity.approval_status === 'pending_builder' ? 'Builder Review' :
-                         activity.approval_status === 'builder_rejected' ? 'Builder Rejected' :
-                         activity.approval_status === 'pending' ? 'Pending Review' :
-                         activity.approval_status === 'approved' ? 'Approved' :
-                         activity.approval_status === 'changes_requested' ? 'Changes Requested' :
-                         activity.approval_status === 'pending_assignment' ? 'Pending Assignment' :
-                         activity.approval_status || 'Pending from RO'}
-                      </Badge>
+                      <div className="flex flex-col gap-1">
+                        <Badge
+                          variant="outline"
+                          className={
+                            activity.approval_status === 'approved' ? 'bg-emerald-50 text-emerald-600 border-emerald-200' :
+                            activity.approval_status === 'pending_builder' ? 'bg-orange-50 text-orange-600 border-orange-200' :
+                            activity.approval_status === 'pending' ? 'bg-amber-50 text-amber-600 border-amber-200' :
+                            activity.approval_status === 'changes_requested' ? 'bg-red-50 text-red-600 border-red-200' :
+                            activity.approval_status === 'pending_assignment' ? 'bg-purple-50 text-purple-600 border-purple-200' :
+                            'bg-slate-50 text-slate-600 border-slate-200'
+                          }
+                        >
+                          {activity.approval_status === 'approved' ? 'Approved ✓' :
+                           activity.approval_status === 'pending_builder' ? 'Builder Review' :
+                           activity.approval_status === 'pending' ? 'Manager Review' :
+                           activity.approval_status === 'changes_requested' ? 'Changes Requested' :
+                           activity.approval_status === 'pending_assignment' ? 'Pending Assignment' :
+                           'Pending Verification'}
+                        </Badge>
+                        <div className="flex gap-1 text-xs">
+                          {activity.builder_email && (
+                            <span className={
+                              activity.builder_verification_status === 'verified' ? 'text-emerald-600' :
+                              activity.builder_verification_status === 'not_verified' ? 'text-red-600' :
+                              'text-amber-600'
+                            }>
+                              Builder: {activity.builder_verification_status === 'verified' ? '✓' : 
+                                       activity.builder_verification_status === 'not_verified' ? '✗' : '⏳'}
+                            </span>
+                          )}
+                          <span className={
+                            activity.ro_verification_status === 'verified' ? 'text-emerald-600' :
+                            activity.ro_verification_status === 'not_verified' ? 'text-red-600' :
+                            'text-amber-600'
+                          }>
+                            RO: {activity.ro_verification_status === 'verified' ? '✓' : 
+                                 activity.ro_verification_status === 'not_verified' ? '✗' : '⏳'}
+                          </span>
+                        </div>
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))
