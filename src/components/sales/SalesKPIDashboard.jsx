@@ -293,14 +293,29 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
     const totalFollowups = userStats.reduce((acc, s) => acc + s.followupsCount, 0);
     const totalClosures = userStats.reduce((acc, s) => acc + s.closuresCount, 0);
     
-    // MTD & Target Aggregations - Sum ALL user targets (excluding group targets)
-    // This ensures all assigned targets across projects are counted
-    const teamBookingTarget = targets
+    // MTD & Target Aggregations - Sum targets using same deduplication logic as userStats
+    // For each user, prefer "All Projects" target (project_id is null), otherwise take first target
+    const teamTargetsMap = new Map();
+    targets
       .filter(t => t.user_email && !t.group_id && visibleUserEmails.includes(t.user_email?.toLowerCase()))
-      .reduce((acc, t) => acc + (t.booking_count_target || 0), 0);
-    const teamWalkInTarget = targets
-      .filter(t => t.user_email && !t.group_id && visibleUserEmails.includes(t.user_email?.toLowerCase()))
-      .reduce((acc, t) => acc + (t.walkin_target || 0), 0);
+      .forEach(t => {
+        const email = t.user_email.toLowerCase();
+        const existing = teamTargetsMap.get(email);
+        
+        if (!existing) {
+          teamTargetsMap.set(email, t);
+        } else {
+          // Prefer "All Projects" (project_id is null)
+          if (!t.project_id && existing.project_id) {
+            teamTargetsMap.set(email, t);
+          }
+          // If both have project_id or both null, keep existing (first one)
+        }
+      });
+    
+    const deduplicatedTeamTargets = Array.from(teamTargetsMap.values());
+    const teamBookingTarget = deduplicatedTeamTargets.reduce((acc, t) => acc + (t.booking_count_target || 0), 0);
+    const teamWalkInTarget = deduplicatedTeamTargets.reduce((acc, t) => acc + (t.walkin_target || 0), 0);
     const mtdBookings = mtdPerformance.reduce((acc, p) => acc + (p.bookings_count || 0), 0) + mtdActivities.filter(a => (a.type === 'closure' || a.status === 'closed_won')).length;
     const mtdPerformancePct = teamBookingTarget > 0 ? Math.round((mtdBookings / teamBookingTarget) * 100) : 0;
     
