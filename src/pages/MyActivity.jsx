@@ -415,12 +415,13 @@ export default function MyActivity() {
                           'bg-amber-50 text-amber-600 border-amber-200'
                         }
                       >
-                        {activity.approval_status === 'pending_builder' && 'Builder Review'}
-                        {activity.approval_status === 'builder_rejected' && 'Builder Rejected'}
-                        {activity.approval_status === 'pending' && 'Pending Review'}
-                        {activity.approval_status === 'approved' && 'Approved'}
-                        {activity.approval_status === 'changes_requested' && 'Changes Requested'}
-                        {activity.approval_status === 'pending_assignment' && 'Pending Assignment'}
+                        {activity.approval_status === 'pending_builder' ? 'Builder Review' :
+                         activity.approval_status === 'builder_rejected' ? 'Builder Rejected' :
+                         activity.approval_status === 'pending' ? 'Pending Review' :
+                         activity.approval_status === 'approved' ? 'Approved' :
+                         activity.approval_status === 'changes_requested' ? 'Changes Requested' :
+                         activity.approval_status === 'pending_assignment' ? 'Pending Assignment' :
+                         activity.approval_status || 'New'}
                       </Badge>
                     </TableCell>
                   </TableRow>
