@@ -13,6 +13,7 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
   const salesDepts = departments.filter(d => d.name?.toLowerCase().includes('sales'));
   const salesDeptIds = salesDepts.map(d => d.id);
   const isSalesMgr = isSalesManager(currentUser);
+  const isSalesExec = currentUser?.job_title === 'Sales Executive';
   
   const { data: invitations = [] } = useQuery({
     queryKey: ['user-invitations-sales'],
@@ -37,22 +38,29 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
   
   const allSalesUsers = [...salesUsersFromEntity, ...salesUsersFromInvitations];
   
-  // For Sales Managers: only show themselves + their direct reports
+  // Filter users based on role: Sales Executives see only themselves, Sales Managers see themselves + reports
   const salesUsers = React.useMemo(() => {
     if (!currentUser) return allSalesUsers;
     
-    // Admin or Sales Head sees everyone
-    if (currentUser.role === 'admin' || !isSalesMgr) {
-      return allSalesUsers;
+    // Sales Executive: only see themselves
+    if (isSalesExec) {
+      return allSalesUsers.filter(u => 
+        u.email?.toLowerCase() === currentUser.email?.toLowerCase()
+      );
     }
     
-    // Sales Manager sees only themselves + their direct reports
-    return allSalesUsers.filter(u => {
-      if (u.email?.toLowerCase() === currentUser.email?.toLowerCase()) return true;
-      if (u.reports_to?.toLowerCase() === currentUser.email?.toLowerCase()) return true;
-      return false;
-    });
-  }, [allSalesUsers, currentUser, isSalesMgr]);
+    // Sales Manager: see themselves + their direct reports
+    if (isSalesMgr) {
+      return allSalesUsers.filter(u => {
+        if (u.email?.toLowerCase() === currentUser.email?.toLowerCase()) return true;
+        if (u.reports_to?.toLowerCase() === currentUser.email?.toLowerCase()) return true;
+        return false;
+      });
+    }
+    
+    // Admin or Sales Head sees everyone
+    return allSalesUsers;
+  }, [allSalesUsers, currentUser, isSalesMgr, isSalesExec]);
   
   const { data: dailyPerformance = [] } = useQuery({
     queryKey: ['daily-sales-performance'],
