@@ -448,7 +448,7 @@ export default function Dashboard() {
            />
         </div>
         <div className="md:col-span-2 space-y-6">
-           {!isSalesExec && (
+           {!isSalesExec && user?.job_title !== 'Sales Manager' && (
              <TeamWorkload 
                tasks={tasks} 
                users={allTeamMembers} 
@@ -535,7 +535,7 @@ export default function Dashboard() {
       </div>
 
       {/* Activity, Feed and Meetings */}
-      {!isSalesExec && (
+      {!isSalesExec && user?.job_title !== 'Sales Manager' && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
           <div className="sm:col-span-1">
             <TeamActivityFeed activities={activities} users={users} tasks={tasks} />
