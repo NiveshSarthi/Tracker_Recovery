@@ -165,6 +165,17 @@ export default function SalesHierarchyView() {
   const [filterPerformance, setFilterPerformance] = useState('all');
   const [dateRange, setDateRange] = useState('month');
   const [showFilters, setShowFilters] = useState(false);
+  const [currentUser, setCurrentUser] = React.useState(null);
+
+  React.useEffect(() => {
+    const fetchUser = async () => {
+      try {
+        const userData = await base44.auth.me();
+        setCurrentUser(userData);
+      } catch (e) {}
+    };
+    fetchUser();
+  }, []);
 
   const { data, isLoading, error } = useQuery({
     queryKey: ['sales-hierarchy'],
@@ -203,7 +214,32 @@ export default function SalesHierarchyView() {
   const filteredHierarchy = useMemo(() => {
     if (!data?.hierarchy) return [];
     
+    // Sales Manager: only show themselves + their direct reports
+    const isSalesMgr = currentUser?.job_title === 'Sales Manager';
+    const allowedEmails = new Set();
+    
+    if (isSalesMgr && currentUser) {
+      // Add self
+      allowedEmails.add(currentUser.email?.toLowerCase());
+      
+      // Collect all direct reports from hierarchy
+      const collectReports = (node) => {
+        if (node.user.reports_to?.toLowerCase() === currentUser.email?.toLowerCase()) {
+          allowedEmails.add(node.user.email?.toLowerCase());
+        }
+        if (node.subordinates) {
+          node.subordinates.forEach(collectReports);
+        }
+      };
+      data.hierarchy.forEach(collectReports);
+    }
+    
     const filterNode = (node) => {
+      // Sales Manager restriction
+      if (isSalesMgr && currentUser && !allowedEmails.has(node.user.email?.toLowerCase())) {
+        return null;
+      }
+      
       const userCategory = node.user.user_category || 'internal';
       const categoryMatch = selectedCategory === 'all' || userCategory === selectedCategory;
       const territoryMatch = filterTerritory === 'all' || node.user.territory === filterTerritory;
@@ -233,7 +269,7 @@ export default function SalesHierarchyView() {
     };
     
     return data.hierarchy.map(filterNode).filter(Boolean);
-  }, [data, selectedCategory, filterTerritory, filterPerformance, targetsByUser]);
+  }, [data, selectedCategory, filterTerritory, filterPerformance, targetsByUser, currentUser]);
 
   const territories = useMemo(() => {
     const terrs = new Set();

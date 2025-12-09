@@ -14,6 +14,21 @@ export default function TargetVsActual({ user, allUsers = [] }) {
   const [selectedUserEmail, setSelectedUserEmail] = useState(user?.role === 'admin' ? 'all' : user?.email);
   const [selectedGroupId, setSelectedGroupId] = useState('all');
   const [selectedProjectId, setSelectedProjectId] = useState('all');
+  
+  const isSalesMgr = user?.job_title === 'Sales Manager';
+  
+  // Filter users for Sales Manager
+  const visibleUsers = React.useMemo(() => {
+    if (!user) return allUsers;
+    if (user.role === 'admin' || !isSalesMgr) return allUsers;
+    
+    // Sales Manager: only their reports + themselves
+    return allUsers.filter(u => {
+      if (u.email?.toLowerCase() === user.email?.toLowerCase()) return true;
+      if (u.reports_to?.toLowerCase() === user.email?.toLowerCase()) return true;
+      return false;
+    });
+  }, [allUsers, user, isSalesMgr]);
 
   const { data: groups = [] } = useQuery({
     queryKey: ['groups'],
@@ -157,7 +172,7 @@ export default function TargetVsActual({ user, allUsers = [] }) {
                                  currentWeekActivities.filter(a => a.type === 'closure').length;
 
     // Calculate User-wise Breakdown
-    const breakdown = allUsers.map(u => {
+    const breakdown = visibleUsers.map(u => {
        // Effort Actuals (7 days if current)
        const userEffortPerf = effortPerformance.filter(p => p.user_email === u.email);
        const userEffortActs = effortActivities.filter(a => a.user_email === u.email);
@@ -218,7 +233,7 @@ export default function TargetVsActual({ user, allUsers = [] }) {
       },
       breakdown
     };
-  }, [targets, dailyPerformance, salesActivities, selectedUserEmail, selectedGroupId, selectedProjectId, groups, allUsers, selectedMonth]);
+  }, [targets, dailyPerformance, salesActivities, selectedUserEmail, selectedGroupId, selectedProjectId, groups, visibleUsers, selectedMonth]);
 
   const renderProgress = (label, actual, target, colorClass) => {
     const percentage = target > 0 ? Math.min(Math.round((actual / target) * 100), 100) : 0;
@@ -301,7 +316,7 @@ export default function TargetVsActual({ user, allUsers = [] }) {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All Individuals</SelectItem>
-                    {allUsers.map(u => (
+                    {visibleUsers.map(u => (
                        <SelectItem key={u.email} value={u.email}>{u.full_name || u.email}</SelectItem>
                     ))}
                   </SelectContent>
