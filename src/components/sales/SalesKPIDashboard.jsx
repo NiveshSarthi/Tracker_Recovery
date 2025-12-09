@@ -293,15 +293,17 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
     const totalFollowups = userStats.reduce((acc, s) => acc + s.followupsCount, 0);
     const totalClosures = userStats.reduce((acc, s) => acc + s.closuresCount, 0);
     
-    // MTD & Target Aggregations - Sum targets using same deduplication logic as userStats
+    // MTD & Target Aggregations - Sum targets from database only (no defaults)
     // For each user, prefer "All Projects" target (project_id is null), otherwise take first target
     const teamTargetsMap = new Map();
+
+    // Only process targets that exist in database for visible users
     targets
       .filter(t => t.user_email && !t.group_id && visibleUserEmails.includes(t.user_email?.toLowerCase()))
       .forEach(t => {
         const email = t.user_email.toLowerCase();
         const existing = teamTargetsMap.get(email);
-        
+
         if (!existing) {
           teamTargetsMap.set(email, t);
         } else {
@@ -309,11 +311,12 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
           if (!t.project_id && existing.project_id) {
             teamTargetsMap.set(email, t);
           }
-          // If both have project_id or both null, keep existing (first one)
         }
       });
-    
+
     const deduplicatedTeamTargets = Array.from(teamTargetsMap.values());
+
+    // Sum only from database targets - if no targets exist, show 0
     const teamBookingTarget = deduplicatedTeamTargets.reduce((acc, t) => acc + (t.booking_count_target || 0), 0);
     const teamWalkInTarget = deduplicatedTeamTargets.reduce((acc, t) => acc + (t.walkin_target || 0), 0);
     const mtdBookings = mtdPerformance.reduce((acc, p) => acc + (p.bookings_count || 0), 0) + mtdActivities.filter(a => (a.type === 'closure' || a.status === 'closed_won')).length;
