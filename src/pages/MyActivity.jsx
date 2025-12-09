@@ -447,7 +447,7 @@ export default function MyActivity() {
                             <Badge variant="outline" className={statusClass}>
                               {statusText}
                             </Badge>
-                            <div className="flex gap-1 text-xs">
+                            <div className="flex gap-2 text-xs">
                               {activity.builder_email && (
                                 <span className={
                                   activity.builder_verification_status === 'verified' ? 'text-emerald-600' :
