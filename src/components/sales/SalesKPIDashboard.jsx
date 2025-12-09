@@ -100,19 +100,24 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
     // Generate exact array of days to iterate over
     const periodDays = eachDayOfInterval({ start: startDate, end: endDate });
 
-    // Filter Daily Performance by Date Range
+    // Get visible user emails for filtering
+    const visibleUserEmails = salesUsers.map(u => u.email?.toLowerCase());
+
+    // Filter Daily Performance by Date Range AND visible users
     const periodPerformance = dailyPerformance.filter(p => {
       const d = new Date(p.date);
-      return d >= startDate && d <= endDate;
+      if (d < startDate || d > endDate) return false;
+      return visibleUserEmails.includes(p.user_email?.toLowerCase());
     }).map(p => ({
       ...p,
       dateStr: format(new Date(p.date), 'yyyy-MM-dd')
     }));
 
-    // Filter Sales Activities by Date Range - Only count fully verified activities
+    // Filter Sales Activities by Date Range AND visible users - Only count fully verified activities
     const periodActivities = salesActivities.filter(a => {
       const d = new Date(a.date);
       if (d < startDate || d > endDate) return false;
+      if (!visibleUserEmails.includes(a.user_email?.toLowerCase())) return false;
       
       // KPI Counting Rule: Only count if BOTH verifications are completed (verified or not_verified)
       const builderComplete = !a.builder_email || (a.builder_verification_status && a.builder_verification_status !== 'pending');
@@ -124,12 +129,17 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
       dateStr: format(new Date(a.date), 'yyyy-MM-dd')
     }));
     
-    // MTD Calculations - Only count fully verified activities
+    // MTD Calculations - Only count fully verified activities AND visible users
     const startOfMonthDate = new Date(today.getFullYear(), today.getMonth(), 1);
-    const mtdPerformance = dailyPerformance.filter(p => new Date(p.date) >= startOfMonthDate && new Date(p.date) <= endDate);
+    const mtdPerformance = dailyPerformance.filter(p => {
+      const d = new Date(p.date);
+      if (d < startOfMonthDate || d > endDate) return false;
+      return visibleUserEmails.includes(p.user_email?.toLowerCase());
+    });
     const mtdActivities = salesActivities.filter(a => {
       const d = new Date(a.date);
       if (d < startOfMonthDate || d > endDate) return false;
+      if (!visibleUserEmails.includes(a.user_email?.toLowerCase())) return false;
       
       const builderComplete = !a.builder_email || (a.builder_verification_status && a.builder_verification_status !== 'pending');
       const roComplete = a.ro_verification_status && a.ro_verification_status !== 'pending';
@@ -265,8 +275,10 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
     const totalFollowups = userStats.reduce((acc, s) => acc + s.followupsCount, 0);
     const totalClosures = userStats.reduce((acc, s) => acc + s.closuresCount, 0);
     
-    // MTD & Target Aggregations
-    const teamBookingTarget = targets.reduce((acc, t) => acc + (t.booking_count_target || 0), 0);
+    // MTD & Target Aggregations - Only for visible users
+    const teamBookingTarget = targets
+      .filter(t => visibleUserEmails.includes(t.user_email?.toLowerCase()))
+      .reduce((acc, t) => acc + (t.booking_count_target || 0), 0);
     const mtdBookings = mtdPerformance.reduce((acc, p) => acc + (p.bookings_count || 0), 0) + mtdActivities.filter(a => (a.type === 'closure' || a.status === 'closed_won')).length;
     const mtdPerformancePct = teamBookingTarget > 0 ? Math.round((mtdBookings / teamBookingTarget) * 100) : 0;
     
