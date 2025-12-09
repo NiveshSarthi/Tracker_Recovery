@@ -168,7 +168,7 @@ export default function LogActivityDialog({ user, builders, allUsers, department
         status: type === 'closure' ? 'closed_won' : data.status,
         approval_status: initialStatus,
         builder_verification_status: data.builder_email ? 'pending' : null,
-        ro_verification_status: hasManager ? 'pending' : null,
+        ro_verification_status: 'pending',
         workflow_logs: [
           {
             action: 'submitted',
