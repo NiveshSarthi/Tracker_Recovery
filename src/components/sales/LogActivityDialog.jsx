@@ -190,6 +190,17 @@ export default function LogActivityDialog({ user, builders, allUsers, department
         });
       }
 
+      // Send notification to reporting officer if they exist
+      if (hasManager && reportingOfficer?.email) {
+        await base44.entities.Notification.create({
+          user_email: reportingOfficer.email,
+          type: 'review_requested',
+          title: 'Activity Verification Required',
+          message: `Sales activity from ${currentUserData?.full_name || targetUserEmail} requires your verification.`,
+          read: false
+        });
+      }
+
       return { hasManager, reportingOfficer, hasBuilder: !!data.builder_email };
     },
     onSuccess: (data) => {
