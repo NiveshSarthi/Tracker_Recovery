@@ -417,15 +417,6 @@ export default function SalesPerformance() {
             Track targets, daily efforts, and achievements
           </p>
         </div>
-        <div className="flex items-center gap-2">
-           <DailyPerformanceUpdate user={user} projects={projects} />
-           <Link to={createPageUrl('LogSalesActivity')}>
-             <Button className="bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-700 hover:to-green-700">
-               <Plus className="w-4 h-4 mr-2" />
-               Log Activity
-             </Button>
-           </Link>
-        </div>
       </div>
 
       <Tabs defaultValue="overview" className="w-full">
