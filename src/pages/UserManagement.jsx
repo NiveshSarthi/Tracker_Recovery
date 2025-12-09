@@ -328,13 +328,35 @@ export default function UserManagement() {
 
   const addMemberMutation = useMutation({
     mutationFn: async (data) => {
-      const user = await base44.entities.User.create({
-        ...data,
+      const token = Math.random().toString(36).substring(2, 15);
+      const invitation = await base44.entities.UserInvitation.create({
+        email: data.email,
+        full_name: data.full_name,
+        role_id: data.role_id,
+        department_id: data.department_id || null,
+        project_ids: data.project_ids || [],
         reports_to: data.reports_to || null,
-        active: true,
-        status: 'active'
+        job_title: data.job_title || null,
+        user_category: data.user_category || 'internal',
+        territory: data.territory || null,
+        invited_by: currentUser?.email,
+        token,
+        status: 'accepted', // Mark as accepted (approved/active)
+        expires_at: addDays(new Date(), 365).toISOString() // 1 year expiry for direct adds
       });
       
+      // Send welcome email (optional)
+      await base44.integrations.Core.SendEmail({
+        to: data.email,
+        subject: 'Welcome to the platform',
+        body: `
+          <h2>Welcome aboard!</h2>
+          <p>You have been added to our project management platform.</p>
+          <p>Your account has been created as: <strong>${data.full_name}</strong></p>
+          <p>You can now login using your email address.</p>
+        `
+      });
+
       await base44.entities.AuditLog.create({
         user_email: currentUser?.email,
         action: 'user_invited',
@@ -343,10 +365,11 @@ export default function UserManagement() {
         new_value: data
       });
 
-      return user;
+      return invitation;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['users'] });
+      queryClient.invalidateQueries({ queryKey: ['invitations'] });
       queryClient.invalidateQueries({ queryKey: ['team-data'] });
       setShowAddMemberDialog(false);
       setMemberData({ email: '', full_name: '', role_id: '', department_id: '', project_ids: [], reports_to: '', user_category: 'internal', territory: '', job_title: '' });
