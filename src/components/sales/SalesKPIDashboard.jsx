@@ -7,10 +7,12 @@ import SalesTrendChart from '@/components/sales/SalesTrendChart';
 import SalesTeamTable from '@/components/sales/SalesTeamTable';
 import SalesPerformanceBreakdown from '@/components/sales/SalesPerformanceBreakdown';
 import SalesUnderperformers from '@/components/sales/SalesUnderperformers';
+import { isSalesManager, getVisibleSalesUsers } from '@/components/utils/salesPermissions';
 
 export default function SalesKPIDashboard({ currentUser, users, departments }) {
   const salesDepts = departments.filter(d => d.name?.toLowerCase().includes('sales'));
   const salesDeptIds = salesDepts.map(d => d.id);
+  const isSalesMgr = isSalesManager(currentUser);
   
   const { data: invitations = [] } = useQuery({
     queryKey: ['user-invitations-sales'],
@@ -28,10 +30,29 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
       full_name: inv.full_name || inv.email?.split('@')[0],
       department_id: inv.department_id,
       role_id: inv.role_id,
+      reports_to: inv.reports_to,
+      job_title: inv.job_title,
       type: 'invitation'
     }));
   
-  const salesUsers = [...salesUsersFromEntity, ...salesUsersFromInvitations];
+  const allSalesUsers = [...salesUsersFromEntity, ...salesUsersFromInvitations];
+  
+  // For Sales Managers: only show themselves + their direct reports
+  const salesUsers = React.useMemo(() => {
+    if (!currentUser) return allSalesUsers;
+    
+    // Admin or Sales Head sees everyone
+    if (currentUser.role === 'admin' || !isSalesMgr) {
+      return allSalesUsers;
+    }
+    
+    // Sales Manager sees only themselves + their direct reports
+    return allSalesUsers.filter(u => {
+      if (u.email?.toLowerCase() === currentUser.email?.toLowerCase()) return true;
+      if (u.reports_to?.toLowerCase() === currentUser.email?.toLowerCase()) return true;
+      return false;
+    });
+  }, [allSalesUsers, currentUser, isSalesMgr]);
   
   const { data: dailyPerformance = [] } = useQuery({
     queryKey: ['daily-sales-performance'],

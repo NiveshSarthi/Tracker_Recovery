@@ -30,9 +30,21 @@ import {
 } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import { toast } from 'sonner';
+import { isSalesManager } from '@/components/utils/salesPermissions';
 
 export default function SalesMemberComparison({ users = [], departments = [], projects = [] }) {
   const today = new Date();
+  const [currentUser, setCurrentUser] = React.useState(null);
+
+  React.useEffect(() => {
+    const fetchUser = async () => {
+      try {
+        const userData = await base44.auth.me();
+        setCurrentUser(userData);
+      } catch (e) {}
+    };
+    fetchUser();
+  }, []);
   
   const [dateRangeType, setDateRangeType] = useState('month');
   const [customStartDate, setCustomStartDate] = useState(format(startOfMonth(today), 'yyyy-MM-dd'));
@@ -87,15 +99,28 @@ export default function SalesMemberComparison({ users = [], departments = [], pr
     .filter(d => d.name?.toLowerCase().includes('sales'))
     .map(d => d.id);
 
-  // Filter users by department
+  const isSalesMgr = isSalesManager(currentUser);
+
+  // Filter users by department and hierarchy
   const filteredUsers = useMemo(() => {
-    return users.filter(u => {
+    let baseFilteredUsers = users.filter(u => {
       if (!u.department_id || !salesDeptIds.includes(u.department_id)) return false;
       if (selectedDepartment !== 'all' && u.department_id !== selectedDepartment) return false;
       if (selectedMembers.length > 0 && !selectedMembers.includes(u.email)) return false;
       return true;
     });
-  }, [users, salesDeptIds, selectedDepartment, selectedMembers]);
+
+    // Sales Manager: only see themselves + their direct reports
+    if (isSalesMgr && currentUser) {
+      baseFilteredUsers = baseFilteredUsers.filter(u => {
+        if (u.email?.toLowerCase() === currentUser.email?.toLowerCase()) return true;
+        if (u.reports_to?.toLowerCase() === currentUser.email?.toLowerCase()) return true;
+        return false;
+      });
+    }
+
+    return baseFilteredUsers;
+  }, [users, salesDeptIds, selectedDepartment, selectedMembers, isSalesMgr, currentUser]);
 
   // Calculate metrics for each user
   const userMetrics = useMemo(() => {
@@ -397,7 +422,7 @@ export default function SalesMemberComparison({ users = [], departments = [], pr
           <div className="mt-4 space-y-2">
             <Label>Select Members (Optional - Leave empty for all)</Label>
             <div className="flex flex-wrap gap-2 p-3 border rounded-lg bg-slate-50">
-              {users.filter(u => u.department_id && salesDeptIds.includes(u.department_id)).map(user => (
+              {filteredUsers.map(user => (
                 <Badge
                   key={user.email}
                   variant={selectedMembers.includes(user.email) ? 'default' : 'outline'}
