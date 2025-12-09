@@ -22,7 +22,8 @@ import {
   Filter,
   Download,
   Users,
-  FolderOpen
+  FolderOpen,
+  Loader2
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -375,6 +376,9 @@ export default function UserManagement() {
       setMemberData({ email: '', full_name: '', role_id: '', department_id: '', project_ids: [], reports_to: '', user_category: 'internal', territory: '', job_title: '' });
       toast.success('Member added successfully');
     },
+    onError: (error) => {
+      toast.error(error.message || 'Failed to add member');
+    }
   });
 
   const getRoleName = (roleId) => {
@@ -1526,12 +1530,21 @@ export default function UserManagement() {
                   !memberData.email || 
                   !memberData.full_name || 
                   !memberData.role_id ||
-                  (isSalesUser({ department_id: memberData?.department_id }, departments) && !memberData.job_title)
+                  addMemberMutation.isPending
                 }
                 className="bg-emerald-600 hover:bg-emerald-700"
               >
-                <Plus className="w-4 h-4 mr-2" />
-                Add Member
+                {addMemberMutation.isPending ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    Adding...
+                  </>
+                ) : (
+                  <>
+                    <Plus className="w-4 h-4 mr-2" />
+                    Add Member
+                  </>
+                )}
               </Button>
             </DialogFooter>
           </DialogContent>
