@@ -130,6 +130,11 @@ export default function LogActivityDialog({ user, builders, allUsers, department
     queryFn: () => base44.entities.SalesActivity.filter({}, '-date', 5000),
   });
 
+  const { data: connectedLeads = [] } = useQuery({
+    queryKey: ['connected-leads'],
+    queryFn: () => base44.entities.Lead.filter({ contact_status: 'connected' }, '-created_date', 500),
+  });
+
   const logActivityMutation = useMutation({
     mutationFn: async (data) => {
       const targetUserEmail = onBehalfOf === 'self' ? user.email : onBehalfOf;
@@ -292,6 +297,28 @@ export default function LogActivityDialog({ user, builders, allUsers, department
     });
   };
 
+  const handleLeadSelect = (leadId) => {
+    if (leadId === 'manual') {
+      setFormData({
+        ...formData,
+        customer_name: '',
+        customer_phone: '',
+        customer_email: ''
+      });
+      return;
+    }
+
+    const selectedLead = connectedLeads.find(l => l.id === leadId);
+    if (selectedLead) {
+      setFormData({
+        ...formData,
+        customer_name: selectedLead.lead_name || '',
+        customer_phone: selectedLead.phone || '',
+        customer_email: selectedLead.email || ''
+      });
+    }
+  };
+
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
@@ -386,6 +413,31 @@ export default function LogActivityDialog({ user, builders, allUsers, department
               <div className="h-8 w-1 bg-gradient-to-b from-indigo-500 to-purple-500 rounded-full"></div>
               <h3 className="text-lg font-semibold text-slate-900">Customer Information</h3>
             </div>
+            
+            {/* Fetch from Connected Leads */}
+            {connectedLeads.length > 0 && (
+              <div className="p-4 bg-gradient-to-br from-green-50 to-emerald-50 border-2 border-green-200 rounded-xl space-y-2">
+                <Label className="text-sm font-semibold text-green-900 flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4" />
+                  Fetch from Connected Leads
+                </Label>
+                <Select onValueChange={handleLeadSelect}>
+                  <SelectTrigger className="h-11 bg-white border-green-300">
+                    <SelectValue placeholder="Select a connected lead or enter manually" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="manual">— Enter Manually —</SelectItem>
+                    {connectedLeads.map(lead => (
+                      <SelectItem key={lead.id} value={lead.id}>
+                        {lead.lead_name} - {lead.phone}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-green-700">✓ {connectedLeads.length} connected lead(s) available</p>
+              </div>
+            )}
+
             <div className="p-4 bg-gradient-to-br from-slate-50 to-blue-50 border border-slate-200 rounded-xl space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
