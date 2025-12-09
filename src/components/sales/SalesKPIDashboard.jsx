@@ -127,11 +127,11 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
       if (d < startDate || d > endDate) return false;
       if (!visibleUserEmails.includes(a.user_email?.toLowerCase())) return false;
       
-      // KPI Counting Rule: Only count if BOTH verifications are completed (verified or not_verified)
-      const builderComplete = !a.builder_email || (a.builder_verification_status && a.builder_verification_status !== 'pending');
-      const roComplete = a.ro_verification_status && a.ro_verification_status !== 'pending';
+      // KPI Counting Rule: Only count if BOTH verifications are APPROVED (verified)
+      const builderVerified = !a.builder_email || a.builder_verification_status === 'verified';
+      const roVerified = a.ro_verification_status === 'verified';
       
-      return builderComplete && roComplete;
+      return builderVerified && roVerified;
     }).map(a => ({
       ...a,
       dateStr: format(new Date(a.date), 'yyyy-MM-dd')
@@ -149,10 +149,10 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
       if (d < startOfMonthDate || d > endDate) return false;
       if (!visibleUserEmails.includes(a.user_email?.toLowerCase())) return false;
       
-      const builderComplete = !a.builder_email || (a.builder_verification_status && a.builder_verification_status !== 'pending');
-      const roComplete = a.ro_verification_status && a.ro_verification_status !== 'pending';
+      const builderVerified = !a.builder_email || a.builder_verification_status === 'verified';
+      const roVerified = a.ro_verification_status === 'verified';
       
-      return builderComplete && roComplete;
+      return builderVerified && roVerified;
     });
     
     // Today's Stats - Only count fully verified activities AND visible users
@@ -165,10 +165,10 @@ export default function SalesKPIDashboard({ currentUser, users, departments }) {
       if (format(new Date(a.date), 'yyyy-MM-dd') !== todayStr) return false;
       if (!visibleUserEmails.includes(a.user_email?.toLowerCase())) return false;
       
-      const builderComplete = !a.builder_email || (a.builder_verification_status && a.builder_verification_status !== 'pending');
-      const roComplete = a.ro_verification_status && a.ro_verification_status !== 'pending';
+      const builderVerified = !a.builder_email || a.builder_verification_status === 'verified';
+      const roVerified = a.ro_verification_status === 'verified';
       
-      return builderComplete && roComplete;
+      return builderVerified && roVerified;
     });
     
     const todayWalkIns = todayPerformance.reduce((acc, p) => acc + (p.walkins_count || 0), 0) + todayActivities.filter(a => a.type === 'walk_in').length;
