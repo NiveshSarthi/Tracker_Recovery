@@ -391,6 +391,7 @@ export default function SalesPerformance() {
   const isSalesUser = user?.department_id && salesDeptIds.includes(user.department_id);
   const isAdmin = user?.role === 'admin';
   const isSalesMgr = isSalesManager(user);
+  const isSalesExec = user?.job_title === 'Sales Executive';
 
   if (user && !isSalesUser && !isAdmin) {
     return (
@@ -425,32 +426,36 @@ export default function SalesPerformance() {
             <BarChart3 className="w-4 h-4 mr-2" />
             Overview
           </TabsTrigger>
-          {!isSalesMgr && (
+          {!isSalesMgr && !isSalesExec && (
             <TabsTrigger value="leads" className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-500 data-[state=active]:to-cyan-500 data-[state=active]:text-white">
               <User className="w-4 h-4 mr-2" />
               Assigned Leads
             </TabsTrigger>
           )}
-          <TabsTrigger value="comparison" className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-emerald-500 data-[state=active]:to-teal-500 data-[state=active]:text-white">
-            <TrendingUp className="w-4 h-4 mr-2" />
-            Member Comparison
-          </TabsTrigger>
-          {!isSalesMgr && (
+          {!isSalesExec && (
+            <TabsTrigger value="comparison" className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-emerald-500 data-[state=active]:to-teal-500 data-[state=active]:text-white">
+              <TrendingUp className="w-4 h-4 mr-2" />
+              Member Comparison
+            </TabsTrigger>
+          )}
+          {!isSalesMgr && !isSalesExec && (
             <TabsTrigger value="targets" className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-amber-500 data-[state=active]:to-orange-500 data-[state=active]:text-white">
               <Target className="w-4 h-4 mr-2" />
               Targets & KPIs
             </TabsTrigger>
           )}
-          {!isSalesMgr && (
+          {!isSalesMgr && !isSalesExec && (
             <TabsTrigger value="hierarchy" className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-500 data-[state=active]:to-pink-500 data-[state=active]:text-white">
               Hierarchy View
             </TabsTrigger>
           )}
-          <TabsTrigger value="approvals" className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-red-500 data-[state=active]:to-rose-500 data-[state=active]:text-white">
-            <CheckCircle2 className="w-4 h-4 mr-2" />
-            Approvals
-          </TabsTrigger>
-          {!isSalesMgr && (
+          {!isSalesExec && (
+            <TabsTrigger value="approvals" className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-red-500 data-[state=active]:to-rose-500 data-[state=active]:text-white">
+              <CheckCircle2 className="w-4 h-4 mr-2" />
+              Approvals
+            </TabsTrigger>
+          )}
+          {!isSalesMgr && !isSalesExec && (
             <TabsTrigger value="activities" className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-slate-600 data-[state=active]:to-slate-700 data-[state=active]:text-white">
               Activity Logs
             </TabsTrigger>
@@ -482,21 +487,23 @@ export default function SalesPerformance() {
           </div>
         </TabsContent>
 
-        {!isSalesMgr && (
+        {!isSalesMgr && !isSalesExec && (
           <TabsContent value="leads">
             <AssignedLeadsSection user={user} allUsers={allUsers} />
           </TabsContent>
         )}
 
-        <TabsContent value="comparison">
-          <SalesMemberComparison 
-            users={allUsers} 
-            departments={departments}
-            projects={projects}
-          />
-        </TabsContent>
+        {!isSalesExec && (
+          <TabsContent value="comparison">
+            <SalesMemberComparison 
+              users={allUsers} 
+              departments={departments}
+              projects={projects}
+            />
+          </TabsContent>
+        )}
 
-        {!isSalesMgr && (
+        {!isSalesMgr && !isSalesExec && (
           <TabsContent value="targets">
              <div className="space-y-8">
                 <div className="w-full">
@@ -513,13 +520,14 @@ export default function SalesPerformance() {
           </TabsContent>
         )}
 
-        {!isSalesMgr && (
+        {!isSalesMgr && !isSalesExec && (
           <TabsContent value="hierarchy">
             <SalesHierarchyView />
           </TabsContent>
         )}
 
-        <TabsContent value="approvals">
+        {!isSalesExec && (
+          <TabsContent value="approvals">
           {/* Builder Verification Section */}
           <div className="mb-6">
             <div className="flex items-center gap-3 mb-4 p-4 bg-gradient-to-r from-orange-50 to-amber-50 rounded-xl border-2 border-orange-200">
