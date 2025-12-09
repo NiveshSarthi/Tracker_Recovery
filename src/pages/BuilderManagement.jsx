@@ -379,7 +379,7 @@ export default function BuilderManagement() {
               <Label>Assigned Users</Label>
               <UserMultiSelect
                 users={salesUsers}
-                selectedUsers={formData.assigned_users}
+                selectedEmails={formData.assigned_users}
                 onChange={(users) => setFormData({ ...formData, assigned_users: users })}
                 placeholder="Select sales team members..."
               />
