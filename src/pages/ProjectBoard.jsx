@@ -63,7 +63,18 @@ export default function ProjectBoard() {
 
   const { data: rawTasks = [], isLoading: tasksLoading } = useQuery({
     queryKey: ['project-tasks', projectId],
-    queryFn: () => base44.entities.Task.filter({ project_id: projectId }, '-updated_date', 1000),
+    queryFn: async () => {
+      // Generate recurring instances
+      await base44.functions.invoke('generateRecurringTaskInstances', {});
+      
+      const allTasks = await base44.entities.Task.filter({ project_id: projectId }, '-updated_date', 1000);
+      
+      // Filter out master recurring tasks (show only instances)
+      return allTasks.filter(task => {
+        if (task.is_recurring && !task.is_recurring_instance) return false;
+        return true;
+      });
+    },
     enabled: !!projectId,
   });
 
