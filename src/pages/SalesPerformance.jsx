@@ -488,7 +488,7 @@ export default function SalesPerformance() {
               Approvals
             </TabsTrigger>
           )}
-          {!isSalesExec && (
+          {!isSalesMgr && !isSalesExec && (
             <TabsTrigger value="activities" className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-slate-600 data-[state=active]:to-slate-700 data-[state=active]:text-white">
               Activity Logs
             </TabsTrigger>
@@ -1017,7 +1017,7 @@ export default function SalesPerformance() {
           </TabsContent>
         )}
 
-        {!isSalesExec && (
+        {!isSalesMgr && (
           <TabsContent value="activities">
             {/* Detailed Activity Log Section */}
             <div>
