@@ -175,7 +175,7 @@ export default function TaskGroupManager({ projectId, groups = [], tasks = [], o
         );
       })}
 
-      {/* Add Group Button */}
+      {/* Add Category Button */}
       <Button 
         variant="ghost" 
         size="sm" 
@@ -183,7 +183,7 @@ export default function TaskGroupManager({ projectId, groups = [], tasks = [], o
         className="w-full justify-start text-slate-500"
       >
         <Plus className="w-4 h-4 mr-2" />
-        Add Group
+        Add Category
       </Button>
 
       {/* Create/Edit Dialog */}
@@ -197,11 +197,11 @@ export default function TaskGroupManager({ projectId, groups = [], tasks = [], o
       }}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{editingGroup ? 'Edit Group' : 'Create Group'}</DialogTitle>
+            <DialogTitle>{editingGroup ? 'Edit Category' : 'Create Category'}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-4">
             <div className="space-y-2">
-              <Label>Group Name</Label>
+              <Label>Category Name</Label>
               <Input
                 value={groupName}
                 onChange={(e) => setGroupName(e.target.value)}
