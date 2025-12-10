@@ -55,6 +55,11 @@ export default function Projects() {
   const [viewMode, setViewMode] = useState('grid');
   const [showTemplates, setShowTemplates] = useState(false);
 
+  const { data: currentUser } = useQuery({
+    queryKey: ['current-user-projects'],
+    queryFn: () => base44.auth.me(),
+  });
+
   const { data: projects = [], isLoading } = useQuery({
     queryKey: ['projects'],
     queryFn: () => base44.entities.Project.list('-updated_date', 1000),
@@ -80,7 +85,17 @@ export default function Projects() {
   });
 
   const getProjectStats = (projectId) => {
-    const projectTasks = tasks.filter(t => t.project_id === projectId);
+    let projectTasks = tasks.filter(t => t.project_id === projectId);
+    
+    // Filter tasks based on user permissions
+    if (currentUser && currentUser.role !== 'admin') {
+      projectTasks = projectTasks.filter(t => 
+        t.reporter_email === currentUser.email || 
+        t.assignee_email === currentUser.email || 
+        (t.assignees && t.assignees.includes(currentUser.email))
+      );
+    }
+    
     const done = projectTasks.filter(t => t.status === 'done').length;
     const total = projectTasks.length;
     return {
