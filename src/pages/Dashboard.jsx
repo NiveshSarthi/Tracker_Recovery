@@ -249,8 +249,8 @@ export default function Dashboard() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2 sm:gap-3 items-center">
-          {/* Sales Dashboard - Only for Admin and Sales Head */}
-          {(isAdmin || (isSalesUser && user?.job_title === 'Sales Head')) && (
+          {/* Sales Dashboard - For Admin, Sales Manager, and Sales Executive */}
+          {(isAdmin || user?.job_title === 'Sales Manager' || isSalesExec) && (
             <Link to={createPageUrl('SalesPerformance')}>
               <Button variant="outline" className="text-sm sm:text-base border-indigo-200 text-indigo-700 hover:bg-indigo-50">
                 <TrendingUp className="w-4 h-4 sm:mr-2" />
