@@ -23,6 +23,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
+import RecurringTaskBadge from '@/components/tasks/RecurringTaskBadge';
 
 const priorityConfig = {
   critical: { color: 'border-l-red-500', badge: 'bg-red-100 text-red-700', icon: 'text-red-500' },
@@ -107,6 +108,7 @@ export default function TaskCard({ task, isDragging = false, onStatusChange }) {
                 {sprint.name}
               </Badge>
             )}
+            <RecurringTaskBadge task={task} className="text-[9px] px-1.5 py-0" />
           </div>
           <Flag className={cn("w-3 h-3", priority.icon)} />
         </div>

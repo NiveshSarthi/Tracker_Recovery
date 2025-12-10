@@ -33,6 +33,7 @@ import {
 } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
+import RecurringTaskForm from '@/components/tasks/RecurringTaskForm';
 
 export default function EditTask() {
   const urlParams = new URLSearchParams(window.location.search);
@@ -69,6 +70,11 @@ export default function EditTask() {
         tags: task.tags || [],
         blocked_reason: task.blocked_reason || '',
         sprint_id: task.sprint_id || '',
+        is_recurring: task.is_recurring || false,
+        is_recurring_instance: task.is_recurring_instance || false,
+        recurrence_type: task.recurrence_type || null,
+        recurrence_day_of_week: task.recurrence_day_of_week || null,
+        recurrence_day_of_month: task.recurrence_day_of_month || null,
       });
     }
   }, [task]);
@@ -590,6 +596,9 @@ export default function EditTask() {
                 </div>
               )}
             </div>
+
+            {/* Recurring Task Options */}
+            <RecurringTaskForm formData={formData} setFormData={setFormData} isEditing={true} />
           </div>
 
           {/* Actions */}

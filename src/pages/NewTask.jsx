@@ -23,6 +23,7 @@ import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
 import FileUpload from '@/components/common/FileUpload';
 import CustomFieldsForm from '@/components/tasks/CustomFieldsForm';
+import RecurringTaskForm from '@/components/tasks/RecurringTaskForm';
 import {
   Select,
   SelectContent,
@@ -63,6 +64,10 @@ export default function NewTask() {
     tags: [],
     attachments: [],
     custom_fields: {},
+    is_recurring: false,
+    recurrence_type: null,
+    recurrence_day_of_week: null,
+    recurrence_day_of_month: null,
   });
   const [tagInput, setTagInput] = useState('');
   const [user, setUser] = useState(null);
@@ -535,6 +540,9 @@ export default function NewTask() {
                 taskStatus={formData.status}
               />
             )}
+
+            {/* Recurring Task Options */}
+            <RecurringTaskForm formData={formData} setFormData={setFormData} />
           </div>
 
           {/* Actions */}
