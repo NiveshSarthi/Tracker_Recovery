@@ -90,7 +90,18 @@ export default function TeamTasksView() {
   // Fetch Tasks
   const { data: tasks = [], isLoading } = useQuery({
     queryKey: ['all-tasks-admin'],
-    queryFn: () => base44.entities.Task.list('-updated_date', 1000),
+    queryFn: async () => {
+      // Generate recurring instances
+      await base44.functions.invoke('generateRecurringTaskInstances', {});
+      
+      const allTasks = await base44.entities.Task.list('-updated_date', 1000);
+      
+      // Filter out master recurring tasks (show only instances)
+      return allTasks.filter(task => {
+        if (task.is_recurring && !task.is_recurring_instance) return false;
+        return true;
+      });
+    },
   });
 
   // Fetch Sprints
