@@ -86,7 +86,17 @@ export default function MyTasks() {
 
   const { data: tasks = [], isLoading } = useQuery({
     queryKey: ['my-tasks'],
-    queryFn: () => base44.entities.Task.list('-updated_date', 1000),
+    queryFn: async () => {
+      const allTasks = await base44.entities.Task.list('-updated_date', 1000);
+      // Filter out recurring instances that are not for today
+      const today = format(new Date(), 'yyyy-MM-dd');
+      return allTasks.filter(task => {
+        // Keep non-recurring tasks
+        if (!task.is_recurring_instance) return true;
+        // Keep recurring instances only if they match today's date
+        return task.instance_date === today;
+      });
+    },
     enabled: !!user,
   });
 
@@ -193,9 +203,21 @@ export default function MyTasks() {
     return true;
   });
 
-  const handleStatusToggle = (task) => {
+  const handleStatusToggle = async (task) => {
     const newStatus = task.status === 'done' ? 'todo' : 'done';
-    updateTaskMutation.mutate({ id: task.id, data: { status: newStatus } });
+    
+    // Handle recurring task completion
+    if (task.is_recurring_instance && newStatus === 'done') {
+      const today = format(new Date(), 'yyyy-MM-dd');
+      // Log completion
+      await base44.entities.RecurringTaskCompletion.create({
+        recurring_task_id: task.parent_recurring_task_id,
+        completion_date: task.instance_date || today,
+        completed_by: user?.email
+      });
+    }
+    
+    updateTaskMutation.mutate({ id: task.id, data: { status: newStatus, progress: newStatus === 'done' ? 100 : task.progress } });
   };
 
   const getDueDateLabel = (dateStr) => {
