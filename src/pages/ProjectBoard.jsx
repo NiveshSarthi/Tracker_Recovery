@@ -381,7 +381,7 @@ export default function ProjectBoard() {
       <div className="flex-1 flex gap-6 p-6 lg:p-8 pt-4 min-h-0 overflow-hidden">
         {/* Task Groups Sidebar */}
         <div className="w-56 flex-shrink-0 bg-white rounded-xl border border-slate-200 p-4 overflow-y-auto hidden lg:block">
-          <h4 className="font-medium text-slate-900 mb-3 text-sm">Groups</h4>
+          <h4 className="font-medium text-slate-900 mb-3 text-sm">Categories</h4>
           <TaskGroupManager 
             projectId={projectId}
             groups={taskGroups}
