@@ -80,6 +80,7 @@ import TargetVsActual from '@/components/sales/TargetVsActual';
 import SalesMemberComparison from '@/components/sales/SalesMemberComparison';
 import AssignedLeadsSection from '@/components/sales/AssignedLeadsSection';
 import BuilderLeadVerificationQueue from '@/components/leads/BuilderLeadVerificationQueue';
+import DownloadActivityReportDialog from '@/components/sales/DownloadActivityReportDialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 const sourceLabels = {
@@ -1022,14 +1023,19 @@ export default function SalesPerformance() {
           <TabsContent value="activities">
             {/* Detailed Activity Log Section */}
             <div>
-            <div className="flex items-center gap-3 mb-6 p-4 bg-gradient-to-r from-slate-50 to-slate-100 rounded-xl border-2 border-slate-200">
-              <div className="p-2 bg-gradient-to-br from-slate-600 to-slate-700 rounded-lg shadow-lg">
-                <Footprints className="w-6 h-6 text-white" />
+            <div className="flex items-center justify-between gap-3 mb-6 p-4 bg-gradient-to-r from-slate-50 to-slate-100 rounded-xl border-2 border-slate-200">
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-gradient-to-br from-slate-600 to-slate-700 rounded-lg shadow-lg">
+                  <Footprints className="w-6 h-6 text-white" />
+                </div>
+                <div>
+                  <h2 className="text-2xl font-bold text-slate-900">Activity Logs</h2>
+                  <p className="text-sm text-slate-600">Complete history of all sales activities</p>
+                </div>
               </div>
-              <div>
-                <h2 className="text-2xl font-bold text-slate-900">Activity Logs</h2>
-                <p className="text-sm text-slate-600">Complete history of all sales activities</p>
-              </div>
+              {user.role === 'admin' && (
+                <DownloadActivityReportDialog activities={activities} users={allUsers} />
+              )}
             </div>
             
             {/* Filters */}
