@@ -87,14 +87,17 @@ export default function MyTasks() {
   const { data: tasks = [], isLoading } = useQuery({
     queryKey: ['my-tasks'],
     queryFn: async () => {
+      // Generate recurring instances first
+      await base44.functions.invoke('generateRecurringTaskInstances', {});
+      
+      // Fetch all tasks including new instances
       const allTasks = await base44.entities.Task.list('-updated_date', 1000);
-      // Filter out recurring instances that are not for today
-      const today = format(new Date(), 'yyyy-MM-dd');
+      
+      // Filter: Keep non-recurring tasks AND recurring instances (hide master recurring tasks)
       return allTasks.filter(task => {
-        // Keep non-recurring tasks
-        if (!task.is_recurring_instance) return true;
-        // Keep recurring instances only if they match today's date
-        return task.instance_date === today;
+        // Hide master recurring tasks (they're templates)
+        if (task.is_recurring && !task.is_recurring_instance) return false;
+        return true;
       });
     },
     enabled: !!user,
