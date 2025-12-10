@@ -125,6 +125,7 @@ export default function SalesPerformance() {
   const { data: allActivitiesRaw = [], isLoading } = useQuery({
     queryKey: ['all-sales-activities'],
     queryFn: () => base44.entities.SalesActivity.filter({}, '-date', 1000),
+    refetchInterval: 10000, // Refetch every 10 seconds for real-time updates
   });
 
   const { data: departments = [] } = useQuery({
