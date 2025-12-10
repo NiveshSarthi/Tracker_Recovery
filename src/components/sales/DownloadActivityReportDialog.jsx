@@ -122,13 +122,15 @@ export default function DownloadActivityReportDialog({ activities, users }) {
       'Customer Name',
       'Phone',
       'Source',
-      'Status',
+      'Type',
+      'Lead Status',
       'Builder Approval',
       'RO Approval',
       'Date & Time',
       'Notes',
       'Lead Type',
-      'Property Type'
+      'Property Type',
+      'Deal Value'
     ];
 
     const rows = filteredActivities.map(activity => {
@@ -141,13 +143,15 @@ export default function DownloadActivityReportDialog({ activities, users }) {
         activity.customer_name || '',
         activity.customer_phone || '',
         activity.source || '',
+        activity.type === 'walk_in' ? 'Walk-In' : 'Closure',
         activity.status || '',
-        activity.builder_verification_status || 'N/A',
+        activity.builder_email ? (activity.builder_verification_status || 'pending') : 'N/A',
         activity.ro_verification_status || 'pending',
         format(parseISO(activity.date), 'MMM d, yyyy h:mm a'),
         activity.notes || '',
         activity.lead_type || '',
-        activity.property_type || ''
+        activity.property_type || '',
+        activity.deal_value || '0'
       ];
     });
 
@@ -166,74 +170,168 @@ export default function DownloadActivityReportDialog({ activities, users }) {
   };
 
   const downloadPDF = () => {
-    const doc = new jsPDF();
+    const doc = new jsPDF('landscape');
     const { from, to } = getDateRangeDates();
 
+    // Header Background
+    doc.setFillColor(79, 70, 229); // Indigo
+    doc.rect(0, 0, 297, 35, 'F');
+
     // Title
-    doc.setFontSize(18);
+    doc.setFontSize(22);
     doc.setFont(undefined, 'bold');
-    doc.text('Activity Logs Report', 14, 20);
+    doc.setTextColor(255, 255, 255);
+    doc.text('📊 Sales Activity Logs Report', 14, 15);
 
     // Metadata
-    doc.setFontSize(10);
+    doc.setFontSize(9);
     doc.setFont(undefined, 'normal');
-    doc.text(`Generated: ${format(new Date(), 'MMM d, yyyy h:mm a')}`, 14, 30);
-    doc.text(`Period: ${from} to ${to}`, 14, 36);
-    doc.text(`Total Activities: ${filteredActivities.length}`, 14, 42);
+    doc.text(`Generated: ${format(new Date(), 'MMM d, yyyy h:mm a')}`, 14, 23);
+    doc.text(`Period: ${from} to ${to}`, 14, 28);
+    doc.text(`Total Activities: ${filteredActivities.length}`, 200, 23);
+
+    // Stats Summary
+    const walkIns = filteredActivities.filter(a => a.type === 'walk_in').length;
+    const closures = filteredActivities.filter(a => a.type === 'closure').length;
+    const totalValue = filteredActivities.reduce((sum, a) => sum + (parseFloat(a.deal_value) || 0), 0);
+    
+    doc.text(`Walk-Ins: ${walkIns} | Closures: ${closures}`, 200, 28);
+
+    // Reset color for body
+    doc.setTextColor(0, 0, 0);
 
     // Table
-    doc.setFontSize(9);
-    let y = 55;
+    doc.setFontSize(8);
+    let y = 50;
 
-    // Headers
+    // Headers with background
+    doc.setFillColor(241, 245, 249); // Slate-100
+    doc.rect(10, y - 6, 277, 8, 'F');
+    
     doc.setFont(undefined, 'bold');
-    doc.text('Member', 14, y);
-    doc.text('Customer', 60, y);
-    doc.text('Type', 100, y);
-    doc.text('Status', 125, y);
-    doc.text('Approval', 155, y);
-    doc.text('Date', 180, y);
+    doc.text('Member', 12, y);
+    doc.text('Customer', 52, y);
+    doc.text('Phone', 85, y);
+    doc.text('Type', 115, y);
+    doc.text('Source', 138, y);
+    doc.text('Builder', 165, y);
+    doc.text('RO', 190, y);
+    doc.text('Status', 210, y);
+    doc.text('Date', 240, y);
+    doc.text('Value', 270, y);
     
     doc.setFont(undefined, 'normal');
-    y += 6;
-    doc.line(14, y - 2, 200, y - 2);
+    y += 8;
+    doc.setDrawColor(203, 213, 225);
+    doc.line(10, y - 2, 287, y - 2);
 
-    // Rows
+    // Rows with alternating colors
     filteredActivities.forEach((activity, index) => {
-      if (y > 270) {
-        doc.addPage();
+      if (y > 190) {
+        doc.addPage('landscape');
+        
+        // Repeat header on new page
         y = 20;
-        // Repeat headers
+        doc.setFillColor(241, 245, 249);
+        doc.rect(10, y - 6, 277, 8, 'F');
+        
         doc.setFont(undefined, 'bold');
-        doc.text('Member', 14, y);
-        doc.text('Customer', 60, y);
-        doc.text('Type', 100, y);
-        doc.text('Status', 125, y);
-        doc.text('Approval', 155, y);
-        doc.text('Date', 180, y);
+        doc.text('Member', 12, y);
+        doc.text('Customer', 52, y);
+        doc.text('Phone', 85, y);
+        doc.text('Type', 115, y);
+        doc.text('Source', 165, y);
+        doc.text('Builder', 165, y);
+        doc.text('RO', 190, y);
+        doc.text('Status', 210, y);
+        doc.text('Date', 240, y);
+        doc.text('Value', 270, y);
         doc.setFont(undefined, 'normal');
-        y += 6;
+        y += 8;
+      }
+
+      // Alternating row background
+      if (index % 2 === 0) {
+        doc.setFillColor(248, 250, 252);
+        doc.rect(10, y - 5, 277, 7, 'F');
       }
 
       const member = users.find(u => u.email === activity.user_email);
-      const memberName = (member?.full_name || activity.user_email).substring(0, 20);
-      const customerName = (activity.customer_name || '-').substring(0, 18);
+      const memberName = (member?.full_name || activity.user_email).substring(0, 16);
+      const customerName = (activity.customer_name || '-').substring(0, 14);
+      const phone = (activity.customer_phone || '-').substring(0, 12);
       const activityType = activity.type === 'walk_in' ? 'Walk-In' : 'Closure';
-      const status = (activity.status || '-').substring(0, 12);
-      const approval = activity.approval_status === 'approved' ? 'Approved' : 
-                      activity.approval_status === 'pending' ? 'Pending' : 'Changes';
+      const source = (activity.source || '-').substring(0, 10);
+      
+      // Builder approval with color
+      const builderStatus = activity.builder_email ? (activity.builder_verification_status || 'pending') : 'N/A';
+      if (builderStatus === 'verified') {
+        doc.setTextColor(5, 150, 105); // Green
+        doc.text('✓ OK', 165, y);
+      } else if (builderStatus === 'not_verified') {
+        doc.setTextColor(220, 38, 38); // Red
+        doc.text('✗ No', 165, y);
+      } else if (builderStatus === 'pending') {
+        doc.setTextColor(217, 119, 6); // Amber
+        doc.text('⏳ Wait', 165, y);
+      } else {
+        doc.setTextColor(100, 116, 139); // Gray
+        doc.text('N/A', 165, y);
+      }
+      
+      // RO approval with color
+      doc.setTextColor(0, 0, 0);
+      const roStatus = activity.ro_verification_status || 'pending';
+      if (roStatus === 'verified') {
+        doc.setTextColor(5, 150, 105);
+        doc.text('✓ OK', 190, y);
+      } else if (roStatus === 'not_verified') {
+        doc.setTextColor(220, 38, 38);
+        doc.text('✗ No', 190, y);
+      } else {
+        doc.setTextColor(217, 119, 6);
+        doc.text('⏳ Wait', 190, y);
+      }
+      
+      // Reset color
+      doc.setTextColor(0, 0, 0);
+      
+      const status = (activity.status || '-').substring(0, 10);
+      const dealValue = activity.deal_value ? `₹${parseFloat(activity.deal_value).toLocaleString()}` : '-';
 
-      doc.text(memberName, 14, y);
-      doc.text(customerName, 60, y);
-      doc.text(activityType, 100, y);
-      doc.text(status, 125, y);
-      doc.text(approval, 155, y);
-      doc.text(format(parseISO(activity.date), 'MMM d'), 180, y);
+      doc.text(memberName, 12, y);
+      doc.text(customerName, 52, y);
+      doc.text(phone, 85, y);
+      
+      // Activity type with icon
+      if (activity.type === 'walk_in') {
+        doc.setTextColor(59, 130, 246); // Blue
+        doc.text('🚶 ' + activityType, 115, y);
+      } else {
+        doc.setTextColor(16, 185, 129); // Green
+        doc.text('✅ ' + activityType, 115, y);
+      }
+      doc.setTextColor(0, 0, 0);
+      
+      doc.text(source, 138, y);
+      doc.text(status, 210, y);
+      doc.text(format(parseISO(activity.date), 'MMM d'), 240, y);
+      doc.text(dealValue.substring(0, 10), 270, y);
 
-      y += 6;
+      y += 7;
     });
 
-    doc.save(`activity-logs-${format(new Date(), 'yyyy-MM-dd')}.pdf`);
+    // Footer
+    const pageCount = doc.internal.getNumberOfPages();
+    for (let i = 1; i <= pageCount; i++) {
+      doc.setPage(i);
+      doc.setFontSize(8);
+      doc.setTextColor(148, 163, 184);
+      doc.text(`Page ${i} of ${pageCount}`, 250, 200);
+      doc.text('Confidential - Sales Performance Report', 14, 200);
+    }
+
+    doc.save(`sales-activity-logs-${format(new Date(), 'yyyy-MM-dd')}.pdf`);
   };
 
   return (
