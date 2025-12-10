@@ -178,50 +178,50 @@ export default function DownloadActivityReportDialog({ activities, users }) {
     doc.rect(0, 0, 297, 35, 'F');
 
     // Title
-    doc.setFontSize(22);
-    doc.setFont(undefined, 'bold');
+    doc.setFontSize(20);
+    doc.setFont('helvetica', 'bold');
     doc.setTextColor(255, 255, 255);
-    doc.text('📊 Sales Activity Logs Report', 14, 15);
+    doc.text('Sales Activity Logs Report', 14, 15);
 
     // Metadata
-    doc.setFontSize(9);
-    doc.setFont(undefined, 'normal');
+    doc.setFontSize(10);
+    doc.setFont('helvetica', 'normal');
     doc.text(`Generated: ${format(new Date(), 'MMM d, yyyy h:mm a')}`, 14, 23);
     doc.text(`Period: ${from} to ${to}`, 14, 28);
-    doc.text(`Total Activities: ${filteredActivities.length}`, 200, 23);
+    doc.text(`Total Activities: ${filteredActivities.length}`, 220, 23);
 
     // Stats Summary
     const walkIns = filteredActivities.filter(a => a.type === 'walk_in').length;
     const closures = filteredActivities.filter(a => a.type === 'closure').length;
     const totalValue = filteredActivities.reduce((sum, a) => sum + (parseFloat(a.deal_value) || 0), 0);
     
-    doc.text(`Walk-Ins: ${walkIns} | Closures: ${closures}`, 200, 28);
+    doc.text(`Walk-Ins: ${walkIns} | Closures: ${closures}`, 220, 28);
 
     // Reset color for body
     doc.setTextColor(0, 0, 0);
 
     // Table
-    doc.setFontSize(8);
+    doc.setFontSize(9);
     let y = 50;
 
     // Headers with background
     doc.setFillColor(241, 245, 249); // Slate-100
-    doc.rect(10, y - 6, 277, 8, 'F');
+    doc.rect(10, y - 6, 277, 9, 'F');
     
-    doc.setFont(undefined, 'bold');
+    doc.setFont('helvetica', 'bold');
     doc.text('Member', 12, y);
-    doc.text('Customer', 52, y);
-    doc.text('Phone', 85, y);
-    doc.text('Type', 115, y);
-    doc.text('Source', 138, y);
-    doc.text('Builder', 165, y);
-    doc.text('RO', 190, y);
-    doc.text('Status', 210, y);
-    doc.text('Date', 240, y);
+    doc.text('Customer', 55, y);
+    doc.text('Phone', 90, y);
+    doc.text('Type', 120, y);
+    doc.text('Source', 145, y);
+    doc.text('Builder', 170, y);
+    doc.text('RO', 195, y);
+    doc.text('Status', 215, y);
+    doc.text('Date', 245, y);
     doc.text('Value', 270, y);
     
-    doc.setFont(undefined, 'normal');
-    y += 8;
+    doc.setFont('helvetica', 'normal');
+    y += 9;
     doc.setDrawColor(203, 213, 225);
     doc.line(10, y - 2, 287, y - 2);
 
@@ -233,50 +233,50 @@ export default function DownloadActivityReportDialog({ activities, users }) {
         // Repeat header on new page
         y = 20;
         doc.setFillColor(241, 245, 249);
-        doc.rect(10, y - 6, 277, 8, 'F');
+        doc.rect(10, y - 6, 277, 9, 'F');
         
-        doc.setFont(undefined, 'bold');
+        doc.setFont('helvetica', 'bold');
         doc.text('Member', 12, y);
-        doc.text('Customer', 52, y);
-        doc.text('Phone', 85, y);
-        doc.text('Type', 115, y);
-        doc.text('Source', 165, y);
-        doc.text('Builder', 165, y);
-        doc.text('RO', 190, y);
-        doc.text('Status', 210, y);
-        doc.text('Date', 240, y);
+        doc.text('Customer', 55, y);
+        doc.text('Phone', 90, y);
+        doc.text('Type', 120, y);
+        doc.text('Source', 145, y);
+        doc.text('Builder', 170, y);
+        doc.text('RO', 195, y);
+        doc.text('Status', 215, y);
+        doc.text('Date', 245, y);
         doc.text('Value', 270, y);
-        doc.setFont(undefined, 'normal');
-        y += 8;
+        doc.setFont('helvetica', 'normal');
+        y += 9;
       }
 
       // Alternating row background
       if (index % 2 === 0) {
         doc.setFillColor(248, 250, 252);
-        doc.rect(10, y - 5, 277, 7, 'F');
+        doc.rect(10, y - 6, 277, 8, 'F');
       }
 
       const member = users.find(u => u.email === activity.user_email);
-      const memberName = (member?.full_name || activity.user_email).substring(0, 16);
-      const customerName = (activity.customer_name || '-').substring(0, 14);
-      const phone = (activity.customer_phone || '-').substring(0, 12);
+      const memberName = (member?.full_name || activity.user_email).substring(0, 18);
+      const customerName = (activity.customer_name || '-').substring(0, 16);
+      const phone = (activity.customer_phone || '-').substring(0, 13);
       const activityType = activity.type === 'walk_in' ? 'Walk-In' : 'Closure';
-      const source = (activity.source || '-').substring(0, 10);
+      const source = (activity.source || '-').substring(0, 11);
       
       // Builder approval with color
       const builderStatus = activity.builder_email ? (activity.builder_verification_status || 'pending') : 'N/A';
       if (builderStatus === 'verified') {
         doc.setTextColor(5, 150, 105); // Green
-        doc.text('✓ OK', 165, y);
+        doc.text('OK', 170, y);
       } else if (builderStatus === 'not_verified') {
         doc.setTextColor(220, 38, 38); // Red
-        doc.text('✗ No', 165, y);
+        doc.text('No', 170, y);
       } else if (builderStatus === 'pending') {
         doc.setTextColor(217, 119, 6); // Amber
-        doc.text('⏳ Wait', 165, y);
+        doc.text('Wait', 170, y);
       } else {
         doc.setTextColor(100, 116, 139); // Gray
-        doc.text('N/A', 165, y);
+        doc.text('N/A', 170, y);
       }
       
       // RO approval with color
@@ -284,41 +284,41 @@ export default function DownloadActivityReportDialog({ activities, users }) {
       const roStatus = activity.ro_verification_status || 'pending';
       if (roStatus === 'verified') {
         doc.setTextColor(5, 150, 105);
-        doc.text('✓ OK', 190, y);
+        doc.text('OK', 195, y);
       } else if (roStatus === 'not_verified') {
         doc.setTextColor(220, 38, 38);
-        doc.text('✗ No', 190, y);
+        doc.text('No', 195, y);
       } else {
         doc.setTextColor(217, 119, 6);
-        doc.text('⏳ Wait', 190, y);
+        doc.text('Wait', 195, y);
       }
       
       // Reset color
       doc.setTextColor(0, 0, 0);
       
-      const status = (activity.status || '-').substring(0, 10);
-      const dealValue = activity.deal_value ? `₹${parseFloat(activity.deal_value).toLocaleString()}` : '-';
+      const status = (activity.status || '-').substring(0, 12);
+      const dealValue = activity.deal_value ? `${parseFloat(activity.deal_value).toLocaleString()}` : '-';
 
       doc.text(memberName, 12, y);
-      doc.text(customerName, 52, y);
-      doc.text(phone, 85, y);
+      doc.text(customerName, 55, y);
+      doc.text(phone, 90, y);
       
-      // Activity type with icon
+      // Activity type with color
       if (activity.type === 'walk_in') {
         doc.setTextColor(59, 130, 246); // Blue
-        doc.text('🚶 ' + activityType, 115, y);
+        doc.text(activityType, 120, y);
       } else {
         doc.setTextColor(16, 185, 129); // Green
-        doc.text('✅ ' + activityType, 115, y);
+        doc.text(activityType, 120, y);
       }
       doc.setTextColor(0, 0, 0);
       
-      doc.text(source, 138, y);
-      doc.text(status, 210, y);
-      doc.text(format(parseISO(activity.date), 'MMM d'), 240, y);
-      doc.text(dealValue.substring(0, 10), 270, y);
+      doc.text(source, 145, y);
+      doc.text(status, 215, y);
+      doc.text(format(parseISO(activity.date), 'MMM d'), 245, y);
+      doc.text(dealValue.substring(0, 11), 270, y);
 
-      y += 7;
+      y += 8;
     });
 
     // Footer
