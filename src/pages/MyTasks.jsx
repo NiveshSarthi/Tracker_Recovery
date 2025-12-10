@@ -93,10 +93,23 @@ export default function MyTasks() {
       // Fetch all tasks including new instances
       const allTasks = await base44.entities.Task.list('-updated_date', 1000);
       
-      // Filter: Keep non-recurring tasks AND recurring instances (hide master recurring tasks)
+      const today = format(new Date(), 'yyyy-MM-dd');
+      
+      // Filter: Keep non-recurring tasks AND only today's recurring instances
       return allTasks.filter(task => {
         // Hide master recurring tasks (they're templates)
         if (task.is_recurring && !task.is_recurring_instance) return false;
+        
+        // For recurring instances, only show today's or overdue incomplete ones
+        if (task.is_recurring_instance) {
+          if (task.status === 'done') return false; // Hide completed instances
+          if (!task.instance_date) return true;
+          
+          const instanceDate = task.instance_date;
+          // Show if instance is for today or overdue
+          return instanceDate <= today;
+        }
+        
         return true;
       });
     },

@@ -96,9 +96,19 @@ export default function TeamTasksView() {
       
       const allTasks = await base44.entities.Task.list('-updated_date', 1000);
       
-      // Filter out master recurring tasks (show only instances)
+      const today = format(new Date(), 'yyyy-MM-dd');
+      
+      // Filter out master recurring tasks and future recurring instances
       return allTasks.filter(task => {
         if (task.is_recurring && !task.is_recurring_instance) return false;
+        
+        // For recurring instances, only show today's or overdue incomplete ones
+        if (task.is_recurring_instance) {
+          if (task.status === 'done') return false;
+          if (!task.instance_date) return true;
+          return task.instance_date <= today;
+        }
+        
         return true;
       });
     },
