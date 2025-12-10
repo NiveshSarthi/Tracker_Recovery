@@ -97,19 +97,12 @@ export default function ProjectBoard() {
   const tasks = useMemo(() => {
     if (!currentUser) return [];
     if (currentUser.role === 'admin') return rawTasks;
-    
-    // If user is a project member, show all project tasks
-    if (project?.members && project.members.includes(currentUser.email)) {
-      return rawTasks;
-    }
-    
-    // Otherwise, only show tasks they're directly involved in
     return rawTasks.filter(t => 
       t.reporter_email === currentUser.email || 
       t.assignee_email === currentUser.email || 
       (t.assignees && t.assignees.includes(currentUser.email))
     );
-  }, [rawTasks, currentUser, project]);
+  }, [rawTasks, currentUser]);
 
   const { data: users = [] } = useQuery({
     queryKey: ['users'],
