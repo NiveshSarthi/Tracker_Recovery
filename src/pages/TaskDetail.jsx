@@ -40,6 +40,8 @@ import TimeTracker from '@/components/tasks/TimeTracker';
 import TaskMeetingSection from '@/components/meetings/TaskMeetingSection';
 import TaskWatchers from '@/components/tasks/TaskWatchers';
 import TaskDuplicateDialog from '@/components/tasks/TaskDuplicateDialog';
+import RecurringTaskBadge from '@/components/tasks/RecurringTaskBadge';
+import RecurringTaskCompletionLog from '@/components/tasks/RecurringTaskCompletionLog';
 import {
   Select,
   SelectContent,
@@ -190,8 +192,18 @@ export default function TaskDetail() {
     },
   });
 
-  const handleStatusChange = (status) => {
-    updateTaskMutation.mutate({ status });
+  const handleStatusChange = async (status) => {
+    // Handle recurring task completion
+    if (task.is_recurring_instance && status === 'done') {
+      const today = format(new Date(), 'yyyy-MM-dd');
+      await base44.entities.RecurringTaskCompletion.create({
+        recurring_task_id: task.parent_recurring_task_id,
+        completion_date: task.instance_date || today,
+        completed_by: user?.email
+      });
+    }
+    
+    updateTaskMutation.mutate({ status, progress: status === 'done' ? 100 : task.progress });
   };
 
   // Marketing Task Integration
@@ -317,6 +329,7 @@ export default function TaskDetail() {
               <Badge className={cn("text-xs uppercase", (statusConfig[task.task_type] || statusConfig['backlog'])?.color || 'bg-blue-100 text-blue-700')}>
                 {task.task_type || 'task'}
               </Badge>
+              <RecurringTaskBadge task={task} />
               {project && (
                 <Link 
                   to={createPageUrl(`ProjectBoard?id=${project.id}`)}
@@ -679,6 +692,16 @@ export default function TaskDetail() {
               </div>
             )}
           </div>
+          )}
+
+          {/* Recurring Task Completion Log */}
+          {(task.is_recurring || task.parent_recurring_task_id) && (
+            <div className="bg-white rounded-2xl border border-slate-200 p-6">
+              <RecurringTaskCompletionLog 
+                recurringTaskId={task.parent_recurring_task_id || task.id}
+                users={users}
+              />
+            </div>
           )}
 
           {/* Activity */}
