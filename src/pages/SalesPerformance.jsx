@@ -1078,81 +1078,135 @@ export default function SalesPerformance() {
           </CardContent>
         </Card>
 
-        {/* Activities Table */}
-        <Card>
-          <CardHeader>
-            <CardTitle>All Activities ({filteredActivities.length})</CardTitle>
+        {/* Activities Table - Redesigned */}
+        <Card className="border-2 shadow-xl">
+          <CardHeader className="bg-gradient-to-r from-slate-50 to-indigo-50 border-b-2">
+            <div className="flex items-center justify-between">
+              <CardTitle className="text-xl flex items-center gap-2">
+                <div className="p-2 bg-gradient-to-br from-slate-600 to-slate-700 rounded-lg">
+                  <Footprints className="w-5 h-5 text-white" />
+                </div>
+                All Activities ({filteredActivities.length})
+              </CardTitle>
+            </div>
           </CardHeader>
-          <CardContent>
-            <ScrollArea className="h-[500px]">
+          <CardContent className="p-0">
+            <ScrollArea className="h-[600px]">
               <Table>
                 <TableHeader>
-                  <TableRow>
-                    <TableHead>Type</TableHead>
-                    <TableHead>Sales Member</TableHead>
-                    <TableHead>Customer</TableHead>
-                    <TableHead>Source</TableHead>
-                    <TableHead>Approval</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Date</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
+                  <TableRow className="bg-slate-50 hover:bg-slate-50">
+                    <TableHead className="font-bold">Type</TableHead>
+                    <TableHead className="font-bold">Sales Member</TableHead>
+                    <TableHead className="font-bold">Customer</TableHead>
+                    <TableHead className="font-bold">Source</TableHead>
+                    <TableHead className="font-bold">Builder Approval</TableHead>
+                    <TableHead className="font-bold">RO Approval</TableHead>
+                    <TableHead className="font-bold">Lead Status</TableHead>
+                    <TableHead className="font-bold">Date</TableHead>
+                    <TableHead className="text-right font-bold">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {filteredActivities.map((activity) => (
-                    <TableRow key={activity.id}>
+                    <TableRow key={activity.id} className="hover:bg-indigo-50/30 transition-colors">
                       <TableCell>
-                        <Badge className={activity.type === 'walk_in' ? 'bg-blue-100 text-blue-700' : 'bg-emerald-100 text-emerald-700'}>
-                          {activity.type === 'walk_in' ? 'Walk-In' : 'Closure'}
+                        <Badge className={activity.type === 'walk_in' ? 'bg-gradient-to-r from-blue-500 to-cyan-500 text-white shadow-sm' : 'bg-gradient-to-r from-emerald-500 to-green-500 text-white shadow-sm'}>
+                          {activity.type === 'walk_in' ? '🚶 Walk-In' : '✅ Closure'}
                         </Badge>
                       </TableCell>
                       <TableCell>
                         <div className="flex flex-col">
                           <div className="flex items-center gap-2">
-                            <Avatar className="w-6 h-6">
-                              <AvatarFallback className="text-xs">{getInitials(getUserName(activity.user_email))}</AvatarFallback>
+                            <Avatar className="w-7 h-7 border-2 border-white shadow-sm">
+                              <AvatarFallback className="text-xs bg-gradient-to-br from-indigo-500 to-purple-500 text-white font-semibold">
+                                {getInitials(getUserName(activity.user_email))}
+                              </AvatarFallback>
                             </Avatar>
-                            <span className="text-sm font-medium">{getUserName(activity.user_email)}</span>
+                            <span className="text-sm font-semibold text-slate-900">{getUserName(activity.user_email)}</span>
                           </div>
                           {activity.created_on_behalf_of && (
-                            <span className="text-xs text-slate-500 ml-8">On behalf of</span>
+                            <span className="text-xs text-amber-600 ml-9 font-medium">📝 On behalf of</span>
                           )}
                         </div>
                       </TableCell>
                       <TableCell>
                         <div>
-                          <p className="font-medium">{activity.customer_name || '-'}</p>
+                          <p className="font-semibold text-slate-900">{activity.customer_name || '-'}</p>
                           {activity.customer_phone && (
-                            <p className="text-xs text-slate-500">{activity.customer_phone}</p>
+                            <p className="text-xs text-slate-500 flex items-center gap-1">
+                              <Phone className="w-3 h-3" />
+                              {activity.customer_phone}
+                            </p>
                           )}
                         </div>
                       </TableCell>
-                      <TableCell>{sourceLabels[activity.source] || '-'}</TableCell>
                       <TableCell>
-                         {activity.approval_status === 'pending' && <Badge variant="outline" className="bg-amber-50 text-amber-600 border-amber-200">Pending Review</Badge>}
-                         {activity.approval_status === 'approved' && <Badge variant="outline" className="bg-emerald-50 text-emerald-600 border-emerald-200">Approved</Badge>}
-                         {activity.approval_status === 'changes_requested' && <Badge variant="outline" className="bg-red-50 text-red-600 border-red-200">Changes Requested</Badge>}
+                        <Badge variant="outline" className="font-medium">
+                          {sourceLabels[activity.source] || '-'}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        {activity.builder_email ? (
+                          activity.builder_verification_status === 'verified' ? (
+                            <Badge className="bg-gradient-to-r from-emerald-100 to-green-100 text-emerald-700 border border-emerald-300 shadow-sm">
+                              ✓ Verified
+                            </Badge>
+                          ) : activity.builder_verification_status === 'not_verified' ? (
+                            <Badge className="bg-gradient-to-r from-red-100 to-rose-100 text-red-700 border border-red-300 shadow-sm">
+                              ✗ Not Verified
+                            </Badge>
+                          ) : (
+                            <Badge className="bg-gradient-to-r from-amber-100 to-orange-100 text-amber-700 border border-amber-300 shadow-sm animate-pulse">
+                              ⏳ Pending
+                            </Badge>
+                          )
+                        ) : (
+                          <Badge variant="outline" className="bg-slate-50 text-slate-500 border-slate-200">
+                            N/A
+                          </Badge>
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        {activity.ro_verification_status === 'verified' ? (
+                          <Badge className="bg-gradient-to-r from-emerald-100 to-green-100 text-emerald-700 border border-emerald-300 shadow-sm">
+                            ✓ Verified
+                          </Badge>
+                        ) : activity.ro_verification_status === 'not_verified' ? (
+                          <Badge className="bg-gradient-to-r from-red-100 to-rose-100 text-red-700 border border-red-300 shadow-sm">
+                            ✗ Not Verified
+                          </Badge>
+                        ) : (
+                          <Badge className="bg-gradient-to-r from-amber-100 to-orange-100 text-amber-700 border border-amber-300 shadow-sm animate-pulse">
+                            ⏳ Pending
+                          </Badge>
+                        )}
                       </TableCell>
                       <TableCell>
                         {activity.status && (
-                          <Badge className={statusLabels[activity.status]?.color}>
+                          <Badge className={statusLabels[activity.status]?.color + ' shadow-sm'}>
                             {statusLabels[activity.status]?.label}
                           </Badge>
                         )}
                       </TableCell>
-                      <TableCell>{format(parseISO(activity.date), 'MMM d, yyyy')}</TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-1.5 text-sm">
+                          <CalendarIcon className="w-3.5 h-3.5 text-slate-400" />
+                          <span className="font-medium">{format(parseISO(activity.date), 'MMM d, yyyy')}</span>
+                        </div>
+                        <span className="text-xs text-slate-500">{format(parseISO(activity.date), 'h:mm a')}</span>
+                      </TableCell>
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-1">
-                          <Button variant="ghost" size="icon" onClick={() => handleView(activity)}>
+                          <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-indigo-100 hover:text-indigo-600" onClick={() => handleView(activity)}>
                             <Eye className="w-4 h-4" />
                           </Button>
-                          <Button variant="ghost" size="icon" onClick={() => handleEdit(activity)}>
+                          <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-blue-100 hover:text-blue-600" onClick={() => handleEdit(activity)}>
                             <Edit className="w-4 h-4" />
                           </Button>
                           <Button 
                             variant="ghost" 
                             size="icon" 
-                            className="text-red-500 hover:text-red-700"
+                            className="h-8 w-8 text-red-500 hover:bg-red-100 hover:text-red-700"
                             onClick={() => {
                               setSelectedActivity(activity);
                               setDeleteDialogOpen(true);
@@ -1166,8 +1220,13 @@ export default function SalesPerformance() {
                   ))}
                   {filteredActivities.length === 0 && (
                     <TableRow>
-                      <TableCell colSpan={8} className="text-center py-8 text-slate-500">
-                        No activities found
+                      <TableCell colSpan={9} className="text-center py-12">
+                        <div className="flex flex-col items-center gap-3">
+                          <div className="p-4 bg-slate-100 rounded-full">
+                            <Footprints className="w-8 h-8 text-slate-400" />
+                          </div>
+                          <p className="text-slate-500 font-medium">No activities found</p>
+                        </div>
                       </TableCell>
                     </TableRow>
                   )}
