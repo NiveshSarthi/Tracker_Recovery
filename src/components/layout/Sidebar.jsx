@@ -72,6 +72,7 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
     { name: 'Sales Performance', icon: TrendingUp, page: 'SalesPerformance', salesOnly: true },
     { name: 'Leads', icon: Users, page: 'Leads', salesOnly: true },
     { name: 'Inventory Bucket', icon: Database, page: 'InventoryBucket', salesOnly: true },
+    { name: 'Master Data', icon: Database, page: 'MasterData', salesOnly: true },
     { name: 'Marketing', icon: Video, page: 'Marketing', marketingOnly: true },
     { name: 'Backlog', icon: Layers, page: 'Backlog' },
     { name: 'Calendar', icon: Calendar, page: 'TaskCalendar' },
