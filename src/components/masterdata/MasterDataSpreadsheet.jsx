@@ -583,12 +583,12 @@ export default function MasterDataSpreadsheet({
         </Badge>
       );
     } else {
-      cellContent = <span className="block truncate" title={value}>{value || '-'}</span>;
+      cellContent = <span className="truncate">{value || '-'}</span>;
     }
 
     return (
       <div
-        className={`px-2 py-1.5 cursor-cell overflow-hidden ${
+        className={`px-2 py-1 cursor-cell ${
           isActive ? 'ring-2 ring-blue-500 ring-inset bg-blue-50' : ''
         } ${inRange ? 'bg-blue-100' : ''} ${canEdit ? 'hover:bg-slate-50' : ''}`}
         onDoubleClick={() => handleCellEdit(row.id, column.key, value)}
@@ -631,8 +631,8 @@ export default function MasterDataSpreadsheet({
       </div>
 
       {/* Table */}
-      <div className="overflow-auto max-h-[calc(100vh-24rem)]" ref={tableRef}>
-        <table className="w-full text-sm border-collapse table-fixed">
+      <div className="overflow-x-auto" ref={tableRef}>
+        <table className="w-full text-sm border-collapse">
           <thead className="bg-slate-50 border-b border-slate-200 sticky top-0">
             <tr>
               {canEdit && (
@@ -701,8 +701,8 @@ export default function MasterDataSpreadsheet({
                 {visibleColumns.map((column) => (
                   <td
                     key={column.key}
-                    className="border-r align-top"
-                    style={{ minWidth: column.width, maxWidth: column.width }}
+                    className="border-r"
+                    style={{ minWidth: column.width }}
                     onClick={(e) => handleCellClick(row.id, column.key, e)}
                   >
                     {renderCell(row, column)}
