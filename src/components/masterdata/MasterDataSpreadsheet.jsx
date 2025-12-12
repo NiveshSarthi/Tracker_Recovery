@@ -70,7 +70,7 @@ export default function MasterDataSpreadsheet({
   const autoScrollInterval = useRef(null);
   const queryClient = useQueryClient();
 
-  const canEdit = isAdmin || isSalesHead;
+  const canEdit = isAdmin;
 
   // Add new row mutation
   const addRowMutation = useMutation({
