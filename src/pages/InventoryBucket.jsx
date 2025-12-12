@@ -279,8 +279,15 @@ export default function ClientMasterSheet() {
     setSelectedLeads(checked ? filteredLeads.map(l => l.id) : []);
   };
 
-  const handleSelectLead = (leadId, checked, event) => {
-    if (event?.shiftKey && selectedLeads.length > 0) {
+  const handleSelectLead = (leadId, checked) => {
+    setSelectedLeads(prev =>
+      checked ? [...prev, leadId] : prev.filter(id => id !== leadId)
+    );
+  };
+
+  const handleRowClick = (e, leadId) => {
+    if (e.shiftKey && selectedLeads.length > 0) {
+      e.preventDefault();
       // Shift+Click: Select range
       const lastSelected = selectedLeads[selectedLeads.length - 1];
       const lastIndex = filteredLeads.findIndex(l => l.id === lastSelected);
@@ -288,16 +295,12 @@ export default function ClientMasterSheet() {
       const start = Math.min(lastIndex, currentIndex);
       const end = Math.max(lastIndex, currentIndex);
       const rangeIds = filteredLeads.slice(start, end + 1).map(l => l.id);
-      setSelectedLeads(prev => [...new Set([...prev, ...rangeIds])]);
-    } else if (event?.ctrlKey || event?.metaKey) {
+      setSelectedLeads([...new Set([...selectedLeads, ...rangeIds])]);
+    } else if (e.ctrlKey || e.metaKey) {
+      e.preventDefault();
       // Ctrl/Cmd+Click: Toggle individual
       setSelectedLeads(prev =>
         prev.includes(leadId) ? prev.filter(id => id !== leadId) : [...prev, leadId]
-      );
-    } else {
-      // Normal click
-      setSelectedLeads(prev =>
-        checked ? [...prev, leadId] : prev.filter(id => id !== leadId)
       );
     }
   };
@@ -462,18 +465,25 @@ export default function ClientMasterSheet() {
     mutationFn: (data) => base44.entities.Lead.create(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['all-leads-master'] });
-      setAddRowOpen(false);
-      toast.success('New lead added');
+      toast.success('New row added - click to edit');
     },
+    onError: (error) => {
+      console.error('Error creating lead:', error);
+      toast.error('Failed to add row');
+    }
   });
 
   const handleAddRow = () => {
+    if (createLeadMutation.isLoading) return;
+    
     createLeadMutation.mutate({
-      name: '',
+      name: 'New Client',
       phone: '',
+      email: '',
       status: 'New',
       priority: 'Medium',
-      source: 'Walk-in'
+      source: 'Walk-in',
+      notes: ''
     });
   };
 
@@ -557,9 +567,13 @@ export default function ClientMasterSheet() {
         <div className="flex flex-wrap items-center gap-3">
           {canEdit && (
             <>
-              <Button onClick={handleAddRow} className="bg-green-600 hover:bg-green-700">
+              <Button 
+                onClick={handleAddRow} 
+                disabled={createLeadMutation.isLoading}
+                className="bg-green-600 hover:bg-green-700"
+              >
                 <Plus className="w-4 h-4 mr-2" />
-                Add Row
+                {createLeadMutation.isLoading ? 'Adding...' : 'Add Row'}
               </Button>
               <Button onClick={() => setImportOpen(true)} className="bg-indigo-600 hover:bg-indigo-700">
                 <Upload className="w-4 h-4 mr-2" />
@@ -879,12 +893,13 @@ export default function ClientMasterSheet() {
                           "group hover:bg-slate-50",
                           isSelected && "bg-indigo-50 hover:bg-indigo-100"
                         )}
+                        onClick={(e) => canEdit && handleRowClick(e, lead.id)}
                       >
                         {canEdit && (
-                          <TableCell>
+                          <TableCell onClick={(e) => e.stopPropagation()}>
                             <Checkbox
                               checked={selectedLeads.includes(lead.id)}
-                              onCheckedChange={(checked, event) => handleSelectLead(lead.id, checked, event?.nativeEvent)}
+                              onCheckedChange={(checked) => handleSelectLead(lead.id, checked)}
                             />
                           </TableCell>
                         )}
