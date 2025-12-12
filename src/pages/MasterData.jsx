@@ -273,7 +273,7 @@ export default function MasterData() {
               </DropdownMenuContent>
             </DropdownMenu>
 
-            <Button variant="outline" size="icon" onClick={() => queryClient.invalidateQueries(['master-data'])}>
+            <Button variant="outline" size="icon" onClick={() => queryClient.invalidateQueries({ queryKey: ['master-data'] })}>
               <RefreshCw className="w-4 h-4" />
             </Button>
           </div>
