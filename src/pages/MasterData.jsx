@@ -153,7 +153,7 @@ export default function MasterData() {
         <div>
           <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
             <Database className="w-6 h-6 text-indigo-600" />
-            Master Data System
+            Inventory Bucket
           </h1>
           <p className="text-slate-500 mt-1">
             Complete real estate CP mega database
