@@ -5,22 +5,55 @@ import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Plus, Download, Upload, Trash2, Grid3x3, Save } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Plus, Download, Upload, Trash2, Grid3x3, Save, Star, ExternalLink, Image as ImageIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import SpreadsheetFilters from '@/components/leads/SpreadsheetFilters';
+import ImportCSVDialog from '@/components/leads/ImportCSVDialog';
 
 // Column configuration matching Lead entity
 const COLUMNS = [
-  { key: 'name', label: 'Name', width: 200 },
-  { key: 'phone', label: 'Phone', width: 150 },
-  { key: 'email', label: 'Email', width: 200 },
-  { key: 'status', label: 'Status', width: 150 },
-  { key: 'priority', label: 'Priority', width: 120 },
-  { key: 'source', label: 'Lead Source', width: 150 },
-  { key: 'assigned_to_email', label: 'Assigned To', width: 180 },
-  { key: 'reporting_officer_email', label: 'Reporting Officer', width: 180 },
-  { key: 'builder_id', label: 'Builder', width: 150 },
-  { key: 'notes', label: 'Notes', width: 300 },
+  { key: 'Name', label: 'Name', width: 200, type: 'text', required: true },
+  { key: 'Phone_1', label: 'Phone', width: 150, type: 'text' },
+  { key: 'Phone_Standard_format', label: 'Phone (E.164)', width: 150, type: 'text', readonly: true },
+  { key: 'Email_From_WEBSITE', label: 'Email', width: 200, type: 'email' },
+  { key: 'status', label: 'Status', width: 130, type: 'select', options: ['New', 'Connected', 'Interested', 'Not Interested', 'Follow-up', 'Closed', 'Wrong Number', 'Duplicate'] },
+  { key: 'priority', label: 'Priority', width: 100, type: 'select', options: ['Low', 'Medium', 'High'] },
+  { key: 'Assgined_To', label: 'Assigned To', width: 180, type: 'user' },
+  { key: 'First_category', label: 'Category 1', width: 150, type: 'text' },
+  { key: 'Second_category', label: 'Category 2', width: 150, type: 'text' },
+  { key: 'Business_Status', label: 'Business Status', width: 150, type: 'select', options: ['Active', 'Closed', 'Temporarily Closed', 'Unknown'] },
+  { key: 'Street_Address', label: 'Street', width: 250, type: 'text' },
+  { key: 'City', label: 'City', width: 120, type: 'text' },
+  { key: 'State', label: 'State', width: 100, type: 'text' },
+  { key: 'Zip', label: 'ZIP', width: 100, type: 'text' },
+  { key: 'Country', label: 'Country', width: 100, type: 'text' },
+  { key: 'Website', label: 'Website', width: 200, type: 'url' },
+  { key: 'Domain', label: 'Domain', width: 150, type: 'text', readonly: true },
+  { key: 'Average_rating', label: 'Rating', width: 100, type: 'rating' },
+  { key: 'Reviews_count', label: 'Reviews', width: 80, type: 'number' },
+  { key: 'Place_ID', label: 'Place ID', width: 180, type: 'text' },
+  { key: 'Latitude', label: 'Latitude', width: 110, type: 'number' },
+  { key: 'Longitude', label: 'Longitude', width: 110, type: 'number' },
+  { key: 'Coordinates', label: 'Coordinates', width: 150, type: 'text', readonly: true },
+  { key: 'Image_URL', label: 'Image', width: 100, type: 'image' },
+  { key: 'GMB_URL', label: 'GMB URL', width: 200, type: 'url' },
+  { key: 'Facebook_URL', label: 'Facebook', width: 200, type: 'url' },
+  { key: 'Linkedin_URL', label: 'LinkedIn', width: 200, type: 'url' },
+  { key: 'Twitter_URL', label: 'Twitter', width: 200, type: 'url' },
+  { key: 'Instagram_URL', label: 'Instagram', width: 200, type: 'url' },
+  { key: 'Youtube_URL', label: 'YouTube', width: 200, type: 'url' },
+  { key: 'Hours', label: 'Hours', width: 150, type: 'text' },
+  { key: 'Monday', label: 'Monday', width: 120, type: 'text' },
+  { key: 'Tuesday', label: 'Tuesday', width: 120, type: 'text' },
+  { key: 'Wednesday', label: 'Wednesday', width: 120, type: 'text' },
+  { key: 'Thursday', label: 'Thursday', width: 120, type: 'text' },
+  { key: 'Friday', label: 'Friday', width: 120, type: 'text' },
+  { key: 'Saturday', label: 'Saturday', width: 120, type: 'text' },
+  { key: 'Sunday', label: 'Sunday', width: 120, type: 'text' },
+  { key: 'import_batch_name', label: 'Batch', width: 150, type: 'text', readonly: true },
+  { key: 'notes', label: 'Notes', width: 300, type: 'text' },
 ];
 
 export default function SpreadsheetPage() {
@@ -28,9 +61,10 @@ export default function SpreadsheetPage() {
   const [selectedRange, setSelectedRange] = useState(null);
   const [editingCell, setEditingCell] = useState(null);
   const [editValue, setEditValue] = useState('');
-  const [copiedData, setCopiedData] = useState(null);
   const [user, setUser] = useState(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
+  const [bulkMode, setBulkMode] = useState(false);
   const [filters, setFilters] = useState({
     search: '',
     status: 'all',
@@ -39,6 +73,7 @@ export default function SpreadsheetPage() {
     leadSource: 'all',
   });
   const inputRef = useRef(null);
+  const gridRef = useRef(null);
   const queryClient = useQueryClient();
 
   useEffect(() => {
@@ -53,10 +88,17 @@ export default function SpreadsheetPage() {
     fetchUser();
   }, []);
 
-  // Fetch Leads
+  // Fetch Leads with virtual scrolling support
   const { data: allLeads = [], isLoading } = useQuery({
     queryKey: ['leads-spreadsheet'],
-    queryFn: () => base44.entities.Lead.list('-created_date', 5000),
+    queryFn: () => base44.entities.Lead.list('-created_date', 10000),
+    enabled: !!user,
+  });
+
+  // Fetch users for assignment dropdown
+  const { data: users = [] } = useQuery({
+    queryKey: ['users-spreadsheet'],
+    queryFn: () => base44.entities.User.list('full_name', 500),
     enabled: !!user,
   });
 
@@ -64,20 +106,47 @@ export default function SpreadsheetPage() {
   const leads = allLeads.filter(lead => {
     if (filters.search) {
       const searchLower = filters.search.toLowerCase();
-      const matchName = (lead.name || '').toLowerCase().includes(searchLower);
-      const matchPhone = (lead.phone || '').toLowerCase().includes(searchLower);
-      const matchEmail = (lead.email || '').toLowerCase().includes(searchLower);
+      const matchName = (lead.Name || '').toLowerCase().includes(searchLower);
+      const matchPhone = (lead.Phone_1 || '').toLowerCase().includes(searchLower);
+      const matchEmail = (lead.Email_From_WEBSITE || '').toLowerCase().includes(searchLower);
       if (!matchName && !matchPhone && !matchEmail) return false;
     }
     if (filters.status !== 'all' && lead.status !== filters.status) return false;
     if (filters.priority !== 'all' && lead.priority !== filters.priority) return false;
-    if (filters.leadSource !== 'all' && lead.source !== filters.leadSource) return false;
     return true;
   });
 
   // Update Lead mutation
   const updateLeadMutation = useMutation({
-    mutationFn: ({ id, data }) => base44.entities.Lead.update(id, data),
+    mutationFn: ({ id, data }) => {
+      // Auto-process fields
+      const processed = { ...data };
+      
+      // Normalize phone
+      if (data.Phone_1) {
+        const cleaned = data.Phone_1.replace(/\D/g, '');
+        if (cleaned.length === 10) processed.Phone_Standard_format = `+1${cleaned}`;
+        else if (cleaned.length === 11 && cleaned[0] === '1') processed.Phone_Standard_format = `+${cleaned}`;
+      }
+      
+      // Auto-fill coordinates
+      if (data.Latitude && data.Longitude) {
+        processed.Coordinates = `${data.Latitude},${data.Longitude}`;
+      }
+      
+      // Extract domain from website
+      if (data.Website) {
+        try {
+          if (!data.Website.startsWith('http')) {
+            processed.Website = `https://${data.Website}`;
+          }
+          const url = new URL(processed.Website);
+          processed.Domain = url.hostname;
+        } catch (e) {}
+      }
+      
+      return base44.entities.Lead.update(id, processed);
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['leads-spreadsheet'] });
     },
@@ -108,14 +177,16 @@ export default function SpreadsheetPage() {
       const startCol = Math.min(selectedCell.col, col);
       const endCol = Math.max(selectedCell.col, col);
       setSelectedRange({ startRow, endRow, startCol, endCol });
+      setBulkMode(true);
     } else {
       setSelectedCell({ row, col });
       setSelectedRange(null);
+      setBulkMode(false);
     }
   };
 
   const handleCellDoubleClick = (row, col) => {
-    if (row >= leads.length) return;
+    if (row >= leads.length || COLUMNS[col].readonly) return;
     setEditingCell({ row, col });
     const lead = leads[row];
     const columnKey = COLUMNS[col].key;
@@ -151,16 +222,16 @@ export default function SpreadsheetPage() {
     if (e.key === 'ArrowUp' && row > 0) {
       e.preventDefault();
       setSelectedCell({ row: row - 1, col });
-    } else if (e.key === 'ArrowDown' && row < leads.length - 1) {
+    } else if (e.key === 'ArrowDown') {
       e.preventDefault();
-      setSelectedCell({ row: row + 1, col });
+      setSelectedCell({ row: Math.min(row + 1, leads.length - 1), col });
     } else if (e.key === 'ArrowLeft' && col > 0) {
       e.preventDefault();
       setSelectedCell({ row, col: col - 1 });
     } else if (e.key === 'ArrowRight' && col < COLUMNS.length - 1) {
       e.preventDefault();
       setSelectedCell({ row, col: col + 1 });
-    } else if (e.key === 'Enter') {
+    } else if (e.key === 'Enter' || e.key === 'F2') {
       handleCellDoubleClick(row, col);
     } else if ((e.ctrlKey || e.metaKey) && e.key === 'c') {
       // Copy
@@ -178,14 +249,12 @@ export default function SpreadsheetPage() {
           }
           copiedRows.push(copiedRow);
         }
-        setCopiedData(copiedRows);
         navigator.clipboard.writeText(copiedRows.map(r => r.join('\t')).join('\n'));
         toast.success('Copied');
       } else if (row < leads.length) {
         const lead = leads[row];
         const columnKey = COLUMNS[col].key;
         const value = lead[columnKey] || '';
-        setCopiedData([[value]]);
         navigator.clipboard.writeText(value);
         toast.success('Copied');
       }
@@ -202,13 +271,14 @@ export default function SpreadsheetPage() {
             const newLeadData = {};
             for (let c = 0; c < rows[r].length && col + c < COLUMNS.length; c++) {
               const columnKey = COLUMNS[col + c].key;
-              newLeadData[columnKey] = rows[r][c];
+              if (!COLUMNS[col + c].readonly) {
+                newLeadData[columnKey] = rows[r][c];
+              }
             }
             createLeadMutation.mutate({
-              name: newLeadData.name || 'New Client',
+              Name: newLeadData.Name || 'New Client',
               status: newLeadData.status || 'New',
               priority: newLeadData.priority || 'Medium',
-              source: newLeadData.source || 'Walk-in',
               ...newLeadData
             });
           } else {
@@ -217,7 +287,9 @@ export default function SpreadsheetPage() {
             const updates = {};
             for (let c = 0; c < rows[r].length && col + c < COLUMNS.length; c++) {
               const columnKey = COLUMNS[col + c].key;
-              updates[columnKey] = rows[r][c];
+              if (!COLUMNS[col + c].readonly) {
+                updates[columnKey] = rows[r][c];
+              }
             }
             if (Object.keys(updates).length > 0) {
               updateLeadMutation.mutate({ id: lead.id, data: updates });
@@ -228,7 +300,7 @@ export default function SpreadsheetPage() {
         toast.success(`Pasted ${rows.length} row(s)`);
       });
     } else if (e.key === 'Delete' || e.key === 'Backspace') {
-      // Delete
+      // Clear cells
       e.preventDefault();
       if (selectedRange) {
         const { startRow, endRow, startCol, endCol } = selectedRange;
@@ -237,20 +309,24 @@ export default function SpreadsheetPage() {
           const lead = leads[r];
           const updates = {};
           for (let c = startCol; c <= endCol; c++) {
-            const columnKey = COLUMNS[c].key;
-            updates[columnKey] = '';
+            if (!COLUMNS[c].readonly) {
+              updates[COLUMNS[c].key] = '';
+            }
           }
-          updateLeadMutation.mutate({ id: lead.id, data: updates });
+          if (Object.keys(updates).length > 0) {
+            updateLeadMutation.mutate({ id: lead.id, data: updates });
+          }
         }
-      } else if (row < leads.length) {
+      } else if (row < leads.length && !COLUMNS[col].readonly) {
         const lead = leads[row];
-        const columnKey = COLUMNS[col].key;
-        updateLeadMutation.mutate({ id: lead.id, data: { [columnKey]: '' } });
+        handleCellChange(row, col, '');
       }
     } else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey) {
       // Start typing
-      handleCellDoubleClick(row, col);
-      setEditValue(e.key);
+      if (!COLUMNS[col].readonly) {
+        handleCellDoubleClick(row, col);
+        setEditValue(e.key);
+      }
     }
   };
 
@@ -262,15 +338,126 @@ export default function SpreadsheetPage() {
     return selectedCell?.row === row && selectedCell?.col === col;
   };
 
+  const renderCell = (lead, col, rowIndex, colIndex) => {
+    const value = lead ? (lead[col.key] || '') : '';
+    const isEditing = editingCell?.row === rowIndex && editingCell?.col === colIndex;
+
+    if (isEditing) {
+      if (col.type === 'select') {
+        return (
+          <select
+            ref={inputRef}
+            value={editValue}
+            onChange={(e) => setEditValue(e.target.value)}
+            onBlur={() => {
+              handleCellChange(rowIndex, colIndex, editValue);
+              setEditingCell(null);
+            }}
+            onKeyDown={(e) => handleKeyDown(e, rowIndex, colIndex)}
+            className="w-full h-8 px-2 border-0 focus:ring-2 focus:ring-blue-500 text-sm"
+          >
+            {col.options?.map(opt => (
+              <option key={opt} value={opt}>{opt}</option>
+            ))}
+          </select>
+        );
+      } else if (col.type === 'user') {
+        return (
+          <select
+            ref={inputRef}
+            value={editValue}
+            onChange={(e) => setEditValue(e.target.value)}
+            onBlur={() => {
+              handleCellChange(rowIndex, colIndex, editValue);
+              setEditingCell(null);
+            }}
+            onKeyDown={(e) => handleKeyDown(e, rowIndex, colIndex)}
+            className="w-full h-8 px-2 border-0 focus:ring-2 focus:ring-blue-500 text-sm"
+          >
+            <option value="">Unassigned</option>
+            {users.map(u => (
+              <option key={u.email} value={u.email}>{u.full_name || u.email}</option>
+            ))}
+          </select>
+        );
+      } else {
+        return (
+          <Input
+            ref={inputRef}
+            value={editValue}
+            onChange={(e) => setEditValue(e.target.value)}
+            onBlur={() => {
+              handleCellChange(rowIndex, colIndex, editValue);
+              setEditingCell(null);
+            }}
+            onKeyDown={(e) => handleKeyDown(e, rowIndex, colIndex)}
+            type={col.type === 'number' ? 'number' : 'text'}
+            className="h-8 border-0 focus-visible:ring-0 focus-visible:ring-offset-0 rounded-none"
+          />
+        );
+      }
+    }
+
+    // Render based on type
+    if (col.type === 'rating' && value) {
+      return (
+        <div className="h-8 px-2 flex items-center gap-1">
+          <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+          <span className="text-sm">{value}</span>
+        </div>
+      );
+    } else if (col.type === 'url' && value) {
+      return (
+        <div className="h-8 px-2 flex items-center gap-1 group">
+          <span className="text-sm truncate">{value}</span>
+          <ExternalLink 
+            className="w-3 h-3 text-blue-600 opacity-0 group-hover:opacity-100 cursor-pointer" 
+            onClick={() => window.open(value, '_blank')}
+          />
+        </div>
+      );
+    } else if (col.type === 'image' && value) {
+      return (
+        <div className="h-8 px-2 flex items-center gap-1 group">
+          <ImageIcon className="w-4 h-4 text-slate-400" />
+          <ExternalLink 
+            className="w-3 h-3 text-blue-600 cursor-pointer" 
+            onClick={() => window.open(value, '_blank')}
+          />
+        </div>
+      );
+    } else if (col.type === 'user' && value) {
+      const user = users.find(u => u.email === value);
+      return (
+        <div className="h-8 px-2 flex items-center gap-2">
+          <Avatar className="w-5 h-5">
+            <AvatarFallback className="text-[9px] bg-indigo-100 text-indigo-600">
+              {user?.full_name?.slice(0, 2).toUpperCase() || value.slice(0, 2).toUpperCase()}
+            </AvatarFallback>
+          </Avatar>
+          <span className="text-sm truncate">{user?.full_name || value}</span>
+        </div>
+      );
+    } else if (lead?.import_batch_name && col.key === 'import_batch_name') {
+      return (
+        <div className="h-8 px-2 flex items-center">
+          <Badge variant="secondary" className="text-xs">{value}</Badge>
+        </div>
+      );
+    }
+
+    return (
+      <div className="h-8 px-2 flex items-center text-sm overflow-hidden">
+        {value}
+      </div>
+    );
+  };
+
   const addRow = () => {
     createLeadMutation.mutate({
-      name: 'New Client',
-      phone: '',
-      email: '',
+      Name: 'New Client',
       status: 'New',
       priority: 'Medium',
-      source: 'Walk-in',
-      notes: ''
     });
   };
 
@@ -303,47 +490,12 @@ export default function SpreadsheetPage() {
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `leads-${new Date().toISOString().split('T')[0]}.csv`;
+    a.download = `client-master-${new Date().toISOString().split('T')[0]}.csv`;
     document.body.appendChild(a);
     a.click();
     window.URL.revokeObjectURL(url);
     a.remove();
-    toast.success('Exported');
-  };
-
-  const importCSV = (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const text = event.target?.result;
-      const rows = text.split('\n')
-        .slice(1) // Skip header
-        .map(row => row.split(',').map(cell => cell.replace(/^"|"$/g, '')))
-        .filter(row => row.some(cell => cell)); // Filter empty rows
-      
-      rows.forEach(row => {
-        const leadData = {};
-        COLUMNS.forEach((col, index) => {
-          if (row[index]) {
-            leadData[col.key] = row[index];
-          }
-        });
-        
-        createLeadMutation.mutate({
-          name: leadData.name || 'Imported Client',
-          status: leadData.status || 'New',
-          priority: leadData.priority || 'Medium',
-          source: leadData.source || 'Import',
-          ...leadData
-        });
-      });
-      
-      toast.success(`Importing ${rows.length} rows`);
-    };
-    reader.readAsText(file);
-    e.target.value = '';
+    toast.success('Exported ' + leads.length + ' rows');
   };
 
   if (isLoading || !user) {
@@ -357,9 +509,9 @@ export default function SpreadsheetPage() {
     );
   }
 
-  // Add empty rows for new entries
+  // Add empty rows for display
   const displayRows = [...leads];
-  const emptyRowsCount = Math.max(20, 100 - leads.length);
+  const emptyRowsCount = Math.max(20, 50 - leads.length);
   for (let i = 0; i < emptyRowsCount; i++) {
     displayRows.push(null);
   }
@@ -373,20 +525,20 @@ export default function SpreadsheetPage() {
             <Grid3x3 className="w-6 h-6 text-white" />
           </div>
           <div>
-            <h1 className="text-lg font-semibold text-slate-900">Inventory Bucket</h1>
+            <h1 className="text-lg font-semibold text-slate-900">Client Master Sheet</h1>
             <p className="text-xs text-slate-500">
-              Showing {leads.length} of {allLeads.length} clients • Auto-synced
+              Showing {leads.length} of {allLeads.length} clients • Auto-synced to database
             </p>
           </div>
         </div>
 
         {/* Toolbar */}
         <div className="flex items-center gap-2">
-          <Button onClick={addRow} size="sm" variant="outline" disabled={createLeadMutation.isLoading}>
+          <Button onClick={addRow} size="sm" variant="outline" disabled={createLeadMutation.isPending}>
             <Plus className="w-4 h-4 mr-1" />
             Add Row
           </Button>
-          <Button onClick={deleteSelectedRows} size="sm" variant="outline" className="text-red-600">
+          <Button onClick={deleteSelectedRows} size="sm" variant="outline" className="text-red-600" disabled={!bulkMode && !selectedCell}>
             <Trash2 className="w-4 h-4 mr-1" />
             Delete
           </Button>
@@ -395,15 +547,10 @@ export default function SpreadsheetPage() {
             <Download className="w-4 h-4 mr-1" />
             Export
           </Button>
-          <label>
-            <Button size="sm" variant="outline" asChild>
-              <span>
-                <Upload className="w-4 h-4 mr-1" />
-                Import
-              </span>
-            </Button>
-            <input type="file" accept=".csv" onChange={importCSV} className="hidden" />
-          </label>
+          <Button onClick={() => setImportOpen(true)} size="sm" variant="outline">
+            <Upload className="w-4 h-4 mr-1" />
+            Import CSV
+          </Button>
         </div>
       </div>
 
@@ -413,10 +560,11 @@ export default function SpreadsheetPage() {
         onFilterChange={setFilters}
         isOpen={filtersOpen}
         onToggle={() => setFiltersOpen(!filtersOpen)}
+        users={users}
       />
 
       {/* Spreadsheet Grid */}
-      <div className="flex-1 overflow-auto">
+      <div className="flex-1 overflow-auto" ref={gridRef}>
         <table className="border-collapse w-full">
           <thead className="sticky top-0 z-10">
             <tr>
@@ -428,6 +576,7 @@ export default function SpreadsheetPage() {
                   style={{ minWidth: col.width }}
                 >
                   {col.label}
+                  {col.required && <span className="text-red-500 ml-1">*</span>}
                 </th>
               ))}
             </tr>
@@ -444,7 +593,8 @@ export default function SpreadsheetPage() {
                     className={cn(
                       'h-8 border border-slate-300 p-0 relative group',
                       isCellSelected(rowIndex, colIndex) && 'ring-2 ring-blue-500 ring-inset bg-blue-50',
-                      !lead && 'bg-slate-50/50'
+                      !lead && 'bg-slate-50/50',
+                      col.readonly && 'bg-slate-50'
                     )}
                     style={{ minWidth: col.width }}
                     onClick={(e) => handleCellClick(rowIndex, colIndex, e)}
@@ -452,23 +602,7 @@ export default function SpreadsheetPage() {
                     onKeyDown={(e) => handleKeyDown(e, rowIndex, colIndex)}
                     tabIndex={0}
                   >
-                    {editingCell?.row === rowIndex && editingCell?.col === colIndex ? (
-                      <Input
-                        ref={inputRef}
-                        value={editValue}
-                        onChange={(e) => setEditValue(e.target.value)}
-                        onBlur={() => {
-                          handleCellChange(rowIndex, colIndex, editValue);
-                          setEditingCell(null);
-                        }}
-                        onKeyDown={(e) => handleKeyDown(e, rowIndex, colIndex)}
-                        className="h-8 border-0 focus-visible:ring-0 focus-visible:ring-offset-0 rounded-none"
-                      />
-                    ) : (
-                      <div className="h-8 px-2 flex items-center text-sm overflow-hidden">
-                        {lead ? (lead[col.key] || '') : ''}
-                      </div>
-                    )}
+                    {renderCell(lead, col, rowIndex, colIndex)}
                   </td>
                 ))}
               </tr>
@@ -480,7 +614,7 @@ export default function SpreadsheetPage() {
       {/* Footer Help */}
       <div className="border-t border-slate-200 p-2 bg-slate-50 text-xs text-slate-600 flex items-center justify-between">
         <div className="flex items-center gap-4">
-          <span><kbd className="px-1 py-0.5 bg-white rounded border">Enter</kbd> Edit</span>
+          <span><kbd className="px-1 py-0.5 bg-white rounded border">Enter/F2</kbd> Edit</span>
           <span><kbd className="px-1 py-0.5 bg-white rounded border">↑↓←→</kbd> Navigate</span>
           <span><kbd className="px-1 py-0.5 bg-white rounded border">Ctrl+C</kbd> Copy</span>
           <span><kbd className="px-1 py-0.5 bg-white rounded border">Ctrl+V</kbd> Paste</span>
@@ -488,7 +622,7 @@ export default function SpreadsheetPage() {
           <span><kbd className="px-1 py-0.5 bg-white rounded border">Delete</kbd> Clear</span>
         </div>
         <div className="flex items-center gap-2">
-          {(updateLeadMutation.isLoading || createLeadMutation.isLoading || deleteLeadMutation.isLoading) && (
+          {(updateLeadMutation.isPending || createLeadMutation.isPending || deleteLeadMutation.isPending) && (
             <div className="flex items-center gap-2 text-blue-600">
               <Save className="w-3 h-3 animate-spin" />
               <span>Saving...</span>
@@ -497,6 +631,13 @@ export default function SpreadsheetPage() {
           <span className="text-slate-500">{displayRows.length} rows × {COLUMNS.length} columns</span>
         </div>
       </div>
+
+      {/* Import Dialog */}
+      <ImportCSVDialog
+        open={importOpen}
+        onOpenChange={setImportOpen}
+        onSuccess={() => queryClient.invalidateQueries({ queryKey: ['leads-spreadsheet'] })}
+      />
     </div>
   );
 }
