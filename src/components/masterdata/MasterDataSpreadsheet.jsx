@@ -63,6 +63,7 @@ export default function MasterDataSpreadsheet({
   const [showAddColumn, setShowAddColumn] = useState(false);
   const [showAddRow, setShowAddRow] = useState(false);
   const [dragSelecting, setDragSelecting] = useState(false);
+  const [anchorRowIndex, setAnchorRowIndex] = useState(null);
 
   const tableRef = useRef(null);
   const queryClient = useQueryClient();
@@ -323,18 +324,37 @@ export default function MasterDataSpreadsheet({
   };
 
   const handleSelectRow = (id, e) => {
-    if (e?.ctrlKey || e?.metaKey) {
+    const clickedIndex = sortedData.findIndex(row => row.id === id);
+    
+    if (e?.shiftKey && anchorRowIndex !== null) {
+      // Shift + Click: Select range from anchor to clicked row
+      const start = Math.min(anchorRowIndex, clickedIndex);
+      const end = Math.max(anchorRowIndex, clickedIndex);
+      const rangeIds = sortedData.slice(start, end + 1).map(row => row.id);
+      
+      // Merge with existing selection if Ctrl/Cmd also pressed, otherwise replace
+      if (e?.ctrlKey || e?.metaKey) {
+        const newSelection = new Set([...selectedRows, ...rangeIds]);
+        onSelectionChange(Array.from(newSelection));
+      } else {
+        onSelectionChange(rangeIds);
+      }
+    } else if (e?.ctrlKey || e?.metaKey) {
+      // Ctrl + Click: Toggle individual row
       if (selectedRows.includes(id)) {
         onSelectionChange(selectedRows.filter(r => r !== id));
       } else {
         onSelectionChange([...selectedRows, id]);
       }
+      setAnchorRowIndex(clickedIndex);
     } else {
+      // Normal click: Select single row
       if (selectedRows.includes(id)) {
         onSelectionChange(selectedRows.filter(r => r !== id));
       } else {
-        onSelectionChange([...selectedRows, id]);
+        onSelectionChange([id]);
       }
+      setAnchorRowIndex(clickedIndex);
     }
   };
 
@@ -584,7 +604,7 @@ export default function MasterDataSpreadsheet({
                   <td className="px-4 py-2 border-r">
                     <Checkbox
                       checked={selectedRows.includes(row.id)}
-                      onCheckedChange={(checked) => handleSelectRow(row.id)}
+                      onCheckedChange={(checked, e) => handleSelectRow(row.id, e)}
                     />
                   </td>
                 )}
