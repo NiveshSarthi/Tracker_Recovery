@@ -195,13 +195,9 @@ export default function MasterData() {
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <div className="flex flex-col sm:flex-row justify-between gap-4">
           <TabsList className="bg-white border">
-            {(isAdmin || isSalesHead) && (
-              <>
-                <TabsTrigger value="all">All Data ({masterData.length})</TabsTrigger>
-                <TabsTrigger value="assigned">Assigned ({stats.assigned})</TabsTrigger>
-                <TabsTrigger value="unassigned">Unassigned ({stats.unassigned})</TabsTrigger>
-              </>
-            )}
+            <TabsTrigger value="all">All Data ({masterData.length})</TabsTrigger>
+            <TabsTrigger value="assigned">Assigned ({stats.assigned})</TabsTrigger>
+            <TabsTrigger value="unassigned">Unassigned ({stats.unassigned})</TabsTrigger>
             <TabsTrigger value="my-data">My Data ({stats.myAssigned})</TabsTrigger>
           </TabsList>
 
