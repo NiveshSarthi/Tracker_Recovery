@@ -5,8 +5,9 @@ import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Plus, Download, Upload, Trash2, Grid3x3, Save, Filter } from 'lucide-react';
+import { Plus, Download, Upload, Trash2, Grid3x3, Save } from 'lucide-react';
 import { toast } from 'sonner';
+import SpreadsheetFilters from '@/components/leads/SpreadsheetFilters';
 
 // Column configuration matching Lead entity
 const COLUMNS = [
@@ -29,6 +30,14 @@ export default function SpreadsheetPage() {
   const [editValue, setEditValue] = useState('');
   const [copiedData, setCopiedData] = useState(null);
   const [user, setUser] = useState(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [filters, setFilters] = useState({
+    search: '',
+    status: 'all',
+    priority: 'all',
+    assignedTo: 'all',
+    leadSource: 'all',
+  });
   const inputRef = useRef(null);
   const queryClient = useQueryClient();
 
@@ -45,10 +54,25 @@ export default function SpreadsheetPage() {
   }, []);
 
   // Fetch Leads
-  const { data: leads = [], isLoading } = useQuery({
+  const { data: allLeads = [], isLoading } = useQuery({
     queryKey: ['leads-spreadsheet'],
     queryFn: () => base44.entities.Lead.list('-created_date', 5000),
     enabled: !!user,
+  });
+
+  // Apply filters
+  const leads = allLeads.filter(lead => {
+    if (filters.search) {
+      const searchLower = filters.search.toLowerCase();
+      const matchName = (lead.name || '').toLowerCase().includes(searchLower);
+      const matchPhone = (lead.phone || '').toLowerCase().includes(searchLower);
+      const matchEmail = (lead.email || '').toLowerCase().includes(searchLower);
+      if (!matchName && !matchPhone && !matchEmail) return false;
+    }
+    if (filters.status !== 'all' && lead.status !== filters.status) return false;
+    if (filters.priority !== 'all' && lead.priority !== filters.priority) return false;
+    if (filters.leadSource !== 'all' && lead.source !== filters.leadSource) return false;
+    return true;
   });
 
   // Update Lead mutation
@@ -343,7 +367,7 @@ export default function SpreadsheetPage() {
   return (
     <div className="h-screen flex flex-col bg-white">
       {/* Header */}
-      <div className="border-b border-slate-200 p-3 flex items-center justify-between bg-slate-50">
+      <div className="border-b border-slate-200 p-3 flex items-center justify-between bg-white">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-lg bg-green-600 flex items-center justify-center">
             <Grid3x3 className="w-6 h-6 text-white" />
@@ -351,7 +375,7 @@ export default function SpreadsheetPage() {
           <div>
             <h1 className="text-lg font-semibold text-slate-900">Inventory Bucket</h1>
             <p className="text-xs text-slate-500">
-              {leads.length} clients • Auto-synced to database
+              Showing {leads.length} of {allLeads.length} clients • Auto-synced
             </p>
           </div>
         </div>
@@ -382,6 +406,14 @@ export default function SpreadsheetPage() {
           </label>
         </div>
       </div>
+
+      {/* Filters */}
+      <SpreadsheetFilters
+        filters={filters}
+        onFilterChange={setFilters}
+        isOpen={filtersOpen}
+        onToggle={() => setFiltersOpen(!filtersOpen)}
+      />
 
       {/* Spreadsheet Grid */}
       <div className="flex-1 overflow-auto">
