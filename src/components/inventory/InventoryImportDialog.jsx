@@ -52,26 +52,21 @@ export default function InventoryImportDialog({ open, onOpenChange, users }) {
       const extractRes = await base44.integrations.Core.ExtractDataFromUploadedFile({
         file_url: fileUrl,
         json_schema: {
-          type: 'object',
-          properties: {
-            leads: {
-              type: 'array',
-              items: {
-                type: 'object',
-                properties: {
-                  lead_name: { type: 'string' },
-                  phone: { type: 'string' },
-                  email: { type: 'string' },
-                  company: { type: 'string' },
-                  location: { type: 'string' },
-                  notes: { type: 'string' },
-                  project_interested: { type: 'string' },
-                  budget_range: { type: 'string' },
-                  lead_source: { type: 'string' }
-                },
-                required: ['lead_name', 'phone']
-              }
-            }
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              lead_name: { type: 'string' },
+              phone: { type: 'string' },
+              email: { type: 'string' },
+              company: { type: 'string' },
+              location: { type: 'string' },
+              notes: { type: 'string' },
+              project_interested: { type: 'string' },
+              budget_range: { type: 'string' },
+              lead_source: { type: 'string' }
+            },
+            required: ['lead_name', 'phone']
           }
         }
       });
@@ -82,7 +77,7 @@ export default function InventoryImportDialog({ open, onOpenChange, users }) {
         return;
       }
 
-      const leadsData = extractRes.output?.leads || [];
+      const leadsData = Array.isArray(extractRes.output) ? extractRes.output : [];
       if (leadsData.length === 0) {
         toast.error('No valid leads found in the file');
         setUploading(false);
