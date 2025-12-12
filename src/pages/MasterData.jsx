@@ -308,7 +308,7 @@ export default function MasterData() {
           selectedRows={selectedRows}
           onSuccess={() => {
             setSelectedRows([]);
-            queryClient.invalidateQueries(['master-data']);
+            queryClient.invalidateQueries({ queryKey: ['master-data'] });
           }}
           user={user}
           users={users}
