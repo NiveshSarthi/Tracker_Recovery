@@ -1,0 +1,116 @@
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.4';
+
+Deno.serve(async (req) => {
+  try {
+    const base44 = createClientFromRequest(req);
+    
+    // Handle webhook verification (GET request from Meta)
+    if (req.method === 'GET') {
+      const url = new URL(req.url);
+      const mode = url.searchParams.get('hub.mode');
+      const token = url.searchParams.get('hub.verify_token');
+      const challenge = url.searchParams.get('hub.challenge');
+      
+      const VERIFY_TOKEN = Deno.env.get('META_VERIFY_TOKEN') || 'base44_meta_verify_token';
+      
+      if (mode === 'subscribe' && token === VERIFY_TOKEN) {
+        console.log('Webhook verified');
+        return new Response(challenge, { status: 200 });
+      } else {
+        return new Response('Verification failed', { status: 403 });
+      }
+    }
+    
+    // Handle webhook data (POST request from Meta)
+    if (req.method === 'POST') {
+      const body = await req.json();
+      
+      console.log('Received webhook:', JSON.stringify(body, null, 2));
+      
+      // Process lead data
+      if (body.entry && Array.isArray(body.entry)) {
+        for (const entry of body.entry) {
+          if (entry.changes && Array.isArray(entry.changes)) {
+            for (const change of entry.changes) {
+              if (change.value && change.value.leadgen_id) {
+                const leadData = change.value;
+                
+                // Extract lead information
+                const fieldData = {};
+                if (leadData.field_data && Array.isArray(leadData.field_data)) {
+                  for (const field of leadData.field_data) {
+                    fieldData[field.name] = field.values[0];
+                  }
+                }
+                
+                // Check for duplicate
+                const existingLeads = await base44.asServiceRole.entities.RealEstateLead.filter({
+                  meta_lead_id: leadData.leadgen_id
+                });
+                
+                if (existingLeads.length > 0) {
+                  console.log('Duplicate lead, skipping:', leadData.leadgen_id);
+                  continue;
+                }
+                
+                // Create lead in database
+                const newLead = await base44.asServiceRole.entities.RealEstateLead.create({
+                  name: fieldData.full_name || fieldData.name || 'Unknown',
+                  phone: fieldData.phone_number || fieldData.phone || '',
+                  email: fieldData.email || '',
+                  budget: fieldData.budget || '',
+                  property_type: fieldData.property_type || '',
+                  location_preference: fieldData.location || '',
+                  lead_source: leadData.ad_id ? (leadData.ad_id.includes('ig') ? 'Instagram' : 'Facebook') : 'Facebook',
+                  campaign_id: leadData.campaign_id || '',
+                  ad_set_id: leadData.adset_id || '',
+                  ad_id: leadData.ad_id || '',
+                  form_id: leadData.form_id || '',
+                  meta_lead_id: leadData.leadgen_id,
+                  verification_status: 'Pending',
+                  stage: 'New',
+                  first_contact_date: new Date().toISOString()
+                });
+                
+                // Log activity
+                await base44.asServiceRole.entities.RELeadActivity.create({
+                  lead_id: newLead.id,
+                  activity_type: 'Note',
+                  description: `Lead captured from ${newLead.lead_source} campaign`,
+                  metadata: {
+                    campaign_id: leadData.campaign_id,
+                    ad_set_id: leadData.adset_id,
+                    ad_id: leadData.ad_id
+                  }
+                });
+                
+                // Update campaign stats
+                if (leadData.campaign_id) {
+                  const campaigns = await base44.asServiceRole.entities.RECampaign.filter({
+                    campaign_id: leadData.campaign_id
+                  });
+                  
+                  if (campaigns.length > 0) {
+                    await base44.asServiceRole.entities.RECampaign.update(campaigns[0].id, {
+                      leads_count: (campaigns[0].leads_count || 0) + 1
+                    });
+                  }
+                }
+                
+                console.log('Lead created successfully:', newLead.id);
+              }
+            }
+          }
+        }
+      }
+      
+      return Response.json({ success: true, message: 'Webhook processed' });
+    }
+    
+    return new Response('Method not allowed', { status: 405 });
+    
+  } catch (error) {
+    console.error('Webhook error:', error);
+    return Response.json({ error: error.message }, { status: 500 });
+  }
+});

@@ -37,6 +37,8 @@ import BuilderManagement from './pages/BuilderManagement';
 import MyActivity from './pages/MyActivity';
 import LogSalesActivity from './pages/LogSalesActivity';
 import MasterData from './pages/MasterData';
+import RELeadCapture from './pages/RELeadCapture';
+import RELeadsDashboard from './pages/RELeadsDashboard';
 import __Layout from './Layout.jsx';
 
 
@@ -80,6 +82,8 @@ export const PAGES = {
     "MyActivity": MyActivity,
     "LogSalesActivity": LogSalesActivity,
     "MasterData": MasterData,
+    "RELeadCapture": RELeadCapture,
+    "RELeadsDashboard": RELeadsDashboard,
 }
 
 export const pagesConfig = {
