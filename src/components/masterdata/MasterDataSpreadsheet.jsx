@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -12,10 +12,19 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { ArrowUpDown, Edit2, Save, X } from 'lucide-react';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { ArrowUpDown, Plus, MoreVertical, Trash2, Copy, GripVertical, Columns } from 'lucide-react';
 import { toast } from 'sonner';
+import AddColumnDialog from './AddColumnDialog';
+import AddRowDialog from './AddRowDialog';
 
-const COLUMNS = [
+const DEFAULT_COLUMNS = [
   { key: 'name', label: 'Name', width: 200, editable: true },
   { key: 'phone', label: 'Phone', width: 130, editable: true },
   { key: 'alternate_phone', label: 'Alt Phone', width: 130, editable: true },
@@ -42,18 +51,54 @@ export default function MasterDataSpreadsheet({
   user,
   users
 }) {
+  const [columns, setColumns] = useState(DEFAULT_COLUMNS);
   const [editingCell, setEditingCell] = useState(null);
   const [editValue, setEditValue] = useState('');
   const [sortConfig, setSortConfig] = useState({ key: null, direction: 'asc' });
   const [hiddenColumns, setHiddenColumns] = useState([]);
+  const [rangeStart, setRangeStart] = useState(null);
+  const [rangeEnd, setRangeEnd] = useState(null);
+  const [activeCell, setActiveCell] = useState(null);
+  const [contextMenu, setContextMenu] = useState(null);
+  const [showAddColumn, setShowAddColumn] = useState(false);
+  const [showAddRow, setShowAddRow] = useState(false);
+  const [dragSelecting, setDragSelecting] = useState(false);
 
+  const tableRef = useRef(null);
   const queryClient = useQueryClient();
 
+  const canEdit = isAdmin || isSalesHead;
+
+  // Add new row mutation
+  const addRowMutation = useMutation({
+    mutationFn: async (rowData) => {
+      const newRow = await base44.entities.MasterData.create({
+        ...rowData,
+        created_date: new Date().toISOString()
+      });
+
+      await base44.entities.MasterDataAuditLog.create({
+        master_data_id: newRow.id,
+        action: 'created',
+        actor_email: user?.email,
+        actor_name: user?.full_name,
+        source: 'admin_update',
+        timestamp: new Date().toISOString()
+      });
+
+      return newRow;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries(['master-data']);
+      toast.success('Row added successfully');
+    }
+  });
+
+  // Update cell mutation
   const updateMutation = useMutation({
     mutationFn: async ({ id, field, value }) => {
       await base44.entities.MasterData.update(id, { [field]: value });
       
-      // Log audit
       await base44.entities.MasterDataAuditLog.create({
         master_data_id: id,
         action: 'updated',
@@ -71,6 +116,26 @@ export default function MasterDataSpreadsheet({
     }
   });
 
+  // Delete row mutation
+  const deleteRowMutation = useMutation({
+    mutationFn: async (id) => {
+      await base44.entities.MasterData.delete(id);
+      await base44.entities.MasterDataAuditLog.create({
+        master_data_id: id,
+        action: 'deleted',
+        actor_email: user?.email,
+        actor_name: user?.full_name,
+        source: 'admin_update',
+        timestamp: new Date().toISOString()
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries(['master-data']);
+      toast.success('Row deleted');
+    }
+  });
+
+  // Sorted data
   const sortedData = useMemo(() => {
     if (!sortConfig.key) return data;
 
@@ -84,7 +149,96 @@ export default function MasterDataSpreadsheet({
     });
   }, [data, sortConfig]);
 
-  const visibleColumns = COLUMNS.filter(col => !hiddenColumns.includes(col.key));
+  const visibleColumns = columns.filter(col => !hiddenColumns.includes(col.key));
+
+  // Get selected range
+  const selectedRange = useMemo(() => {
+    if (!rangeStart || !rangeEnd) return [];
+    
+    const startIdx = sortedData.findIndex(d => d.id === rangeStart.rowId);
+    const endIdx = sortedData.findIndex(d => d.id === rangeEnd.rowId);
+    const startColIdx = visibleColumns.findIndex(c => c.key === rangeStart.colKey);
+    const endColIdx = visibleColumns.findIndex(c => c.key === rangeEnd.colKey);
+
+    const minRow = Math.min(startIdx, endIdx);
+    const maxRow = Math.max(startIdx, endIdx);
+    const minCol = Math.min(startColIdx, endColIdx);
+    const maxCol = Math.max(startColIdx, endColIdx);
+
+    const range = [];
+    for (let i = minRow; i <= maxRow; i++) {
+      for (let j = minCol; j <= maxCol; j++) {
+        range.push({
+          rowId: sortedData[i]?.id,
+          colKey: visibleColumns[j]?.key
+        });
+      }
+    }
+    return range;
+  }, [rangeStart, rangeEnd, sortedData, visibleColumns]);
+
+  // Handle keyboard navigation
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (!activeCell || editingCell) return;
+
+      const rowIdx = sortedData.findIndex(d => d.id === activeCell.rowId);
+      const colIdx = visibleColumns.findIndex(c => c.key === activeCell.colKey);
+
+      let newRowIdx = rowIdx;
+      let newColIdx = colIdx;
+
+      if (e.key === 'ArrowUp' && rowIdx > 0) {
+        e.preventDefault();
+        newRowIdx--;
+      } else if (e.key === 'ArrowDown' && rowIdx < sortedData.length - 1) {
+        e.preventDefault();
+        newRowIdx++;
+      } else if (e.key === 'ArrowLeft' && colIdx > 0) {
+        e.preventDefault();
+        newColIdx--;
+      } else if (e.key === 'ArrowRight' && colIdx < visibleColumns.length - 1) {
+        e.preventDefault();
+        newColIdx++;
+      } else if (e.key === 'Enter' && canEdit) {
+        e.preventDefault();
+        const row = sortedData[rowIdx];
+        const col = visibleColumns[colIdx];
+        handleCellEdit(row.id, col.key, row[col.key]);
+      } else if (e.key === 'Tab') {
+        e.preventDefault();
+        if (e.shiftKey) {
+          newColIdx = colIdx > 0 ? colIdx - 1 : colIdx;
+        } else {
+          newColIdx = colIdx < visibleColumns.length - 1 ? colIdx + 1 : colIdx;
+        }
+      }
+
+      if (newRowIdx !== rowIdx || newColIdx !== colIdx) {
+        setActiveCell({
+          rowId: sortedData[newRowIdx]?.id,
+          colKey: visibleColumns[newColIdx]?.key
+        });
+
+        if (!e.shiftKey) {
+          setRangeStart(null);
+          setRangeEnd(null);
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [activeCell, sortedData, visibleColumns, editingCell, canEdit]);
+
+  // Click outside to close context menu
+  useEffect(() => {
+    const handleClick = () => setContextMenu(null);
+    if (contextMenu) {
+      window.addEventListener('click', handleClick);
+      return () => window.removeEventListener('click', handleClick);
+    }
+  }, [contextMenu]);
 
   const handleSort = (key) => {
     setSortConfig(prev => ({
@@ -93,8 +247,38 @@ export default function MasterDataSpreadsheet({
     }));
   };
 
+  const handleCellClick = (rowId, colKey, e) => {
+    e.stopPropagation();
+    
+    if (e.shiftKey && rangeStart) {
+      // Shift + Click = Range selection
+      setRangeEnd({ rowId, colKey });
+      
+      // Select all rows in range
+      const startIdx = sortedData.findIndex(d => d.id === rangeStart.rowId);
+      const endIdx = sortedData.findIndex(d => d.id === rowId);
+      const minRow = Math.min(startIdx, endIdx);
+      const maxRow = Math.max(startIdx, endIdx);
+      const rangeIds = sortedData.slice(minRow, maxRow + 1).map(d => d.id);
+      onSelectionChange(rangeIds);
+    } else if (e.ctrlKey || e.metaKey) {
+      // Ctrl + Click = Multi-select
+      setActiveCell({ rowId, colKey });
+      if (selectedRows.includes(rowId)) {
+        onSelectionChange(selectedRows.filter(id => id !== rowId));
+      } else {
+        onSelectionChange([...selectedRows, rowId]);
+      }
+    } else {
+      // Normal click
+      setActiveCell({ rowId, colKey });
+      setRangeStart({ rowId, colKey });
+      setRangeEnd(null);
+    }
+  };
+
   const handleCellEdit = (rowId, field, currentValue) => {
-    if (!isAdmin && !isSalesHead) return;
+    if (!canEdit) return;
     setEditingCell({ rowId, field });
     setEditValue(currentValue || '');
   };
@@ -104,6 +288,22 @@ export default function MasterDataSpreadsheet({
     
     const { rowId, field } = editingCell;
     await updateMutation.mutateAsync({ id: rowId, field, value: editValue });
+    
+    // Move to next cell
+    const rowIdx = sortedData.findIndex(d => d.id === rowId);
+    const colIdx = visibleColumns.findIndex(c => c.key === field);
+    
+    if (colIdx < visibleColumns.length - 1) {
+      setActiveCell({
+        rowId,
+        colKey: visibleColumns[colIdx + 1].key
+      });
+    } else if (rowIdx < sortedData.length - 1) {
+      setActiveCell({
+        rowId: sortedData[rowIdx + 1].id,
+        colKey: visibleColumns[0].key
+      });
+    }
     
     setEditingCell(null);
     setEditValue('');
@@ -122,17 +322,76 @@ export default function MasterDataSpreadsheet({
     }
   };
 
-  const handleSelectRow = (id) => {
-    if (selectedRows.includes(id)) {
-      onSelectionChange(selectedRows.filter(r => r !== id));
+  const handleSelectRow = (id, e) => {
+    if (e?.ctrlKey || e?.metaKey) {
+      if (selectedRows.includes(id)) {
+        onSelectionChange(selectedRows.filter(r => r !== id));
+      } else {
+        onSelectionChange([...selectedRows, id]);
+      }
     } else {
-      onSelectionChange([...selectedRows, id]);
+      if (selectedRows.includes(id)) {
+        onSelectionChange(selectedRows.filter(r => r !== id));
+      } else {
+        onSelectionChange([...selectedRows, id]);
+      }
     }
+  };
+
+  const handleContextMenu = (e, rowId, colKey) => {
+    if (!canEdit) return;
+    e.preventDefault();
+    setContextMenu({
+      x: e.clientX,
+      y: e.clientY,
+      rowId,
+      colKey
+    });
+  };
+
+  const handleDeleteRow = async (id) => {
+    if (!canEdit) return;
+    if (confirm('Delete this row?')) {
+      await deleteRowMutation.mutateAsync(id);
+    }
+  };
+
+  const handleBulkDelete = async () => {
+    if (!canEdit || selectedRows.length === 0) return;
+    if (confirm(`Delete ${selectedRows.length} selected rows?`)) {
+      for (const id of selectedRows) {
+        await deleteRowMutation.mutateAsync(id);
+      }
+      onSelectionChange([]);
+    }
+  };
+
+  const handleDuplicateRow = async (rowId) => {
+    if (!canEdit) return;
+    const row = sortedData.find(d => d.id === rowId);
+    if (!row) return;
+
+    const { id, created_date, updated_date, created_by, ...rowData } = row;
+    await addRowMutation.mutateAsync({
+      ...rowData,
+      name: `${rowData.name} (Copy)`
+    });
+  };
+
+  const handleAddColumn = (columnDef) => {
+    setColumns([...columns, columnDef]);
+    toast.success('Column added successfully');
+  };
+
+  const isCellInRange = (rowId, colKey) => {
+    return selectedRange.some(cell => cell.rowId === rowId && cell.colKey === colKey);
   };
 
   const renderCell = (row, column) => {
     const isEditing = editingCell?.rowId === row.id && editingCell?.field === column.key;
     const value = row[column.key];
+    const isActive = activeCell?.rowId === row.id && activeCell?.colKey === column.key;
+    const inRange = isCellInRange(row.id, column.key);
 
     if (isEditing) {
       if (column.type === 'select') {
@@ -141,7 +400,7 @@ export default function MasterDataSpreadsheet({
           : ['low', 'medium', 'high', 'urgent'];
         
         return (
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1 p-1">
             <Select value={editValue} onValueChange={setEditValue}>
               <SelectTrigger className="h-7 text-xs">
                 <SelectValue />
@@ -153,16 +412,13 @@ export default function MasterDataSpreadsheet({
               </SelectContent>
             </Select>
             <Button size="icon" className="h-7 w-7" onClick={handleSaveEdit}>
-              <Save className="w-3 h-3" />
-            </Button>
-            <Button size="icon" variant="ghost" className="h-7 w-7" onClick={handleCancelEdit}>
-              <X className="w-3 h-3" />
+              <ArrowUpDown className="w-3 h-3" />
             </Button>
           </div>
         );
       } else if (column.type === 'user-select') {
         return (
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1 p-1">
             <Select value={editValue} onValueChange={setEditValue}>
               <SelectTrigger className="h-7 text-xs">
                 <SelectValue />
@@ -175,38 +431,39 @@ export default function MasterDataSpreadsheet({
               </SelectContent>
             </Select>
             <Button size="icon" className="h-7 w-7" onClick={handleSaveEdit}>
-              <Save className="w-3 h-3" />
-            </Button>
-            <Button size="icon" variant="ghost" className="h-7 w-7" onClick={handleCancelEdit}>
-              <X className="w-3 h-3" />
+              <ArrowUpDown className="w-3 h-3" />
             </Button>
           </div>
         );
       } else {
         return (
-          <div className="flex items-center gap-1">
-            <Input
-              value={editValue}
-              onChange={(e) => setEditValue(e.target.value)}
-              className="h-7 text-xs"
-              autoFocus
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') handleSaveEdit();
-                if (e.key === 'Escape') handleCancelEdit();
-              }}
-            />
-            <Button size="icon" className="h-7 w-7" onClick={handleSaveEdit}>
-              <Save className="w-3 h-3" />
-            </Button>
-            <Button size="icon" variant="ghost" className="h-7 w-7" onClick={handleCancelEdit}>
-              <X className="w-3 h-3" />
-            </Button>
-          </div>
+          <Input
+            value={editValue}
+            onChange={(e) => setEditValue(e.target.value)}
+            className="h-7 text-xs border-2 border-blue-500"
+            autoFocus
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                handleSaveEdit();
+              }
+              if (e.key === 'Escape') {
+                e.preventDefault();
+                handleCancelEdit();
+              }
+              if (e.key === 'Tab') {
+                e.preventDefault();
+                handleSaveEdit();
+              }
+            }}
+            onBlur={handleSaveEdit}
+          />
         );
       }
     }
 
     // Display mode
+    let cellContent;
     if (column.key === 'status') {
       const colors = {
         new: 'bg-blue-100 text-blue-700',
@@ -217,86 +474,155 @@ export default function MasterDataSpreadsheet({
         closed: 'bg-slate-100 text-slate-700',
         rejected: 'bg-red-100 text-red-700'
       };
-      return (
-        <Badge className={colors[value] || 'bg-slate-100'}>
+      cellContent = (
+        <Badge className={colors[value] || 'bg-slate-100 text-xs'}>
           {value || 'new'}
         </Badge>
       );
-    }
-
-    if (column.key === 'priority') {
+    } else if (column.key === 'priority') {
       const colors = {
         low: 'bg-slate-100 text-slate-700',
         medium: 'bg-blue-100 text-blue-700',
         high: 'bg-orange-100 text-orange-700',
         urgent: 'bg-red-100 text-red-700'
       };
-      return (
-        <Badge className={colors[value] || 'bg-slate-100'}>
+      cellContent = (
+        <Badge className={colors[value] || 'bg-slate-100 text-xs'}>
           {value || 'medium'}
         </Badge>
       );
+    } else {
+      cellContent = <span className="truncate">{value || '-'}</span>;
     }
 
     return (
       <div
-        className="truncate cursor-pointer hover:bg-slate-50 px-2 py-1 rounded"
+        className={`px-2 py-1 cursor-cell ${
+          isActive ? 'ring-2 ring-blue-500 ring-inset bg-blue-50' : ''
+        } ${inRange ? 'bg-blue-100' : ''} ${canEdit ? 'hover:bg-slate-50' : ''}`}
         onDoubleClick={() => handleCellEdit(row.id, column.key, value)}
       >
-        {value || '-'}
+        {cellContent}
       </div>
     );
   };
 
   return (
     <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead className="bg-slate-50 border-b border-slate-200">
+      {/* Toolbar */}
+      <div className="flex items-center justify-between p-3 border-b bg-slate-50">
+        <div className="flex items-center gap-2">
+          {canEdit && (
+            <>
+              <Button size="sm" onClick={() => setShowAddRow(true)}>
+                <Plus className="w-4 h-4 mr-1" />
+                Add Row
+              </Button>
+              {isAdmin && (
+                <Button size="sm" variant="outline" onClick={() => setShowAddColumn(true)}>
+                  <Columns className="w-4 h-4 mr-1" />
+                  Add Column
+                </Button>
+              )}
+            </>
+          )}
+          {selectedRows.length > 0 && canEdit && (
+            <Button size="sm" variant="destructive" onClick={handleBulkDelete}>
+              <Trash2 className="w-4 h-4 mr-1" />
+              Delete ({selectedRows.length})
+            </Button>
+          )}
+        </div>
+        <div className="text-xs text-slate-600">
+          {selectedRange.length > 0 && `${selectedRange.length} cells selected • `}
+          {sortedData.length} rows
+        </div>
+      </div>
+
+      {/* Table */}
+      <div className="overflow-x-auto" ref={tableRef}>
+        <table className="w-full text-sm border-collapse">
+          <thead className="bg-slate-50 border-b border-slate-200 sticky top-0">
             <tr>
-              {(isAdmin || isSalesHead) && (
-                <th className="px-4 py-3 text-left w-12">
+              {canEdit && (
+                <th className="px-4 py-3 text-left w-12 border-r">
                   <Checkbox
                     checked={selectedRows.length === sortedData.length && sortedData.length > 0}
                     onCheckedChange={handleSelectAll}
                   />
                 </th>
               )}
-              {visibleColumns.map(column => (
+              {visibleColumns.map((column, idx) => (
                 <th
                   key={column.key}
-                  className="px-4 py-3 text-left font-medium text-slate-700 cursor-pointer hover:bg-slate-100"
+                  className="px-4 py-3 text-left font-medium text-slate-700 cursor-pointer hover:bg-slate-100 border-r relative group"
                   style={{ minWidth: column.width }}
                   onClick={() => handleSort(column.key)}
+                  onContextMenu={(e) => isAdmin && handleContextMenu(e, null, column.key)}
                 >
-                  <div className="flex items-center gap-2">
-                    {column.label}
+                  <div className="flex items-center justify-between">
+                    <span>{column.label}</span>
                     <ArrowUpDown className="w-3 h-3 text-slate-400" />
                   </div>
                 </th>
               ))}
+              {canEdit && (
+                <th className="px-2 py-3 w-12">
+                  <MoreVertical className="w-4 h-4 text-slate-400" />
+                </th>
+              )}
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
-            {sortedData.map((row) => (
-              <tr key={row.id} className="hover:bg-slate-50">
-                {(isAdmin || isSalesHead) && (
-                  <td className="px-4 py-2">
+            {sortedData.map((row, rowIdx) => (
+              <tr 
+                key={row.id} 
+                className={`hover:bg-slate-50 ${selectedRows.includes(row.id) ? 'bg-blue-50' : ''}`}
+                onContextMenu={(e) => handleContextMenu(e, row.id, null)}
+              >
+                {canEdit && (
+                  <td className="px-4 py-2 border-r">
                     <Checkbox
                       checked={selectedRows.includes(row.id)}
-                      onCheckedChange={() => handleSelectRow(row.id)}
+                      onCheckedChange={(checked) => handleSelectRow(row.id)}
                     />
                   </td>
                 )}
-                {visibleColumns.map(column => (
+                {visibleColumns.map((column) => (
                   <td
                     key={column.key}
-                    className="px-4 py-2"
+                    className="border-r"
                     style={{ minWidth: column.width }}
+                    onClick={(e) => handleCellClick(row.id, column.key, e)}
                   >
                     {renderCell(row, column)}
                   </td>
                 ))}
+                {canEdit && (
+                  <td className="px-2 py-2">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button size="icon" variant="ghost" className="h-6 w-6">
+                          <MoreVertical className="w-3 h-3" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem onClick={() => handleDuplicateRow(row.id)}>
+                          <Copy className="w-4 h-4 mr-2" />
+                          Duplicate Row
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem 
+                          onClick={() => handleDeleteRow(row.id)}
+                          className="text-red-600"
+                        >
+                          <Trash2 className="w-4 h-4 mr-2" />
+                          Delete Row
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </td>
+                )}
               </tr>
             ))}
           </tbody>
@@ -309,10 +635,52 @@ export default function MasterDataSpreadsheet({
         </div>
       )}
 
-      <div className="px-4 py-3 bg-slate-50 border-t border-slate-200 text-sm text-slate-600">
-        Showing {sortedData.length} records
-        {selectedRows.length > 0 && ` • ${selectedRows.length} selected`}
-      </div>
+      {/* Context Menu */}
+      {contextMenu && (
+        <div
+          className="fixed bg-white shadow-lg border rounded-lg py-1 z-50 min-w-[160px]"
+          style={{ left: contextMenu.x, top: contextMenu.y }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          {contextMenu.rowId && (
+            <>
+              <button
+                className="w-full px-4 py-2 text-left text-sm hover:bg-slate-100"
+                onClick={() => {
+                  handleDuplicateRow(contextMenu.rowId);
+                  setContextMenu(null);
+                }}
+              >
+                Duplicate Row
+              </button>
+              <button
+                className="w-full px-4 py-2 text-left text-sm hover:bg-slate-100 text-red-600"
+                onClick={() => {
+                  handleDeleteRow(contextMenu.rowId);
+                  setContextMenu(null);
+                }}
+              >
+                Delete Row
+              </button>
+            </>
+          )}
+        </div>
+      )}
+
+      {/* Dialogs */}
+      <AddRowDialog
+        open={showAddRow}
+        onOpenChange={setShowAddRow}
+        columns={columns}
+        onAddRow={(rowData) => addRowMutation.mutate(rowData)}
+      />
+
+      <AddColumnDialog
+        open={showAddColumn}
+        onOpenChange={setShowAddColumn}
+        onAddColumn={handleAddColumn}
+        existingColumns={columns}
+      />
     </div>
   );
 }
