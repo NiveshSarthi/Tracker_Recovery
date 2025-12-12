@@ -87,6 +87,21 @@ export default function Projects() {
   const getProjectStats = (projectId) => {
     let projectTasks = tasks.filter(t => t.project_id === projectId);
     
+    const today = format(new Date(), 'yyyy-MM-dd');
+    
+    // Filter out master recurring tasks and future recurring instances (same as ProjectBoard)
+    projectTasks = projectTasks.filter(task => {
+      if (task.is_recurring && !task.is_recurring_instance) return false;
+      
+      if (task.is_recurring_instance) {
+        if (task.status === 'done') return false;
+        if (!task.instance_date) return true;
+        return task.instance_date <= today;
+      }
+      
+      return true;
+    });
+    
     // Filter tasks based on user permissions
     if (currentUser && currentUser.role !== 'admin') {
       projectTasks = projectTasks.filter(t => 
