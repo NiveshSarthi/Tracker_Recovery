@@ -631,7 +631,7 @@ export default function MasterDataSpreadsheet({
       </div>
 
       {/* Table */}
-      <div className="overflow-x-auto overflow-y-auto max-h-[calc(100vh-20rem)]" ref={tableRef}>
+      <div className="overflow-auto max-h-[calc(100vh-24rem)]" ref={tableRef}>
         <table className="w-full text-sm border-collapse table-fixed">
           <thead className="bg-slate-50 border-b border-slate-200 sticky top-0">
             <tr>
