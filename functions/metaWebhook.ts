@@ -27,7 +27,53 @@ Deno.serve(async (req) => {
       
       console.log('Received webhook:', JSON.stringify(body, null, 2));
       
-      // Process lead data
+      // Handle LeadsBridge / direct format (test webhooks)
+      if (body.email || body.full_name || body.phone_number) {
+        // Check for duplicate
+        const phoneToCheck = body.phone_number || body.phone || '';
+        const existingLeads = await base44.asServiceRole.entities.RealEstateLead.filter({
+          phone: phoneToCheck
+        });
+        
+        if (existingLeads.length > 0 && phoneToCheck) {
+          console.log('Duplicate lead, skipping:', phoneToCheck);
+          return Response.json({ success: true, message: 'Duplicate lead skipped' });
+        }
+        
+        // Create lead in database
+        const newLead = await base44.asServiceRole.entities.RealEstateLead.create({
+          name: body.full_name || body.name || 'Unknown',
+          phone: body.phone_number || body.phone || '',
+          email: body.email || '',
+          budget: body.budget || '',
+          property_type: body.property_type || '',
+          location_preference: body.location || '',
+          lead_source: body.ad_id ? 'Facebook' : 'Landing Page',
+          campaign_id: body.campaign_id || '',
+          ad_set_id: body.adset_id || '',
+          ad_id: body.ad_id || '',
+          verification_status: 'Pending',
+          stage: 'New',
+          first_contact_date: new Date().toISOString()
+        });
+        
+        // Log activity
+        await base44.asServiceRole.entities.RELeadActivity.create({
+          lead_id: newLead.id,
+          activity_type: 'Note',
+          description: `Lead captured from ${newLead.lead_source}`,
+          metadata: {
+            campaign_id: body.campaign_id,
+            ad_set_id: body.adset_id,
+            ad_id: body.ad_id
+          }
+        });
+        
+        console.log('Lead created successfully:', newLead.id);
+        return Response.json({ success: true, message: 'Lead created', lead_id: newLead.id });
+      }
+      
+      // Handle official Meta webhook format
       if (body.entry && Array.isArray(body.entry)) {
         for (const entry of body.entry) {
           if (entry.changes && Array.isArray(entry.changes)) {
