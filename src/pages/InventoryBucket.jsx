@@ -80,6 +80,11 @@ export default function ClientMasterSheet() {
   const [focusedCell, setFocusedCell] = useState(null);
   const [quickActionsOpen, setQuickActionsOpen] = useState(false);
   const [bulkAction, setBulkAction] = useState(null);
+  const [sortConfig, setSortConfig] = useState({ field: null, direction: 'asc' });
+  const [copiedData, setCopiedData] = useState(null);
+  const [contextMenu, setContextMenu] = useState(null);
+  const [columnWidths, setColumnWidths] = useState({});
+  const [resizingColumn, setResizingColumn] = useState(null);
 
   const queryClient = useQueryClient();
   const tableRef = React.useRef(null);
@@ -205,8 +210,24 @@ export default function ClientMasterSheet() {
     return false;
   });
 
+  // Apply sorting
+  const sortedLeads = React.useMemo(() => {
+    if (!sortConfig.field) return visibleLeads;
+    
+    return [...visibleLeads].sort((a, b) => {
+      const aVal = a[sortConfig.field] || '';
+      const bVal = b[sortConfig.field] || '';
+      
+      if (sortConfig.direction === 'asc') {
+        return aVal > bVal ? 1 : -1;
+      } else {
+        return aVal < bVal ? 1 : -1;
+      }
+    });
+  }, [visibleLeads, sortConfig]);
+
   // Apply filters
-  const filteredLeads = visibleLeads.filter(lead => {
+  const filteredLeads = sortedLeads.filter(lead => {
     if (filters.search) {
       const searchLower = filters.search.toLowerCase();
       if (
@@ -312,7 +333,34 @@ export default function ClientMasterSheet() {
     const fields = ['name', 'phone', 'email', 'status', 'priority', 'source', 'assigned_to_email', 'builder_id', 'notes'];
     const currentFieldIndex = fields.indexOf(field);
     
-    if (e.key === 'ArrowUp' && leadIndex > 0) {
+    // Copy
+    if ((e.ctrlKey || e.metaKey) && e.key === 'c') {
+      e.preventDefault();
+      const lead = filteredLeads[leadIndex];
+      const value = lead[field] || '';
+      setCopiedData({ value, field });
+      navigator.clipboard.writeText(value.toString());
+      toast.success('Copied to clipboard');
+    }
+    // Paste
+    else if ((e.ctrlKey || e.metaKey) && e.key === 'v' && canEdit) {
+      e.preventDefault();
+      navigator.clipboard.readText().then(text => {
+        const lead = filteredLeads[leadIndex];
+        handleCellEdit(lead.id, field, text);
+      });
+    }
+    // Fill Down (Ctrl+D)
+    else if ((e.ctrlKey || e.metaKey) && e.key === 'd' && canEdit && selectedLeads.length > 0) {
+      e.preventDefault();
+      const lead = filteredLeads[leadIndex];
+      const value = lead[field];
+      selectedLeads.forEach(leadId => {
+        handleCellEdit(leadId, field, value);
+      });
+      toast.success('Filled down to selected cells');
+    }
+    else if (e.key === 'ArrowUp' && leadIndex > 0) {
       e.preventDefault();
       setFocusedCell({ leadIndex: leadIndex - 1, field });
     } else if (e.key === 'ArrowDown' && leadIndex < filteredLeads.length - 1) {
@@ -337,6 +385,55 @@ export default function ClientMasterSheet() {
       }
     }
   };
+
+  const handleSort = (field) => {
+    setSortConfig(prev => ({
+      field,
+      direction: prev.field === field && prev.direction === 'asc' ? 'desc' : 'asc'
+    }));
+  };
+
+  const handleContextMenu = (e, lead, field) => {
+    if (!canEdit) return;
+    e.preventDefault();
+    setContextMenu({
+      x: e.clientX,
+      y: e.clientY,
+      lead,
+      field
+    });
+  };
+
+  const handleCopy = () => {
+    if (contextMenu) {
+      const value = contextMenu.lead[contextMenu.field] || '';
+      navigator.clipboard.writeText(value.toString());
+      toast.success('Copied');
+      setContextMenu(null);
+    }
+  };
+
+  const handlePaste = async () => {
+    if (contextMenu) {
+      const text = await navigator.clipboard.readText();
+      handleCellEdit(contextMenu.lead.id, contextMenu.field, text);
+      setContextMenu(null);
+    }
+  };
+
+  const handleClear = () => {
+    if (contextMenu) {
+      handleCellEdit(contextMenu.lead.id, contextMenu.field, '');
+      setContextMenu(null);
+    }
+  };
+
+  // Close context menu on click outside
+  React.useEffect(() => {
+    const handleClick = () => setContextMenu(null);
+    document.addEventListener('click', handleClick);
+    return () => document.removeEventListener('click', handleClick);
+  }, []);
 
   const startEdit = (leadId, field, currentValue) => {
     if (!canEdit) return;
@@ -523,31 +620,134 @@ export default function ClientMasterSheet() {
       {/* Table */}
       <Card>
         <CardContent className="p-0">
-          <div className="overflow-x-auto" ref={tableRef}>
+          <div className="overflow-x-auto relative" ref={tableRef}>
             <Table>
-              <TableHeader>
+              <TableHeader className="sticky top-0 bg-white z-10 shadow-sm">
                 <TableRow>
                   {canEdit && (
-                    <TableHead className="w-12">
+                    <TableHead className="w-12 bg-slate-50">
                       <Checkbox
                         checked={selectedLeads.length === filteredLeads.length && filteredLeads.length > 0}
                         onCheckedChange={handleSelectAll}
                       />
                     </TableHead>
                   )}
-                  <TableHead>Client Name</TableHead>
-                  <TableHead>Phone</TableHead>
-                  <TableHead>Email</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Priority</TableHead>
-                  <TableHead>Lead Source</TableHead>
-                  <TableHead>Assigned To</TableHead>
-                  <TableHead>Reporting Officer</TableHead>
-                  <TableHead>Builder</TableHead>
-                  <TableHead>Batch</TableHead>
-                  <TableHead>Notes</TableHead>
-                  <TableHead>Created On</TableHead>
-                  <TableHead>Last Updated</TableHead>
+                  <TableHead 
+                    className="cursor-pointer hover:bg-slate-100 select-none bg-slate-50 border-r"
+                    onClick={() => handleSort('name')}
+                    style={{ width: columnWidths.name || 'auto' }}
+                  >
+                    <div className="flex items-center justify-between">
+                      Client Name
+                      {sortConfig.field === 'name' && (
+                        <span className="ml-2">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>
+                      )}
+                    </div>
+                  </TableHead>
+                  <TableHead 
+                    className="cursor-pointer hover:bg-slate-100 select-none bg-slate-50 border-r"
+                    onClick={() => handleSort('phone')}
+                    style={{ width: columnWidths.phone || 'auto' }}
+                  >
+                    <div className="flex items-center justify-between">
+                      Phone
+                      {sortConfig.field === 'phone' && (
+                        <span className="ml-2">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>
+                      )}
+                    </div>
+                  </TableHead>
+                  <TableHead 
+                    className="cursor-pointer hover:bg-slate-100 select-none bg-slate-50 border-r"
+                    onClick={() => handleSort('email')}
+                    style={{ width: columnWidths.email || 'auto' }}
+                  >
+                    <div className="flex items-center justify-between">
+                      Email
+                      {sortConfig.field === 'email' && (
+                        <span className="ml-2">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>
+                      )}
+                    </div>
+                  </TableHead>
+                  <TableHead 
+                    className="cursor-pointer hover:bg-slate-100 select-none bg-slate-50 border-r"
+                    onClick={() => handleSort('status')}
+                  >
+                    <div className="flex items-center justify-between">
+                      Status
+                      {sortConfig.field === 'status' && (
+                        <span className="ml-2">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>
+                      )}
+                    </div>
+                  </TableHead>
+                  <TableHead 
+                    className="cursor-pointer hover:bg-slate-100 select-none bg-slate-50 border-r"
+                    onClick={() => handleSort('priority')}
+                  >
+                    <div className="flex items-center justify-between">
+                      Priority
+                      {sortConfig.field === 'priority' && (
+                        <span className="ml-2">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>
+                      )}
+                    </div>
+                  </TableHead>
+                  <TableHead 
+                    className="cursor-pointer hover:bg-slate-100 select-none bg-slate-50 border-r"
+                    onClick={() => handleSort('source')}
+                  >
+                    <div className="flex items-center justify-between">
+                      Lead Source
+                      {sortConfig.field === 'source' && (
+                        <span className="ml-2">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>
+                      )}
+                    </div>
+                  </TableHead>
+                  <TableHead 
+                    className="cursor-pointer hover:bg-slate-100 select-none bg-slate-50 border-r"
+                    onClick={() => handleSort('assigned_to_email')}
+                  >
+                    <div className="flex items-center justify-between">
+                      Assigned To
+                      {sortConfig.field === 'assigned_to_email' && (
+                        <span className="ml-2">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>
+                      )}
+                    </div>
+                  </TableHead>
+                  <TableHead className="bg-slate-50 border-r">Reporting Officer</TableHead>
+                  <TableHead 
+                    className="cursor-pointer hover:bg-slate-100 select-none bg-slate-50 border-r"
+                    onClick={() => handleSort('builder_id')}
+                  >
+                    <div className="flex items-center justify-between">
+                      Builder
+                      {sortConfig.field === 'builder_id' && (
+                        <span className="ml-2">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>
+                      )}
+                    </div>
+                  </TableHead>
+                  <TableHead className="bg-slate-50 border-r">Batch</TableHead>
+                  <TableHead className="bg-slate-50 border-r">Notes</TableHead>
+                  <TableHead 
+                    className="cursor-pointer hover:bg-slate-100 select-none bg-slate-50 border-r"
+                    onClick={() => handleSort('created_date')}
+                  >
+                    <div className="flex items-center justify-between">
+                      Created On
+                      {sortConfig.field === 'created_date' && (
+                        <span className="ml-2">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>
+                      )}
+                    </div>
+                  </TableHead>
+                  <TableHead 
+                    className="cursor-pointer hover:bg-slate-100 select-none bg-slate-50"
+                    onClick={() => handleSort('updated_date')}
+                  >
+                    <div className="flex items-center justify-between">
+                      Last Updated
+                      {sortConfig.field === 'updated_date' && (
+                        <span className="ml-2">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>
+                      )}
+                    </div>
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -608,6 +808,7 @@ export default function ClientMasterSheet() {
                                 focusedCell?.leadIndex === leadIndex && focusedCell?.field === 'name' && "ring-2 ring-indigo-400"
                               )}
                               onClick={() => canEdit && startEdit(lead.id, 'name', lead.name)}
+                              onContextMenu={(e) => handleContextMenu(e, lead, 'name')}
                               onKeyDown={(e) => handleKeyNavigation(e, leadIndex, 'name')}
                               tabIndex={0}
                             >
@@ -649,6 +850,7 @@ export default function ClientMasterSheet() {
                                 focusedCell?.leadIndex === leadIndex && focusedCell?.field === 'email' && "ring-2 ring-indigo-400"
                               )}
                               onClick={() => canEdit && startEdit(lead.id, 'email', lead.email)}
+                              onContextMenu={(e) => handleContextMenu(e, lead, 'email')}
                               onKeyDown={(e) => handleKeyNavigation(e, leadIndex, 'email')}
                               tabIndex={0}
                             >
@@ -840,6 +1042,7 @@ export default function ClientMasterSheet() {
                                 focusedCell?.leadIndex === leadIndex && focusedCell?.field === 'notes' && "ring-2 ring-indigo-400"
                               )}
                               onClick={() => canEdit && startEdit(lead.id, 'notes', lead.notes)}
+                              onContextMenu={(e) => handleContextMenu(e, lead, 'notes')}
                               onKeyDown={(e) => handleKeyNavigation(e, leadIndex, 'notes')}
                               tabIndex={0}
                             >
@@ -866,6 +1069,67 @@ export default function ClientMasterSheet() {
           </div>
         </CardContent>
       </Card>
+
+      {/* Context Menu */}
+      {contextMenu && (
+        <div
+          className="fixed bg-white rounded-lg shadow-xl border border-slate-200 py-2 z-50 min-w-[180px]"
+          style={{ top: contextMenu.y, left: contextMenu.x }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <button
+            className="w-full px-4 py-2 text-left text-sm hover:bg-slate-100 flex items-center gap-2"
+            onClick={handleCopy}
+          >
+            <span>Copy (Ctrl+C)</span>
+          </button>
+          <button
+            className="w-full px-4 py-2 text-left text-sm hover:bg-slate-100 flex items-center gap-2"
+            onClick={handlePaste}
+          >
+            <span>Paste (Ctrl+V)</span>
+          </button>
+          <button
+            className="w-full px-4 py-2 text-left text-sm hover:bg-slate-100 flex items-center gap-2"
+            onClick={handleClear}
+          >
+            <span>Clear</span>
+          </button>
+          {selectedLeads.length > 0 && (
+            <>
+              <div className="border-t border-slate-200 my-1"></div>
+              <button
+                className="w-full px-4 py-2 text-left text-sm hover:bg-slate-100 flex items-center gap-2"
+                onClick={() => {
+                  const value = contextMenu.lead[contextMenu.field];
+                  selectedLeads.forEach(leadId => {
+                    handleCellEdit(leadId, contextMenu.field, value);
+                  });
+                  setContextMenu(null);
+                  toast.success('Filled down');
+                }}
+              >
+                <span>Fill Down (Ctrl+D)</span>
+              </button>
+            </>
+          )}
+        </div>
+      )}
+
+      {/* Keyboard Shortcuts Help */}
+      <div className="fixed bottom-4 right-4 bg-white rounded-lg shadow-lg border border-slate-200 p-4 text-xs space-y-1 max-w-xs z-10">
+        <div className="font-semibold text-slate-900 mb-2">⌨️ Keyboard Shortcuts</div>
+        <div className="text-slate-600">
+          <div><kbd className="px-1.5 py-0.5 bg-slate-100 rounded">↑↓←→</kbd> Navigate cells</div>
+          <div><kbd className="px-1.5 py-0.5 bg-slate-100 rounded">Enter</kbd> Edit cell</div>
+          <div><kbd className="px-1.5 py-0.5 bg-slate-100 rounded">Tab</kbd> Next cell</div>
+          <div><kbd className="px-1.5 py-0.5 bg-slate-100 rounded">Ctrl+C</kbd> Copy</div>
+          <div><kbd className="px-1.5 py-0.5 bg-slate-100 rounded">Ctrl+V</kbd> Paste</div>
+          <div><kbd className="px-1.5 py-0.5 bg-slate-100 rounded">Ctrl+D</kbd> Fill down</div>
+          <div><kbd className="px-1.5 py-0.5 bg-slate-100 rounded">Shift+Click</kbd> Select range</div>
+          <div><kbd className="px-1.5 py-0.5 bg-slate-100 rounded">Ctrl+Click</kbd> Multi-select</div>
+        </div>
+      </div>
 
       {/* Dialogs */}
       {canEdit && (
