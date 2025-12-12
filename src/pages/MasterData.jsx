@@ -164,25 +164,12 @@ export default function MasterData() {
         </div>
 
         <div className="flex gap-2">
-          {(isAdmin || isSalesHead) && (
-            <Button variant="outline" onClick={() => setShowImport(true)}>
-              <Upload className="w-4 h-4 mr-2" />
-              Import CSV
-            </Button>
-          )}
+          <Button variant="outline" onClick={() => setShowImport(true)}>
+            <Upload className="w-4 h-4 mr-2" />
+            Import CSV
+          </Button>
 
-          {isSalesExecutive && (
-            <Button 
-              variant="outline" 
-              onClick={() => setShowSelfPick(true)}
-              className="border-emerald-500 text-emerald-600 hover:bg-emerald-50"
-            >
-              <Users className="w-4 h-4 mr-2" />
-              Pick Leads
-            </Button>
-          )}
-
-          {selectedRows.length > 0 && (isAdmin || isSalesHead || isSalesManager) && (
+          {selectedRows.length > 0 && (
             <Button onClick={() => setShowAssign(true)}>
               <Users className="w-4 h-4 mr-2" />
               Assign ({selectedRows.length})
@@ -194,12 +181,10 @@ export default function MasterData() {
             Download
           </Button>
 
-          {isAdmin && (
-            <Button variant="outline" onClick={() => setShowAudit(true)}>
-              <History className="w-4 h-4 mr-2" />
-              Audit Log
-            </Button>
-          )}
+          <Button variant="outline" onClick={() => setShowAudit(true)}>
+            <History className="w-4 h-4 mr-2" />
+            Audit Log
+          </Button>
         </div>
       </div>
 
