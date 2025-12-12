@@ -108,6 +108,7 @@ export default function ClientMasterSheet() {
     updated_date: true
   });
   const [addRowOpen, setAddRowOpen] = useState(false);
+  const [lastClickedIndex, setLastClickedIndex] = useState(null);
 
   const queryClient = useQueryClient();
   const tableRef = React.useRef(null);
@@ -279,29 +280,39 @@ export default function ClientMasterSheet() {
     setSelectedLeads(checked ? filteredLeads.map(l => l.id) : []);
   };
 
-  const handleSelectLead = (leadId, checked) => {
+  const handleSelectLead = (leadId, checked, leadIndex) => {
+    setLastClickedIndex(leadIndex);
     setSelectedLeads(prev =>
       checked ? [...prev, leadId] : prev.filter(id => id !== leadId)
     );
   };
 
-  const handleRowClick = (e, leadId) => {
-    if (e.shiftKey && selectedLeads.length > 0) {
+  const handleRowClick = (e, leadId, leadIndex) => {
+    // Only handle clicks on the row itself, not on interactive elements
+    const target = e.target;
+    const isInteractive = target.closest('input, button, select, [role="combobox"]') || 
+                          target.getAttribute('role') === 'combobox' ||
+                          target.closest('[data-radix-collection-item]');
+    
+    if (isInteractive) {
+      return; // Don't handle row selection for interactive elements
+    }
+
+    if (e.shiftKey && lastClickedIndex !== null) {
       e.preventDefault();
-      // Shift+Click: Select range
-      const lastSelected = selectedLeads[selectedLeads.length - 1];
-      const lastIndex = filteredLeads.findIndex(l => l.id === lastSelected);
-      const currentIndex = filteredLeads.findIndex(l => l.id === leadId);
-      const start = Math.min(lastIndex, currentIndex);
-      const end = Math.max(lastIndex, currentIndex);
+      // Shift+Click: Select range from last clicked to current
+      const start = Math.min(lastClickedIndex, leadIndex);
+      const end = Math.max(lastClickedIndex, leadIndex);
       const rangeIds = filteredLeads.slice(start, end + 1).map(l => l.id);
-      setSelectedLeads([...new Set([...selectedLeads, ...rangeIds])]);
+      setSelectedLeads(rangeIds);
+      setLastClickedIndex(leadIndex);
     } else if (e.ctrlKey || e.metaKey) {
       e.preventDefault();
       // Ctrl/Cmd+Click: Toggle individual
       setSelectedLeads(prev =>
         prev.includes(leadId) ? prev.filter(id => id !== leadId) : [...prev, leadId]
       );
+      setLastClickedIndex(leadIndex);
     }
   };
 
@@ -462,29 +473,42 @@ export default function ClientMasterSheet() {
   }, []);
 
   const createLeadMutation = useMutation({
-    mutationFn: (data) => base44.entities.Lead.create(data),
-    onSuccess: () => {
+    mutationFn: async (data) => {
+      const result = await base44.entities.Lead.create(data);
+      return result;
+    },
+    onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['all-leads-master'] });
-      toast.success('New row added - click to edit');
+      toast.success('New row added successfully');
+      // Auto-select and focus the new row
+      setTimeout(() => {
+        if (data && data.id) {
+          setSelectedLeads([data.id]);
+        }
+      }, 100);
     },
     onError: (error) => {
       console.error('Error creating lead:', error);
-      toast.error('Failed to add row');
+      toast.error(`Failed to add row: ${error.message || 'Unknown error'}`);
     }
   });
 
-  const handleAddRow = () => {
+  const handleAddRow = async () => {
     if (createLeadMutation.isLoading) return;
     
-    createLeadMutation.mutate({
-      name: 'New Client',
-      phone: '',
-      email: '',
-      status: 'New',
-      priority: 'Medium',
-      source: 'Walk-in',
-      notes: ''
-    });
+    try {
+      await createLeadMutation.mutateAsync({
+        name: 'New Client',
+        phone: '',
+        email: '',
+        status: 'New',
+        priority: 'Medium',
+        source: 'Walk-in',
+        notes: ''
+      });
+    } catch (error) {
+      console.error('Add row error:', error);
+    }
   };
 
   const toggleColumn = (column) => {
@@ -890,16 +914,16 @@ export default function ClientMasterSheet() {
                       <TableRow 
                         key={lead.id} 
                         className={cn(
-                          "group hover:bg-slate-50",
+                          "group hover:bg-slate-50 cursor-pointer",
                           isSelected && "bg-indigo-50 hover:bg-indigo-100"
                         )}
-                        onClick={(e) => canEdit && handleRowClick(e, lead.id)}
+                        onClick={(e) => canEdit && handleRowClick(e, lead.id, leadIndex)}
                       >
                         {canEdit && (
                           <TableCell onClick={(e) => e.stopPropagation()}>
                             <Checkbox
                               checked={selectedLeads.includes(lead.id)}
-                              onCheckedChange={(checked) => handleSelectLead(lead.id, checked)}
+                              onCheckedChange={(checked) => handleSelectLead(lead.id, checked, leadIndex)}
                             />
                           </TableCell>
                         )}
