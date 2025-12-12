@@ -75,18 +75,21 @@ export default function MasterData() {
   });
 
   const isAdmin = user?.role === 'admin';
-  const isSalesHead = user?.job_title?.toLowerCase().includes('sales head');
-  const isSalesManager = user?.job_title?.toLowerCase().includes('sales manager');
-  const isSalesExecutive = user?.job_title?.toLowerCase().includes('sales executive');
 
-  // Filter data based on role
-  const visibleData = useMemo(() => {
-    if (isAdmin || isSalesHead) return masterData;
-    if (isSalesManager || isSalesExecutive) {
-      return masterData.filter(d => d.assigned_to === user?.email);
-    }
-    return [];
-  }, [masterData, user, isAdmin, isSalesHead, isSalesManager, isSalesExecutive]);
+  // Admin-only access
+  if (user && !isAdmin) {
+    return (
+      <div className="p-6 lg:p-8">
+        <div className="text-center py-16 bg-slate-50 rounded-2xl">
+          <Database className="w-12 h-12 text-slate-300 mx-auto mb-4" />
+          <h3 className="text-lg font-medium text-slate-900 mb-2">Access Denied</h3>
+          <p className="text-slate-500">Only administrators can access the Inventory Bucket.</p>
+        </div>
+      </div>
+    );
+  }
+
+  const visibleData = masterData;
 
   // Apply tab and search filters
   const filteredData = useMemo(() => {
