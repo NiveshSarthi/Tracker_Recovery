@@ -1,37 +1,84 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { base44 } from '@/api/base44Client';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Plus, Download, Upload, Trash2, Grid3x3 } from 'lucide-react';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Plus, Download, Upload, Trash2, Grid3x3, Save, Filter } from 'lucide-react';
 import { toast } from 'sonner';
 
-const INITIAL_ROWS = 100;
-const INITIAL_COLS = 26; // A-Z
+// Column configuration matching Lead entity
+const COLUMNS = [
+  { key: 'name', label: 'Name', width: 200 },
+  { key: 'phone', label: 'Phone', width: 150 },
+  { key: 'email', label: 'Email', width: 200 },
+  { key: 'status', label: 'Status', width: 150 },
+  { key: 'priority', label: 'Priority', width: 120 },
+  { key: 'source', label: 'Lead Source', width: 150 },
+  { key: 'assigned_to_email', label: 'Assigned To', width: 180 },
+  { key: 'reporting_officer_email', label: 'Reporting Officer', width: 180 },
+  { key: 'builder_id', label: 'Builder', width: 150 },
+  { key: 'notes', label: 'Notes', width: 300 },
+];
 
 export default function SpreadsheetPage() {
-  const [data, setData] = useState(() => 
-    Array(INITIAL_ROWS).fill(null).map(() => Array(INITIAL_COLS).fill(''))
-  );
   const [selectedCell, setSelectedCell] = useState(null);
   const [selectedRange, setSelectedRange] = useState(null);
   const [editingCell, setEditingCell] = useState(null);
   const [editValue, setEditValue] = useState('');
   const [copiedData, setCopiedData] = useState(null);
+  const [user, setUser] = useState(null);
   const inputRef = useRef(null);
+  const queryClient = useQueryClient();
 
-  const getColumnLabel = (index) => {
-    let label = '';
-    let num = index;
-    while (num >= 0) {
-      label = String.fromCharCode(65 + (num % 26)) + label;
-      num = Math.floor(num / 26) - 1;
-    }
-    return label;
-  };
+  useEffect(() => {
+    const fetchUser = async () => {
+      try {
+        const userData = await base44.auth.me();
+        setUser(userData);
+      } catch (e) {
+        console.log('User not authenticated');
+      }
+    };
+    fetchUser();
+  }, []);
+
+  // Fetch Leads
+  const { data: leads = [], isLoading } = useQuery({
+    queryKey: ['leads-spreadsheet'],
+    queryFn: () => base44.entities.Lead.list('-created_date', 5000),
+    enabled: !!user,
+  });
+
+  // Update Lead mutation
+  const updateLeadMutation = useMutation({
+    mutationFn: ({ id, data }) => base44.entities.Lead.update(id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['leads-spreadsheet'] });
+    },
+  });
+
+  // Create Lead mutation
+  const createLeadMutation = useMutation({
+    mutationFn: (data) => base44.entities.Lead.create(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['leads-spreadsheet'] });
+      toast.success('Row added');
+    },
+  });
+
+  // Delete Lead mutation
+  const deleteLeadMutation = useMutation({
+    mutationFn: (id) => base44.entities.Lead.delete(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['leads-spreadsheet'] });
+      toast.success('Row deleted');
+    },
+  });
 
   const handleCellClick = (row, col, e) => {
     if (e.shiftKey && selectedCell) {
-      // Range selection
       const startRow = Math.min(selectedCell.row, row);
       const endRow = Math.max(selectedCell.row, row);
       const startCol = Math.min(selectedCell.col, col);
@@ -44,15 +91,24 @@ export default function SpreadsheetPage() {
   };
 
   const handleCellDoubleClick = (row, col) => {
+    if (row >= leads.length) return;
     setEditingCell({ row, col });
-    setEditValue(data[row][col]);
+    const lead = leads[row];
+    const columnKey = COLUMNS[col].key;
+    setEditValue(lead[columnKey] || '');
     setTimeout(() => inputRef.current?.focus(), 0);
   };
 
   const handleCellChange = (row, col, value) => {
-    const newData = [...data];
-    newData[row][col] = value;
-    setData(newData);
+    if (row >= leads.length) return;
+    
+    const lead = leads[row];
+    const columnKey = COLUMNS[col].key;
+    
+    updateLeadMutation.mutate({
+      id: lead.id,
+      data: { [columnKey]: value }
+    });
   };
 
   const handleKeyDown = (e, row, col) => {
@@ -60,7 +116,7 @@ export default function SpreadsheetPage() {
       if (e.key === 'Enter') {
         handleCellChange(editingCell.row, editingCell.col, editValue);
         setEditingCell(null);
-        setSelectedCell({ row: Math.min(row + 1, INITIAL_ROWS - 1), col });
+        setSelectedCell({ row: Math.min(row + 1, leads.length - 1), col });
       } else if (e.key === 'Escape') {
         setEditingCell(null);
       }
@@ -71,13 +127,13 @@ export default function SpreadsheetPage() {
     if (e.key === 'ArrowUp' && row > 0) {
       e.preventDefault();
       setSelectedCell({ row: row - 1, col });
-    } else if (e.key === 'ArrowDown' && row < INITIAL_ROWS - 1) {
+    } else if (e.key === 'ArrowDown' && row < leads.length - 1) {
       e.preventDefault();
       setSelectedCell({ row: row + 1, col });
     } else if (e.key === 'ArrowLeft' && col > 0) {
       e.preventDefault();
       setSelectedCell({ row, col: col - 1 });
-    } else if (e.key === 'ArrowRight' && col < INITIAL_COLS - 1) {
+    } else if (e.key === 'ArrowRight' && col < COLUMNS.length - 1) {
       e.preventDefault();
       setSelectedCell({ row, col: col + 1 });
     } else if (e.key === 'Enter') {
@@ -89,70 +145,83 @@ export default function SpreadsheetPage() {
         const { startRow, endRow, startCol, endCol } = selectedRange;
         const copiedRows = [];
         for (let r = startRow; r <= endRow; r++) {
+          if (r >= leads.length) break;
           const copiedRow = [];
           for (let c = startCol; c <= endCol; c++) {
-            copiedRow.push(data[r][c]);
+            const lead = leads[r];
+            const columnKey = COLUMNS[c].key;
+            copiedRow.push(lead[columnKey] || '');
           }
           copiedRows.push(copiedRow);
         }
         setCopiedData(copiedRows);
         navigator.clipboard.writeText(copiedRows.map(r => r.join('\t')).join('\n'));
         toast.success('Copied');
-      } else {
-        setCopiedData([[data[row][col]]]);
-        navigator.clipboard.writeText(data[row][col]);
+      } else if (row < leads.length) {
+        const lead = leads[row];
+        const columnKey = COLUMNS[col].key;
+        const value = lead[columnKey] || '';
+        setCopiedData([[value]]);
+        navigator.clipboard.writeText(value);
         toast.success('Copied');
       }
     } else if ((e.ctrlKey || e.metaKey) && e.key === 'v') {
       // Paste
       e.preventDefault();
       navigator.clipboard.readText().then(text => {
-        // Parse clipboard text (TSV format - tabs separate columns, newlines separate rows)
         const rows = text.split('\n').map(line => line.split('\t'));
-        const newData = [...data];
         
-        // Add more rows if needed
-        const neededRows = row + rows.length;
-        while (newData.length < neededRows) {
-          newData.push(Array(newData[0].length).fill(''));
-        }
-        
-        // Add more columns if needed
-        const neededCols = col + Math.max(...rows.map(r => r.length));
-        if (newData[0].length < neededCols) {
-          newData.forEach(r => {
-            while (r.length < neededCols) {
-              r.push('');
-            }
-          });
-        }
-        
-        // Paste the data
         for (let r = 0; r < rows.length; r++) {
-          for (let c = 0; c < rows[r].length; c++) {
-            if (row + r < newData.length && col + c < newData[0].length) {
-              newData[row + r][col + c] = rows[r][c];
+          const currentRow = row + r;
+          if (currentRow >= leads.length) {
+            // Create new lead
+            const newLeadData = {};
+            for (let c = 0; c < rows[r].length && col + c < COLUMNS.length; c++) {
+              const columnKey = COLUMNS[col + c].key;
+              newLeadData[columnKey] = rows[r][c];
+            }
+            createLeadMutation.mutate({
+              name: newLeadData.name || 'New Client',
+              status: newLeadData.status || 'New',
+              priority: newLeadData.priority || 'Medium',
+              source: newLeadData.source || 'Walk-in',
+              ...newLeadData
+            });
+          } else {
+            // Update existing lead
+            const lead = leads[currentRow];
+            const updates = {};
+            for (let c = 0; c < rows[r].length && col + c < COLUMNS.length; c++) {
+              const columnKey = COLUMNS[col + c].key;
+              updates[columnKey] = rows[r][c];
+            }
+            if (Object.keys(updates).length > 0) {
+              updateLeadMutation.mutate({ id: lead.id, data: updates });
             }
           }
         }
         
-        setData(newData);
-        toast.success(`Pasted ${rows.length} row(s) × ${rows[0]?.length || 0} column(s)`);
+        toast.success(`Pasted ${rows.length} row(s)`);
       });
     } else if (e.key === 'Delete' || e.key === 'Backspace') {
       // Delete
       e.preventDefault();
       if (selectedRange) {
         const { startRow, endRow, startCol, endCol } = selectedRange;
-        const newData = [...data];
         for (let r = startRow; r <= endRow; r++) {
+          if (r >= leads.length) break;
+          const lead = leads[r];
+          const updates = {};
           for (let c = startCol; c <= endCol; c++) {
-            newData[r][c] = '';
+            const columnKey = COLUMNS[c].key;
+            updates[columnKey] = '';
           }
+          updateLeadMutation.mutate({ id: lead.id, data: updates });
         }
-        setData(newData);
-      } else {
-        handleCellChange(row, col, '');
+      } else if (row < leads.length) {
+        const lead = leads[row];
+        const columnKey = COLUMNS[col].key;
+        updateLeadMutation.mutate({ id: lead.id, data: { [columnKey]: '' } });
       }
     } else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey) {
       // Start typing
@@ -170,30 +239,47 @@ export default function SpreadsheetPage() {
   };
 
   const addRow = () => {
-    setData([...data, Array(INITIAL_COLS).fill('')]);
-    toast.success('Row added');
+    createLeadMutation.mutate({
+      name: 'New Client',
+      phone: '',
+      email: '',
+      status: 'New',
+      priority: 'Medium',
+      source: 'Walk-in',
+      notes: ''
+    });
   };
 
-  const addColumn = () => {
-    const newData = data.map(row => [...row, '']);
-    setData(newData);
-    toast.success('Column added');
-  };
+  const deleteSelectedRows = () => {
+    if (!selectedRange && !selectedCell) {
+      toast.error('Select rows to delete');
+      return;
+    }
 
-  const clearAll = () => {
-    if (confirm('Clear all data? This cannot be undone.')) {
-      setData(Array(INITIAL_ROWS).fill(null).map(() => Array(INITIAL_COLS).fill('')));
-      toast.success('Cleared');
+    const rowsToDelete = selectedRange 
+      ? Array.from({ length: selectedRange.endRow - selectedRange.startRow + 1 }, (_, i) => selectedRange.startRow + i)
+      : [selectedCell.row];
+
+    if (confirm(`Delete ${rowsToDelete.length} row(s)? This cannot be undone.`)) {
+      rowsToDelete.forEach(rowIndex => {
+        if (rowIndex < leads.length) {
+          deleteLeadMutation.mutate(leads[rowIndex].id);
+        }
+      });
     }
   };
 
   const exportCSV = () => {
-    const csv = data.map(row => row.map(cell => `"${cell}"`).join(',')).join('\n');
+    const headers = COLUMNS.map(col => col.label);
+    const rows = leads.map(lead => 
+      COLUMNS.map(col => lead[col.key] || '')
+    );
+    const csv = [headers, ...rows].map(row => row.map(cell => `"${cell}"`).join(',')).join('\n');
     const blob = new Blob([csv], { type: 'text/csv' });
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `spreadsheet-${new Date().toISOString().split('T')[0]}.csv`;
+    a.download = `leads-${new Date().toISOString().split('T')[0]}.csv`;
     document.body.appendChild(a);
     a.click();
     window.URL.revokeObjectURL(url);
@@ -208,22 +294,51 @@ export default function SpreadsheetPage() {
     const reader = new FileReader();
     reader.onload = (event) => {
       const text = event.target?.result;
-      const rows = text.split('\n').map(row => 
-        row.split(',').map(cell => cell.replace(/^"|"$/g, ''))
-      );
+      const rows = text.split('\n')
+        .slice(1) // Skip header
+        .map(row => row.split(',').map(cell => cell.replace(/^"|"$/g, '')))
+        .filter(row => row.some(cell => cell)); // Filter empty rows
       
-      const newData = [...data];
-      for (let r = 0; r < rows.length && r < INITIAL_ROWS; r++) {
-        for (let c = 0; c < rows[r].length && c < INITIAL_COLS; c++) {
-          newData[r][c] = rows[r][c];
-        }
-      }
-      setData(newData);
-      toast.success('Imported');
+      rows.forEach(row => {
+        const leadData = {};
+        COLUMNS.forEach((col, index) => {
+          if (row[index]) {
+            leadData[col.key] = row[index];
+          }
+        });
+        
+        createLeadMutation.mutate({
+          name: leadData.name || 'Imported Client',
+          status: leadData.status || 'New',
+          priority: leadData.priority || 'Medium',
+          source: leadData.source || 'Import',
+          ...leadData
+        });
+      });
+      
+      toast.success(`Importing ${rows.length} rows`);
     };
     reader.readAsText(file);
     e.target.value = '';
   };
+
+  if (isLoading || !user) {
+    return (
+      <div className="h-screen flex flex-col bg-white">
+        <div className="p-6">
+          <Skeleton className="h-12 w-full mb-4" />
+          <Skeleton className="h-96 w-full" />
+        </div>
+      </div>
+    );
+  }
+
+  // Add empty rows for new entries
+  const displayRows = [...leads];
+  const emptyRowsCount = Math.max(20, 100 - leads.length);
+  for (let i = 0; i < emptyRowsCount; i++) {
+    displayRows.push(null);
+  }
 
   return (
     <div className="h-screen flex flex-col bg-white">
@@ -234,21 +349,24 @@ export default function SpreadsheetPage() {
             <Grid3x3 className="w-6 h-6 text-white" />
           </div>
           <div>
-            <h1 className="text-lg font-semibold text-slate-900">Spreadsheet</h1>
-            <p className="text-xs text-slate-500">Google Sheets-like interface</p>
+            <h1 className="text-lg font-semibold text-slate-900">Inventory Bucket</h1>
+            <p className="text-xs text-slate-500">
+              {leads.length} clients • Auto-synced to database
+            </p>
           </div>
         </div>
 
         {/* Toolbar */}
         <div className="flex items-center gap-2">
-          <Button onClick={addRow} size="sm" variant="outline">
+          <Button onClick={addRow} size="sm" variant="outline" disabled={createLeadMutation.isLoading}>
             <Plus className="w-4 h-4 mr-1" />
             Add Row
           </Button>
-          <Button onClick={addColumn} size="sm" variant="outline">
-            <Plus className="w-4 h-4 mr-1" />
-            Add Column
+          <Button onClick={deleteSelectedRows} size="sm" variant="outline" className="text-red-600">
+            <Trash2 className="w-4 h-4 mr-1" />
+            Delete
           </Button>
+          <div className="w-px h-6 bg-slate-300" />
           <Button onClick={exportCSV} size="sm" variant="outline">
             <Download className="w-4 h-4 mr-1" />
             Export
@@ -262,10 +380,6 @@ export default function SpreadsheetPage() {
             </Button>
             <input type="file" accept=".csv" onChange={importCSV} className="hidden" />
           </label>
-          <Button onClick={clearAll} size="sm" variant="outline" className="text-red-600">
-            <Trash2 className="w-4 h-4 mr-1" />
-            Clear All
-          </Button>
         </div>
       </div>
 
@@ -274,30 +388,33 @@ export default function SpreadsheetPage() {
         <table className="border-collapse w-full">
           <thead className="sticky top-0 z-10">
             <tr>
-              <th className="w-12 h-8 bg-slate-100 border border-slate-300 text-xs font-medium text-slate-600"></th>
-              {Array.from({ length: data[0]?.length || INITIAL_COLS }).map((_, colIndex) => (
+              <th className="w-12 h-9 bg-slate-100 border border-slate-300 text-xs font-semibold text-slate-600"></th>
+              {COLUMNS.map((col, index) => (
                 <th
-                  key={colIndex}
-                  className="min-w-[120px] h-8 bg-slate-100 border border-slate-300 text-xs font-medium text-slate-700"
+                  key={index}
+                  className="h-9 bg-slate-100 border border-slate-300 text-xs font-semibold text-slate-700 px-2"
+                  style={{ minWidth: col.width }}
                 >
-                  {getColumnLabel(colIndex)}
+                  {col.label}
                 </th>
               ))}
             </tr>
           </thead>
           <tbody>
-            {data.map((row, rowIndex) => (
-              <tr key={rowIndex}>
-                <td className="w-12 h-8 bg-slate-100 border border-slate-300 text-center text-xs font-medium text-slate-600 sticky left-0">
+            {displayRows.map((lead, rowIndex) => (
+              <tr key={lead?.id || `empty-${rowIndex}`}>
+                <td className="w-12 h-8 bg-slate-50 border border-slate-300 text-center text-xs font-medium text-slate-600 sticky left-0">
                   {rowIndex + 1}
                 </td>
-                {row.map((cell, colIndex) => (
+                {COLUMNS.map((col, colIndex) => (
                   <td
                     key={colIndex}
                     className={cn(
-                      'min-w-[120px] h-8 border border-slate-300 p-0 relative group',
-                      isCellSelected(rowIndex, colIndex) && 'ring-2 ring-blue-500 ring-inset bg-blue-50'
+                      'h-8 border border-slate-300 p-0 relative group',
+                      isCellSelected(rowIndex, colIndex) && 'ring-2 ring-blue-500 ring-inset bg-blue-50',
+                      !lead && 'bg-slate-50/50'
                     )}
+                    style={{ minWidth: col.width }}
                     onClick={(e) => handleCellClick(rowIndex, colIndex, e)}
                     onDoubleClick={() => handleCellDoubleClick(rowIndex, colIndex)}
                     onKeyDown={(e) => handleKeyDown(e, rowIndex, colIndex)}
@@ -317,7 +434,7 @@ export default function SpreadsheetPage() {
                       />
                     ) : (
                       <div className="h-8 px-2 flex items-center text-sm overflow-hidden">
-                        {cell || ''}
+                        {lead ? (lead[col.key] || '') : ''}
                       </div>
                     )}
                   </td>
@@ -331,14 +448,22 @@ export default function SpreadsheetPage() {
       {/* Footer Help */}
       <div className="border-t border-slate-200 p-2 bg-slate-50 text-xs text-slate-600 flex items-center justify-between">
         <div className="flex items-center gap-4">
-          <span><kbd className="px-1 py-0.5 bg-white rounded border">Enter</kbd> Edit cell</span>
+          <span><kbd className="px-1 py-0.5 bg-white rounded border">Enter</kbd> Edit</span>
           <span><kbd className="px-1 py-0.5 bg-white rounded border">↑↓←→</kbd> Navigate</span>
           <span><kbd className="px-1 py-0.5 bg-white rounded border">Ctrl+C</kbd> Copy</span>
           <span><kbd className="px-1 py-0.5 bg-white rounded border">Ctrl+V</kbd> Paste</span>
-          <span><kbd className="px-1 py-0.5 bg-white rounded border">Shift+Click</kbd> Select range</span>
+          <span><kbd className="px-1 py-0.5 bg-white rounded border">Shift+Click</kbd> Range</span>
           <span><kbd className="px-1 py-0.5 bg-white rounded border">Delete</kbd> Clear</span>
         </div>
-        <span className="text-slate-500">{data.length} rows × {data[0]?.length || 0} columns</span>
+        <div className="flex items-center gap-2">
+          {(updateLeadMutation.isLoading || createLeadMutation.isLoading || deleteLeadMutation.isLoading) && (
+            <div className="flex items-center gap-2 text-blue-600">
+              <Save className="w-3 h-3 animate-spin" />
+              <span>Saving...</span>
+            </div>
+          )}
+          <span className="text-slate-500">{displayRows.length} rows × {COLUMNS.length} columns</span>
+        </div>
       </div>
     </div>
   );
