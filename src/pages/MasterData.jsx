@@ -307,7 +307,7 @@ export default function MasterData() {
           selectedRows={selectedRows}
           filters={filters}
           user={user}
-          isAdmin={isAdmin}
+          isAdmin={true}
         />
       )}
 
