@@ -63,8 +63,11 @@ export default function MasterDataSpreadsheet({
   const [showAddColumn, setShowAddColumn] = useState(false);
   const [showAddRow, setShowAddRow] = useState(false);
   const [dragSelecting, setDragSelecting] = useState(false);
+  const [dragStartRowId, setDragStartRowId] = useState(null);
+  const [dragCurrentRowId, setDragCurrentRowId] = useState(null);
 
   const tableRef = useRef(null);
+  const autoScrollInterval = useRef(null);
   const queryClient = useQueryClient();
 
   const canEdit = isAdmin || isSalesHead;
@@ -338,6 +341,94 @@ export default function MasterDataSpreadsheet({
     }
   };
 
+  // Drag selection handlers
+  const handleDragSelectStart = (rowId, e) => {
+    if (!canEdit) return;
+    e.preventDefault();
+    setDragSelecting(true);
+    setDragStartRowId(rowId);
+    setDragCurrentRowId(rowId);
+    onSelectionChange([rowId]);
+  };
+
+  const handleDragSelectMove = (rowId, e) => {
+    if (!dragSelecting || !dragStartRowId) return;
+    
+    setDragCurrentRowId(rowId);
+    
+    // Select all rows between start and current
+    const startIdx = sortedData.findIndex(d => d.id === dragStartRowId);
+    const endIdx = sortedData.findIndex(d => d.id === rowId);
+    
+    if (startIdx !== -1 && endIdx !== -1) {
+      const minIdx = Math.min(startIdx, endIdx);
+      const maxIdx = Math.max(startIdx, endIdx);
+      const rangeIds = sortedData.slice(minIdx, maxIdx + 1).map(d => d.id);
+      onSelectionChange(rangeIds);
+    }
+
+    // Auto-scroll
+    const target = e.currentTarget;
+    const rect = target.getBoundingClientRect();
+    const scrollContainer = tableRef.current?.parentElement;
+    
+    if (scrollContainer) {
+      const threshold = 50;
+      const scrollSpeed = 10;
+      
+      if (rect.top < threshold) {
+        // Scroll up
+        if (!autoScrollInterval.current) {
+          autoScrollInterval.current = setInterval(() => {
+            scrollContainer.scrollTop -= scrollSpeed;
+          }, 16);
+        }
+      } else if (rect.bottom > window.innerHeight - threshold) {
+        // Scroll down
+        if (!autoScrollInterval.current) {
+          autoScrollInterval.current = setInterval(() => {
+            scrollContainer.scrollTop += scrollSpeed;
+          }, 16);
+        }
+      } else {
+        // Stop auto-scroll
+        if (autoScrollInterval.current) {
+          clearInterval(autoScrollInterval.current);
+          autoScrollInterval.current = null;
+        }
+      }
+    }
+  };
+
+  const handleDragSelectEnd = () => {
+    setDragSelecting(false);
+    setDragStartRowId(null);
+    setDragCurrentRowId(null);
+    
+    if (autoScrollInterval.current) {
+      clearInterval(autoScrollInterval.current);
+      autoScrollInterval.current = null;
+    }
+  };
+
+  // Global mouseup listener for drag select
+  useEffect(() => {
+    if (dragSelecting) {
+      const handleMouseUp = () => handleDragSelectEnd();
+      window.addEventListener('mouseup', handleMouseUp);
+      return () => window.removeEventListener('mouseup', handleMouseUp);
+    }
+  }, [dragSelecting]);
+
+  // Cleanup auto-scroll on unmount
+  useEffect(() => {
+    return () => {
+      if (autoScrollInterval.current) {
+        clearInterval(autoScrollInterval.current);
+      }
+    };
+  }, []);
+
   const handleContextMenu = (e, rowId, colKey) => {
     if (!canEdit) return;
     e.preventDefault();
@@ -577,14 +668,33 @@ export default function MasterDataSpreadsheet({
             {sortedData.map((row, rowIdx) => (
               <tr 
                 key={row.id} 
-                className={`hover:bg-slate-50 ${selectedRows.includes(row.id) ? 'bg-blue-50' : ''}`}
+                className={`hover:bg-slate-50 ${selectedRows.includes(row.id) ? 'bg-blue-50' : ''} ${
+                  dragSelecting && dragStartRowId && dragCurrentRowId && 
+                  sortedData.findIndex(d => d.id === row.id) >= Math.min(
+                    sortedData.findIndex(d => d.id === dragStartRowId),
+                    sortedData.findIndex(d => d.id === dragCurrentRowId)
+                  ) &&
+                  sortedData.findIndex(d => d.id === row.id) <= Math.max(
+                    sortedData.findIndex(d => d.id === dragStartRowId),
+                    sortedData.findIndex(d => d.id === dragCurrentRowId)
+                  ) ? 'bg-blue-100 border-l-4 border-blue-500' : ''
+                }`}
                 onContextMenu={(e) => handleContextMenu(e, row.id, null)}
+                onMouseEnter={(e) => dragSelecting && handleDragSelectMove(row.id, e)}
               >
                 {canEdit && (
-                  <td className="px-4 py-2 border-r">
+                  <td 
+                    className="px-4 py-2 border-r cursor-pointer select-none"
+                    onMouseDown={(e) => {
+                      if (e.button === 0) { // Left click only
+                        handleDragSelectStart(row.id, e);
+                      }
+                    }}
+                  >
                     <Checkbox
                       checked={selectedRows.includes(row.id)}
                       onCheckedChange={(checked) => handleSelectRow(row.id)}
+                      onMouseDown={(e) => e.stopPropagation()}
                     />
                   </td>
                 )}
