@@ -29,6 +29,13 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 
 const masterDataSections = [
   {
@@ -311,58 +318,56 @@ export default function InventoryBucket() {
         })}
       </div>
 
-      {/* Detail Modal/Section (if a section is selected) */}
-      {selectedSection && (
-        <Card className="border-2 border-indigo-200 bg-white shadow-2xl">
-          <CardHeader className="border-b bg-gradient-to-r from-indigo-50 to-purple-50">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-4">
-                <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${selectedSection.color} flex items-center justify-center shadow-lg`}>
-                  {React.createElement(selectedSection.icon, { className: "w-6 h-6 text-white" })}
+      {/* Detail Dialog */}
+      <Dialog open={!!selectedSection} onOpenChange={(open) => !open && setSelectedSection(null)}>
+        <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
+          {selectedSection && (
+            <>
+              <DialogHeader>
+                <div className="flex items-center gap-4 mb-2">
+                  <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${selectedSection.color} flex items-center justify-center shadow-lg`}>
+                    {React.createElement(selectedSection.icon, { className: "w-6 h-6 text-white" })}
+                  </div>
+                  <div>
+                    <DialogTitle className="text-2xl">{selectedSection.title}</DialogTitle>
+                    <DialogDescription>{selectedSection.description}</DialogDescription>
+                  </div>
                 </div>
-                <div>
-                  <CardTitle className="text-2xl">{selectedSection.title}</CardTitle>
-                  <CardDescription>{selectedSection.description}</CardDescription>
-                </div>
-              </div>
-              <Button variant="ghost" onClick={() => setSelectedSection(null)}>
-                Close
-              </Button>
-            </div>
-          </CardHeader>
-          <CardContent className="pt-6">
-            <div className="space-y-6">
-              <div>
-                <h4 className="font-semibold text-slate-900 mb-4 flex items-center gap-2">
-                  <Tag className="w-4 h-4 text-indigo-600" />
-                  Configuration Items
-                </h4>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  {selectedSection.items.map((item, i) => (
-                    <div 
-                      key={i} 
-                      className="flex items-start gap-3 p-3 bg-slate-50 rounded-lg border border-slate-200 hover:border-indigo-200 transition-colors"
-                    >
-                      <div className="w-6 h-6 rounded-full bg-indigo-100 flex items-center justify-center flex-shrink-0 mt-0.5">
-                        <span className="text-indigo-600 text-xs font-semibold">{i + 1}</span>
-                      </div>
-                      <span className="text-sm text-slate-700">{item}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
+              </DialogHeader>
 
-              <Alert className="bg-amber-50 border-amber-200">
-                <Bell className="h-4 w-4 text-amber-600" />
-                <AlertDescription className="text-amber-900">
-                  <strong>Coming Soon:</strong> Full CRUD interface for managing these master data items. 
-                  Currently, this serves as a reference for system configuration.
-                </AlertDescription>
-              </Alert>
-            </div>
-          </CardContent>
-        </Card>
-      )}
+              <div className="space-y-6 py-4">
+                <div>
+                  <h4 className="font-semibold text-slate-900 mb-4 flex items-center gap-2">
+                    <Tag className="w-4 h-4 text-indigo-600" />
+                    Configuration Items
+                  </h4>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {selectedSection.items.map((item, i) => (
+                      <div 
+                        key={i} 
+                        className="flex items-start gap-3 p-3 bg-slate-50 rounded-lg border border-slate-200 hover:border-indigo-200 transition-colors"
+                      >
+                        <div className="w-6 h-6 rounded-full bg-indigo-100 flex items-center justify-center flex-shrink-0 mt-0.5">
+                          <span className="text-indigo-600 text-xs font-semibold">{i + 1}</span>
+                        </div>
+                        <span className="text-sm text-slate-700">{item}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <Alert className="bg-amber-50 border-amber-200">
+                  <Bell className="h-4 w-4 text-amber-600" />
+                  <AlertDescription className="text-amber-900">
+                    <strong>Coming Soon:</strong> Full CRUD interface for managing these master data items. 
+                    Currently, this serves as a reference for system configuration.
+                  </AlertDescription>
+                </Alert>
+              </div>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
 
       {/* Quick Stats Footer */}
       <Card className="border-2 border-slate-200">
