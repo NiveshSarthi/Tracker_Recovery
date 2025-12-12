@@ -18,7 +18,8 @@ import {
   EyeOff,
   ChevronDown,
   ArrowUpDown,
-  MoreHorizontal
+  MoreHorizontal,
+  ArrowRight
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -35,6 +36,7 @@ import MasterDataDownloadDialog from '@/components/masterdata/MasterDataDownload
 import MasterDataAuditPanel from '@/components/masterdata/MasterDataAuditPanel';
 import MasterDataSelfPickDialog from '@/components/masterdata/MasterDataSelfPickDialog';
 import MasterDataStatsCards from '@/components/masterdata/MasterDataStatsCards';
+import MoveToLeadsDialog from '@/components/masterdata/MoveToLeadsDialog';
 
 export default function MasterData() {
   const [user, setUser] = useState(null);
@@ -47,6 +49,7 @@ export default function MasterData() {
   const [showDownload, setShowDownload] = useState(false);
   const [showAudit, setShowAudit] = useState(false);
   const [showSelfPick, setShowSelfPick] = useState(false);
+  const [showMoveToLeads, setShowMoveToLeads] = useState(false);
 
   const queryClient = useQueryClient();
 
@@ -167,6 +170,13 @@ export default function MasterData() {
             <Button onClick={() => setShowAssign(true)}>
               <Users className="w-4 h-4 mr-2" />
               Assign ({selectedRows.length})
+            </Button>
+          )}
+
+          {selectedRows.length > 0 && !isAdmin && (
+            <Button onClick={() => setShowMoveToLeads(true)}>
+              <ArrowRight className="w-4 h-4 mr-2" />
+              Move to Leads ({selectedRows.length})
             </Button>
           )}
 
@@ -320,7 +330,21 @@ export default function MasterData() {
         />
       )}
 
+      {showMoveToLeads && !isAdmin && (
+        <MoveToLeadsDialog
+          open={showMoveToLeads}
+          onOpenChange={setShowMoveToLeads}
+          selectedRows={selectedRows}
+          masterData={masterData}
+          onSuccess={() => {
+            setSelectedRows([]);
+            queryClient.invalidateQueries({ queryKey: ['master-data'] });
+          }}
+          user={user}
+        />
+      )}
 
-    </div>
+
+      </div>
   );
 }
