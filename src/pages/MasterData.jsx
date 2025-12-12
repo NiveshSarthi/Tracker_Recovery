@@ -76,20 +76,12 @@ export default function MasterData() {
 
   const isAdmin = user?.role === 'admin';
 
-  // Admin-only access
-  if (user && !isAdmin) {
-    return (
-      <div className="p-6 lg:p-8">
-        <div className="text-center py-16 bg-slate-50 rounded-2xl">
-          <Database className="w-12 h-12 text-slate-300 mx-auto mb-4" />
-          <h3 className="text-lg font-medium text-slate-900 mb-2">Access Denied</h3>
-          <p className="text-slate-500">Only administrators can access the Inventory Bucket.</p>
-        </div>
-      </div>
-    );
-  }
-
-  const visibleData = masterData;
+  // Filter data based on role
+  const visibleData = useMemo(() => {
+    if (isAdmin) return masterData;
+    // Non-admins only see their assigned data
+    return masterData.filter(d => d.assigned_to === user?.email);
+  }, [masterData, user, isAdmin]);
 
   // Apply tab and search filters
   const filteredData = useMemo(() => {
@@ -164,12 +156,14 @@ export default function MasterData() {
         </div>
 
         <div className="flex gap-2">
-          <Button variant="outline" onClick={() => setShowImport(true)}>
-            <Upload className="w-4 h-4 mr-2" />
-            Import CSV
-          </Button>
+          {isAdmin && (
+            <Button variant="outline" onClick={() => setShowImport(true)}>
+              <Upload className="w-4 h-4 mr-2" />
+              Import CSV
+            </Button>
+          )}
 
-          {selectedRows.length > 0 && (
+          {selectedRows.length > 0 && isAdmin && (
             <Button onClick={() => setShowAssign(true)}>
               <Users className="w-4 h-4 mr-2" />
               Assign ({selectedRows.length})
@@ -181,10 +175,12 @@ export default function MasterData() {
             Download
           </Button>
 
-          <Button variant="outline" onClick={() => setShowAudit(true)}>
-            <History className="w-4 h-4 mr-2" />
-            Audit Log
-          </Button>
+          {isAdmin && (
+            <Button variant="outline" onClick={() => setShowAudit(true)}>
+              <History className="w-4 h-4 mr-2" />
+              Audit Log
+            </Button>
+          )}
         </div>
       </div>
 
@@ -195,9 +191,13 @@ export default function MasterData() {
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <div className="flex flex-col sm:flex-row justify-between gap-4">
           <TabsList className="bg-white border">
-            <TabsTrigger value="all">All Data ({masterData.length})</TabsTrigger>
-            <TabsTrigger value="assigned">Assigned ({stats.assigned})</TabsTrigger>
-            <TabsTrigger value="unassigned">Unassigned ({stats.unassigned})</TabsTrigger>
+            {isAdmin && (
+              <>
+                <TabsTrigger value="all">All Data ({masterData.length})</TabsTrigger>
+                <TabsTrigger value="assigned">Assigned ({stats.assigned})</TabsTrigger>
+                <TabsTrigger value="unassigned">Unassigned ({stats.unassigned})</TabsTrigger>
+              </>
+            )}
             <TabsTrigger value="my-data">My Data ({stats.myAssigned})</TabsTrigger>
           </TabsList>
 
@@ -268,7 +268,7 @@ export default function MasterData() {
             data={filteredData}
             selectedRows={selectedRows}
             onSelectionChange={setSelectedRows}
-            isAdmin={true}
+            isAdmin={isAdmin}
             isSalesHead={false}
             user={user}
             users={users}
@@ -277,7 +277,7 @@ export default function MasterData() {
       </Tabs>
 
       {/* Dialogs */}
-      {showImport && (
+      {showImport && isAdmin && (
         <MasterDataImportDialog
           open={showImport}
           onOpenChange={setShowImport}
@@ -285,7 +285,7 @@ export default function MasterData() {
         />
       )}
 
-      {showAssign && (
+      {showAssign && isAdmin && (
         <MasterDataAssignDialog
           open={showAssign}
           onOpenChange={setShowAssign}
@@ -307,11 +307,11 @@ export default function MasterData() {
           selectedRows={selectedRows}
           filters={filters}
           user={user}
-          isAdmin={true}
+          isAdmin={isAdmin}
         />
       )}
 
-      {showAudit && (
+      {showAudit && isAdmin && (
         <MasterDataAuditPanel
           open={showAudit}
           onOpenChange={setShowAudit}
