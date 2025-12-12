@@ -71,6 +71,7 @@ export default function MasterDataSpreadsheet({
   const queryClient = useQueryClient();
 
   const canEdit = isAdmin;
+  const canSelect = true; // All users can select rows
 
   // Add new row mutation
   const addRowMutation = useMutation({
@@ -343,7 +344,7 @@ export default function MasterDataSpreadsheet({
 
   // Drag selection handlers
   const handleDragSelectStart = (rowId, e) => {
-    if (!canEdit) return;
+    if (!canSelect) return;
     e.preventDefault();
     setDragSelecting(true);
     setDragStartRowId(rowId);
@@ -642,7 +643,7 @@ export default function MasterDataSpreadsheet({
         <table className="w-full text-sm border-collapse">
           <thead className="bg-slate-50 border-b border-slate-200 sticky top-0">
             <tr>
-              {canEdit && (
+              {canSelect && (
                 <th className="px-4 py-3 text-left w-12 border-r">
                   <Checkbox
                     checked={selectedRows.length === sortedData.length && sortedData.length > 0}
@@ -689,7 +690,7 @@ export default function MasterDataSpreadsheet({
                 onContextMenu={(e) => handleContextMenu(e, row.id, null)}
                 onMouseEnter={(e) => dragSelecting && handleDragSelectMove(row.id, e)}
               >
-                {canEdit && (
+                {canSelect && (
                   <td 
                     className="px-4 py-2 border-r cursor-pointer select-none"
                     onMouseDown={(e) => {
