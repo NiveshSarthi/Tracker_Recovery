@@ -33,8 +33,15 @@ import {
   Lock,
   FileSpreadsheet,
   Edit2,
-  Check
+  Check,
+  Plus
 } from 'lucide-react';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import ClientMasterFilters from '@/components/leads/ClientMasterFilters';
 import BulkAssignDialog from '@/components/leads/BulkAssignDialog';
@@ -85,6 +92,22 @@ export default function ClientMasterSheet() {
   const [contextMenu, setContextMenu] = useState(null);
   const [columnWidths, setColumnWidths] = useState({});
   const [resizingColumn, setResizingColumn] = useState(null);
+  const [visibleColumns, setVisibleColumns] = useState({
+    name: true,
+    phone: true,
+    email: true,
+    status: true,
+    priority: true,
+    source: true,
+    assigned_to_email: true,
+    reporting_officer_email: true,
+    builder_id: true,
+    import_batch: true,
+    notes: true,
+    created_date: true,
+    updated_date: true
+  });
+  const [addRowOpen, setAddRowOpen] = useState(false);
 
   const queryClient = useQueryClient();
   const tableRef = React.useRef(null);
@@ -435,6 +458,29 @@ export default function ClientMasterSheet() {
     return () => document.removeEventListener('click', handleClick);
   }, []);
 
+  const createLeadMutation = useMutation({
+    mutationFn: (data) => base44.entities.Lead.create(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['all-leads-master'] });
+      setAddRowOpen(false);
+      toast.success('New lead added');
+    },
+  });
+
+  const handleAddRow = () => {
+    createLeadMutation.mutate({
+      name: '',
+      phone: '',
+      status: 'New',
+      priority: 'Medium',
+      source: 'Walk-in'
+    });
+  };
+
+  const toggleColumn = (column) => {
+    setVisibleColumns(prev => ({ ...prev, [column]: !prev[column] }));
+  };
+
   const startEdit = (leadId, field, currentValue) => {
     if (!canEdit) return;
     setEditingCell({ leadId, field });
@@ -511,6 +557,10 @@ export default function ClientMasterSheet() {
         <div className="flex flex-wrap items-center gap-3">
           {canEdit && (
             <>
+              <Button onClick={handleAddRow} className="bg-green-600 hover:bg-green-700">
+                <Plus className="w-4 h-4 mr-2" />
+                Add Row
+              </Button>
               <Button onClick={() => setImportOpen(true)} className="bg-indigo-600 hover:bg-indigo-700">
                 <Upload className="w-4 h-4 mr-2" />
                 Import with Batch
@@ -519,6 +569,39 @@ export default function ClientMasterSheet() {
                 <Download className="w-4 h-4 mr-2" />
                 Export {selectedLeads.length > 0 && `(${selectedLeads.length})`}
               </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline">
+                    <Filter className="w-4 h-4 mr-2" />
+                    Columns
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-56">
+                  <div className="p-2 space-y-1">
+                    <div className="text-xs font-semibold text-slate-500 mb-2">Show/Hide Columns</div>
+                    {[
+                      { key: 'name', label: 'Client Name' },
+                      { key: 'phone', label: 'Phone' },
+                      { key: 'email', label: 'Email' },
+                      { key: 'status', label: 'Status' },
+                      { key: 'priority', label: 'Priority' },
+                      { key: 'source', label: 'Lead Source' },
+                      { key: 'assigned_to_email', label: 'Assigned To' },
+                      { key: 'reporting_officer_email', label: 'Reporting Officer' },
+                      { key: 'builder_id', label: 'Builder' },
+                      { key: 'import_batch', label: 'Batch' },
+                      { key: 'notes', label: 'Notes' },
+                      { key: 'created_date', label: 'Created On' },
+                      { key: 'updated_date', label: 'Last Updated' },
+                    ].map(col => (
+                      <div key={col.key} className="flex items-center gap-2 px-2 py-1 hover:bg-slate-100 rounded cursor-pointer" onClick={() => toggleColumn(col.key)}>
+                        <Checkbox checked={visibleColumns[col.key]} />
+                        <span className="text-sm">{col.label}</span>
+                      </div>
+                    ))}
+                  </div>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </>
           )}
           {selectedLeads.length > 0 && canEdit && (
@@ -632,122 +715,148 @@ export default function ClientMasterSheet() {
                       />
                     </TableHead>
                   )}
-                  <TableHead 
-                    className="cursor-pointer hover:bg-slate-100 select-none bg-slate-50 border-r"
-                    onClick={() => handleSort('name')}
-                    style={{ width: columnWidths.name || 'auto' }}
-                  >
-                    <div className="flex items-center justify-between">
-                      Client Name
-                      {sortConfig.field === 'name' && (
-                        <span className="ml-2">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>
-                      )}
-                    </div>
-                  </TableHead>
-                  <TableHead 
-                    className="cursor-pointer hover:bg-slate-100 select-none bg-slate-50 border-r"
-                    onClick={() => handleSort('phone')}
-                    style={{ width: columnWidths.phone || 'auto' }}
-                  >
-                    <div className="flex items-center justify-between">
-                      Phone
-                      {sortConfig.field === 'phone' && (
-                        <span className="ml-2">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>
-                      )}
-                    </div>
-                  </TableHead>
-                  <TableHead 
-                    className="cursor-pointer hover:bg-slate-100 select-none bg-slate-50 border-r"
-                    onClick={() => handleSort('email')}
-                    style={{ width: columnWidths.email || 'auto' }}
-                  >
-                    <div className="flex items-center justify-between">
-                      Email
-                      {sortConfig.field === 'email' && (
-                        <span className="ml-2">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>
-                      )}
-                    </div>
-                  </TableHead>
-                  <TableHead 
-                    className="cursor-pointer hover:bg-slate-100 select-none bg-slate-50 border-r"
-                    onClick={() => handleSort('status')}
-                  >
-                    <div className="flex items-center justify-between">
-                      Status
-                      {sortConfig.field === 'status' && (
-                        <span className="ml-2">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>
-                      )}
-                    </div>
-                  </TableHead>
-                  <TableHead 
-                    className="cursor-pointer hover:bg-slate-100 select-none bg-slate-50 border-r"
-                    onClick={() => handleSort('priority')}
-                  >
-                    <div className="flex items-center justify-between">
-                      Priority
-                      {sortConfig.field === 'priority' && (
-                        <span className="ml-2">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>
-                      )}
-                    </div>
-                  </TableHead>
-                  <TableHead 
-                    className="cursor-pointer hover:bg-slate-100 select-none bg-slate-50 border-r"
-                    onClick={() => handleSort('source')}
-                  >
-                    <div className="flex items-center justify-between">
-                      Lead Source
-                      {sortConfig.field === 'source' && (
-                        <span className="ml-2">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>
-                      )}
-                    </div>
-                  </TableHead>
-                  <TableHead 
-                    className="cursor-pointer hover:bg-slate-100 select-none bg-slate-50 border-r"
-                    onClick={() => handleSort('assigned_to_email')}
-                  >
-                    <div className="flex items-center justify-between">
-                      Assigned To
-                      {sortConfig.field === 'assigned_to_email' && (
-                        <span className="ml-2">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>
-                      )}
-                    </div>
-                  </TableHead>
-                  <TableHead className="bg-slate-50 border-r">Reporting Officer</TableHead>
-                  <TableHead 
-                    className="cursor-pointer hover:bg-slate-100 select-none bg-slate-50 border-r"
-                    onClick={() => handleSort('builder_id')}
-                  >
-                    <div className="flex items-center justify-between">
-                      Builder
-                      {sortConfig.field === 'builder_id' && (
-                        <span className="ml-2">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>
-                      )}
-                    </div>
-                  </TableHead>
-                  <TableHead className="bg-slate-50 border-r">Batch</TableHead>
-                  <TableHead className="bg-slate-50 border-r">Notes</TableHead>
-                  <TableHead 
-                    className="cursor-pointer hover:bg-slate-100 select-none bg-slate-50 border-r"
-                    onClick={() => handleSort('created_date')}
-                  >
-                    <div className="flex items-center justify-between">
-                      Created On
-                      {sortConfig.field === 'created_date' && (
-                        <span className="ml-2">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>
-                      )}
-                    </div>
-                  </TableHead>
-                  <TableHead 
-                    className="cursor-pointer hover:bg-slate-100 select-none bg-slate-50"
-                    onClick={() => handleSort('updated_date')}
-                  >
-                    <div className="flex items-center justify-between">
-                      Last Updated
-                      {sortConfig.field === 'updated_date' && (
-                        <span className="ml-2">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>
-                      )}
-                    </div>
-                  </TableHead>
+                  {visibleColumns.name && (
+                    <TableHead 
+                      className="cursor-pointer hover:bg-slate-100 select-none bg-slate-50 border-r"
+                      onClick={() => handleSort('name')}
+                      style={{ width: columnWidths.name || 'auto' }}
+                    >
+                      <div className="flex items-center justify-between">
+                        Client Name
+                        {sortConfig.field === 'name' && (
+                          <span className="ml-2">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>
+                        )}
+                      </div>
+                    </TableHead>
+                  )}
+                  {visibleColumns.phone && (
+                    <TableHead 
+                      className="cursor-pointer hover:bg-slate-100 select-none bg-slate-50 border-r"
+                      onClick={() => handleSort('phone')}
+                      style={{ width: columnWidths.phone || 'auto' }}
+                    >
+                      <div className="flex items-center justify-between">
+                        Phone
+                        {sortConfig.field === 'phone' && (
+                          <span className="ml-2">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>
+                        )}
+                      </div>
+                    </TableHead>
+                  )}
+                  {visibleColumns.email && (
+                    <TableHead 
+                      className="cursor-pointer hover:bg-slate-100 select-none bg-slate-50 border-r"
+                      onClick={() => handleSort('email')}
+                      style={{ width: columnWidths.email || 'auto' }}
+                    >
+                      <div className="flex items-center justify-between">
+                        Email
+                        {sortConfig.field === 'email' && (
+                          <span className="ml-2">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>
+                        )}
+                      </div>
+                    </TableHead>
+                  )}
+                  {visibleColumns.status && (
+                    <TableHead 
+                      className="cursor-pointer hover:bg-slate-100 select-none bg-slate-50 border-r"
+                      onClick={() => handleSort('status')}
+                    >
+                      <div className="flex items-center justify-between">
+                        Status
+                        {sortConfig.field === 'status' && (
+                          <span className="ml-2">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>
+                        )}
+                      </div>
+                    </TableHead>
+                  )}
+                  {visibleColumns.priority && (
+                    <TableHead 
+                      className="cursor-pointer hover:bg-slate-100 select-none bg-slate-50 border-r"
+                      onClick={() => handleSort('priority')}
+                    >
+                      <div className="flex items-center justify-between">
+                        Priority
+                        {sortConfig.field === 'priority' && (
+                          <span className="ml-2">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>
+                        )}
+                      </div>
+                    </TableHead>
+                  )}
+                  {visibleColumns.source && (
+                    <TableHead 
+                      className="cursor-pointer hover:bg-slate-100 select-none bg-slate-50 border-r"
+                      onClick={() => handleSort('source')}
+                    >
+                      <div className="flex items-center justify-between">
+                        Lead Source
+                        {sortConfig.field === 'source' && (
+                          <span className="ml-2">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>
+                        )}
+                      </div>
+                    </TableHead>
+                  )}
+                  {visibleColumns.assigned_to_email && (
+                    <TableHead 
+                      className="cursor-pointer hover:bg-slate-100 select-none bg-slate-50 border-r"
+                      onClick={() => handleSort('assigned_to_email')}
+                    >
+                      <div className="flex items-center justify-between">
+                        Assigned To
+                        {sortConfig.field === 'assigned_to_email' && (
+                          <span className="ml-2">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>
+                        )}
+                      </div>
+                    </TableHead>
+                  )}
+                  {visibleColumns.reporting_officer_email && (
+                    <TableHead className="bg-slate-50 border-r">Reporting Officer</TableHead>
+                  )}
+                  {visibleColumns.builder_id && (
+                    <TableHead 
+                      className="cursor-pointer hover:bg-slate-100 select-none bg-slate-50 border-r"
+                      onClick={() => handleSort('builder_id')}
+                    >
+                      <div className="flex items-center justify-between">
+                        Builder
+                        {sortConfig.field === 'builder_id' && (
+                          <span className="ml-2">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>
+                        )}
+                      </div>
+                    </TableHead>
+                  )}
+                  {visibleColumns.import_batch && (
+                    <TableHead className="bg-slate-50 border-r">Batch</TableHead>
+                  )}
+                  {visibleColumns.notes && (
+                    <TableHead className="bg-slate-50 border-r">Notes</TableHead>
+                  )}
+                  {visibleColumns.created_date && (
+                    <TableHead 
+                      className="cursor-pointer hover:bg-slate-100 select-none bg-slate-50 border-r"
+                      onClick={() => handleSort('created_date')}
+                    >
+                      <div className="flex items-center justify-between">
+                        Created On
+                        {sortConfig.field === 'created_date' && (
+                          <span className="ml-2">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>
+                        )}
+                      </div>
+                    </TableHead>
+                  )}
+                  {visibleColumns.updated_date && (
+                    <TableHead 
+                      className="cursor-pointer hover:bg-slate-100 select-none bg-slate-50"
+                      onClick={() => handleSort('updated_date')}
+                    >
+                      <div className="flex items-center justify-between">
+                        Last Updated
+                        {sortConfig.field === 'updated_date' && (
+                          <span className="ml-2">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>
+                        )}
+                      </div>
+                    </TableHead>
+                  )}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -781,6 +890,7 @@ export default function ClientMasterSheet() {
                         )}
                         
                         {/* Name - Editable */}
+                        {visibleColumns.name && (
                         <TableCell>
                           {editingCell?.leadId === lead.id && editingCell?.field === 'name' ? (
                             <Input
@@ -817,11 +927,15 @@ export default function ClientMasterSheet() {
                             </div>
                           )}
                         </TableCell>
+                        )}
 
                         {/* Phone */}
-                        <TableCell className="font-mono text-sm">{lead.phone}</TableCell>
+                        {visibleColumns.phone && (
+                          <TableCell className="font-mono text-sm">{lead.phone}</TableCell>
+                        )}
 
                         {/* Email - Editable */}
+                        {visibleColumns.email && (
                         <TableCell>
                           {editingCell?.leadId === lead.id && editingCell?.field === 'email' ? (
                             <Input
@@ -858,8 +972,10 @@ export default function ClientMasterSheet() {
                             </div>
                           )}
                         </TableCell>
+                        )}
 
                         {/* Status - Dropdown */}
+                        {visibleColumns.status && (
                         <TableCell>
                           <div
                             className={cn(
@@ -893,8 +1009,10 @@ export default function ClientMasterSheet() {
                             )}
                           </div>
                         </TableCell>
+                        )}
 
                         {/* Priority - Dropdown */}
+                        {visibleColumns.priority && (
                         <TableCell>
                           <div
                             className={cn(
@@ -928,13 +1046,17 @@ export default function ClientMasterSheet() {
                             )}
                           </div>
                         </TableCell>
+                        )}
 
                         {/* Lead Source */}
-                        <TableCell>
-                          <Badge variant="outline" className="text-xs">{lead.source || '-'}</Badge>
-                        </TableCell>
+                        {visibleColumns.source && (
+                          <TableCell>
+                            <Badge variant="outline" className="text-xs">{lead.source || '-'}</Badge>
+                          </TableCell>
+                        )}
 
                         {/* Assigned To - Dropdown */}
+                        {visibleColumns.assigned_to_email && (
                         <TableCell>
                           <div
                             className={cn(
@@ -965,15 +1087,19 @@ export default function ClientMasterSheet() {
                             )}
                           </div>
                         </TableCell>
+                        )}
 
                         {/* Reporting Officer */}
-                        <TableCell>
-                          <span className="text-sm text-slate-600">
-                            {reportingOfficer?.full_name || lead.reporting_officer_email || '-'}
-                          </span>
-                        </TableCell>
+                        {visibleColumns.reporting_officer_email && (
+                          <TableCell>
+                            <span className="text-sm text-slate-600">
+                              {reportingOfficer?.full_name || lead.reporting_officer_email || '-'}
+                            </span>
+                          </TableCell>
+                        )}
 
                         {/* Builder - Dropdown */}
+                        {visibleColumns.builder_id && (
                         <TableCell>
                           <div
                             className={cn(
@@ -1004,17 +1130,21 @@ export default function ClientMasterSheet() {
                             )}
                           </div>
                         </TableCell>
+                        )}
 
                         {/* Batch */}
-                        <TableCell>
-                          {lead.import_batch && (
-                            <Badge variant="outline" className="text-xs bg-blue-50 text-blue-700 border-blue-200">
-                              {lead.import_batch}
-                            </Badge>
-                          )}
-                        </TableCell>
+                        {visibleColumns.import_batch && (
+                          <TableCell>
+                            {lead.import_batch && (
+                              <Badge variant="outline" className="text-xs bg-blue-50 text-blue-700 border-blue-200">
+                                {lead.import_batch}
+                              </Badge>
+                            )}
+                          </TableCell>
+                        )}
 
                         {/* Notes - Editable */}
+                        {visibleColumns.notes && (
                         <TableCell className="max-w-xs">
                           {editingCell?.leadId === lead.id && editingCell?.field === 'notes' ? (
                             <Input
@@ -1050,16 +1180,21 @@ export default function ClientMasterSheet() {
                             </div>
                           )}
                         </TableCell>
+                        )}
 
                         {/* Created On */}
-                        <TableCell className="text-sm text-slate-500">
-                          {lead.created_date ? format(new Date(lead.created_date), 'MMM d, yyyy') : '-'}
-                        </TableCell>
+                        {visibleColumns.created_date && (
+                          <TableCell className="text-sm text-slate-500">
+                            {lead.created_date ? format(new Date(lead.created_date), 'MMM d, yyyy') : '-'}
+                          </TableCell>
+                        )}
 
                         {/* Last Updated */}
-                        <TableCell className="text-sm text-slate-500">
-                          {lead.updated_date ? format(new Date(lead.updated_date), 'MMM d, HH:mm') : '-'}
-                        </TableCell>
+                        {visibleColumns.updated_date && (
+                          <TableCell className="text-sm text-slate-500">
+                            {lead.updated_date ? format(new Date(lead.updated_date), 'MMM d, HH:mm') : '-'}
+                          </TableCell>
+                        )}
                       </TableRow>
                     );
                   })
