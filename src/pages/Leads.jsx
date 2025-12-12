@@ -93,6 +93,9 @@ export default function Leads() {
   const [viewingLead, setViewingLead] = useState(null);
   const [statusUpdateLead, setStatusUpdateLead] = useState(null);
   const [deletingLead, setDeletingLead] = useState(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(100);
+  const [lastClickedIndex, setLastClickedIndex] = useState(null);
 
   const queryClient = useQueryClient();
 
@@ -202,6 +205,17 @@ export default function Leads() {
     return true;
   });
 
+  // Pagination
+  const totalPages = Math.ceil(filteredLeads.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const endIndex = startIndex + itemsPerPage;
+  const paginatedLeads = filteredLeads.slice(startIndex, endIndex);
+  
+  // Reset to page 1 when filters change
+  React.useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, contactStatusFilter, dateFilter]);
+
   const stats = {
     total: visibleLeads.length,
     notContacted: visibleLeads.filter(l => !l.contact_status || l.contact_status === 'not_contacted').length,
@@ -217,9 +231,13 @@ export default function Leads() {
   };
 
   const exportToCSV = () => {
+    const leadsToExport = selectedLeads.length > 0 
+      ? filteredLeads.filter(l => selectedLeads.includes(l.id))
+      : filteredLeads;
+      
     const csv = [
       ['Lead Name', 'Phone', 'Email', 'Status', 'Priority', 'Source', 'Assigned To', 'Created Date'].join(','),
-      ...filteredLeads.map(l => [
+      ...leadsToExport.map(l => [
         l.lead_name,
         l.phone,
         l.email || '',
@@ -237,25 +255,56 @@ export default function Leads() {
     a.href = url;
     a.download = `leads-${format(new Date(), 'yyyy-MM-dd')}.csv`;
     a.click();
-    toast.success('Leads exported to CSV');
+    
+    if (selectedLeads.length > 0) {
+      toast.success(`${selectedLeads.length} selected lead(s) exported to CSV`);
+    } else {
+      toast.success('All leads exported to CSV');
+    }
   };
 
   const getUserName = (email) => getUserDisplayByEmail(email, allUsers);
   const getInitials = (name) => name?.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2) || '??';
 
-  const handleSelectLead = (leadId) => {
-    setSelectedLeads(prev => 
-      prev.includes(leadId) 
-        ? prev.filter(id => id !== leadId)
-        : [...prev, leadId]
-    );
+  const handleSelectLead = (leadId, index, event) => {
+    if (event?.shiftKey && lastClickedIndex !== null) {
+      // Shift+Click: Select range
+      const start = Math.min(lastClickedIndex, index);
+      const end = Math.max(lastClickedIndex, index);
+      const rangeIds = filteredLeads.slice(start, end + 1).map(l => l.id);
+      
+      setSelectedLeads(prev => {
+        const newSelection = [...prev];
+        rangeIds.forEach(id => {
+          if (!newSelection.includes(id)) {
+            newSelection.push(id);
+          }
+        });
+        return newSelection;
+      });
+    } else if (event?.ctrlKey || event?.metaKey) {
+      // Ctrl/Cmd+Click: Toggle individual selection
+      setSelectedLeads(prev => 
+        prev.includes(leadId) 
+          ? prev.filter(id => id !== leadId)
+          : [...prev, leadId]
+      );
+    } else {
+      // Regular click: Toggle single selection
+      setSelectedLeads(prev => 
+        prev.includes(leadId) 
+          ? prev.filter(id => id !== leadId)
+          : [...prev, leadId]
+      );
+    }
+    setLastClickedIndex(index);
   };
 
   const handleSelectAll = () => {
-    if (selectedLeads.length === filteredLeads.length) {
+    if (selectedLeads.length === paginatedLeads.length) {
       setSelectedLeads([]);
     } else {
-      setSelectedLeads(filteredLeads.map(l => l.id));
+      setSelectedLeads(paginatedLeads.map(l => l.id));
     }
   };
 
@@ -332,7 +381,7 @@ export default function Leads() {
             <div className="flex gap-3">
               <Button variant="outline" onClick={exportToCSV} className="border-indigo-200 hover:bg-indigo-50">
                 <Download className="w-4 h-4 mr-2" />
-                Export
+                Export {selectedLeads.length > 0 ? `(${selectedLeads.length})` : ''}
               </Button>
               <Button onClick={() => setShowImportDialog(true)} className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 shadow-lg shadow-indigo-500/30">
                 <Upload className="w-4 h-4 mr-2" />
@@ -465,7 +514,23 @@ export default function Leads() {
                   <SelectItem value="month">Last 30 Days</SelectItem>
                 </SelectContent>
               </Select>
+              <Select value={itemsPerPage.toString()} onValueChange={(v) => setItemsPerPage(Number(v))}>
+                <SelectTrigger className="w-[140px] h-11 bg-white border-slate-300">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="50">50 per page</SelectItem>
+                  <SelectItem value="100">100 per page</SelectItem>
+                  <SelectItem value="200">200 per page</SelectItem>
+                  <SelectItem value="500">500 per page</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
+            {filteredLeads.length > 0 && (
+              <div className="text-sm text-slate-600 font-medium">
+                Showing {startIndex + 1}-{Math.min(endIndex, filteredLeads.length)} of {filteredLeads.length} leads
+              </div>
+            )}
           </CardContent>
         </Card>
 
@@ -523,7 +588,7 @@ export default function Leads() {
                     <TableHead className="w-12">
                       <input
                         type="checkbox"
-                        checked={selectedLeads.length === filteredLeads.length && filteredLeads.length > 0}
+                        checked={selectedLeads.length === paginatedLeads.length && paginatedLeads.length > 0}
                         onChange={handleSelectAll}
                         className="w-4 h-4 rounded border-slate-300"
                       />
@@ -537,7 +602,7 @@ export default function Leads() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {filteredLeads.map(lead => {
+                  {paginatedLeads.map((lead, index) => {
                     const StatusIcon = statusConfig[lead.status]?.icon || AlertCircle;
                     return (
                       <TableRow key={lead.id} className="hover:bg-slate-50">
@@ -545,8 +610,8 @@ export default function Leads() {
                           <input
                             type="checkbox"
                             checked={selectedLeads.includes(lead.id)}
-                            onChange={() => handleSelectLead(lead.id)}
-                            className="w-4 h-4 rounded border-slate-300"
+                            onChange={(e) => handleSelectLead(lead.id, index, e)}
+                            className="w-4 h-4 rounded border-slate-300 cursor-pointer"
                           />
                         </TableCell>
                         <TableCell>
@@ -672,24 +737,75 @@ export default function Leads() {
                   })}
                 </TableBody>
               </Table>
+              
+              {/* Pagination Controls */}
+              {totalPages > 1 && (
+                <div className="flex items-center justify-between px-6 py-4 border-t border-slate-200">
+                  <div className="text-sm text-slate-600">
+                    Page {currentPage} of {totalPages}
+                  </div>
+                  <div className="flex gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+                      disabled={currentPage === 1}
+                    >
+                      Previous
+                    </Button>
+                    {[...Array(Math.min(5, totalPages))].map((_, i) => {
+                      let pageNum;
+                      if (totalPages <= 5) {
+                        pageNum = i + 1;
+                      } else if (currentPage <= 3) {
+                        pageNum = i + 1;
+                      } else if (currentPage >= totalPages - 2) {
+                        pageNum = totalPages - 4 + i;
+                      } else {
+                        pageNum = currentPage - 2 + i;
+                      }
+                      
+                      return (
+                        <Button
+                          key={pageNum}
+                          variant={currentPage === pageNum ? "default" : "outline"}
+                          size="sm"
+                          onClick={() => setCurrentPage(pageNum)}
+                          className={currentPage === pageNum ? "bg-indigo-600 hover:bg-indigo-700" : ""}
+                        >
+                          {pageNum}
+                        </Button>
+                      );
+                    })}
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+                      disabled={currentPage === totalPages}
+                    >
+                      Next
+                    </Button>
+                  </div>
+                </div>
+              )}
             </CardContent>
           </Card>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {filteredLeads.length > 0 ? (
-              filteredLeads.map(lead => {
+            {paginatedLeads.length > 0 ? (
+              paginatedLeads.map((lead, index) => {
               const StatusIcon = statusConfig[lead.status]?.icon || AlertCircle;
               return (
                 <Card key={lead.id} className="bg-white/90 backdrop-blur-sm border-slate-200 hover:shadow-2xl hover:border-indigo-300 hover:-translate-y-1 transition-all duration-300 relative group">
                 {!isSalesMember && (
-                  <div className="absolute top-3 left-3 z-10">
-                    <input
-                      type="checkbox"
-                      checked={selectedLeads.includes(lead.id)}
-                      onChange={() => handleSelectLead(lead.id)}
-                      className="w-4 h-4 rounded border-slate-300 bg-white"
-                    />
-                  </div>
+                 <div className="absolute top-3 left-3 z-10">
+                   <input
+                     type="checkbox"
+                     checked={selectedLeads.includes(lead.id)}
+                     onChange={(e) => handleSelectLead(lead.id, index, e)}
+                     className="w-4 h-4 rounded border-slate-300 bg-white cursor-pointer"
+                   />
+                 </div>
                 )}
                 
                   <CardHeader className="pb-4 bg-gradient-to-r from-slate-50 to-blue-50 border-b border-slate-100">
