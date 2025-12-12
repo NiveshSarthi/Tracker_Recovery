@@ -77,8 +77,12 @@ export default function ClientMasterSheet() {
   const [importOpen, setImportOpen] = useState(false);
   const [editingCell, setEditingCell] = useState(null);
   const [editValue, setEditValue] = useState('');
+  const [focusedCell, setFocusedCell] = useState(null);
+  const [quickActionsOpen, setQuickActionsOpen] = useState(false);
+  const [bulkAction, setBulkAction] = useState(null);
 
   const queryClient = useQueryClient();
+  const tableRef = React.useRef(null);
 
   useEffect(() => {
     const fetchUser = async () => {
@@ -231,10 +235,27 @@ export default function ClientMasterSheet() {
     setSelectedLeads(checked ? filteredLeads.map(l => l.id) : []);
   };
 
-  const handleSelectLead = (leadId, checked) => {
-    setSelectedLeads(prev =>
-      checked ? [...prev, leadId] : prev.filter(id => id !== leadId)
-    );
+  const handleSelectLead = (leadId, checked, event) => {
+    if (event?.shiftKey && selectedLeads.length > 0) {
+      // Shift+Click: Select range
+      const lastSelected = selectedLeads[selectedLeads.length - 1];
+      const lastIndex = filteredLeads.findIndex(l => l.id === lastSelected);
+      const currentIndex = filteredLeads.findIndex(l => l.id === leadId);
+      const start = Math.min(lastIndex, currentIndex);
+      const end = Math.max(lastIndex, currentIndex);
+      const rangeIds = filteredLeads.slice(start, end + 1).map(l => l.id);
+      setSelectedLeads(prev => [...new Set([...prev, ...rangeIds])]);
+    } else if (event?.ctrlKey || event?.metaKey) {
+      // Ctrl/Cmd+Click: Toggle individual
+      setSelectedLeads(prev =>
+        prev.includes(leadId) ? prev.filter(id => id !== leadId) : [...prev, leadId]
+      );
+    } else {
+      // Normal click
+      setSelectedLeads(prev =>
+        checked ? [...prev, leadId] : prev.filter(id => id !== leadId)
+      );
+    }
   };
 
   const handleCellEdit = (leadId, field, value) => {
@@ -251,6 +272,70 @@ export default function ClientMasterSheet() {
     updateLeadMutation.mutate({ id: leadId, data: updateData });
     setEditingCell(null);
     setEditValue('');
+  };
+
+  const handleBulkEdit = (field, value) => {
+    if (!canEdit || selectedLeads.length === 0) return;
+    
+    selectedLeads.forEach(leadId => {
+      let updateData = { [field]: value };
+      
+      if (field === 'assigned_to_email' && value) {
+        const assignedUser = allUsers.find(u => u.email === value);
+        if (assignedUser?.reports_to) {
+          updateData.reporting_officer_email = assignedUser.reports_to;
+        }
+      }
+      
+      updateLeadMutation.mutate({ id: leadId, data: updateData });
+    });
+    
+    setSelectedLeads([]);
+    setBulkAction(null);
+    toast.success(`Updated ${selectedLeads.length} leads`);
+  };
+
+  const handleBulkDelete = () => {
+    if (!canEdit || selectedLeads.length === 0) return;
+    
+    if (confirm(`Delete ${selectedLeads.length} selected leads? This cannot be undone.`)) {
+      selectedLeads.forEach(leadId => {
+        base44.entities.Lead.delete(leadId);
+      });
+      setSelectedLeads([]);
+      queryClient.invalidateQueries({ queryKey: ['all-leads-master'] });
+      toast.success(`Deleted ${selectedLeads.length} leads`);
+    }
+  };
+
+  const handleKeyNavigation = (e, leadIndex, field) => {
+    const fields = ['name', 'phone', 'email', 'status', 'priority', 'source', 'assigned_to_email', 'builder_id', 'notes'];
+    const currentFieldIndex = fields.indexOf(field);
+    
+    if (e.key === 'ArrowUp' && leadIndex > 0) {
+      e.preventDefault();
+      setFocusedCell({ leadIndex: leadIndex - 1, field });
+    } else if (e.key === 'ArrowDown' && leadIndex < filteredLeads.length - 1) {
+      e.preventDefault();
+      setFocusedCell({ leadIndex: leadIndex + 1, field });
+    } else if (e.key === 'ArrowLeft' && currentFieldIndex > 0) {
+      e.preventDefault();
+      setFocusedCell({ leadIndex, field: fields[currentFieldIndex - 1] });
+    } else if (e.key === 'ArrowRight' && currentFieldIndex < fields.length - 1) {
+      e.preventDefault();
+      setFocusedCell({ leadIndex, field: fields[currentFieldIndex + 1] });
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      const lead = filteredLeads[leadIndex];
+      startEdit(lead.id, field, lead[field]);
+    } else if (e.key === 'Tab') {
+      e.preventDefault();
+      if (e.shiftKey && currentFieldIndex > 0) {
+        setFocusedCell({ leadIndex, field: fields[currentFieldIndex - 1] });
+      } else if (!e.shiftKey && currentFieldIndex < fields.length - 1) {
+        setFocusedCell({ leadIndex, field: fields[currentFieldIndex + 1] });
+      }
+    }
   };
 
   const startEdit = (leadId, field, currentValue) => {
@@ -365,10 +450,80 @@ export default function ClientMasterSheet() {
         batches={uniqueBatches}
       />
 
+      {/* Quick Actions Toolbar */}
+      {selectedLeads.length > 0 && canEdit && (
+        <Card className="border-2 border-indigo-200 bg-gradient-to-r from-indigo-50 to-purple-50">
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Badge className="bg-indigo-600 text-white px-3 py-1">
+                  {selectedLeads.length} Selected
+                </Badge>
+                <span className="text-sm text-slate-600">Quick Actions:</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Select onValueChange={(value) => handleBulkEdit('status', value)}>
+                  <SelectTrigger className="h-9 w-48 bg-white">
+                    <SelectValue placeholder="Update Status" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {statusOptions.map(status => (
+                      <SelectItem key={status} value={status}>{status}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+
+                <Select onValueChange={(value) => handleBulkEdit('priority', value)}>
+                  <SelectTrigger className="h-9 w-48 bg-white">
+                    <SelectValue placeholder="Update Priority" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {priorityOptions.map(priority => (
+                      <SelectItem key={priority} value={priority}>{priority}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+
+                <Select onValueChange={(value) => handleBulkEdit('assigned_to_email', value)}>
+                  <SelectTrigger className="h-9 w-48 bg-white">
+                    <SelectValue placeholder="Assign To" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {allUsers.filter(u => salesDeptIds.includes(u.department_id)).map(u => (
+                      <SelectItem key={u.email} value={u.email}>
+                        {u.full_name || u.email}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleBulkDelete}
+                  className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                >
+                  <X className="w-4 h-4 mr-1" />
+                  Delete
+                </Button>
+
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setSelectedLeads([])}
+                >
+                  Clear Selection
+                </Button>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       {/* Table */}
       <Card>
         <CardContent className="p-0">
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto" ref={tableRef}>
             <Table>
               <TableHeader>
                 <TableRow>
@@ -403,17 +558,24 @@ export default function ClientMasterSheet() {
                     </TableCell>
                   </TableRow>
                 ) : (
-                  filteredLeads.map((lead) => {
+                  filteredLeads.map((lead, leadIndex) => {
                     const assignedUser = allUsers.find(u => u.email === lead.assigned_to_email);
                     const reportingOfficer = allUsers.find(u => u.email === lead.reporting_officer_email);
+                    const isSelected = selectedLeads.includes(lead.id);
                     
                     return (
-                      <TableRow key={lead.id} className="group hover:bg-slate-50">
+                      <TableRow 
+                        key={lead.id} 
+                        className={cn(
+                          "group hover:bg-slate-50",
+                          isSelected && "bg-indigo-50 hover:bg-indigo-100"
+                        )}
+                      >
                         {canEdit && (
                           <TableCell>
                             <Checkbox
                               checked={selectedLeads.includes(lead.id)}
-                              onCheckedChange={(checked) => handleSelectLead(lead.id, checked)}
+                              onCheckedChange={(checked, event) => handleSelectLead(lead.id, checked, event?.nativeEvent)}
                             />
                           </TableCell>
                         )}
@@ -421,25 +583,35 @@ export default function ClientMasterSheet() {
                         {/* Name - Editable */}
                         <TableCell>
                           {editingCell?.leadId === lead.id && editingCell?.field === 'name' ? (
-                            <div className="flex items-center gap-1">
-                              <Input
-                                value={editValue}
-                                onChange={(e) => setEditValue(e.target.value)}
-                                className="h-8"
-                                autoFocus
-                                onBlur={() => handleCellEdit(lead.id, 'name', editValue)}
-                                onKeyDown={(e) => {
-                                  if (e.key === 'Enter') handleCellEdit(lead.id, 'name', editValue);
-                                  if (e.key === 'Escape') setEditingCell(null);
-                                }}
-                              />
-                            </div>
+                            <Input
+                              value={editValue}
+                              onChange={(e) => setEditValue(e.target.value)}
+                              className="h-8 min-w-[200px]"
+                              autoFocus
+                              onBlur={() => handleCellEdit(lead.id, 'name', editValue)}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') {
+                                  handleCellEdit(lead.id, 'name', editValue);
+                                  const nextIndex = leadIndex + 1;
+                                  if (nextIndex < filteredLeads.length) {
+                                    setFocusedCell({ leadIndex: nextIndex, field: 'name' });
+                                  }
+                                }
+                                if (e.key === 'Escape') setEditingCell(null);
+                              }}
+                            />
                           ) : (
                             <div
-                              className={cn("px-2 py-1 rounded flex items-center justify-between group/cell", canEdit && "cursor-pointer hover:bg-slate-100")}
-                              onClick={() => startEdit(lead.id, 'name', lead.name)}
+                              className={cn(
+                                "px-2 py-1 rounded flex items-center justify-between group/cell min-h-[32px]",
+                                canEdit && "cursor-pointer hover:bg-indigo-50",
+                                focusedCell?.leadIndex === leadIndex && focusedCell?.field === 'name' && "ring-2 ring-indigo-400"
+                              )}
+                              onClick={() => canEdit && startEdit(lead.id, 'name', lead.name)}
+                              onKeyDown={(e) => handleKeyNavigation(e, leadIndex, 'name')}
+                              tabIndex={0}
                             >
-                              <span className="font-medium">{lead.name || '-'}</span>
+                              <span className="font-medium">{lead.name || (canEdit ? 'Click to edit' : '-')}</span>
                               {canEdit && <Edit2 className="w-3 h-3 opacity-0 group-hover/cell:opacity-100 text-slate-400" />}
                             </div>
                           )}
@@ -452,78 +624,107 @@ export default function ClientMasterSheet() {
                         <TableCell>
                           {editingCell?.leadId === lead.id && editingCell?.field === 'email' ? (
                             <Input
+                              type="email"
                               value={editValue}
                               onChange={(e) => setEditValue(e.target.value)}
-                              className="h-8"
+                              className="h-8 min-w-[200px]"
                               autoFocus
                               onBlur={() => handleCellEdit(lead.id, 'email', editValue)}
                               onKeyDown={(e) => {
-                                if (e.key === 'Enter') handleCellEdit(lead.id, 'email', editValue);
+                                if (e.key === 'Enter') {
+                                  handleCellEdit(lead.id, 'email', editValue);
+                                  const nextIndex = leadIndex + 1;
+                                  if (nextIndex < filteredLeads.length) {
+                                    setFocusedCell({ leadIndex: nextIndex, field: 'email' });
+                                  }
+                                }
                                 if (e.key === 'Escape') setEditingCell(null);
                               }}
                             />
                           ) : (
                             <div
-                              className={cn("px-2 py-1 rounded text-sm", canEdit && "cursor-pointer hover:bg-slate-100")}
-                              onClick={() => startEdit(lead.id, 'email', lead.email)}
+                              className={cn(
+                                "px-2 py-1 rounded text-sm min-h-[32px] flex items-center",
+                                canEdit && "cursor-pointer hover:bg-indigo-50",
+                                focusedCell?.leadIndex === leadIndex && focusedCell?.field === 'email' && "ring-2 ring-indigo-400"
+                              )}
+                              onClick={() => canEdit && startEdit(lead.id, 'email', lead.email)}
+                              onKeyDown={(e) => handleKeyNavigation(e, leadIndex, 'email')}
+                              tabIndex={0}
                             >
-                              {lead.email || '-'}
+                              {lead.email || (canEdit ? 'Click to edit' : '-')}
                             </div>
                           )}
                         </TableCell>
 
                         {/* Status - Dropdown */}
                         <TableCell>
-                          {canEdit ? (
-                            <Select
-                              value={lead.status || 'New'}
-                              onValueChange={(value) => handleCellEdit(lead.id, 'status', value)}
-                            >
-                              <SelectTrigger className="h-8 w-40">
-                                <Badge className={cn('text-xs', statusColors[lead.status || 'New'])}>
-                                  {lead.status || 'New'}
-                                </Badge>
-                              </SelectTrigger>
-                              <SelectContent>
-                                {statusOptions.map(status => (
-                                  <SelectItem key={status} value={status}>
-                                    <Badge className={cn('text-xs', statusColors[status])}>{status}</Badge>
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                          ) : (
-                            <Badge className={cn('text-xs', statusColors[lead.status || 'New'])}>
-                              {lead.status || 'New'}
-                            </Badge>
-                          )}
+                          <div
+                            className={cn(
+                              focusedCell?.leadIndex === leadIndex && focusedCell?.field === 'status' && "ring-2 ring-indigo-400 rounded"
+                            )}
+                            onKeyDown={(e) => handleKeyNavigation(e, leadIndex, 'status')}
+                            tabIndex={0}
+                          >
+                            {canEdit ? (
+                              <Select
+                                value={lead.status || 'New'}
+                                onValueChange={(value) => handleCellEdit(lead.id, 'status', value)}
+                              >
+                                <SelectTrigger className="h-8 w-40 hover:bg-indigo-50">
+                                  <Badge className={cn('text-xs', statusColors[lead.status || 'New'])}>
+                                    {lead.status || 'New'}
+                                  </Badge>
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {statusOptions.map(status => (
+                                    <SelectItem key={status} value={status}>
+                                      <Badge className={cn('text-xs', statusColors[status])}>{status}</Badge>
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            ) : (
+                              <Badge className={cn('text-xs', statusColors[lead.status || 'New'])}>
+                                {lead.status || 'New'}
+                              </Badge>
+                            )}
+                          </div>
                         </TableCell>
 
                         {/* Priority - Dropdown */}
                         <TableCell>
-                          {canEdit ? (
-                            <Select
-                              value={lead.priority || 'Medium'}
-                              onValueChange={(value) => handleCellEdit(lead.id, 'priority', value)}
-                            >
-                              <SelectTrigger className="h-8 w-32">
-                                <Badge className={cn('text-xs', priorityColors[lead.priority || 'Medium'])}>
-                                  {lead.priority || 'Medium'}
-                                </Badge>
-                              </SelectTrigger>
-                              <SelectContent>
-                                {priorityOptions.map(priority => (
-                                  <SelectItem key={priority} value={priority}>
-                                    <Badge className={cn('text-xs', priorityColors[priority])}>{priority}</Badge>
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                          ) : (
-                            <Badge className={cn('text-xs', priorityColors[lead.priority || 'Medium'])}>
-                              {lead.priority || 'Medium'}
-                            </Badge>
-                          )}
+                          <div
+                            className={cn(
+                              focusedCell?.leadIndex === leadIndex && focusedCell?.field === 'priority' && "ring-2 ring-indigo-400 rounded"
+                            )}
+                            onKeyDown={(e) => handleKeyNavigation(e, leadIndex, 'priority')}
+                            tabIndex={0}
+                          >
+                            {canEdit ? (
+                              <Select
+                                value={lead.priority || 'Medium'}
+                                onValueChange={(value) => handleCellEdit(lead.id, 'priority', value)}
+                              >
+                                <SelectTrigger className="h-8 w-32 hover:bg-indigo-50">
+                                  <Badge className={cn('text-xs', priorityColors[lead.priority || 'Medium'])}>
+                                    {lead.priority || 'Medium'}
+                                  </Badge>
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {priorityOptions.map(priority => (
+                                    <SelectItem key={priority} value={priority}>
+                                      <Badge className={cn('text-xs', priorityColors[priority])}>{priority}</Badge>
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            ) : (
+                              <Badge className={cn('text-xs', priorityColors[lead.priority || 'Medium'])}>
+                                {lead.priority || 'Medium'}
+                              </Badge>
+                            )}
+                          </div>
                         </TableCell>
 
                         {/* Lead Source */}
@@ -533,26 +734,34 @@ export default function ClientMasterSheet() {
 
                         {/* Assigned To - Dropdown */}
                         <TableCell>
-                          {canEdit ? (
-                            <Select
-                              value={lead.assigned_to_email || 'unassigned'}
-                              onValueChange={(value) => handleCellEdit(lead.id, 'assigned_to_email', value === 'unassigned' ? null : value)}
-                            >
-                              <SelectTrigger className="h-8 w-48">
-                                <SelectValue placeholder="Unassigned" />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="unassigned">Unassigned</SelectItem>
-                                {allUsers.filter(u => salesDeptIds.includes(u.department_id)).map(u => (
-                                  <SelectItem key={u.email} value={u.email}>
-                                    {u.full_name || u.email}
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                          ) : (
-                            <span className="text-sm">{assignedUser?.full_name || lead.assigned_to_email || 'Unassigned'}</span>
-                          )}
+                          <div
+                            className={cn(
+                              focusedCell?.leadIndex === leadIndex && focusedCell?.field === 'assigned_to_email' && "ring-2 ring-indigo-400 rounded"
+                            )}
+                            onKeyDown={(e) => handleKeyNavigation(e, leadIndex, 'assigned_to_email')}
+                            tabIndex={0}
+                          >
+                            {canEdit ? (
+                              <Select
+                                value={lead.assigned_to_email || 'unassigned'}
+                                onValueChange={(value) => handleCellEdit(lead.id, 'assigned_to_email', value === 'unassigned' ? null : value)}
+                              >
+                                <SelectTrigger className="h-8 w-48 hover:bg-indigo-50">
+                                  <SelectValue placeholder="Unassigned" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="unassigned">Unassigned</SelectItem>
+                                  {allUsers.filter(u => salesDeptIds.includes(u.department_id)).map(u => (
+                                    <SelectItem key={u.email} value={u.email}>
+                                      {u.full_name || u.email}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            ) : (
+                              <span className="text-sm">{assignedUser?.full_name || lead.assigned_to_email || 'Unassigned'}</span>
+                            )}
+                          </div>
                         </TableCell>
 
                         {/* Reporting Officer */}
@@ -564,26 +773,34 @@ export default function ClientMasterSheet() {
 
                         {/* Builder - Dropdown */}
                         <TableCell>
-                          {canEdit ? (
-                            <Select
-                              value={lead.builder_id || 'none'}
-                              onValueChange={(value) => handleCellEdit(lead.id, 'builder_id', value === 'none' ? null : value)}
-                            >
-                              <SelectTrigger className="h-8 w-40">
-                                <SelectValue placeholder="None" />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="none">None</SelectItem>
-                                {builders.map(b => (
-                                  <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                          ) : (
-                            <span className="text-sm">
-                              {lead.builder_id ? builders.find(b => b.id === lead.builder_id)?.name || '-' : '-'}
-                            </span>
-                          )}
+                          <div
+                            className={cn(
+                              focusedCell?.leadIndex === leadIndex && focusedCell?.field === 'builder_id' && "ring-2 ring-indigo-400 rounded"
+                            )}
+                            onKeyDown={(e) => handleKeyNavigation(e, leadIndex, 'builder_id')}
+                            tabIndex={0}
+                          >
+                            {canEdit ? (
+                              <Select
+                                value={lead.builder_id || 'none'}
+                                onValueChange={(value) => handleCellEdit(lead.id, 'builder_id', value === 'none' ? null : value)}
+                              >
+                                <SelectTrigger className="h-8 w-40 hover:bg-indigo-50">
+                                  <SelectValue placeholder="None" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="none">None</SelectItem>
+                                  {builders.map(b => (
+                                    <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            ) : (
+                              <span className="text-sm">
+                                {lead.builder_id ? builders.find(b => b.id === lead.builder_id)?.name || '-' : '-'}
+                              </span>
+                            )}
+                          </div>
                         </TableCell>
 
                         {/* Batch */}
@@ -601,20 +818,32 @@ export default function ClientMasterSheet() {
                             <Input
                               value={editValue}
                               onChange={(e) => setEditValue(e.target.value)}
-                              className="h-8"
+                              className="h-8 min-w-[200px]"
                               autoFocus
                               onBlur={() => handleCellEdit(lead.id, 'notes', editValue)}
                               onKeyDown={(e) => {
-                                if (e.key === 'Enter') handleCellEdit(lead.id, 'notes', editValue);
+                                if (e.key === 'Enter') {
+                                  handleCellEdit(lead.id, 'notes', editValue);
+                                  const nextIndex = leadIndex + 1;
+                                  if (nextIndex < filteredLeads.length) {
+                                    setFocusedCell({ leadIndex: nextIndex, field: 'notes' });
+                                  }
+                                }
                                 if (e.key === 'Escape') setEditingCell(null);
                               }}
                             />
                           ) : (
                             <div
-                              className={cn("px-2 py-1 rounded text-sm truncate", canEdit && "cursor-pointer hover:bg-slate-100")}
-                              onClick={() => startEdit(lead.id, 'notes', lead.notes)}
+                              className={cn(
+                                "px-2 py-1 rounded text-sm truncate min-h-[32px] flex items-center",
+                                canEdit && "cursor-pointer hover:bg-indigo-50",
+                                focusedCell?.leadIndex === leadIndex && focusedCell?.field === 'notes' && "ring-2 ring-indigo-400"
+                              )}
+                              onClick={() => canEdit && startEdit(lead.id, 'notes', lead.notes)}
+                              onKeyDown={(e) => handleKeyNavigation(e, leadIndex, 'notes')}
+                              tabIndex={0}
                             >
-                              {lead.notes || '-'}
+                              {lead.notes || (canEdit ? 'Click to edit' : '-')}
                             </div>
                           )}
                         </TableCell>
