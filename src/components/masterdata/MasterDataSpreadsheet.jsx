@@ -617,11 +617,18 @@ export default function MasterDataSpreadsheet({
               )}
             </>
           )}
-          {selectedRows.length > 0 && canEdit && (
-            <Button size="sm" variant="destructive" onClick={handleBulkDelete}>
-              <Trash2 className="w-4 h-4 mr-1" />
-              Delete ({selectedRows.length})
-            </Button>
+          {selectedRows.length > 0 && (
+            <>
+              <Button size="sm" variant="outline" onClick={() => onSelectionChange([])}>
+                Clear Selection ({selectedRows.length})
+              </Button>
+              {canEdit && (
+                <Button size="sm" variant="destructive" onClick={handleBulkDelete}>
+                  <Trash2 className="w-4 h-4 mr-1" />
+                  Delete ({selectedRows.length})
+                </Button>
+              )}
+            </>
           )}
         </div>
         <div className="text-xs text-slate-600">
