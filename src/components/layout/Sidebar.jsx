@@ -72,7 +72,7 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
     { name: 'Sales Activity', icon: Target, page: 'MyActivity', salesOnly: true },
     { name: 'Sales Performance', icon: TrendingUp, page: 'SalesPerformance', salesOnly: true },
     { name: 'Leads', icon: Users, page: 'Leads', salesOnly: true },
-    { name: 'Client Master Sheet', icon: FileSpreadsheet, page: 'ClientMasterSheet', salesOnly: true, hiddenForSalesExec: true },
+    { name: 'Client Master Sheet', icon: FileSpreadsheet, page: 'InventoryBucket', salesOnly: true, hiddenForSalesExec: true },
     { name: 'Marketing', icon: Video, page: 'Marketing', marketingOnly: true },
     { name: 'Backlog', icon: Layers, page: 'Backlog' },
     { name: 'Calendar', icon: Calendar, page: 'TaskCalendar' },
