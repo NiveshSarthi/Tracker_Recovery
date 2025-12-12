@@ -27,7 +27,8 @@ import {
   Shield,
   History,
   Video,
-  TrendingUp
+  TrendingUp,
+  Database
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -79,6 +80,7 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
   ];
 
   const adminItems = [
+    { name: 'Inventory Bucket', icon: Database, page: 'InventoryBucket' },
     { name: 'Roles', icon: Shield, page: 'RoleManagement' },
     { name: 'Users', icon: Users, page: 'UserManagement' },
     { name: 'Builders', icon: Building2, page: 'BuilderManagement' },
