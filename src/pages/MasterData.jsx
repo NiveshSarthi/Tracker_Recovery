@@ -318,14 +318,7 @@ export default function MasterData() {
         />
       )}
 
-      {showSelfPick && (
-        <MasterDataSelfPickDialog
-          open={showSelfPick}
-          onOpenChange={setShowSelfPick}
-          user={user}
-          availableData={masterData.filter(d => !d.assigned_to || d.status === 'new')}
-        />
-      )}
+
     </div>
   );
 }
