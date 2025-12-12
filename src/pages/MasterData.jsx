@@ -268,8 +268,8 @@ export default function MasterData() {
             data={filteredData}
             selectedRows={selectedRows}
             onSelectionChange={setSelectedRows}
-            isAdmin={isAdmin}
-            isSalesHead={isSalesHead}
+            isAdmin={true}
+            isSalesHead={false}
             user={user}
             users={users}
           />
