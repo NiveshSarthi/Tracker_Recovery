@@ -32,11 +32,11 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { toast } from 'sonner';
-import InventoryBucketView from '@/components/inventory/InventoryBucketView';
-import InventoryImportDialog from '@/components/inventory/InventoryImportDialog';
-import InventoryLeadDialog from '@/components/inventory/InventoryLeadDialog';
-import InventoryAssignDialog from '@/components/inventory/InventoryAssignDialog';
-import InventoryDownloadDialog from '@/components/inventory/InventoryDownloadDialog';
+import InventoryBucketView from '@/components/inventory/InventoryBucketView.jsx';
+import InventoryImportDialog from '@/components/inventory/InventoryImportDialog.jsx';
+import InventoryLeadDialog from '@/components/inventory/InventoryLeadDialog.jsx';
+import InventoryAssignDialog from '@/components/inventory/InventoryAssignDialog.jsx';
+import InventoryDownloadDialog from '@/components/inventory/InventoryDownloadDialog.jsx';
 
 const bucketConfig = {
   new: { label: 'New', color: 'bg-blue-500', icon: Sparkles },
