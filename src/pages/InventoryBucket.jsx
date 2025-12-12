@@ -37,6 +37,12 @@ import {
   Plus
 } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import ClientMasterFilters from '@/components/leads/ClientMasterFilters';
 import BulkAssignDialog from '@/components/leads/BulkAssignDialog';
 import ImportLeadsWithBatch from '@/components/leads/ImportLeadsWithBatch';
@@ -479,43 +485,6 @@ export default function ClientMasterSheet() {
     if (!canEdit) return;
     setEditingCell({ leadId, field });
     setEditValue(currentValue || '');
-  };
-
-  const handleExport = async (format = 'csv') => {
-    const dataToExport = selectedLeads.length > 0
-      ? filteredLeads.filter(l => selectedLeads.includes(l.id))
-      : filteredLeads;
-
-    if (format === 'csv') {
-      const headers = ['Name', 'Phone', 'Email', 'Status', 'Priority', 'Lead Source', 'Assigned To', 'Reporting Officer', 'Builder', 'Notes', 'Batch', 'Created On', 'Last Updated'];
-      const rows = dataToExport.map(lead => [
-        lead.name || '',
-        lead.phone || '',
-        lead.email || '',
-        lead.status || '',
-        lead.priority || '',
-        lead.source || '',
-        lead.assigned_to_email || '',
-        lead.reporting_officer_email || '',
-        lead.builder_id ? builders.find(b => b.id === lead.builder_id)?.name || '' : '',
-        lead.notes || '',
-        lead.import_batch || '',
-        lead.created_date ? format(new Date(lead.created_date), 'yyyy-MM-dd') : '',
-        lead.updated_date ? format(new Date(lead.updated_date), 'yyyy-MM-dd HH:mm') : ''
-      ]);
-
-      const csv = [headers, ...rows].map(row => row.map(cell => `"${cell}"`).join(',')).join('\n');
-      const blob = new Blob([csv], { type: 'text/csv' });
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `client-master-sheet-${format(new Date(), 'yyyy-MM-dd')}.csv`;
-      document.body.appendChild(a);
-      a.click();
-      window.URL.revokeObjectURL(url);
-      a.remove();
-      toast.success('Export completed');
-    }
   };
 
   const handleExport = async (format = 'csv') => {
