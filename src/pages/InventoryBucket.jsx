@@ -106,16 +106,39 @@ export default function SpreadsheetPage() {
     } else if ((e.ctrlKey || e.metaKey) && e.key === 'v') {
       // Paste
       e.preventDefault();
-      if (copiedData) {
+      navigator.clipboard.readText().then(text => {
+        // Parse clipboard text (TSV format - tabs separate columns, newlines separate rows)
+        const rows = text.split('\n').map(line => line.split('\t'));
         const newData = [...data];
-        for (let r = 0; r < copiedData.length && row + r < INITIAL_ROWS; r++) {
-          for (let c = 0; c < copiedData[0].length && col + c < INITIAL_COLS; c++) {
-            newData[row + r][col + c] = copiedData[r][c];
+        
+        // Add more rows if needed
+        const neededRows = row + rows.length;
+        while (newData.length < neededRows) {
+          newData.push(Array(newData[0].length).fill(''));
+        }
+        
+        // Add more columns if needed
+        const neededCols = col + Math.max(...rows.map(r => r.length));
+        if (newData[0].length < neededCols) {
+          newData.forEach(r => {
+            while (r.length < neededCols) {
+              r.push('');
+            }
+          });
+        }
+        
+        // Paste the data
+        for (let r = 0; r < rows.length; r++) {
+          for (let c = 0; c < rows[r].length; c++) {
+            if (row + r < newData.length && col + c < newData[0].length) {
+              newData[row + r][col + c] = rows[r][c];
+            }
           }
         }
+        
         setData(newData);
-        toast.success('Pasted');
-      }
+        toast.success(`Pasted ${rows.length} row(s) × ${rows[0]?.length || 0} column(s)`);
+      });
     } else if (e.key === 'Delete' || e.key === 'Backspace') {
       // Delete
       e.preventDefault();
