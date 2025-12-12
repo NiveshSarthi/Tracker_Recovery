@@ -71,7 +71,7 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
     { name: 'Sales Activity', icon: Target, page: 'MyActivity', salesOnly: true },
     { name: 'Sales Performance', icon: TrendingUp, page: 'SalesPerformance', salesOnly: true },
     { name: 'Leads', icon: Users, page: 'Leads', salesOnly: true },
-    { name: 'Inventory Bucket', icon: Database, page: 'MasterData', adminOnly: true },
+    { name: 'Inventory Bucket', icon: Database, page: 'MasterData', salesOnly: true },
     { name: 'Marketing', icon: Video, page: 'Marketing', marketingOnly: true },
     { name: 'Backlog', icon: Layers, page: 'Backlog' },
     { name: 'Calendar', icon: Calendar, page: 'TaskCalendar' },
@@ -144,8 +144,8 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
           {/* Main Navigation */}
           <div className="px-3 space-y-1">
             {navItems.map((item) => {
-              // Skip sales-only items for non-sales users (unless admin)
-              if (item.salesOnly && !isSalesUser && !isAdmin) return null;
+              // Skip sales-only items for non-sales users (unless admin), except Inventory Bucket (accessible to all)
+              if (item.salesOnly && !isSalesUser && !isAdmin && item.name !== 'Inventory Bucket') return null;
               // Skip marketing-only items for non-marketing users (unless admin)
               if (item.marketingOnly && !isMarketingUser && !isAdmin) return null;
               // Skip admin-only items for non-admins
