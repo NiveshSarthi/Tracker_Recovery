@@ -37,6 +37,7 @@ import BuilderManagement from './pages/BuilderManagement';
 import MyActivity from './pages/MyActivity';
 import LogSalesActivity from './pages/LogSalesActivity';
 import InventoryBucket from './pages/InventoryBucket';
+import ClientMasterSheet from './pages/ClientMasterSheet';
 import __Layout from './Layout.jsx';
 
 
@@ -80,6 +81,7 @@ export const PAGES = {
     "MyActivity": MyActivity,
     "LogSalesActivity": LogSalesActivity,
     "InventoryBucket": InventoryBucket,
+    "ClientMasterSheet": ClientMasterSheet,
 }
 
 export const pagesConfig = {

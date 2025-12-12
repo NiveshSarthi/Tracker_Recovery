@@ -28,7 +28,8 @@ import {
   History,
   Video,
   TrendingUp,
-  Database
+  Database,
+  FileSpreadsheet
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -71,6 +72,7 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
     { name: 'Sales Activity', icon: Target, page: 'MyActivity', salesOnly: true },
     { name: 'Sales Performance', icon: TrendingUp, page: 'SalesPerformance', salesOnly: true },
     { name: 'Leads', icon: Users, page: 'Leads', salesOnly: true },
+    { name: 'Client Master Sheet', icon: FileSpreadsheet, page: 'ClientMasterSheet', salesOnly: true, hiddenForSalesExec: true },
     { name: 'Marketing', icon: Video, page: 'Marketing', marketingOnly: true },
     { name: 'Backlog', icon: Layers, page: 'Backlog' },
     { name: 'Calendar', icon: Calendar, page: 'TaskCalendar' },
