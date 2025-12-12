@@ -170,10 +170,12 @@ export default function MasterData() {
             </Button>
           )}
 
-          <Button variant="outline" onClick={() => setShowDownload(true)}>
-            <Download className="w-4 h-4 mr-2" />
-            Download
-          </Button>
+          {isAdmin && (
+            <Button variant="outline" onClick={() => setShowDownload(true)}>
+              <Download className="w-4 h-4 mr-2" />
+              Download
+            </Button>
+          )}
 
           {isAdmin && (
             <Button variant="outline" onClick={() => setShowAudit(true)}>
