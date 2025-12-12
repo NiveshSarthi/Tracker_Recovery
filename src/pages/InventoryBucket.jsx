@@ -36,12 +36,6 @@ import {
   Check,
   Plus
 } from 'lucide-react';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import ClientMasterFilters from '@/components/leads/ClientMasterFilters';
 import BulkAssignDialog from '@/components/leads/BulkAssignDialog';
@@ -524,6 +518,43 @@ export default function ClientMasterSheet() {
     }
   };
 
+  const handleExport = async (format = 'csv') => {
+    const dataToExport = selectedLeads.length > 0
+      ? filteredLeads.filter(l => selectedLeads.includes(l.id))
+      : filteredLeads;
+
+    if (format === 'csv') {
+      const headers = ['Name', 'Phone', 'Email', 'Status', 'Priority', 'Lead Source', 'Assigned To', 'Reporting Officer', 'Builder', 'Notes', 'Batch', 'Created On', 'Last Updated'];
+      const rows = dataToExport.map(lead => [
+        lead.name || '',
+        lead.phone || '',
+        lead.email || '',
+        lead.status || '',
+        lead.priority || '',
+        lead.source || '',
+        lead.assigned_to_email || '',
+        lead.reporting_officer_email || '',
+        lead.builder_id ? builders.find(b => b.id === lead.builder_id)?.name || '' : '',
+        lead.notes || '',
+        lead.import_batch || '',
+        lead.created_date ? format(new Date(lead.created_date), 'yyyy-MM-dd') : '',
+        lead.updated_date ? format(new Date(lead.updated_date), 'yyyy-MM-dd HH:mm') : ''
+      ]);
+
+      const csv = [headers, ...rows].map(row => row.map(cell => `"${cell}"`).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `client-master-sheet-${format(new Date(), 'yyyy-MM-dd')}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      a.remove();
+      toast.success('Export completed');
+    }
+  };
+
   if (isLoading || !user) {
     return (
       <div className="p-6 lg:p-8 space-y-6">
@@ -862,7 +893,7 @@ export default function ClientMasterSheet() {
               <TableBody>
                 {filteredLeads.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={canEdit ? 14 : 13} className="text-center py-12 text-slate-500">
+                    <TableCell colSpan={20} className="text-center py-12 text-slate-500">
                       No clients found. {canEdit ? 'Import or add clients to get started.' : ''}
                     </TableCell>
                   </TableRow>
