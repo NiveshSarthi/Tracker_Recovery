@@ -36,7 +36,6 @@ import Leads from './pages/Leads';
 import BuilderManagement from './pages/BuilderManagement';
 import MyActivity from './pages/MyActivity';
 import LogSalesActivity from './pages/LogSalesActivity';
-import InventoryBucket from './pages/InventoryBucket';
 import MasterData from './pages/MasterData';
 import __Layout from './Layout.jsx';
 
@@ -80,7 +79,6 @@ export const PAGES = {
     "BuilderManagement": BuilderManagement,
     "MyActivity": MyActivity,
     "LogSalesActivity": LogSalesActivity,
-    "InventoryBucket": InventoryBucket,
     "MasterData": MasterData,
 }
 
