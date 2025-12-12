@@ -47,6 +47,13 @@ Deno.serve(async (req) => {
       
       console.log('Received webhook:', JSON.stringify(body, null, 2));
       
+      // Validate secret if provided (from LeadsBridge)
+      const VERIFY_TOKEN = Deno.env.get('META_VERIFY_TOKEN') || 'base44_meta_verify_token';
+      if (body.secret && body.secret !== VERIFY_TOKEN) {
+        console.log('Invalid secret token');
+        return new Response('Invalid secret', { status: 403 });
+      }
+      
       // Handle LeadsBridge / direct format (test webhooks)
       if (body.email || body.full_name || body.phone_number) {
         // Check for duplicate
