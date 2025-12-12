@@ -23,7 +23,27 @@ Deno.serve(async (req) => {
     
     // Handle webhook data (POST request from Meta)
     if (req.method === 'POST') {
-      const body = await req.json();
+      let body;
+      const contentType = req.headers.get('content-type') || '';
+      
+      // Handle different content types
+      if (contentType.includes('application/json')) {
+        body = await req.json();
+      } else if (contentType.includes('application/x-www-form-urlencoded') || contentType.includes('multipart/form-data')) {
+        const formData = await req.formData();
+        body = {};
+        for (const [key, value] of formData.entries()) {
+          body[key] = value;
+        }
+      } else {
+        // Try JSON as fallback
+        const text = await req.text();
+        try {
+          body = JSON.parse(text);
+        } catch {
+          body = {};
+        }
+      }
       
       console.log('Received webhook:', JSON.stringify(body, null, 2));
       
