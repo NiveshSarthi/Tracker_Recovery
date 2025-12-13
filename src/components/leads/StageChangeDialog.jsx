@@ -1,0 +1,277 @@
+import React, { useState } from 'react';
+import { base44 } from '@/api/base44Client';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
+import { Loader2, ArrowRight } from 'lucide-react';
+
+const STAGE_REQUIREMENTS = {
+  contacted: [],
+  screening: ['budget', 'requirement', 'location', 'timeline'],
+  qualified: ['verified_budget'],
+  proposal: ['proposal_sent'],
+  negotiation: ['negotiation_notes'],
+  site_visit: ['visit_date'],
+  agreement: ['agreement_signed'],
+  payment: ['payment_amount', 'payment_date'],
+  closed_won: ['final_amount'],
+};
+
+export default function StageChangeDialog({ open, onOpenChange, lead, targetStage, onSuccess }) {
+  const [formData, setFormData] = useState({
+    budget: lead?.budget || '',
+    requirement: lead?.requirement || '',
+    location: lead?.location || '',
+    timeline: lead?.timeline || '',
+    verified_budget: lead?.verified_budget || '',
+    proposal_sent: lead?.proposal_sent || false,
+    negotiation_notes: lead?.negotiation_notes || '',
+    visit_date: lead?.visit_date || '',
+    agreement_signed: lead?.agreement_signed || false,
+    payment_amount: lead?.payment_amount || '',
+    payment_date: lead?.payment_date || '',
+    final_amount: lead?.final_amount || '',
+  });
+  const [errors, setErrors] = useState({});
+
+  const queryClient = useQueryClient();
+
+  const updateMutation = useMutation({
+    mutationFn: async (data) => {
+      await base44.entities.Lead.update(lead.id, data);
+      
+      // Log activity
+      await base44.entities.RELeadActivity.create({
+        lead_id: lead.id,
+        activity_type: 'stage_change',
+        notes: `Moved to ${targetStage?.label}`,
+        created_by: lead.assigned_to || lead.created_by,
+      });
+
+      return { ...lead, ...data };
+    },
+    onSuccess: (updatedLead) => {
+      queryClient.invalidateQueries({ queryKey: ['leads-management'] });
+      queryClient.invalidateQueries({ queryKey: ['lead-activities'] });
+      onSuccess?.(updatedLead);
+      setFormData({});
+      setErrors({});
+    },
+  });
+
+  const requiredFields = STAGE_REQUIREMENTS[targetStage?.key] || [];
+
+  const validate = () => {
+    const newErrors = {};
+    
+    requiredFields.forEach(field => {
+      if (!formData[field]) {
+        newErrors[field] = 'This field is required';
+      }
+    });
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
+  const handleSubmit = () => {
+    if (!validate()) return;
+
+    updateMutation.mutate({
+      ...formData,
+      status: targetStage.key,
+    });
+  };
+
+  if (!targetStage) return null;
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle>Move to: {targetStage.label}</DialogTitle>
+          <DialogDescription>
+            Complete the required information to proceed to the next stage
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-4 py-4">
+          {requiredFields.includes('budget') && (
+            <div className="space-y-2">
+              <Label>Budget *</Label>
+              <Input
+                placeholder="e.g., 50L - 75L"
+                value={formData.budget}
+                onChange={(e) => setFormData({ ...formData, budget: e.target.value })}
+              />
+              {errors.budget && <p className="text-xs text-red-600">{errors.budget}</p>}
+            </div>
+          )}
+
+          {requiredFields.includes('requirement') && (
+            <div className="space-y-2">
+              <Label>Requirement *</Label>
+              <Select
+                value={formData.requirement}
+                onValueChange={(value) => setFormData({ ...formData, requirement: value })}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select requirement" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="2bhk">2 BHK</SelectItem>
+                  <SelectItem value="3bhk">3 BHK</SelectItem>
+                  <SelectItem value="4bhk">4 BHK</SelectItem>
+                  <SelectItem value="villa">Villa</SelectItem>
+                  <SelectItem value="plot">Plot</SelectItem>
+                </SelectContent>
+              </Select>
+              {errors.requirement && <p className="text-xs text-red-600">{errors.requirement}</p>}
+            </div>
+          )}
+
+          {requiredFields.includes('location') && (
+            <div className="space-y-2">
+              <Label>Preferred Location *</Label>
+              <Input
+                placeholder="e.g., Sector 82, Gurgaon"
+                value={formData.location}
+                onChange={(e) => setFormData({ ...formData, location: e.target.value })}
+              />
+              {errors.location && <p className="text-xs text-red-600">{errors.location}</p>}
+            </div>
+          )}
+
+          {requiredFields.includes('timeline') && (
+            <div className="space-y-2">
+              <Label>Timeline *</Label>
+              <Select
+                value={formData.timeline}
+                onValueChange={(value) => setFormData({ ...formData, timeline: value })}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select timeline" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="immediate">Immediate (0-1 month)</SelectItem>
+                  <SelectItem value="short">1-3 months</SelectItem>
+                  <SelectItem value="medium">3-6 months</SelectItem>
+                  <SelectItem value="long">6+ months</SelectItem>
+                </SelectContent>
+              </Select>
+              {errors.timeline && <p className="text-xs text-red-600">{errors.timeline}</p>}
+            </div>
+          )}
+
+          {requiredFields.includes('verified_budget') && (
+            <div className="space-y-2">
+              <Label>Verified Budget *</Label>
+              <Input
+                placeholder="Confirmed budget amount"
+                value={formData.verified_budget}
+                onChange={(e) => setFormData({ ...formData, verified_budget: e.target.value })}
+              />
+              {errors.verified_budget && <p className="text-xs text-red-600">{errors.verified_budget}</p>}
+            </div>
+          )}
+
+          {requiredFields.includes('negotiation_notes') && (
+            <div className="space-y-2">
+              <Label>Negotiation Notes *</Label>
+              <Textarea
+                placeholder="Key discussion points..."
+                value={formData.negotiation_notes}
+                onChange={(e) => setFormData({ ...formData, negotiation_notes: e.target.value })}
+              />
+              {errors.negotiation_notes && <p className="text-xs text-red-600">{errors.negotiation_notes}</p>}
+            </div>
+          )}
+
+          {requiredFields.includes('visit_date') && (
+            <div className="space-y-2">
+              <Label>Site Visit Date *</Label>
+              <Input
+                type="date"
+                value={formData.visit_date}
+                onChange={(e) => setFormData({ ...formData, visit_date: e.target.value })}
+              />
+              {errors.visit_date && <p className="text-xs text-red-600">{errors.visit_date}</p>}
+            </div>
+          )}
+
+          {requiredFields.includes('payment_amount') && (
+            <div className="space-y-2">
+              <Label>Payment Amount *</Label>
+              <Input
+                placeholder="Amount received"
+                value={formData.payment_amount}
+                onChange={(e) => setFormData({ ...formData, payment_amount: e.target.value })}
+              />
+              {errors.payment_amount && <p className="text-xs text-red-600">{errors.payment_amount}</p>}
+            </div>
+          )}
+
+          {requiredFields.includes('payment_date') && (
+            <div className="space-y-2">
+              <Label>Payment Date *</Label>
+              <Input
+                type="date"
+                value={formData.payment_date}
+                onChange={(e) => setFormData({ ...formData, payment_date: e.target.value })}
+              />
+              {errors.payment_date && <p className="text-xs text-red-600">{errors.payment_date}</p>}
+            </div>
+          )}
+
+          {requiredFields.includes('final_amount') && (
+            <div className="space-y-2">
+              <Label>Final Deal Amount *</Label>
+              <Input
+                placeholder="Total amount"
+                value={formData.final_amount}
+                onChange={(e) => setFormData({ ...formData, final_amount: e.target.value })}
+              />
+              {errors.final_amount && <p className="text-xs text-red-600">{errors.final_amount}</p>}
+            </div>
+          )}
+        </div>
+
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={updateMutation.isPending}>
+            Cancel
+          </Button>
+          <Button onClick={handleSubmit} disabled={updateMutation.isPending}>
+            {updateMutation.isPending ? (
+              <>
+                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                Saving...
+              </>
+            ) : (
+              <>
+                Save & Move
+                <ArrowRight className="w-4 h-4 ml-2" />
+              </>
+            )}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

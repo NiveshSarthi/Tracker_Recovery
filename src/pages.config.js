@@ -39,6 +39,7 @@ import LogSalesActivity from './pages/LogSalesActivity';
 import MasterData from './pages/MasterData';
 import RELeadCapture from './pages/RELeadCapture';
 import RELeadsDashboard from './pages/RELeadsDashboard';
+import LeadManagement from './pages/LeadManagement';
 import __Layout from './Layout.jsx';
 
 
@@ -84,6 +85,7 @@ export const PAGES = {
     "MasterData": MasterData,
     "RELeadCapture": RELeadCapture,
     "RELeadsDashboard": RELeadsDashboard,
+    "LeadManagement": LeadManagement,
 }
 
 export const pagesConfig = {
