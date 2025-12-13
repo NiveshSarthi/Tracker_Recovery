@@ -25,7 +25,8 @@ import {
   Link as LinkIcon,
   ExternalLink,
   Copy,
-  Video
+  Video,
+  Power
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -33,6 +34,7 @@ import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Separator } from '@/components/ui/separator';
+import { Switch } from '@/components/ui/switch';
 import CommentSection from '@/components/tasks/CommentSection';
 import FileUpload from '@/components/common/FileUpload';
 import SubtaskList from '@/components/tasks/SubtaskList';
@@ -693,6 +695,31 @@ export default function TaskDetail() {
               </div>
             )}
           </div>
+          )}
+
+          {/* Recurring Task Control - Admin Only */}
+          {user?.role === 'admin' && task.is_recurring && (
+            <div className="bg-white rounded-2xl border border-slate-200 p-6">
+              <div className="flex items-center justify-between mb-3">
+                <div className="flex items-center gap-2">
+                  <Power className="w-4 h-4 text-indigo-600" />
+                  <h3 className="font-semibold text-slate-900">Recurring Task</h3>
+                </div>
+              </div>
+              <div className="flex items-center justify-between p-3 bg-slate-50 rounded-lg">
+                <div>
+                  <span className="text-sm font-medium text-slate-700 block">Enable Recurrence</span>
+                  <span className="text-xs text-slate-500">Generate future instances</span>
+                </div>
+                <Switch
+                  checked={task.recurring_enabled !== false}
+                  onCheckedChange={(checked) => {
+                    updateTaskMutation.mutate({ recurring_enabled: checked });
+                    toast.success(checked ? 'Recurrence enabled' : 'Recurrence disabled');
+                  }}
+                />
+              </div>
+            </div>
           )}
 
           {/* Recurring Task Completion Log */}
