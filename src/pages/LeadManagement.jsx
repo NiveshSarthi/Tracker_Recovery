@@ -308,10 +308,10 @@ export default function LeadManagement() {
             </p>
           </div>
         ) : (
-          <div className="h-[calc(100vh-380px)] overflow-auto">
+          <div className="h-[calc(100vh-380px)] overflow-auto relative">
             <Table>
-              <TableHeader className="sticky top-0 bg-white z-10 border-b">
-                <TableRow>
+              <TableHeader className="sticky top-0 bg-white z-20 shadow-sm">
+                <TableRow className="border-b-2">
                   <TableHead className="w-12 min-w-[3rem]">
                     <Checkbox
                       checked={selectedLeads.length === filteredLeads.length}
