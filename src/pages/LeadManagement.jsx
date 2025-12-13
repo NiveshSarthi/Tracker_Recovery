@@ -16,8 +16,10 @@ import {
   Snowflake,
   XCircle,
   Building,
-  Check
+  Check,
+  Sparkles
 } from 'lucide-react';
+import confetti from 'canvas-confetti';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -32,6 +34,12 @@ import AssignLeadDialog from '@/components/leads/AssignLeadDialog';
 import LeadTimeline from '@/components/leads/LeadTimeline';
 import LostLeadDialog from '@/components/leads/LostLeadDialog';
 import ColdLeadDialog from '@/components/leads/ColdLeadDialog';
+import LeadMetricsDashboard from '@/components/leads/LeadMetricsDashboard';
+import LeadQuickActions from '@/components/leads/LeadQuickActions';
+import LeadScoreBadge from '@/components/leads/LeadScoreBadge';
+import NextActionSuggestion from '@/components/leads/NextActionSuggestion';
+import LeadSourceBadge from '@/components/leads/LeadSourceBadge';
+import LeadProgressBar from '@/components/leads/LeadProgressBar';
 
 const STAGES = [
   { key: 'new', label: 'New', color: 'bg-slate-500' },
@@ -136,6 +144,14 @@ export default function LeadManagement() {
     }
   };
 
+  const triggerConfetti = () => {
+    confetti({
+      particleCount: 100,
+      spread: 70,
+      origin: { y: 0.6 }
+    });
+  };
+
   const filteredLeads = leads.filter(lead => {
     const matchesSearch = 
       lead.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -171,8 +187,20 @@ export default function LeadManagement() {
     }
   };
 
+  // Check for overdue leads
+  const overdueLeads = leads.filter(lead => {
+    if (!lead.next_follow_up) return false;
+    return new Date(lead.next_follow_up) < new Date();
+  });
+
   return (
-    <div className="h-screen flex bg-slate-50">
+    <div className="h-screen flex flex-col bg-slate-50">
+      {/* Top Metrics Bar */}
+      <div className="p-4 bg-white border-b">
+        <LeadMetricsDashboard leads={leads} />
+      </div>
+
+      <div className="flex-1 flex overflow-hidden">
       {/* Left Panel - Lead Repository */}
       <div className="w-96 border-r bg-white flex flex-col">
         {/* Header */}
@@ -231,6 +259,18 @@ export default function LeadManagement() {
         {/* Lead List */}
         <ScrollArea className="flex-1">
           <div className="p-2 space-y-1">
+            {filteredLeads.length === 0 && (
+              <div className="flex flex-col items-center justify-center py-12 text-center">
+                <Sparkles className="w-16 h-16 text-slate-300 mb-4" />
+                <h3 className="text-lg font-semibold text-slate-600 mb-2">No Leads Found</h3>
+                <p className="text-sm text-slate-500">
+                  {searchQuery 
+                    ? "Try adjusting your search" 
+                    : "Start by importing or creating leads"}
+                </p>
+              </div>
+            )}
+
             {filteredLeads.map(lead => (
               <div
                 key={lead.id}
@@ -339,6 +379,9 @@ export default function LeadManagement() {
                 </div>
 
                 <div className="flex gap-2">
+                  {/* Quick Actions */}
+                  <LeadQuickActions lead={selectedLead} currentUser={user} />
+
                   {/* Contact Status Toggle */}
                   <div className="flex gap-1 bg-slate-100 rounded-lg p-1">
                     <Button
