@@ -97,8 +97,13 @@ export default function LeadQuickActions({ lead, currentUser }) {
         <TooltipProvider>
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button size="sm" variant="outline" onClick={() => setCallDialogOpen(true)}>
-                <Phone className="w-4 h-4" />
+              <Button 
+                size="sm" 
+                variant="outline" 
+                onClick={() => setCallDialogOpen(true)}
+                className="rounded-full w-10 h-10 p-0 hover:bg-blue-50 hover:border-blue-300"
+              >
+                <Phone className="w-5 h-5 text-slate-700" />
               </Button>
             </TooltipTrigger>
             <TooltipContent>Call & Log</TooltipContent>
@@ -110,9 +115,9 @@ export default function LeadQuickActions({ lead, currentUser }) {
                 size="sm" 
                 variant="outline" 
                 onClick={handleWhatsApp}
-                className="text-green-600 border-green-200 hover:bg-green-50"
+                className="rounded-full w-10 h-10 p-0 hover:bg-green-50 hover:border-green-300"
               >
-                <MessageCircle className="w-4 h-4" />
+                <MessageCircle className="w-5 h-5 text-slate-700" />
               </Button>
             </TooltipTrigger>
             <TooltipContent>WhatsApp</TooltipContent>
@@ -121,8 +126,13 @@ export default function LeadQuickActions({ lead, currentUser }) {
           {lead.email && (
             <Tooltip>
               <TooltipTrigger asChild>
-                <Button size="sm" variant="outline" onClick={handleEmail}>
-                  <Mail className="w-4 h-4" />
+                <Button 
+                  size="sm" 
+                  variant="outline" 
+                  onClick={handleEmail}
+                  className="rounded-full w-10 h-10 p-0 hover:bg-purple-50 hover:border-purple-300"
+                >
+                  <Mail className="w-5 h-5 text-slate-700" />
                 </Button>
               </TooltipTrigger>
               <TooltipContent>Send Email</TooltipContent>
@@ -135,9 +145,9 @@ export default function LeadQuickActions({ lead, currentUser }) {
                 size="sm" 
                 variant="outline" 
                 onClick={() => setFollowUpDialogOpen(true)}
-                className="text-blue-600 border-blue-200 hover:bg-blue-50"
+                className="rounded-full w-10 h-10 p-0 hover:bg-indigo-50 hover:border-indigo-300"
               >
-                <Calendar className="w-4 h-4" />
+                <Calendar className="w-5 h-5 text-slate-700" />
               </Button>
             </TooltipTrigger>
             <TooltipContent>Schedule Follow-up</TooltipContent>
