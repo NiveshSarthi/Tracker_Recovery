@@ -301,7 +301,7 @@ export default function LeadManagement() {
       </div>
 
       {/* Table */}
-      <div className="flex-1 bg-white border-t">
+      <div className="flex-1 bg-white border-t overflow-hidden flex flex-col">
         {filteredLeads.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full text-center">
             <Sparkles className="w-16 h-16 text-slate-300 mb-4" />
@@ -313,7 +313,7 @@ export default function LeadManagement() {
             </p>
           </div>
         ) : (
-          <div className="h-[calc(100vh-380px)] overflow-auto relative">
+          <div className="flex-1 overflow-x-auto overflow-y-auto relative">
             <Table>
               <TableHeader className="sticky top-0 bg-white z-20 shadow-sm">
                 <TableRow className="border-b-2">
