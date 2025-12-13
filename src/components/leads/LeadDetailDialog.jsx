@@ -123,9 +123,9 @@ export default function LeadDetailDialog({
             </div>
           </DialogHeader>
 
-          <ScrollArea className="max-h-[70vh]">
+          <div className="overflow-y-auto max-h-[calc(90vh-120px)]">
             <div className="p-6">
-              <div className="grid grid-cols-[1fr,300px] gap-6">
+              <div className="grid grid-cols-[2fr,1fr] gap-6">
                 {/* Left Column - Stages + Info */}
                 <div className="space-y-6">
                   {/* Pipeline Stages */}
@@ -191,7 +191,7 @@ export default function LeadDetailDialog({
                 </div>
               </div>
             </div>
-          </ScrollArea>
+          </div>
         </DialogContent>
       </Dialog>
 
