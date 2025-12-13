@@ -65,83 +65,60 @@ export default function LeadDetailDialog({
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="max-w-5xl max-h-[90vh] p-0">
-          <DialogHeader className="p-6 pb-4 border-b">
-            <div className="flex items-start justify-between">
-              <div>
-                <div className="flex items-center gap-3 mb-2">
-                  <DialogTitle className="text-2xl">{lead.lead_name || lead.name}</DialogTitle>
-                  {lead.is_cold && (
-                    <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">
-                      <Snowflake className="w-3 h-3 mr-1" />
-                      Cold
-                    </Badge>
-                  )}
-                  {lead.status === 'lost' && (
-                    <Badge variant="outline" className="bg-red-50 text-red-700 border-red-200">
-                      LOST
-                    </Badge>
-                  )}
-                </div>
-                <div className="flex items-center gap-4 text-sm text-slate-600">
-                  {lead.phone && (
-                    <span className="flex items-center gap-1">
-                      <Phone className="w-4 h-4" />
-                      {lead.phone}
-                    </span>
-                  )}
-                  {lead.email && (
-                    <span className="flex items-center gap-1">
-                      <Mail className="w-4 h-4" />
-                      {lead.email}
-                    </span>
-                  )}
-                  {lead.location && (
-                    <span className="flex items-center gap-1">
-                      <MapPin className="w-4 h-4" />
-                      {lead.location}
-                    </span>
-                  )}
+          <DialogHeader className="p-6 pb-4 border-b bg-slate-50">
+            <div className="flex items-center justify-between">
+              <div className="flex-1">
+                <DialogTitle className="text-2xl font-bold mb-2">{lead.lead_name || lead.name}</DialogTitle>
+                <div className="flex items-center gap-1 text-sm text-slate-600">
+                  <Mail className="w-4 h-4" />
+                  <span>{lead.email || 'No email'}</span>
                 </div>
               </div>
 
-              <div className="flex gap-2">
+              <div className="flex items-center gap-3">
+                {/* Quick Action Icons */}
                 <LeadQuickActions lead={lead} currentUser={currentUser} />
 
-                <div className="flex gap-1 bg-slate-100 rounded-lg p-1">
-                  <Button
-                    size="sm"
-                    variant={lead.last_contact_date ? 'default' : 'ghost'}
-                    className={cn(
-                      "text-xs h-7",
-                      lead.last_contact_date && "bg-green-600 hover:bg-green-700"
-                    )}
-                    onClick={() => onContactToggle(lead, true)}
-                  >
-                    <CheckCircle2 className="w-3 h-3 mr-1" />
-                    Contacted
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant={!lead.last_contact_date ? 'secondary' : 'ghost'}
-                    className="text-xs h-7"
-                    onClick={() => onContactToggle(lead, false)}
-                  >
-                    <Clock className="w-3 h-3 mr-1" />
-                    Not Contacted
-                  </Button>
-                </div>
+                {/* Contact Status Buttons */}
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className={cn(
+                    "rounded-full w-10 h-10 p-0",
+                    lead.last_contact_date && "bg-green-50 border-green-300"
+                  )}
+                  onClick={() => onContactToggle(lead, !lead.last_contact_date)}
+                >
+                  <CheckCircle2 className={cn(
+                    "w-5 h-5",
+                    lead.last_contact_date ? "text-green-600" : "text-slate-400"
+                  )} />
+                </Button>
 
-                {!lead.assigned_to ? (
-                  <Button size="sm" onClick={() => setAssignDialogOpen(true)}>
-                    <User className="w-4 h-4 mr-1" />
-                    Assign
-                  </Button>
-                ) : (
-                  <Button size="sm" variant="outline" onClick={() => setAssignDialogOpen(true)}>
-                    <User className="w-4 h-4 mr-1" />
-                    Reassign
-                  </Button>
-                )}
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className={cn(
+                    "rounded-full w-10 h-10 p-0",
+                    !lead.last_contact_date && "bg-orange-50 border-orange-300"
+                  )}
+                  onClick={() => onContactToggle(lead, false)}
+                >
+                  <Clock className={cn(
+                    "w-5 h-5",
+                    !lead.last_contact_date ? "text-orange-600" : "text-slate-400"
+                  )} />
+                </Button>
+
+                {/* Assign Button */}
+                <Button 
+                  size="sm" 
+                  className="bg-slate-900 hover:bg-slate-800 text-white rounded-lg px-4"
+                  onClick={() => setAssignDialogOpen(true)}
+                >
+                  <User className="w-4 h-4 mr-2" />
+                  {!lead.assigned_to ? 'Assign' : 'Reassign'}
+                </Button>
               </div>
             </div>
           </DialogHeader>
