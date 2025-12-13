@@ -14,11 +14,10 @@ import { toast } from 'sonner';
 
 export default function FacebookWebhookInfo() {
   const [copied, setCopied] = useState(false);
-  const [customUrl, setCustomUrl] = useState('');
   
+  const productionUrl = 'https://tracker.niveshsarthi.com/api/functions/metaWebhook';
   const isPreview = window.location.hostname.includes('preview-sandbox');
-  const currentUrl = `${window.location.origin}/api/functions/metaWebhook`;
-  const webhookUrl = customUrl || currentUrl;
+  const webhookUrl = isPreview ? productionUrl : `${window.location.origin}/api/functions/metaWebhook`;
   
   const copyToClipboard = () => {
     navigator.clipboard.writeText(webhookUrl);
@@ -61,32 +60,13 @@ export default function FacebookWebhookInfo() {
 
           {/* Preview Warning */}
           {isPreview && (
-            <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
               <div className="flex items-start gap-2">
-                <Info className="w-5 h-5 text-red-600 mt-0.5 flex-shrink-0" />
+                <Info className="w-5 h-5 text-blue-600 mt-0.5 flex-shrink-0" />
                 <div>
-                  <h4 className="font-semibold text-red-900 mb-2">⚠️ Webhooks Don't Work in Preview Mode</h4>
-                  <p className="text-sm text-red-800 mb-3">
-                    External services cannot reach preview URLs. You must deploy your app to production first.
+                  <p className="text-sm text-blue-800">
+                    You're viewing this in preview mode. The URL below is your production webhook URL.
                   </p>
-                  <div className="bg-white rounded-lg p-3 mb-3">
-                    <p className="text-sm font-semibold text-slate-900 mb-2">Steps to get your production URL:</p>
-                    <ol className="text-sm text-slate-700 space-y-1 list-decimal list-inside">
-                      <li>Deploy your app to production from the Base44 dashboard</li>
-                      <li>Your webhook URL will be: <code className="bg-slate-100 px-1 py-0.5 rounded text-xs">https://YOUR-APP-NAME.base44.app/api/functions/metaWebhook</code></li>
-                      <li>Use that production URL in LeadsBridge</li>
-                    </ol>
-                  </div>
-                  <p className="text-xs text-red-700 font-medium">
-                    💡 Or manually enter your production URL below to copy it:
-                  </p>
-                  <input
-                    type="text"
-                    placeholder="https://your-app.base44.app/api/functions/metaWebhook"
-                    value={customUrl}
-                    onChange={(e) => setCustomUrl(e.target.value)}
-                    className="w-full px-3 py-2 border rounded-lg text-sm font-mono mt-2"
-                  />
                 </div>
               </div>
             </div>
@@ -96,14 +76,13 @@ export default function FacebookWebhookInfo() {
           <div className="space-y-2">
             <label className="text-sm font-semibold text-slate-900 flex items-center gap-2">
               <Webhook className="w-4 h-4" />
-              Webhook URL {isPreview && customUrl && <Badge variant="secondary" className="text-xs">Production URL</Badge>}
+              Production Webhook URL
             </label>
             <div className="flex gap-2">
               <input
                 type="text"
                 value={webhookUrl}
-                readOnly={!isPreview}
-                onChange={(e) => !isPreview && setCustomUrl(e.target.value)}
+                readOnly
                 className="flex-1 px-3 py-2 bg-slate-50 border rounded-lg text-sm font-mono"
               />
               <Button
