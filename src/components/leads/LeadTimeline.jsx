@@ -67,7 +67,18 @@ export default function LeadTimeline({ leadId, currentUser }) {
     addNoteMutation.mutate(newNote.trim());
   };
 
-  // Group activities by time period
+  // Deduplicate activities by ID
+  const uniqueActivities = useMemo(() => {
+    const seen = new Set();
+    return activities.filter(activity => {
+      if (!activity.id) return false; // Block rendering if no ID
+      if (seen.has(activity.id)) return false;
+      seen.add(activity.id);
+      return true;
+    });
+  }, [activities]);
+
+  // Group unique activities by time period
   const groupedActivities = useMemo(() => {
     const groups = {
       today: [],
@@ -75,7 +86,7 @@ export default function LeadTimeline({ leadId, currentUser }) {
       earlier: []
     };
 
-    activities.forEach(activity => {
+    uniqueActivities.forEach(activity => {
       const date = new Date(activity.created_date);
       if (isToday(date)) {
         groups.today.push(activity);
@@ -87,36 +98,39 @@ export default function LeadTimeline({ leadId, currentUser }) {
     });
 
     return groups;
-  }, [activities]);
+  }, [uniqueActivities]);
 
   return (
-    <div className="space-y-4">
-      <h3 className="font-semibold text-slate-900">Activity Timeline</h3>
-
-      {/* Add Note - Sticky Input */}
-      <div className="flex gap-2 pb-4 border-b">
-        <Input
-          placeholder="Add a note or log an activity..."
-          value={newNote}
-          onChange={(e) => setNewNote(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && !e.shiftKey) {
-              e.preventDefault();
-              handleAddNote();
-            }
-          }}
-        />
-        <Button
-          size="icon"
-          onClick={handleAddNote}
-          disabled={!newNote.trim() || addNoteMutation.isPending}
-        >
-          <Send className="w-4 h-4" />
-        </Button>
+    <div className="bg-white rounded-xl border overflow-hidden">
+      <div className="p-4 border-b bg-slate-50">
+        <h3 className="font-semibold text-slate-900">Activity Timeline</h3>
       </div>
+      
+      <div className="p-4 space-y-4">
+        {/* Add Note - Sticky Input */}
+        <div className="flex gap-2 pb-4 border-b">
+          <Input
+            placeholder="Add a note or log an activity..."
+            value={newNote}
+            onChange={(e) => setNewNote(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                handleAddNote();
+              }
+            }}
+          />
+          <Button
+            size="icon"
+            onClick={handleAddNote}
+            disabled={!newNote.trim() || addNoteMutation.isPending}
+          >
+            <Send className="w-4 h-4" />
+          </Button>
+        </div>
 
-      {/* Timeline */}
-      <ScrollArea className="h-[400px] pr-4">
+        {/* Timeline */}
+        <ScrollArea className="h-[400px] pr-4">
         <div className="space-y-6">
           {/* Today */}
           {groupedActivities.today.length > 0 && (
@@ -280,7 +294,7 @@ export default function LeadTimeline({ leadId, currentUser }) {
             </div>
           )}
 
-          {activities.length === 0 && (
+          {uniqueActivities.length === 0 && (
             <div className="text-center py-8 text-slate-400">
               <MessageSquare className="w-12 h-12 mx-auto mb-3 text-slate-300" />
               <p className="text-sm">No activity yet</p>
@@ -288,7 +302,8 @@ export default function LeadTimeline({ leadId, currentUser }) {
             </div>
           )}
         </div>
-      </ScrollArea>
+        </ScrollArea>
+      </div>
     </div>
   );
 }

@@ -180,14 +180,7 @@ export default function LeadDetailDialog({
               </div>
 
               {/* Timeline */}
-              <div className="bg-white rounded-xl border overflow-hidden">
-                <div className="p-4 border-b bg-slate-50">
-                  <h3 className="font-semibold text-slate-900">Activity Timeline</h3>
-                </div>
-                <div className="p-4">
-                  <LeadTimeline leadId={lead.id} currentUser={currentUser} />
-                </div>
-              </div>
+              <LeadTimeline leadId={lead.id} currentUser={currentUser} />
 
               {/* Action Buttons */}
               <div className="flex gap-3">
