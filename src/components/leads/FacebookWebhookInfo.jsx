@@ -14,8 +14,11 @@ import { toast } from 'sonner';
 
 export default function FacebookWebhookInfo() {
   const [copied, setCopied] = useState(false);
+  const [customUrl, setCustomUrl] = useState('');
   
-  const webhookUrl = `${window.location.origin}/api/functions/metaWebhook`;
+  const isPreview = window.location.hostname.includes('preview-sandbox');
+  const currentUrl = `${window.location.origin}/api/functions/metaWebhook`;
+  const webhookUrl = customUrl || currentUrl;
   
   const copyToClipboard = () => {
     navigator.clipboard.writeText(webhookUrl);
@@ -56,17 +59,40 @@ export default function FacebookWebhookInfo() {
             </p>
           </div>
 
+          {/* Preview Warning */}
+          {isPreview && (
+            <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
+              <div className="flex items-start gap-2">
+                <Info className="w-5 h-5 text-amber-600 mt-0.5 flex-shrink-0" />
+                <div>
+                  <h4 className="font-semibold text-amber-900 mb-1">Using Preview Mode</h4>
+                  <p className="text-sm text-amber-800 mb-2">
+                    The URL below is for preview only. For LeadsBridge integration, enter your production app URL:
+                  </p>
+                  <input
+                    type="text"
+                    placeholder="https://your-app.base44.app/api/functions/metaWebhook"
+                    value={customUrl}
+                    onChange={(e) => setCustomUrl(e.target.value)}
+                    className="w-full px-3 py-2 border rounded-lg text-sm font-mono"
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* Webhook URL */}
           <div className="space-y-2">
             <label className="text-sm font-semibold text-slate-900 flex items-center gap-2">
               <Webhook className="w-4 h-4" />
-              Webhook URL
+              Webhook URL {isPreview && customUrl && <Badge variant="secondary" className="text-xs">Production URL</Badge>}
             </label>
             <div className="flex gap-2">
               <input
                 type="text"
                 value={webhookUrl}
-                readOnly
+                readOnly={!isPreview}
+                onChange={(e) => !isPreview && setCustomUrl(e.target.value)}
                 className="flex-1 px-3 py-2 bg-slate-50 border rounded-lg text-sm font-mono"
               />
               <Button
