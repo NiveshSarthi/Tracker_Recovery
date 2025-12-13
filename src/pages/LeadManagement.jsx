@@ -277,7 +277,9 @@ export default function LeadManagement() {
                 className={cn(
                   "p-3 rounded-lg border cursor-pointer transition-all hover:border-indigo-300 hover:bg-indigo-50/50",
                   selectedLead?.id === lead.id && "border-indigo-500 bg-indigo-50",
-                  lead.is_cold && "opacity-60 bg-slate-50"
+                  lead.is_cold && "opacity-60 bg-slate-50",
+                  lead.status === 'lost' && "opacity-60 bg-slate-50",
+                  overdueLeads.some(l => l.id === lead.id) && "border-red-300 bg-red-50/50"
                 )}
                 onClick={() => setSelectedLead(lead)}
               >
@@ -297,8 +299,9 @@ export default function LeadManagement() {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-1">
                       <h3 className="font-semibold text-slate-900 truncate">
-                        {lead.name}
+                        {lead.lead_name || lead.name}
                       </h3>
+                      <LeadScoreBadge lead={lead} />
                       {lead.is_cold && (
                         <Snowflake className="w-3 h-3 text-blue-400" />
                       )}
@@ -312,18 +315,20 @@ export default function LeadManagement() {
                     <div className="flex items-center gap-2 text-xs text-slate-500 mb-2">
                       <Phone className="w-3 h-3" />
                       {lead.phone}
+                      {lead.lead_source && (
+                        <>
+                          <span>•</span>
+                          <LeadSourceBadge source={lead.lead_source} />
+                        </>
+                      )}
                     </div>
 
-                    <div className="flex items-center justify-between">
-                      <Badge 
-                        className={cn(
-                          "text-xs",
-                          STAGES.find(s => s.key === lead.status)?.color || 'bg-slate-500',
-                          "text-white"
-                        )}
-                      >
-                        {STAGES.find(s => s.key === lead.status)?.label || 'New'}
-                      </Badge>
+                    <div className="mb-2">
+                      <LeadProgressBar status={lead.status} compact />
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2">
+                      <NextActionSuggestion lead={lead} />
                       
                       {lead.assigned_to && (
                         <Avatar className="w-5 h-5">
@@ -333,6 +338,12 @@ export default function LeadManagement() {
                         </Avatar>
                       )}
                     </div>
+
+                    {lead.last_activity && (
+                      <div className="text-xs text-slate-400 mt-1">
+                        Last activity: {new Date(lead.last_activity).toLocaleDateString()}
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
@@ -508,9 +519,16 @@ export default function LeadManagement() {
             onSuccess={(updatedLead) => {
               setSelectedLead(updatedLead);
               setStageDialogOpen(false);
-              toast.success('Stage updated successfully', {
-                icon: <Check className="w-4 h-4 text-green-600" />,
-              });
+              if (updatedLead.status === 'closed_won') {
+                triggerConfetti();
+                toast.success('🎉 Deal Won! Congratulations!', {
+                  duration: 5000,
+                });
+              } else {
+                toast.success('Stage updated successfully', {
+                  icon: <Check className="w-4 h-4 text-green-600" />,
+                });
+              }
             }}
           />
 
