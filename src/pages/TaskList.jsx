@@ -9,6 +9,7 @@ import {
   Filter,
   ChevronDown,
   ChevronUp,
+  ChevronRight,
   Settings2,
   X,
   ArrowUpDown,
@@ -77,6 +78,7 @@ const defaultColumns = [
   { id: 'priority', label: 'Priority', pinned: false, visible: true, sortable: true },
   { id: 'task_type', label: 'Type', pinned: false, visible: true, sortable: true },
   { id: 'project', label: 'Project', pinned: false, visible: true, sortable: true },
+  { id: 'parent_task', label: 'Parent Task', pinned: false, visible: true, sortable: true },
   { id: 'group', label: 'Group', pinned: false, visible: false, sortable: true },
   { id: 'assignee', label: 'Assigned To', pinned: false, visible: true, sortable: true },
   { id: 'start_date', label: 'Start Date', pinned: false, visible: false, sortable: true },
@@ -99,6 +101,7 @@ export default function TaskList() {
   const [sortConfig, setSortConfig] = useState({ key: 'updated_date', direction: 'desc' });
   const [columns, setColumns] = useState(defaultColumns);
   const [selectedTask, setSelectedTask] = useState(null);
+  const [collapsedParents, setCollapsedParents] = useState(new Set());
 
   const queryClient = useQueryClient();
 
@@ -231,9 +234,44 @@ export default function TaskList() {
     });
   }, [tasks, search, filters]);
 
+  // Build task hierarchy
+  const taskHierarchy = useMemo(() => {
+    const parentTasks = filteredTasks.filter(t => !t.parent_task_id);
+    const subtaskMap = new Map();
+
+    filteredTasks.forEach(task => {
+      if (task.parent_task_id) {
+        if (!subtaskMap.has(task.parent_task_id)) {
+          subtaskMap.set(task.parent_task_id, []);
+        }
+        subtaskMap.get(task.parent_task_id).push(task);
+      }
+    });
+
+    return parentTasks.map(parent => ({
+      ...parent,
+      subtasks: subtaskMap.get(parent.id) || []
+    }));
+  }, [filteredTasks]);
+
+  // Flatten hierarchy for display
+  const flattenedTasks = useMemo(() => {
+    const result = [];
+    taskHierarchy.forEach(parent => {
+      result.push({ ...parent, level: 0, hasSubtasks: parent.subtasks.length > 0 });
+      
+      if (!collapsedParents.has(parent.id) && parent.subtasks.length > 0) {
+        parent.subtasks.forEach(subtask => {
+          result.push({ ...subtask, level: 1, isSubtask: true });
+        });
+      }
+    });
+    return result;
+  }, [taskHierarchy, collapsedParents]);
+
   // Sort tasks
   const sortedTasks = useMemo(() => {
-    const sorted = [...filteredTasks];
+    const sorted = [...flattenedTasks];
     sorted.sort((a, b) => {
       let aVal, bVal;
       
@@ -259,6 +297,12 @@ export default function TaskList() {
           aVal = projects.find(p => p.id === a.project_id)?.name || '';
           bVal = projects.find(p => p.id === b.project_id)?.name || '';
           break;
+        case 'parent_task':
+          const aParent = tasks.find(t => t.id === a.parent_task_id);
+          const bParent = tasks.find(t => t.id === b.parent_task_id);
+          aVal = aParent?.title || 'zzz';
+          bVal = bParent?.title || 'zzz';
+          break;
         case 'assignee':
           aVal = a.assignee_email || 'zzz';
           bVal = b.assignee_email || 'zzz';
@@ -282,7 +326,19 @@ export default function TaskList() {
       return 0;
     });
     return sorted;
-  }, [filteredTasks, sortConfig, projects]);
+  }, [flattenedTasks, sortConfig, projects]);
+
+  const toggleParentCollapse = (taskId) => {
+    setCollapsedParents(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(taskId)) {
+        newSet.delete(taskId);
+      } else {
+        newSet.add(taskId);
+      }
+      return newSet;
+    });
+  };
 
   const handleSort = (key) => {
     setSortConfig(prev => ({
@@ -508,6 +564,7 @@ export default function TaskList() {
               <thead className="bg-slate-50 sticky top-0 z-10">
                 <tr>
                   <th className="px-2 py-3 w-8"></th>
+                  <th className="px-2 py-3 w-8"></th>
                   {[...pinnedColumns, ...unpinnedColumns].map(col => (
                     <th
                       key={col.id}
@@ -580,6 +637,26 @@ export default function TaskList() {
                                   <GripVertical className="w-4 h-4" />
                                 </div>
                               </td>
+                              {task.hasSubtasks && (
+                                <td className="px-2 py-3 w-8">
+                                  <button
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      toggleParentCollapse(task.id);
+                                    }}
+                                    className="text-slate-400 hover:text-slate-600"
+                                  >
+                                    {collapsedParents.has(task.id) ? (
+                                      <ChevronRight className="w-4 h-4" />
+                                    ) : (
+                                      <ChevronDown className="w-4 h-4" />
+                                    )}
+                                  </button>
+                                </td>
+                              )}
+                              {!task.hasSubtasks && !task.isSubtask && (
+                                <td className="px-2 py-3 w-8"></td>
+                              )}
                               {[...pinnedColumns, ...unpinnedColumns].map(col => (
                                 <td 
                                   key={col.id} 
@@ -594,12 +671,28 @@ export default function TaskList() {
                                   }}
                                 >
                         {col.id === 'title' && (
-                          <span className={cn(
-                            "font-medium text-slate-900",
-                            task.status === 'done' && "line-through text-slate-500"
-                          )}>
-                            {task.title}
-                          </span>
+                          <div 
+                            className="flex items-center gap-2"
+                            style={{ paddingLeft: `${task.level * 24}px` }}
+                          >
+                            {task.isSubtask && (
+                              <div className="flex items-center">
+                                <div className="w-4 h-px bg-slate-300"></div>
+                              </div>
+                            )}
+                            <span className={cn(
+                              "font-medium text-slate-900",
+                              task.status === 'done' && "line-through text-slate-500",
+                              task.isSubtask && "text-slate-700 text-sm"
+                            )}>
+                              {task.title}
+                            </span>
+                            {task.hasSubtasks && (
+                              <Badge variant="outline" className="text-xs">
+                                {task.subtasks.length}
+                              </Badge>
+                            )}
+                          </div>
                         )}
 
                         {col.id === 'status' && (
@@ -657,6 +750,18 @@ export default function TaskList() {
                             }}
                           >
                             {getProjectName(task.project_id)}
+                          </span>
+                        )}
+
+                        {col.id === 'parent_task' && (
+                          <span className="text-slate-600 text-sm">
+                            {task.parent_task_id ? (
+                              <span className="text-indigo-600 font-medium">
+                                {tasks.find(t => t.id === task.parent_task_id)?.title || '-'}
+                              </span>
+                            ) : (
+                              '-'
+                            )}
                           </span>
                         )}
 
