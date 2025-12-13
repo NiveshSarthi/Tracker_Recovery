@@ -156,54 +156,61 @@ export default function LeadDetailDialog({
           </div>
 
           <ScrollArea className="max-h-[60vh]">
-            <div className="p-6 space-y-4">
-              {/* Info Cards */}
-              <div className="grid grid-cols-3 gap-3">
-                <div className="bg-slate-50 rounded-lg p-3 border">
-                  <div className="text-xs text-slate-500 mb-1">Budget</div>
-                  <div className="text-sm font-semibold text-slate-900 truncate">
-                    {lead.budget || '-'}
+            <div className="p-6">
+              <div className="grid grid-cols-2 gap-6">
+                {/* Left Column */}
+                <div className="space-y-4">
+                  {/* Info Cards */}
+                  <div className="space-y-3">
+                    <div className="bg-slate-50 rounded-lg p-3 border">
+                      <div className="text-xs text-slate-500 mb-1">Budget</div>
+                      <div className="text-sm font-semibold text-slate-900">
+                        {lead.budget || '-'}
+                      </div>
+                    </div>
+                    <div className="bg-slate-50 rounded-lg p-3 border">
+                      <div className="text-xs text-slate-500 mb-1">Location</div>
+                      <div className="text-sm font-semibold text-slate-900">
+                        {lead.location || '-'}
+                      </div>
+                    </div>
+                    <div className="bg-slate-50 rounded-lg p-3 border">
+                      <div className="text-xs text-slate-500 mb-1">Timeline</div>
+                      <div className="text-sm font-semibold text-slate-900">
+                        {lead.timeline || '-'}
+                      </div>
+                    </div>
                   </div>
-                </div>
-                <div className="bg-slate-50 rounded-lg p-3 border">
-                  <div className="text-xs text-slate-500 mb-1">Location</div>
-                  <div className="text-sm font-semibold text-slate-900 truncate">
-                    {lead.location || '-'}
-                  </div>
-                </div>
-                <div className="bg-slate-50 rounded-lg p-3 border">
-                  <div className="text-xs text-slate-500 mb-1">Timeline</div>
-                  <div className="text-sm font-semibold text-slate-900 truncate">
-                    {lead.timeline || '-'}
-                  </div>
-                </div>
-              </div>
 
-              {/* Timeline */}
-              <LeadTimeline leadId={lead.id} currentUser={currentUser} />
+                  {/* Action Buttons */}
+                  <div className="flex flex-col gap-2">
+                    {!lead.is_cold && (
+                      <Button
+                        variant="outline"
+                        onClick={() => setColdDialogOpen(true)}
+                        className="text-blue-600 border-blue-200 hover:bg-blue-50 w-full justify-start"
+                      >
+                        <Snowflake className="w-4 h-4 mr-2" />
+                        Mark as Cold
+                      </Button>
+                    )}
+                    {lead.status !== 'lost' && (
+                      <Button
+                        variant="outline"
+                        onClick={() => setLostDialogOpen(true)}
+                        className="text-red-600 border-red-200 hover:bg-red-50 w-full justify-start"
+                      >
+                        <XCircle className="w-4 h-4 mr-2" />
+                        Mark as Lost
+                      </Button>
+                    )}
+                  </div>
+                </div>
 
-              {/* Action Buttons */}
-              <div className="flex gap-3">
-                {!lead.is_cold && (
-                  <Button
-                    variant="outline"
-                    onClick={() => setColdDialogOpen(true)}
-                    className="text-blue-600 border-blue-200 hover:bg-blue-50"
-                  >
-                    <Snowflake className="w-4 h-4 mr-2" />
-                    Mark as Cold
-                  </Button>
-                )}
-                {lead.status !== 'lost' && (
-                  <Button
-                    variant="outline"
-                    onClick={() => setLostDialogOpen(true)}
-                    className="text-red-600 border-red-200 hover:bg-red-50"
-                  >
-                    <XCircle className="w-4 h-4 mr-2" />
-                    Mark as Lost
-                  </Button>
-                )}
+                {/* Right Column - Timeline */}
+                <div>
+                  <LeadTimeline leadId={lead.id} currentUser={currentUser} />
+                </div>
               </div>
             </div>
           </ScrollArea>
