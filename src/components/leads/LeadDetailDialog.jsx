@@ -146,22 +146,23 @@ export default function LeadDetailDialog({
             </div>
           </DialogHeader>
 
-          <div className="p-6 border-b overflow-x-auto">
-            <LeadPipelineStages
-              stages={STAGES}
-              currentStage={lead.status || 'new'}
-              onStageClick={handleStageClick}
-              isLost={lead.status === 'lost'}
-            />
-          </div>
-
-          <ScrollArea className="max-h-[60vh]">
+          <ScrollArea className="max-h-[70vh]">
             <div className="p-6">
-              <div className="grid grid-cols-2 gap-6">
-                {/* Left Column */}
-                <div className="space-y-4">
+              <div className="grid grid-cols-[1fr,300px] gap-6">
+                {/* Left Column - Stages + Info */}
+                <div className="space-y-6">
+                  {/* Pipeline Stages */}
+                  <div>
+                    <LeadPipelineStages
+                      stages={STAGES}
+                      currentStage={lead.status || 'new'}
+                      onStageClick={handleStageClick}
+                      isLost={lead.status === 'lost'}
+                    />
+                  </div>
+
                   {/* Info Cards */}
-                  <div className="space-y-3">
+                  <div className="grid grid-cols-3 gap-3">
                     <div className="bg-slate-50 rounded-lg p-3 border">
                       <div className="text-xs text-slate-500 mb-1">Budget</div>
                       <div className="text-sm font-semibold text-slate-900">
@@ -183,12 +184,12 @@ export default function LeadDetailDialog({
                   </div>
 
                   {/* Action Buttons */}
-                  <div className="flex flex-col gap-2">
+                  <div className="flex gap-3">
                     {!lead.is_cold && (
                       <Button
                         variant="outline"
                         onClick={() => setColdDialogOpen(true)}
-                        className="text-blue-600 border-blue-200 hover:bg-blue-50 w-full justify-start"
+                        className="text-blue-600 border-blue-200 hover:bg-blue-50"
                       >
                         <Snowflake className="w-4 h-4 mr-2" />
                         Mark as Cold
@@ -198,7 +199,7 @@ export default function LeadDetailDialog({
                       <Button
                         variant="outline"
                         onClick={() => setLostDialogOpen(true)}
-                        className="text-red-600 border-red-200 hover:bg-red-50 w-full justify-start"
+                        className="text-red-600 border-red-200 hover:bg-red-50"
                       >
                         <XCircle className="w-4 h-4 mr-2" />
                         Mark as Lost
