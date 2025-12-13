@@ -102,7 +102,9 @@ export default function LeadTimeline({ leadId, currentUser }) {
                           
                           {/* Activity Title/Notes */}
                           <div className="text-base font-semibold text-slate-900 mb-1">
-                            {activity.notes || config.label}
+                            {activity.activity_type === 'status_change' || activity.activity_type === 'stage_change' 
+                              ? activity.notes
+                              : (activity.notes || config.label)}
                           </div>
 
                           {/* User */}
