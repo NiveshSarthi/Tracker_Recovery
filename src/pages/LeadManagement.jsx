@@ -308,11 +308,11 @@ export default function LeadManagement() {
             </p>
           </div>
         ) : (
-          <ScrollArea className="h-[calc(100vh-380px)]">
+          <div className="h-[calc(100vh-380px)] overflow-auto">
             <Table>
-              <TableHeader className="sticky top-0 bg-white z-10">
+              <TableHeader className="sticky top-0 bg-white z-10 border-b">
                 <TableRow>
-                  <TableHead className="w-12">
+                  <TableHead className="w-12 min-w-[3rem]">
                     <Checkbox
                       checked={selectedLeads.length === filteredLeads.length}
                       onCheckedChange={(checked) => {
@@ -324,15 +324,15 @@ export default function LeadManagement() {
                       }}
                     />
                   </TableHead>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Phone</TableHead>
-                  <TableHead>Email</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Source</TableHead>
-                  <TableHead>Score</TableHead>
-                  <TableHead>Location</TableHead>
-                  <TableHead>Assigned To</TableHead>
-                  <TableHead>Last Activity</TableHead>
+                  <TableHead className="min-w-[150px]">Name</TableHead>
+                  <TableHead className="min-w-[120px]">Phone</TableHead>
+                  <TableHead className="min-w-[180px]">Email</TableHead>
+                  <TableHead className="min-w-[100px]">Status</TableHead>
+                  <TableHead className="min-w-[100px]">Source</TableHead>
+                  <TableHead className="min-w-[80px]">Score</TableHead>
+                  <TableHead className="min-w-[120px]">Location</TableHead>
+                  <TableHead className="min-w-[100px]">Assigned To</TableHead>
+                  <TableHead className="min-w-[120px]">Last Activity</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -407,7 +407,7 @@ export default function LeadManagement() {
                 ))}
               </TableBody>
             </Table>
-          </ScrollArea>
+          </div>
         )}
       </div>
 
