@@ -6,22 +6,88 @@ Deno.serve(async (req) => {
     
     const base44 = createClientFromRequest(req);
     
-    // Handle webhook verification (GET request from Meta)
+    // Handle GET requests (could be verification or LeadsBridge data)
     if (req.method === 'GET') {
       const url = new URL(req.url);
       const mode = url.searchParams.get('hub.mode');
       const token = url.searchParams.get('hub.verify_token');
       const challenge = url.searchParams.get('hub.challenge');
       
-      const VERIFY_TOKEN = Deno.env.get('META_VERIFY_TOKEN') || 'base44_meta_verify_token';
-      
-      if (mode === 'subscribe' && token === VERIFY_TOKEN) {
-        console.log('Webhook verified');
-        return new Response(challenge, { status: 200 });
-      } else {
-        console.log('GET verification failed - mode:', mode, 'token match:', token === VERIFY_TOKEN);
-        return new Response('Verification failed', { status: 403 });
+      // Check if this is Meta's verification request
+      if (mode === 'subscribe') {
+        const VERIFY_TOKEN = Deno.env.get('META_VERIFY_TOKEN') || 'base44_meta_verify_token';
+        if (token === VERIFY_TOKEN) {
+          console.log('Webhook verified');
+          return new Response(challenge, { status: 200 });
+        } else {
+          console.log('GET verification failed - token mismatch');
+          return new Response('Verification failed', { status: 403 });
+        }
       }
+      
+      // Check if this is LeadsBridge sending data via GET
+      const email = url.searchParams.get('email');
+      const full_name = url.searchParams.get('full_name');
+      const phone_number = url.searchParams.get('phone_number');
+      const secret = url.searchParams.get('secret');
+      
+      if (email || full_name || phone_number) {
+        console.log('GET request with lead data detected');
+        
+        // Validate secret
+        const VERIFY_TOKEN = Deno.env.get('META_VERIFY_TOKEN') || 'base44_meta_verify_token';
+        if (secret && secret !== VERIFY_TOKEN) {
+          console.log('Invalid secret token');
+          return Response.json({ error: 'Invalid secret' }, { status: 403 });
+        }
+        
+        // Check for duplicate
+        const phoneToCheck = phone_number || '';
+        const existingLeads = await base44.asServiceRole.entities.RealEstateLead.filter({
+          phone: phoneToCheck
+        });
+        
+        if (existingLeads.length > 0 && phoneToCheck) {
+          console.log('Duplicate lead, skipping:', phoneToCheck);
+          return Response.json({ success: true, message: 'Duplicate lead skipped' }, { status: 200 });
+        }
+        
+        // Create lead from GET parameters
+        const newLead = await base44.asServiceRole.entities.RealEstateLead.create({
+          name: full_name || 'Unknown',
+          phone: phone_number || '',
+          email: email || '',
+          budget: url.searchParams.get('budget') || '',
+          property_type: url.searchParams.get('property_type') || '',
+          location_preference: url.searchParams.get('location') || '',
+          lead_source: url.searchParams.get('ad_id') ? 'Facebook' : 'Landing Page',
+          campaign_id: url.searchParams.get('campaign_id') || '',
+          ad_set_id: url.searchParams.get('adset_id') || '',
+          ad_id: url.searchParams.get('ad_id') || '',
+          verification_status: 'Pending',
+          stage: 'New',
+          first_contact_date: new Date().toISOString()
+        });
+        
+        // Log activity
+        await base44.asServiceRole.entities.RELeadActivity.create({
+          lead_id: newLead.id,
+          activity_type: 'Note',
+          description: `Lead captured from ${newLead.lead_source}`,
+          metadata: {
+            campaign_id: url.searchParams.get('campaign_id'),
+            ad_set_id: url.searchParams.get('adset_id'),
+            ad_id: url.searchParams.get('ad_id')
+          }
+        });
+        
+        console.log('Lead created successfully from GET:', newLead.id);
+        return Response.json({ success: true, message: 'Lead created', lead_id: newLead.id }, { status: 200 });
+      }
+      
+      // Unknown GET request
+      console.log('GET request with no recognizable parameters');
+      return new Response('Invalid request', { status: 400 });
     }
     
     // Handle webhook data (POST request from Meta)
