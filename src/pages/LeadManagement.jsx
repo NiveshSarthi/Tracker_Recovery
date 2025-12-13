@@ -308,112 +308,106 @@ export default function LeadManagement() {
             </p>
           </div>
         ) : (
-          <div className="h-full overflow-hidden">
-            <div className="border-b bg-white sticky top-0 z-10">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="w-12">
+          <ScrollArea className="h-[calc(100vh-380px)]">
+            <Table>
+              <TableHeader className="sticky top-0 bg-white z-10">
+                <TableRow>
+                  <TableHead className="w-12">
+                    <Checkbox
+                      checked={selectedLeads.length === filteredLeads.length}
+                      onCheckedChange={(checked) => {
+                        if (checked) {
+                          setSelectedLeads(filteredLeads.map(l => l.id));
+                        } else {
+                          setSelectedLeads([]);
+                        }
+                      }}
+                    />
+                  </TableHead>
+                  <TableHead>Name</TableHead>
+                  <TableHead>Phone</TableHead>
+                  <TableHead>Email</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Source</TableHead>
+                  <TableHead>Score</TableHead>
+                  <TableHead>Location</TableHead>
+                  <TableHead>Assigned To</TableHead>
+                  <TableHead>Last Activity</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredLeads.map(lead => (
+                  <TableRow
+                    key={lead.id}
+                    className={cn(
+                      "cursor-pointer hover:bg-slate-50",
+                      lead.is_cold && "bg-blue-50/30",
+                      lead.status === 'lost' && "bg-red-50/30 opacity-60",
+                      overdueLeads.some(l => l.id === lead.id) && "bg-red-50"
+                    )}
+                    onClick={() => {
+                      setSelectedLead(lead);
+                      setDetailDialogOpen(true);
+                    }}
+                  >
+                    <TableCell onClick={(e) => e.stopPropagation()}>
                       <Checkbox
-                        checked={selectedLeads.length === filteredLeads.length}
+                        checked={selectedLeads.includes(lead.id)}
                         onCheckedChange={(checked) => {
                           if (checked) {
-                            setSelectedLeads(filteredLeads.map(l => l.id));
+                            setSelectedLeads([...selectedLeads, lead.id]);
                           } else {
-                            setSelectedLeads([]);
+                            setSelectedLeads(selectedLeads.filter(id => id !== lead.id));
                           }
                         }}
                       />
-                    </TableHead>
-                    <TableHead>Name</TableHead>
-                    <TableHead>Phone</TableHead>
-                    <TableHead>Email</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Source</TableHead>
-                    <TableHead>Score</TableHead>
-                    <TableHead>Location</TableHead>
-                    <TableHead>Assigned To</TableHead>
-                    <TableHead>Last Activity</TableHead>
-                  </TableRow>
-                </TableHeader>
-              </Table>
-            </div>
-            <ScrollArea className="h-[calc(100vh-380px)]">
-              <Table>
-                <TableBody>
-                  {filteredLeads.map(lead => (
-                    <TableRow
-                      key={lead.id}
-                      className={cn(
-                        "cursor-pointer hover:bg-slate-50",
-                        lead.is_cold && "bg-blue-50/30",
-                        lead.status === 'lost' && "bg-red-50/30 opacity-60",
-                        overdueLeads.some(l => l.id === lead.id) && "bg-red-50"
-                      )}
-                      onClick={() => {
-                        setSelectedLead(lead);
-                        setDetailDialogOpen(true);
-                      }}
-                    >
-                      <TableCell onClick={(e) => e.stopPropagation()}>
-                        <Checkbox
-                          checked={selectedLeads.includes(lead.id)}
-                          onCheckedChange={(checked) => {
-                            if (checked) {
-                              setSelectedLeads([...selectedLeads, lead.id]);
-                            } else {
-                              setSelectedLeads(selectedLeads.filter(id => id !== lead.id));
-                            }
-                          }}
-                        />
-                      </TableCell>
-                      <TableCell className="font-medium">
-                        <div className="flex items-center gap-2">
-                          {lead.lead_name || lead.name}
-                          {lead.is_cold && <Snowflake className="w-3 h-3 text-blue-400" />}
-                          {lead.status === 'lost' && (
-                            <Badge variant="outline" className="text-xs bg-red-50 text-red-700 border-red-200">
-                              LOST
-                            </Badge>
-                          )}
-                        </div>
-                      </TableCell>
-                      <TableCell>{lead.phone}</TableCell>
-                      <TableCell className="text-sm text-slate-600">{lead.email || '-'}</TableCell>
-                      <TableCell>
-                        <Badge variant="outline" className="text-xs">
-                          {lead.status?.replace('_', ' ') || 'new'}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        {lead.lead_source && <LeadSourceBadge source={lead.lead_source} />}
-                      </TableCell>
-                      <TableCell>
-                        <LeadScoreBadge lead={lead} compact />
-                      </TableCell>
-                      <TableCell className="text-sm text-slate-600">{lead.location || '-'}</TableCell>
-                      <TableCell>
-                        {lead.assigned_to ? (
-                          <Avatar className="w-6 h-6">
-                            <AvatarFallback className="bg-indigo-100 text-indigo-700 text-[10px]">
-                              {getInitials(lead.assigned_to)}
-                            </AvatarFallback>
-                          </Avatar>
-                        ) : (
-                          <span className="text-xs text-slate-400">-</span>
+                    </TableCell>
+                    <TableCell className="font-medium">
+                      <div className="flex items-center gap-2">
+                        {lead.lead_name || lead.name}
+                        {lead.is_cold && <Snowflake className="w-3 h-3 text-blue-400" />}
+                        {lead.status === 'lost' && (
+                          <Badge variant="outline" className="text-xs bg-red-50 text-red-700 border-red-200">
+                            LOST
+                          </Badge>
                         )}
-                      </TableCell>
-                      <TableCell className="text-xs text-slate-500">
-                        {lead.last_activity 
-                          ? new Date(lead.last_activity).toLocaleDateString()
-                          : '-'}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </ScrollArea>
-          </div>
+                      </div>
+                    </TableCell>
+                    <TableCell>{lead.phone}</TableCell>
+                    <TableCell className="text-sm text-slate-600">{lead.email || '-'}</TableCell>
+                    <TableCell>
+                      <Badge variant="outline" className="text-xs">
+                        {lead.status?.replace('_', ' ') || 'new'}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      {lead.lead_source && <LeadSourceBadge source={lead.lead_source} />}
+                    </TableCell>
+                    <TableCell>
+                      <LeadScoreBadge lead={lead} compact />
+                    </TableCell>
+                    <TableCell className="text-sm text-slate-600">{lead.location || '-'}</TableCell>
+                    <TableCell>
+                      {lead.assigned_to ? (
+                        <Avatar className="w-6 h-6">
+                          <AvatarFallback className="bg-indigo-100 text-indigo-700 text-[10px]">
+                            {getInitials(lead.assigned_to)}
+                          </AvatarFallback>
+                        </Avatar>
+                      ) : (
+                        <span className="text-xs text-slate-400">-</span>
+                      )}
+                    </TableCell>
+                    <TableCell className="text-xs text-slate-500">
+                      {lead.last_activity 
+                        ? new Date(lead.last_activity).toLocaleDateString()
+                        : '-'}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </ScrollArea>
         )}
       </div>
 
