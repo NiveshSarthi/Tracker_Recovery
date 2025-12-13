@@ -102,17 +102,19 @@ export default function LeadTimeline({ leadId, currentUser }) {
                 {/* Content */}
                 <div className="flex-1 pb-4">
                   <div className="bg-slate-50 rounded-lg p-3 border">
-                    <div className="flex items-start justify-between mb-1">
-                      <span className="text-sm font-medium text-slate-900 capitalize">
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-sm font-semibold text-slate-900 capitalize">
                         {activity.activity_type.replace('_', ' ')}
                       </span>
-                      <span className="text-xs text-slate-500">
-                        {activity.created_date && format(new Date(activity.created_date), 'MMM d, h:mm a')}
+                      <span className="text-xs text-slate-500 font-medium">
+                        {activity.created_date && format(new Date(activity.created_date), 'MMM dd, yyyy · h:mm a')}
                       </span>
                     </div>
-                    <p className="text-sm text-slate-600">{activity.notes}</p>
+                    {activity.notes && (
+                      <p className="text-sm text-slate-700 mb-2">{activity.notes}</p>
+                    )}
                     {activity.created_by && (
-                      <p className="text-xs text-slate-400 mt-1">by {activity.created_by}</p>
+                      <p className="text-xs text-slate-500">by {activity.created_by}</p>
                     )}
                   </div>
                 </div>
