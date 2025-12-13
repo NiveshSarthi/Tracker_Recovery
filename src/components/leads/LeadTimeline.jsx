@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { format } from 'date-fns';
+import { format, isToday, isYesterday, differenceInDays } from 'date-fns';
 import { cn } from '@/lib/utils';
 import {
   Phone,
@@ -10,20 +10,33 @@ import {
   UserPlus,
   FileText,
   Calendar,
-  Send
+  Send,
+  CheckCircle,
+  RefreshCw
 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { Badge } from '@/components/ui/badge';
 
 const ACTIVITY_ICONS = {
   call: Phone,
   note: MessageSquare,
-  status_change: ArrowRight,
-  stage_change: ArrowRight,
+  status_change: CheckCircle,
+  stage_change: RefreshCw,
   assignment: UserPlus,
   document: FileText,
   meeting: Calendar,
+};
+
+const ACTIVITY_COLORS = {
+  call: 'bg-blue-100 text-blue-600',
+  note: 'bg-slate-100 text-slate-600',
+  status_change: 'bg-green-100 text-green-600',
+  stage_change: 'bg-purple-100 text-purple-600',
+  assignment: 'bg-amber-100 text-amber-600',
+  document: 'bg-indigo-100 text-indigo-600',
+  meeting: 'bg-rose-100 text-rose-600',
 };
 
 export default function LeadTimeline({ leadId, currentUser }) {
@@ -54,6 +67,28 @@ export default function LeadTimeline({ leadId, currentUser }) {
     addNoteMutation.mutate(newNote.trim());
   };
 
+  // Group activities by time period
+  const groupedActivities = useMemo(() => {
+    const groups = {
+      today: [],
+      yesterday: [],
+      earlier: []
+    };
+
+    activities.forEach(activity => {
+      const date = new Date(activity.created_date);
+      if (isToday(date)) {
+        groups.today.push(activity);
+      } else if (isYesterday(date)) {
+        groups.yesterday.push(activity);
+      } else {
+        groups.earlier.push(activity);
+      }
+    });
+
+    return groups;
+  }, [activities]);
+
   return (
     <div className="space-y-4">
       <h3 className="font-semibold text-slate-900">Activity Timeline</h3>
@@ -82,47 +117,168 @@ export default function LeadTimeline({ leadId, currentUser }) {
 
       {/* Timeline */}
       <ScrollArea className="h-[400px] pr-4">
-        <div className="space-y-4">
-          {activities.map((activity, index) => {
-            const Icon = ACTIVITY_ICONS[activity.activity_type] || MessageSquare;
-            const isLast = index === activities.length - 1;
+        <div className="space-y-6">
+          {/* Today */}
+          {groupedActivities.today.length > 0 && (
+            <div>
+              <h4 className="text-xs font-semibold text-slate-500 uppercase mb-3 sticky top-0 bg-white py-1">Today</h4>
+              <div className="space-y-3">
+                {groupedActivities.today.map((activity, index) => {
+                  const Icon = ACTIVITY_ICONS[activity.activity_type] || MessageSquare;
+                  const colorClass = ACTIVITY_COLORS[activity.activity_type] || 'bg-slate-100 text-slate-600';
+                  const isLast = index === groupedActivities.today.length - 1 && groupedActivities.yesterday.length === 0 && groupedActivities.earlier.length === 0;
 
-            return (
-              <div key={activity.id} className="flex gap-3 relative">
-                {/* Timeline Line */}
-                {!isLast && (
-                  <div className="absolute left-4 top-10 bottom-0 w-px bg-slate-200" />
-                )}
-
-                {/* Icon */}
-                <div className="flex-shrink-0 w-8 h-8 rounded-full bg-indigo-100 flex items-center justify-center z-10">
-                  <Icon className="w-4 h-4 text-indigo-600" />
-                </div>
-
-                {/* Content */}
-                <div className="flex-1 pb-4">
-                  <div className="bg-slate-50 rounded-lg p-3 border">
-                    <div className="flex items-center justify-between mb-2">
-                      <div className="flex-1">
-                        <span className="text-sm font-semibold text-slate-900 capitalize block">
-                          {activity.activity_type.replace('_', ' ')}
-                        </span>
-                        {activity.notes && (
-                          <p className="text-sm text-slate-700 mt-1">{activity.notes}</p>
-                        )}
+                  return (
+                    <div key={activity.id} className="flex gap-3 relative">
+                      {!isLast && (
+                        <div className="absolute left-4 top-10 bottom-0 w-px bg-slate-200" />
+                      )}
+                      <div className={cn("flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center z-10", colorClass)}>
+                        <Icon className="w-4 h-4" />
                       </div>
-                      <span className="text-xs text-slate-500 font-medium ml-3 whitespace-nowrap">
-                        {activity.created_date && format(new Date(activity.created_date), 'MMM dd, yyyy · h:mm a')}
-                      </span>
+                      <div className="flex-1 pb-2">
+                        <div className="bg-white rounded-lg p-3 border shadow-sm">
+                          <div className="flex items-start justify-between gap-3 mb-1">
+                            <div className="flex-1">
+                              <div className="flex items-center gap-2 mb-1">
+                                {activity.activity_type === 'stage_change' && (
+                                  <Badge variant="outline" className="text-xs bg-purple-50 border-purple-200 text-purple-700">
+                                    Stage Update
+                                  </Badge>
+                                )}
+                                {activity.activity_type === 'status_change' && (
+                                  <Badge variant="outline" className="text-xs bg-green-50 border-green-200 text-green-700">
+                                    Status Update
+                                  </Badge>
+                                )}
+                              </div>
+                              {activity.notes && (
+                                <p className="text-sm text-slate-900 font-medium">{activity.notes}</p>
+                              )}
+                            </div>
+                            <span className="text-xs text-slate-500 font-medium whitespace-nowrap">
+                              {format(new Date(activity.created_date), 'h:mm a')}
+                            </span>
+                          </div>
+                          {activity.created_by && (
+                            <p className="text-xs text-slate-500 mt-2">by {activity.created_by}</p>
+                          )}
+                        </div>
+                      </div>
                     </div>
-                    {activity.created_by && (
-                      <p className="text-xs text-slate-500 mt-2">by {activity.created_by}</p>
-                    )}
-                  </div>
-                </div>
+                  );
+                })}
               </div>
-            );
-          })}
+            </div>
+          )}
+
+          {/* Yesterday */}
+          {groupedActivities.yesterday.length > 0 && (
+            <div>
+              <h4 className="text-xs font-semibold text-slate-500 uppercase mb-3 sticky top-0 bg-white py-1">Yesterday</h4>
+              <div className="space-y-3">
+                {groupedActivities.yesterday.map((activity, index) => {
+                  const Icon = ACTIVITY_ICONS[activity.activity_type] || MessageSquare;
+                  const colorClass = ACTIVITY_COLORS[activity.activity_type] || 'bg-slate-100 text-slate-600';
+                  const isLast = index === groupedActivities.yesterday.length - 1 && groupedActivities.earlier.length === 0;
+
+                  return (
+                    <div key={activity.id} className="flex gap-3 relative">
+                      {!isLast && (
+                        <div className="absolute left-4 top-10 bottom-0 w-px bg-slate-200" />
+                      )}
+                      <div className={cn("flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center z-10", colorClass)}>
+                        <Icon className="w-4 h-4" />
+                      </div>
+                      <div className="flex-1 pb-2">
+                        <div className="bg-white rounded-lg p-3 border shadow-sm">
+                          <div className="flex items-start justify-between gap-3 mb-1">
+                            <div className="flex-1">
+                              <div className="flex items-center gap-2 mb-1">
+                                {activity.activity_type === 'stage_change' && (
+                                  <Badge variant="outline" className="text-xs bg-purple-50 border-purple-200 text-purple-700">
+                                    Stage Update
+                                  </Badge>
+                                )}
+                                {activity.activity_type === 'status_change' && (
+                                  <Badge variant="outline" className="text-xs bg-green-50 border-green-200 text-green-700">
+                                    Status Update
+                                  </Badge>
+                                )}
+                              </div>
+                              {activity.notes && (
+                                <p className="text-sm text-slate-900 font-medium">{activity.notes}</p>
+                              )}
+                            </div>
+                            <span className="text-xs text-slate-500 font-medium whitespace-nowrap">
+                              {format(new Date(activity.created_date), 'h:mm a')}
+                            </span>
+                          </div>
+                          {activity.created_by && (
+                            <p className="text-xs text-slate-500 mt-2">by {activity.created_by}</p>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Earlier */}
+          {groupedActivities.earlier.length > 0 && (
+            <div>
+              <h4 className="text-xs font-semibold text-slate-500 uppercase mb-3 sticky top-0 bg-white py-1">Earlier</h4>
+              <div className="space-y-3">
+                {groupedActivities.earlier.map((activity, index) => {
+                  const Icon = ACTIVITY_ICONS[activity.activity_type] || MessageSquare;
+                  const colorClass = ACTIVITY_COLORS[activity.activity_type] || 'bg-slate-100 text-slate-600';
+                  const isLast = index === groupedActivities.earlier.length - 1;
+
+                  return (
+                    <div key={activity.id} className="flex gap-3 relative">
+                      {!isLast && (
+                        <div className="absolute left-4 top-10 bottom-0 w-px bg-slate-200" />
+                      )}
+                      <div className={cn("flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center z-10", colorClass)}>
+                        <Icon className="w-4 h-4" />
+                      </div>
+                      <div className="flex-1 pb-2">
+                        <div className="bg-white rounded-lg p-3 border shadow-sm">
+                          <div className="flex items-start justify-between gap-3 mb-1">
+                            <div className="flex-1">
+                              <div className="flex items-center gap-2 mb-1">
+                                {activity.activity_type === 'stage_change' && (
+                                  <Badge variant="outline" className="text-xs bg-purple-50 border-purple-200 text-purple-700">
+                                    Stage Update
+                                  </Badge>
+                                )}
+                                {activity.activity_type === 'status_change' && (
+                                  <Badge variant="outline" className="text-xs bg-green-50 border-green-200 text-green-700">
+                                    Status Update
+                                  </Badge>
+                                )}
+                              </div>
+                              {activity.notes && (
+                                <p className="text-sm text-slate-900 font-medium">{activity.notes}</p>
+                              )}
+                            </div>
+                            <span className="text-xs text-slate-500 font-medium whitespace-nowrap">
+                              {format(new Date(activity.created_date), 'MMM dd · h:mm a')}
+                            </span>
+                          </div>
+                          {activity.created_by && (
+                            <p className="text-xs text-slate-500 mt-2">by {activity.created_by}</p>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           {activities.length === 0 && (
             <div className="text-center py-8 text-slate-400">

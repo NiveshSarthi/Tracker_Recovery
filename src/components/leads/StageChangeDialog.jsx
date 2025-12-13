@@ -9,6 +9,19 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+
+const STAGES = [
+  { key: 'new', label: 'New', color: 'bg-slate-500' },
+  { key: 'contacted', label: 'Contacted', color: 'bg-blue-500' },
+  { key: 'screening', label: 'Screening', color: 'bg-indigo-500' },
+  { key: 'qualified', label: 'Qualified', color: 'bg-purple-500' },
+  { key: 'proposal', label: 'Proposal', color: 'bg-violet-500' },
+  { key: 'negotiation', label: 'Negotiation', color: 'bg-amber-500' },
+  { key: 'site_visit', label: 'Site Visit', color: 'bg-orange-500' },
+  { key: 'agreement', label: 'Agreement', color: 'bg-emerald-500' },
+  { key: 'payment', label: 'Payment', color: 'bg-green-600' },
+  { key: 'closed_won', label: 'Closed Won', color: 'bg-green-700' }
+];
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -55,18 +68,36 @@ export default function StageChangeDialog({ open, onOpenChange, lead, targetStag
 
   const updateMutation = useMutation({
     mutationFn: async (data) => {
-      await base44.entities.Lead.update(lead.id, data);
-      
-      // Log activity
-      await base44.entities.RELeadActivity.create({
-        lead_id: lead.id,
-        activity_type: 'stage_change',
-        notes: `Moved to ${targetStage?.label}`,
-        created_by: lead.assigned_to || lead.created_by,
-      });
+        const currentStageLabel = STAGES.find(s => s.key === lead.status)?.label || 'Unknown';
+        const targetStageLabel = targetStage?.label || 'Unknown';
 
-      return { ...lead, ...data };
-    },
+        // Check for duplicate log within last 5 seconds
+        const recentActivities = await base44.entities.RELeadActivity.filter(
+          { lead_id: lead.id },
+          '-created_date',
+          5
+        );
+
+        const isDuplicate = recentActivities.some(activity => {
+          if (activity.activity_type !== 'stage_change') return false;
+          const timeDiff = Date.now() - new Date(activity.created_date).getTime();
+          return timeDiff < 5000 && activity.notes?.includes(`${currentStageLabel} → ${targetStageLabel}`);
+        });
+
+        await base44.entities.Lead.update(lead.id, data);
+
+        // Log activity only if not duplicate
+        if (!isDuplicate) {
+          await base44.entities.RELeadActivity.create({
+            lead_id: lead.id,
+            activity_type: 'stage_change',
+            notes: `Stage Updated: ${currentStageLabel} → ${targetStageLabel}`,
+            created_by: lead.assigned_to || lead.created_by,
+          });
+        }
+
+        return { ...lead, ...data };
+      },
     onSuccess: (updatedLead) => {
       queryClient.invalidateQueries({ queryKey: ['leads-management'] });
       queryClient.invalidateQueries({ queryKey: ['lead-activities'] });

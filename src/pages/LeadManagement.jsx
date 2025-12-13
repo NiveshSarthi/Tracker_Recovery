@@ -119,6 +119,24 @@ export default function LeadManagement() {
   });
 
   const handleContactToggle = async (lead, contacted) => {
+    const willChangeStage = contacted && lead.status === 'new';
+    
+    // Check for duplicate within last 5 seconds
+    const recentActivities = await base44.entities.RELeadActivity.filter(
+      { lead_id: lead.id },
+      '-created_date',
+      5
+    );
+    
+    const noteText = contacted 
+      ? (willChangeStage ? 'Contacted & Stage Updated: New → Contacted' : 'Status: Marked as contacted')
+      : 'Status: Marked as not contacted';
+    
+    const isDuplicate = recentActivities.some(activity => {
+      const timeDiff = Date.now() - new Date(activity.created_date).getTime();
+      return timeDiff < 5000 && activity.notes === noteText;
+    });
+
     await updateLeadMutation.mutateAsync({
       id: lead.id,
       data: { 
@@ -127,16 +145,18 @@ export default function LeadManagement() {
       }
     });
 
-    await createActivityMutation.mutateAsync({
-      lead_id: lead.id,
-      activity_type: 'status_change',
-      notes: contacted ? 'Marked as contacted' : 'Marked as not contacted',
-      created_by: user?.email,
-    });
+    if (!isDuplicate) {
+      await createActivityMutation.mutateAsync({
+        lead_id: lead.id,
+        activity_type: contacted && willChangeStage ? 'stage_change' : 'status_change',
+        notes: noteText,
+        created_by: user?.email,
+      });
+    }
 
     toast.success(contacted ? 'Lead marked as contacted' : 'Contact status cleared');
     
-    if (contacted && lead.status === 'new') {
+    if (willChangeStage) {
       setSelectedLead({ ...lead, status: 'contacted' });
     }
   };
