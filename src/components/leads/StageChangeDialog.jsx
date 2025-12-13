@@ -192,6 +192,19 @@ export default function StageChangeDialog({ open, onOpenChange, lead, targetStag
             </div>
           )}
 
+          {requiredFields.includes('proposal_sent') && (
+            <div className="space-y-2">
+              <Label>Proposal Details *</Label>
+              <Textarea
+                placeholder="Describe the proposal sent to the client..."
+                value={formData.proposal_sent}
+                onChange={(e) => setFormData({ ...formData, proposal_sent: e.target.value })}
+                rows={3}
+              />
+              {errors.proposal_sent && <p className="text-xs text-red-600">{errors.proposal_sent}</p>}
+            </div>
+          )}
+
           {requiredFields.includes('negotiation_notes') && (
             <div className="space-y-2">
               <Label>Negotiation Notes *</Label>
@@ -213,6 +226,19 @@ export default function StageChangeDialog({ open, onOpenChange, lead, targetStag
                 onChange={(e) => setFormData({ ...formData, visit_date: e.target.value })}
               />
               {errors.visit_date && <p className="text-xs text-red-600">{errors.visit_date}</p>}
+            </div>
+          )}
+
+          {requiredFields.includes('agreement_signed') && (
+            <div className="space-y-2">
+              <Label>Agreement Details *</Label>
+              <Textarea
+                placeholder="Agreement reference and signing details..."
+                value={formData.agreement_signed}
+                onChange={(e) => setFormData({ ...formData, agreement_signed: e.target.value })}
+                rows={2}
+              />
+              {errors.agreement_signed && <p className="text-xs text-red-600">{errors.agreement_signed}</p>}
             </div>
           )}
 
