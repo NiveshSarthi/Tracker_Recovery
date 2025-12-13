@@ -43,7 +43,7 @@ Deno.serve(async (req) => {
         
         // Check for duplicate
         const phoneToCheck = phone_number || '';
-        const existingLeads = await base44.asServiceRole.entities.RealEstateLead.filter({
+        const existingLeads = await base44.asServiceRole.entities.Lead.filter({
           phone: phoneToCheck
         });
         
@@ -53,32 +53,31 @@ Deno.serve(async (req) => {
         }
         
         // Create lead from GET parameters
-        const newLead = await base44.asServiceRole.entities.RealEstateLead.create({
-          name: full_name || 'Unknown',
+        const newLead = await base44.asServiceRole.entities.Lead.create({
+          title: `FB Lead - ${full_name || 'Unknown'}`,
+          lead_name: full_name || 'Unknown',
           phone: phone_number || '',
           email: email || '',
-          budget: url.searchParams.get('budget') || '',
-          property_type: url.searchParams.get('property_type') || '',
-          location_preference: url.searchParams.get('location') || '',
-          lead_source: url.searchParams.get('ad_id') ? 'Facebook' : 'Landing Page',
-          campaign_id: url.searchParams.get('campaign_id') || '',
-          ad_set_id: url.searchParams.get('adset_id') || '',
-          ad_id: url.searchParams.get('ad_id') || '',
-          verification_status: 'Pending',
-          stage: 'New',
-          first_contact_date: new Date().toISOString()
+          status: 'new',
+          lead_source: url.searchParams.get('ad_id') ? 'facebook' : 'website',
+          priority: 'medium',
+          property_interest: url.searchParams.get('property_type') || '',
+          location: url.searchParams.get('location') || '',
+          notes: `Campaign ID: ${url.searchParams.get('campaign_id') || 'N/A'}\nAd ID: ${url.searchParams.get('ad_id') || 'N/A'}`,
+          import_date: new Date().toISOString(),
+          last_activity_date: new Date().toISOString()
         });
         
         // Log activity
-        await base44.asServiceRole.entities.RELeadActivity.create({
-          lead_id: newLead.id,
-          activity_type: 'Note',
-          description: `Lead captured from ${newLead.lead_source}`,
-          metadata: {
-            campaign_id: url.searchParams.get('campaign_id'),
-            ad_set_id: url.searchParams.get('adset_id'),
-            ad_id: url.searchParams.get('ad_id')
-          }
+        await base44.asServiceRole.entities.Lead.update(newLead.id, {
+          activity_log: [
+            {
+              action: 'Lead captured from Facebook Ads',
+              actor_email: 'system',
+              timestamp: new Date().toISOString(),
+              note: `Campaign: ${url.searchParams.get('campaign_id') || 'N/A'}, Ad: ${url.searchParams.get('ad_id') || 'N/A'}`
+            }
+          ]
         });
         
         console.log('Lead created successfully from GET:', newLead.id);
@@ -131,7 +130,7 @@ Deno.serve(async (req) => {
       if (body.email || body.full_name || body.phone_number) {
         // Check for duplicate
         const phoneToCheck = body.phone_number || body.phone || '';
-        const existingLeads = await base44.asServiceRole.entities.RealEstateLead.filter({
+        const existingLeads = await base44.asServiceRole.entities.Lead.filter({
           phone: phoneToCheck
         });
         
@@ -141,32 +140,34 @@ Deno.serve(async (req) => {
         }
         
         // Create lead in database
-        const newLead = await base44.asServiceRole.entities.RealEstateLead.create({
-          name: body.full_name || body.name || 'Unknown',
+        const leadName = body.full_name || body.name || 'Unknown';
+        const leadSource = body.ad_id ? (body.ad_id.includes('ig_') ? 'instagram' : 'facebook') : 'website';
+        
+        const newLead = await base44.asServiceRole.entities.Lead.create({
+          title: `FB Lead - ${leadName}`,
+          lead_name: leadName,
           phone: body.phone_number || body.phone || '',
           email: body.email || '',
-          budget: body.budget || '',
-          property_type: body.property_type || '',
-          location_preference: body.location || '',
-          lead_source: body.ad_id ? 'Facebook' : 'Landing Page',
-          campaign_id: body.campaign_id || '',
-          ad_set_id: body.adset_id || '',
-          ad_id: body.ad_id || '',
-          verification_status: 'Pending',
-          stage: 'New',
-          first_contact_date: new Date().toISOString()
+          status: 'new',
+          lead_source: leadSource,
+          priority: 'medium',
+          property_interest: body.property_type || '',
+          location: body.location || '',
+          notes: `Campaign: ${body.campaign_id || 'N/A'}\nAd Set: ${body.adset_id || 'N/A'}\nAd: ${body.ad_id || 'N/A'}`,
+          import_date: new Date().toISOString(),
+          last_activity_date: new Date().toISOString()
         });
         
         // Log activity
-        await base44.asServiceRole.entities.RELeadActivity.create({
-          lead_id: newLead.id,
-          activity_type: 'Note',
-          description: `Lead captured from ${newLead.lead_source}`,
-          metadata: {
-            campaign_id: body.campaign_id,
-            ad_set_id: body.adset_id,
-            ad_id: body.ad_id
-          }
+        await base44.asServiceRole.entities.Lead.update(newLead.id, {
+          activity_log: [
+            {
+              action: `Lead captured from ${leadSource === 'facebook' ? 'Facebook' : 'Instagram'} Ads`,
+              actor_email: 'system',
+              timestamp: new Date().toISOString(),
+              note: `Campaign: ${body.campaign_id || 'N/A'}, Ad: ${body.ad_id || 'N/A'}`
+            }
+          ]
         });
         
         console.log('Lead created successfully:', newLead.id);
@@ -189,59 +190,51 @@ Deno.serve(async (req) => {
                   }
                 }
                 
-                // Check for duplicate
-                const existingLeads = await base44.asServiceRole.entities.RealEstateLead.filter({
-                  meta_lead_id: leadData.leadgen_id
+                // Extract phone for duplicate check
+                const phoneNumber = fieldData.phone_number || fieldData.phone || '';
+                
+                // Check for duplicate by phone
+                const existingLeads = await base44.asServiceRole.entities.Lead.filter({
+                  phone: phoneNumber
                 });
                 
-                if (existingLeads.length > 0) {
-                  console.log('Duplicate lead, skipping:', leadData.leadgen_id);
+                if (existingLeads.length > 0 && phoneNumber) {
+                  console.log('Duplicate lead, skipping phone:', phoneNumber);
                   continue;
                 }
                 
+                // Determine lead source
+                const leadName = fieldData.full_name || fieldData.name || 'Unknown';
+                const leadSource = leadData.ad_id ? (leadData.ad_id.includes('ig_') ? 'instagram' : 'facebook') : 'facebook';
+                
                 // Create lead in database
-                const newLead = await base44.asServiceRole.entities.RealEstateLead.create({
-                  name: fieldData.full_name || fieldData.name || 'Unknown',
-                  phone: fieldData.phone_number || fieldData.phone || '',
+                const newLead = await base44.asServiceRole.entities.Lead.create({
+                  title: `${leadSource === 'facebook' ? 'FB' : 'IG'} Lead - ${leadName}`,
+                  lead_name: leadName,
+                  phone: phoneNumber,
                   email: fieldData.email || '',
-                  budget: fieldData.budget || '',
-                  property_type: fieldData.property_type || '',
-                  location_preference: fieldData.location || '',
-                  lead_source: leadData.ad_id ? (leadData.ad_id.includes('ig') ? 'Instagram' : 'Facebook') : 'Facebook',
-                  campaign_id: leadData.campaign_id || '',
-                  ad_set_id: leadData.adset_id || '',
-                  ad_id: leadData.ad_id || '',
-                  form_id: leadData.form_id || '',
-                  meta_lead_id: leadData.leadgen_id,
-                  verification_status: 'Pending',
-                  stage: 'New',
-                  first_contact_date: new Date().toISOString()
+                  status: 'new',
+                  lead_source: leadSource,
+                  priority: 'medium',
+                  property_interest: fieldData.property_type || '',
+                  location: fieldData.location || '',
+                  notes: `Lead ID: ${leadData.leadgen_id}\nCampaign: ${leadData.campaign_id || 'N/A'}\nAd Set: ${leadData.adset_id || 'N/A'}\nAd: ${leadData.ad_id || 'N/A'}\nForm: ${leadData.form_id || 'N/A'}`,
+                  import_date: new Date().toISOString(),
+                  last_activity_date: new Date().toISOString(),
+                  tags: ['facebook-ads']
                 });
                 
                 // Log activity
-                await base44.asServiceRole.entities.RELeadActivity.create({
-                  lead_id: newLead.id,
-                  activity_type: 'Note',
-                  description: `Lead captured from ${newLead.lead_source} campaign`,
-                  metadata: {
-                    campaign_id: leadData.campaign_id,
-                    ad_set_id: leadData.adset_id,
-                    ad_id: leadData.ad_id
-                  }
+                await base44.asServiceRole.entities.Lead.update(newLead.id, {
+                  activity_log: [
+                    {
+                      action: `Lead captured from ${leadSource === 'facebook' ? 'Facebook' : 'Instagram'} Ads`,
+                      actor_email: 'system',
+                      timestamp: new Date().toISOString(),
+                      note: `Campaign: ${leadData.campaign_id || 'N/A'}, Form: ${leadData.form_id || 'N/A'}`
+                    }
+                  ]
                 });
-                
-                // Update campaign stats
-                if (leadData.campaign_id) {
-                  const campaigns = await base44.asServiceRole.entities.RECampaign.filter({
-                    campaign_id: leadData.campaign_id
-                  });
-                  
-                  if (campaigns.length > 0) {
-                    await base44.asServiceRole.entities.RECampaign.update(campaigns[0].id, {
-                      leads_count: (campaigns[0].leads_count || 0) + 1
-                    });
-                  }
-                }
                 
                 console.log('Lead created successfully:', newLead.id);
               }
