@@ -697,8 +697,8 @@ export default function TaskDetail() {
           </div>
           )}
 
-          {/* Recurring Task Control - Admin Only */}
-          {user?.role === 'admin' && task.is_recurring && (
+          {/* Recurring Task Control - Admin & Creator */}
+          {(user?.role === 'admin' || user?.email === task.created_by) && task.is_recurring && (
             <div className="bg-white rounded-2xl border border-slate-200 p-6">
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-2">
