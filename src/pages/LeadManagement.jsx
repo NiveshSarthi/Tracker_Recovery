@@ -17,7 +17,8 @@ import {
   XCircle,
   Building,
   Check,
-  Sparkles
+  Sparkles,
+  Plus
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { Button } from '@/components/ui/button';
@@ -40,6 +41,7 @@ import LeadScoreBadge from '@/components/leads/LeadScoreBadge';
 import NextActionSuggestion from '@/components/leads/NextActionSuggestion';
 import LeadSourceBadge from '@/components/leads/LeadSourceBadge';
 import LeadProgressBar from '@/components/leads/LeadProgressBar';
+import CreateLeadDialog from '@/components/leads/CreateLeadDialog';
 
 const STAGES = [
   { key: 'new', label: 'New', color: 'bg-slate-500' },
@@ -65,6 +67,7 @@ export default function LeadManagement() {
   const [assignDialogOpen, setAssignDialogOpen] = useState(false);
   const [lostDialogOpen, setLostDialogOpen] = useState(false);
   const [coldDialogOpen, setColdDialogOpen] = useState(false);
+  const [createDialogOpen, setCreateDialogOpen] = useState(false);
   
   const queryClient = useQueryClient();
 
@@ -207,9 +210,15 @@ export default function LeadManagement() {
         <div className="p-4 border-b space-y-3">
           <div className="flex items-center justify-between">
             <h1 className="text-xl font-bold text-slate-900">Lead Pilot</h1>
-            <Badge variant="outline" className="text-xs">
-              {filteredLeads.length} leads
-            </Badge>
+            <div className="flex items-center gap-2">
+              <Badge variant="outline" className="text-xs">
+                {filteredLeads.length} leads
+              </Badge>
+              <Button size="sm" onClick={() => setCreateDialogOpen(true)}>
+                <Plus className="w-4 h-4 mr-1" />
+                New Lead
+              </Button>
+            </div>
           </div>
 
           {/* Search */}
@@ -575,6 +584,12 @@ export default function LeadManagement() {
           />
         </>
       )}
+
+      <CreateLeadDialog
+        open={createDialogOpen}
+        onOpenChange={setCreateDialogOpen}
+        currentUser={user}
+      />
       </div>
     </div>
   );
