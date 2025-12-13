@@ -152,31 +152,31 @@ export default function LeadTimeline({ leadId, currentUser }) {
                       </div>
                       <div className="flex-1 pb-2">
                         <div className="bg-white rounded-lg p-3 border shadow-sm">
-                          <div className="flex items-start justify-between gap-3 mb-1">
+                          <div className="flex items-start justify-between gap-3">
                             <div className="flex-1">
-                              <div className="flex items-center gap-2 mb-1">
+                              {activity.notes && (
+                                <p className="text-sm text-slate-900 font-semibold mb-2">{activity.notes}</p>
+                              )}
+                              <div className="flex items-center gap-2 flex-wrap">
                                 {activity.activity_type === 'stage_change' && (
                                   <Badge variant="outline" className="text-xs bg-purple-50 border-purple-200 text-purple-700">
-                                    Stage Update
+                                    Stage Change
                                   </Badge>
                                 )}
                                 {activity.activity_type === 'status_change' && (
                                   <Badge variant="outline" className="text-xs bg-green-50 border-green-200 text-green-700">
-                                    Status Update
+                                    Status Change
                                   </Badge>
                                 )}
+                                {activity.created_by && (
+                                  <span className="text-xs text-slate-500">by {activity.created_by}</span>
+                                )}
                               </div>
-                              {activity.notes && (
-                                <p className="text-sm text-slate-900 font-medium">{activity.notes}</p>
-                              )}
                             </div>
                             <span className="text-xs text-slate-500 font-medium whitespace-nowrap">
                               {format(new Date(activity.created_date), 'h:mm a')}
                             </span>
                           </div>
-                          {activity.created_by && (
-                            <p className="text-xs text-slate-500 mt-2">by {activity.created_by}</p>
-                          )}
                         </div>
                       </div>
                     </div>
@@ -206,31 +206,31 @@ export default function LeadTimeline({ leadId, currentUser }) {
                       </div>
                       <div className="flex-1 pb-2">
                         <div className="bg-white rounded-lg p-3 border shadow-sm">
-                          <div className="flex items-start justify-between gap-3 mb-1">
+                          <div className="flex items-start justify-between gap-3">
                             <div className="flex-1">
-                              <div className="flex items-center gap-2 mb-1">
+                              {activity.notes && (
+                                <p className="text-sm text-slate-900 font-semibold mb-2">{activity.notes}</p>
+                              )}
+                              <div className="flex items-center gap-2 flex-wrap">
                                 {activity.activity_type === 'stage_change' && (
                                   <Badge variant="outline" className="text-xs bg-purple-50 border-purple-200 text-purple-700">
-                                    Stage Update
+                                    Stage Change
                                   </Badge>
                                 )}
                                 {activity.activity_type === 'status_change' && (
                                   <Badge variant="outline" className="text-xs bg-green-50 border-green-200 text-green-700">
-                                    Status Update
+                                    Status Change
                                   </Badge>
                                 )}
+                                {activity.created_by && (
+                                  <span className="text-xs text-slate-500">by {activity.created_by}</span>
+                                )}
                               </div>
-                              {activity.notes && (
-                                <p className="text-sm text-slate-900 font-medium">{activity.notes}</p>
-                              )}
                             </div>
                             <span className="text-xs text-slate-500 font-medium whitespace-nowrap">
                               {format(new Date(activity.created_date), 'h:mm a')}
                             </span>
                           </div>
-                          {activity.created_by && (
-                            <p className="text-xs text-slate-500 mt-2">by {activity.created_by}</p>
-                          )}
                         </div>
                       </div>
                     </div>
@@ -260,31 +260,31 @@ export default function LeadTimeline({ leadId, currentUser }) {
                       </div>
                       <div className="flex-1 pb-2">
                         <div className="bg-white rounded-lg p-3 border shadow-sm">
-                          <div className="flex items-start justify-between gap-3 mb-1">
+                          <div className="flex items-start justify-between gap-3">
                             <div className="flex-1">
-                              <div className="flex items-center gap-2 mb-1">
+                              {activity.notes && (
+                                <p className="text-sm text-slate-900 font-semibold mb-2">{activity.notes}</p>
+                              )}
+                              <div className="flex items-center gap-2 flex-wrap">
                                 {activity.activity_type === 'stage_change' && (
                                   <Badge variant="outline" className="text-xs bg-purple-50 border-purple-200 text-purple-700">
-                                    Stage Update
+                                    Stage Change
                                   </Badge>
                                 )}
                                 {activity.activity_type === 'status_change' && (
                                   <Badge variant="outline" className="text-xs bg-green-50 border-green-200 text-green-700">
-                                    Status Update
+                                    Status Change
                                   </Badge>
                                 )}
+                                {activity.created_by && (
+                                  <span className="text-xs text-slate-500">by {activity.created_by}</span>
+                                )}
                               </div>
-                              {activity.notes && (
-                                <p className="text-sm text-slate-900 font-medium">{activity.notes}</p>
-                              )}
                             </div>
                             <span className="text-xs text-slate-500 font-medium whitespace-nowrap">
                               {format(new Date(activity.created_date), 'MMM dd · h:mm a')}
                             </span>
                           </div>
-                          {activity.created_by && (
-                            <p className="text-xs text-slate-500 mt-2">by {activity.created_by}</p>
-                          )}
                         </div>
                       </div>
                     </div>
