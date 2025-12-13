@@ -2,6 +2,8 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.4';
 
 Deno.serve(async (req) => {
   try {
+    console.log('Webhook received - Method:', req.method, 'URL:', req.url);
+    
     const base44 = createClientFromRequest(req);
     
     // Handle webhook verification (GET request from Meta)
@@ -17,6 +19,7 @@ Deno.serve(async (req) => {
         console.log('Webhook verified');
         return new Response(challenge, { status: 200 });
       } else {
+        console.log('GET verification failed - mode:', mode, 'token match:', token === VERIFY_TOKEN);
         return new Response('Verification failed', { status: 403 });
       }
     }
