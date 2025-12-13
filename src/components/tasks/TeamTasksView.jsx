@@ -24,7 +24,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import { cn } from '@/lib/utils';
-import { Search, Calendar, AlertCircle, ArrowUpCircle, CheckCircle2, Circle, Clock, Flame, TrendingUp, Users as UsersIcon, Target, Download } from 'lucide-react';
+import { Search, Calendar, AlertCircle, ArrowUpCircle, CheckCircle2, Circle, Clock, Flame, TrendingUp, Users as UsersIcon, Target, Download, ChevronDown, ChevronRight } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent } from '@/components/ui/card';
 import { jsPDF } from 'jspdf';
@@ -54,6 +54,7 @@ export default function TeamTasksView() {
     search: ''
   });
   const [exportDept, setExportDept] = useState('all');
+  const [collapsedParents, setCollapsedParents] = useState(new Set());
 
   // Fetch Users & Invitations
   const { data: teamData } = useQuery({
@@ -125,8 +126,55 @@ export default function TeamTasksView() {
     return name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
   };
 
+  // Build task hierarchy
+  const taskHierarchy = useMemo(() => {
+    const parentTasks = tasks.filter(t => !t.parent_task_id);
+    const subtaskMap = new Map();
+
+    tasks.forEach(task => {
+      if (task.parent_task_id) {
+        if (!subtaskMap.has(task.parent_task_id)) {
+          subtaskMap.set(task.parent_task_id, []);
+        }
+        subtaskMap.get(task.parent_task_id).push(task);
+      }
+    });
+
+    return parentTasks.map(parent => ({
+      ...parent,
+      subtasks: subtaskMap.get(parent.id) || []
+    }));
+  }, [tasks]);
+
+  // Flatten hierarchy for display
+  const flattenedTasks = useMemo(() => {
+    const result = [];
+    taskHierarchy.forEach(parent => {
+      result.push({ ...parent, level: 0, hasSubtasks: parent.subtasks.length > 0 });
+      
+      if (!collapsedParents.has(parent.id) && parent.subtasks.length > 0) {
+        parent.subtasks.forEach(subtask => {
+          result.push({ ...subtask, level: 1, isSubtask: true });
+        });
+      }
+    });
+    return result;
+  }, [taskHierarchy, collapsedParents]);
+
+  const toggleParentCollapse = (taskId) => {
+    setCollapsedParents(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(taskId)) {
+        newSet.delete(taskId);
+      } else {
+        newSet.add(taskId);
+      }
+      return newSet;
+    });
+  };
+
   const filteredTasks = useMemo(() => {
-    return tasks.filter(task => {
+    return flattenedTasks.filter(task => {
       // Search
       if (filters.search) {
         const searchLower = filters.search.toLowerCase();
@@ -176,7 +224,7 @@ export default function TeamTasksView() {
 
       return true;
     });
-  }, [tasks, filters, users]);
+  }, [flattenedTasks, filters, users]);
 
   // Calculate statistics
   const totalTasks = tasks.length;
@@ -435,6 +483,7 @@ export default function TeamTasksView() {
         <Table>
           <TableHeader>
             <TableRow className="bg-gradient-to-r from-slate-50 to-indigo-50/50 border-b-2">
+              <TableHead className="w-8"></TableHead>
               <TableHead className="w-[300px] font-bold text-slate-700">Task</TableHead>
               <TableHead className="font-bold text-slate-700">Assignee</TableHead>
               <TableHead className="font-bold text-slate-700">Status</TableHead>
@@ -447,7 +496,7 @@ export default function TeamTasksView() {
           <TableBody>
             {filteredTasks.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={7} className="h-24 text-center text-slate-500">
+                <TableCell colSpan={8} className="h-24 text-center text-slate-500">
                   No tasks found matching the selected filters.
                 </TableCell>
               </TableRow>
@@ -459,11 +508,41 @@ export default function TeamTasksView() {
 
                 return (
                   <TableRow key={task.id} className="hover:bg-gradient-to-r hover:from-indigo-50/30 hover:to-purple-50/30 transition-all border-b border-slate-100">
+                    <TableCell className="w-8">
+                      {task.hasSubtasks && (
+                        <button
+                          onClick={() => toggleParentCollapse(task.id)}
+                          className="text-slate-400 hover:text-slate-600"
+                        >
+                          {collapsedParents.has(task.id) ? (
+                            <ChevronRight className="w-4 h-4" />
+                          ) : (
+                            <ChevronDown className="w-4 h-4" />
+                          )}
+                        </button>
+                      )}
+                    </TableCell>
                     <TableCell>
-                      <div className="flex flex-col">
-                        <span className="font-semibold text-slate-900 truncate max-w-[280px] group-hover:text-indigo-600 transition-colors" title={task.title}>
-                          {task.title}
-                        </span>
+                      <div 
+                        className="flex flex-col"
+                        style={{ paddingLeft: `${task.level * 24}px` }}
+                      >
+                        <div className="flex items-center gap-2">
+                          {task.isSubtask && (
+                            <div className="w-4 h-px bg-slate-300"></div>
+                          )}
+                          <span className={cn(
+                            "font-semibold text-slate-900 truncate max-w-[280px] group-hover:text-indigo-600 transition-colors",
+                            task.isSubtask && "text-slate-700 text-sm"
+                          )} title={task.title}>
+                            {task.title}
+                          </span>
+                          {task.hasSubtasks && (
+                            <Badge variant="outline" className="text-xs">
+                              {task.subtasks.length}
+                            </Badge>
+                          )}
+                        </div>
                         <span className="text-xs text-slate-500 flex items-center gap-1 mt-0.5">
                           <Clock className="w-3 h-3" />
                           Updated {format(new Date(task.updated_date || task.created_date), 'MMM d')}
