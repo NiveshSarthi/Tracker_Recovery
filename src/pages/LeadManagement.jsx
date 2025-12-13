@@ -43,6 +43,7 @@ import LeadSourceBadge from '@/components/leads/LeadSourceBadge';
 import LeadProgressBar from '@/components/leads/LeadProgressBar';
 import CreateLeadDialog from '@/components/leads/CreateLeadDialog';
 import LeadDetailDialog from '@/components/leads/LeadDetailDialog';
+import FacebookWebhookInfo from '@/components/leads/FacebookWebhookInfo';
 import {
   Table,
   TableBody,
@@ -237,6 +238,7 @@ export default function LeadManagement() {
         <div className="flex items-center justify-between">
           <h1 className="text-xl font-bold text-slate-900">Lead Pilot</h1>
           <div className="flex items-center gap-2">
+            <FacebookWebhookInfo />
             <Badge variant="outline" className="text-xs">
               {filteredLeads.length} leads
             </Badge>
