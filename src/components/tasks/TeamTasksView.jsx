@@ -485,6 +485,7 @@ export default function TeamTasksView() {
             <TableRow className="bg-gradient-to-r from-slate-50 to-indigo-50/50 border-b-2">
               <TableHead className="w-8"></TableHead>
               <TableHead className="w-[300px] font-bold text-slate-700">Task</TableHead>
+              <TableHead className="font-bold text-slate-700">Parent Task</TableHead>
               <TableHead className="font-bold text-slate-700">Assignee</TableHead>
               <TableHead className="font-bold text-slate-700">Status</TableHead>
               <TableHead className="font-bold text-slate-700">Priority</TableHead>
@@ -496,7 +497,7 @@ export default function TeamTasksView() {
           <TableBody>
             {filteredTasks.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={8} className="h-24 text-center text-slate-500">
+                <TableCell colSpan={9} className="h-24 text-center text-slate-500">
                   No tasks found matching the selected filters.
                 </TableCell>
               </TableRow>
@@ -505,6 +506,7 @@ export default function TeamTasksView() {
                 const assignee = users.find(u => u.email === task.assignee_email);
                 const sprint = sprints.find(s => s.id === task.sprint_id);
                 const isOverdue = task.due_date && isPast(new Date(task.due_date)) && !isToday(new Date(task.due_date)) && task.status !== 'done';
+                const parentTask = task.parent_task_id ? tasks.find(t => t.id === task.parent_task_id) : null;
 
                 return (
                   <TableRow key={task.id} className="hover:bg-gradient-to-r hover:from-indigo-50/30 hover:to-purple-50/30 transition-all border-b border-slate-100">
@@ -548,6 +550,17 @@ export default function TeamTasksView() {
                           Updated {format(new Date(task.updated_date || task.created_date), 'MMM d')}
                         </span>
                       </div>
+                    </TableCell>
+                    <TableCell>
+                      {parentTask ? (
+                        <Link to={createPageUrl(`TaskDetail?id=${parentTask.id}`)}>
+                          <span className="text-sm text-indigo-600 hover:text-indigo-800 font-medium cursor-pointer truncate max-w-[200px] inline-block" title={parentTask.title}>
+                            {parentTask.title}
+                          </span>
+                        </Link>
+                      ) : (
+                        <span className="text-slate-400 text-sm">-</span>
+                      )}
                     </TableCell>
                     <TableCell>
                       {assignee ? (
