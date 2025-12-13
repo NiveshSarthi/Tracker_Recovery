@@ -596,6 +596,7 @@ export default function TaskDetail() {
               estimatedHours={task.estimated_hours || 0}
               actualHours={task.actual_hours || 0}
               onLogTime={(hours) => updateTaskMutation.mutate({ actual_hours: hours })}
+              subtasks={subtasks}
             />
           </div>
 

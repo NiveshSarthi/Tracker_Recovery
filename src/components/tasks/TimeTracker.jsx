@@ -15,7 +15,8 @@ export default function TimeTracker({
   taskId, 
   estimatedHours = 0, 
   actualHours = 0, 
-  onLogTime 
+  onLogTime,
+  subtasks = []
 }) {
   const [isRunning, setIsRunning] = useState(false);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
@@ -123,11 +124,18 @@ export default function TimeTracker({
     return `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
   };
 
+  // Calculate total subtask time (in hours)
+  const subtaskHours = subtasks.reduce((total, subtask) => {
+    return total + ((subtask.subtask_time_tracked || 0) / 60); // Convert minutes to hours
+  }, 0);
+
+  const totalLoggedHours = actualHours + subtaskHours;
+
   const progress = estimatedHours > 0 
-    ? Math.min(((actualHours + elapsedSeconds / 3600) / estimatedHours) * 100, 100)
+    ? Math.min(((totalLoggedHours + elapsedSeconds / 3600) / estimatedHours) * 100, 100)
     : 0;
 
-  const isOverEstimate = estimatedHours > 0 && (actualHours + elapsedSeconds / 3600) > estimatedHours;
+  const isOverEstimate = estimatedHours > 0 && (totalLoggedHours + elapsedSeconds / 3600) > estimatedHours;
 
   return (
     <div className="space-y-4">
@@ -183,9 +191,16 @@ export default function TimeTracker({
         </div>
         <div className="flex items-center justify-between text-sm">
           <span className="text-slate-500">Logged</span>
-          <span className={cn("font-medium", isOverEstimate && "text-red-600")}>
-            {actualHours ? `${actualHours}h` : '0h'}
-          </span>
+          <div className="text-right">
+            <span className={cn("font-medium block", isOverEstimate && "text-red-600")}>
+              {totalLoggedHours > 0 ? `${totalLoggedHours.toFixed(1)}h` : '0h'}
+            </span>
+            {subtaskHours > 0 && (
+              <span className="text-xs text-slate-400">
+                ({actualHours.toFixed(1)}h task + {subtaskHours.toFixed(1)}h subtasks)
+              </span>
+            )}
+          </div>
         </div>
 
         {estimatedHours > 0 && (
