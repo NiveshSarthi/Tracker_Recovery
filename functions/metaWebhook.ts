@@ -130,30 +130,51 @@ Deno.serve(async (req) => {
       if (body.email || body.full_name || body.phone_number) {
         // Check for duplicate
         const phoneToCheck = body.phone_number || body.phone || '';
+        const emailToCheck = body.email || '';
+        
         const existingLeads = await base44.asServiceRole.entities.Lead.filter({
-          phone: phoneToCheck
+          email: emailToCheck
         });
         
-        if (existingLeads.length > 0 && phoneToCheck) {
-          console.log('Duplicate lead, skipping:', phoneToCheck);
+        if (existingLeads.length > 0 && emailToCheck) {
+          console.log('Duplicate lead, skipping email:', emailToCheck);
           return Response.json({ success: true, message: 'Duplicate lead skipped' });
+        }
+        
+        // Extract custom fields
+        const excludeFields = ['email', 'full_name', 'name', 'phone_number', 'phone', 'campaign_id', 'adset_id', 'ad_id', 'created_time', 'secret'];
+        const customFields = {};
+        for (const [key, value] of Object.entries(body)) {
+          if (!excludeFields.includes(key)) {
+            customFields[key] = value;
+          }
+        }
+        
+        // Build notes with campaign info and custom fields
+        let notesText = `Campaign: ${body.campaign_id || 'N/A'}\nAd Set: ${body.adset_id || 'N/A'}\nAd: ${body.ad_id || 'N/A'}`;
+        if (Object.keys(customFields).length > 0) {
+          notesText += '\n\nAdditional Info:';
+          for (const [key, value] of Object.entries(customFields)) {
+            notesText += `\n${key.replace(/_/g, ' ')}: ${value}`;
+          }
         }
         
         // Create lead in database
         const leadName = body.full_name || body.name || 'Unknown';
-        const leadSource = body.ad_id ? (body.ad_id.includes('ig_') ? 'instagram' : 'facebook') : 'website';
+        const leadSource = body.ad_id ? (body.ad_id.includes('ig_') ? 'instagram' : 'facebook') : 'facebook';
         
         const newLead = await base44.asServiceRole.entities.Lead.create({
-          title: `FB Lead - ${leadName}`,
+          title: `${leadSource === 'facebook' ? 'FB' : 'IG'} Lead - ${leadName}`,
           lead_name: leadName,
-          phone: body.phone_number || body.phone || '',
-          email: body.email || '',
+          phone: phoneToCheck,
+          email: emailToCheck,
           status: 'new',
           lead_source: leadSource,
           priority: 'medium',
           property_interest: body.property_type || '',
           location: body.location || '',
-          notes: `Campaign: ${body.campaign_id || 'N/A'}\nAd Set: ${body.adset_id || 'N/A'}\nAd: ${body.ad_id || 'N/A'}`,
+          notes: notesText,
+          tags: ['facebook-ads'],
           import_date: new Date().toISOString(),
           last_activity_date: new Date().toISOString()
         });
