@@ -104,7 +104,7 @@ Deno.serve(async (req) => {
         });
         
         console.log('Lead created successfully:', newLead.id);
-        return Response.json({ success: true, message: 'Lead created', lead_id: newLead.id });
+        return Response.json({ success: true, message: 'Lead created', lead_id: newLead.id }, { status: 200 });
       }
       
       // Handle official Meta webhook format
