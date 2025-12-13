@@ -19,7 +19,9 @@ import {
   ChevronDown,
   ArrowUpDown,
   MoreHorizontal,
-  ArrowRight
+  ArrowRight,
+  Columns,
+  Trash2
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -37,6 +39,9 @@ import MasterDataAuditPanel from '@/components/masterdata/MasterDataAuditPanel';
 import MasterDataSelfPickDialog from '@/components/masterdata/MasterDataSelfPickDialog';
 import MasterDataStatsCards from '@/components/masterdata/MasterDataStatsCards';
 import MoveToLeadsDialog from '@/components/masterdata/MoveToLeadsDialog';
+import ColumnManagementDialog from '@/components/masterdata/ColumnManagementDialog';
+import SoftDeleteManager from '@/components/masterdata/SoftDeleteManager';
+import VersionHistoryDialog from '@/components/masterdata/VersionHistoryDialog';
 
 export default function MasterData() {
   const [user, setUser] = useState(null);
@@ -50,6 +55,10 @@ export default function MasterData() {
   const [showAudit, setShowAudit] = useState(false);
   const [showSelfPick, setShowSelfPick] = useState(false);
   const [showMoveToLeads, setShowMoveToLeads] = useState(false);
+  const [showColumnManagement, setShowColumnManagement] = useState(false);
+  const [showDeletedRecords, setShowDeletedRecords] = useState(false);
+  const [showVersionHistory, setShowVersionHistory] = useState(false);
+  const [versionRecordId, setVersionRecordId] = useState(null);
 
   const queryClient = useQueryClient();
 
@@ -67,7 +76,10 @@ export default function MasterData() {
 
   const { data: masterData = [], isLoading } = useQuery({
     queryKey: ['master-data'],
-    queryFn: () => base44.entities.MasterData.list('-created_date', 10000),
+    queryFn: async () => {
+      const allData = await base44.entities.MasterData.list('-created_date', 10000);
+      return allData.filter(d => !d.is_deleted); // Filter out soft-deleted
+    },
     enabled: !!user,
   });
 
@@ -79,11 +91,15 @@ export default function MasterData() {
 
   const isAdmin = user?.role === 'admin';
 
-  // Filter data based on role
+  // Filter data based on role and permissions
   const visibleData = useMemo(() => {
     if (isAdmin) return masterData;
-    // Non-admins only see their assigned data
-    return masterData.filter(d => d.assigned_to === user?.email);
+    
+    // Non-admins see assigned data or row-level permissions
+    return masterData.filter(d => 
+      d.assigned_to === user?.email || 
+      (d.row_permissions && d.row_permissions.includes(user?.email))
+    );
   }, [masterData, user, isAdmin]);
 
   // Apply tab and search filters
@@ -188,10 +204,22 @@ export default function MasterData() {
           )}
 
           {isAdmin && (
-            <Button variant="outline" onClick={() => setShowAudit(true)}>
-              <History className="w-4 h-4 mr-2" />
-              Audit Log
-            </Button>
+            <>
+              <Button variant="outline" onClick={() => setShowColumnManagement(true)}>
+                <Columns className="w-4 h-4 mr-2" />
+                Columns
+              </Button>
+
+              <Button variant="outline" onClick={() => setShowDeletedRecords(true)}>
+                <Trash2 className="w-4 h-4 mr-2" />
+                Deleted
+              </Button>
+
+              <Button variant="outline" onClick={() => setShowAudit(true)}>
+                <History className="w-4 h-4 mr-2" />
+                Audit Log
+              </Button>
+            </>
           )}
         </div>
       </div>
@@ -203,14 +231,21 @@ export default function MasterData() {
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <div className="flex flex-col sm:flex-row justify-between gap-4">
           <TabsList className="bg-white border">
-            {isAdmin && (
+            {isAdmin ? (
               <>
                 <TabsTrigger value="all">All Data ({masterData.length})</TabsTrigger>
                 <TabsTrigger value="assigned">Assigned ({stats.assigned})</TabsTrigger>
                 <TabsTrigger value="unassigned">Unassigned ({stats.unassigned})</TabsTrigger>
+                <TabsTrigger value="my-data">My Data ({stats.myAssigned})</TabsTrigger>
               </>
+            ) : user?.role === 'manager' ? (
+              <>
+                <TabsTrigger value="all">Team Data ({masterData.length})</TabsTrigger>
+                <TabsTrigger value="my-data">My Data ({stats.myAssigned})</TabsTrigger>
+              </>
+            ) : (
+              <TabsTrigger value="my-data">My Data ({stats.myAssigned})</TabsTrigger>
             )}
-            <TabsTrigger value="my-data">My Data ({stats.myAssigned})</TabsTrigger>
           </TabsList>
 
           {/* Search and Filters */}
@@ -284,6 +319,10 @@ export default function MasterData() {
             isSalesHead={false}
             user={user}
             users={users}
+            onViewHistory={(recordId) => {
+              setVersionRecordId(recordId);
+              setShowVersionHistory(true);
+            }}
           />
         </TabsContent>
       </Tabs>
@@ -344,7 +383,29 @@ export default function MasterData() {
         />
       )}
 
+      {showColumnManagement && isAdmin && (
+        <ColumnManagementDialog
+          open={showColumnManagement}
+          onOpenChange={setShowColumnManagement}
+        />
+      )}
 
-      </div>
+      {showDeletedRecords && isAdmin && (
+        <SoftDeleteManager
+          open={showDeletedRecords}
+          onOpenChange={setShowDeletedRecords}
+          user={user}
+        />
+      )}
+
+      {showVersionHistory && (
+        <VersionHistoryDialog
+          open={showVersionHistory}
+          onOpenChange={setShowVersionHistory}
+          recordId={versionRecordId}
+          user={user}
+        />
+      )}
+    </div>
   );
 }

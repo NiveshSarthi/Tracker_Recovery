@@ -19,7 +19,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { ArrowUpDown, Plus, MoreVertical, Trash2, Copy, GripVertical, Columns } from 'lucide-react';
+import { ArrowUpDown, Plus, MoreVertical, Trash2, Copy, GripVertical, Columns, History } from 'lucide-react';
 import { toast } from 'sonner';
 import AddColumnDialog from './AddColumnDialog';
 import AddRowDialog from './AddRowDialog';
@@ -49,7 +49,8 @@ export default function MasterDataSpreadsheet({
   isAdmin,
   isSalesHead,
   user,
-  users
+  users,
+  onViewHistory
 }) {
   const [columns, setColumns] = useState(DEFAULT_COLUMNS);
   const [editingCell, setEditingCell] = useState(null);
@@ -98,17 +99,36 @@ export default function MasterDataSpreadsheet({
     }
   });
 
-  // Update cell mutation
+  // Update cell mutation with version control
   const updateMutation = useMutation({
     mutationFn: async ({ id, field, value }) => {
+      // Get current data for version control
+      const currentData = await base44.entities.MasterData.list();
+      const currentRecord = currentData.find(r => r.id === id);
+      const oldValue = currentRecord[field];
+      
       await base44.entities.MasterData.update(id, { [field]: value });
       
+      // Create version entry
+      const versions = await base44.entities.MasterDataVersion.filter({ master_data_id: id });
+      const versionNumber = versions.length + 1;
+      
+      await base44.entities.MasterDataVersion.create({
+        master_data_id: id,
+        version_number: versionNumber,
+        changed_by: user?.email,
+        changed_at: new Date().toISOString(),
+        changes: { [field]: { before: oldValue, after: value } },
+        full_snapshot: { ...currentRecord, [field]: value }
+      });
+
       await base44.entities.MasterDataAuditLog.create({
         master_data_id: id,
         action: 'updated',
         actor_email: user?.email,
         actor_name: user?.full_name,
         field_changed: field,
+        before_value: oldValue,
         after_value: value,
         source: 'admin_update',
         timestamp: new Date().toISOString()
@@ -728,6 +748,10 @@ export default function MasterDataSpreadsheet({
                         <DropdownMenuItem onClick={() => handleDuplicateRow(row.id)}>
                           <Copy className="w-4 h-4 mr-2" />
                           Duplicate Row
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => onViewHistory && onViewHistory(row.id)}>
+                          <History className="w-4 h-4 mr-2" />
+                          View History
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem 
