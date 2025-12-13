@@ -452,24 +452,24 @@ export default function LeadManagement() {
 
             {/* Content Area */}
             <ScrollArea className="flex-1 bg-slate-50">
-              <div className="p-6 space-y-6">
+              <div className="p-6 space-y-4 max-w-full">
                 {/* Lead Info Cards */}
-                <div className="grid grid-cols-3 gap-4">
-                  <div className="bg-white rounded-xl p-4 border">
-                    <div className="text-sm text-slate-500 mb-1">Budget</div>
-                    <div className="text-lg font-semibold text-slate-900">
+                <div className="grid grid-cols-3 gap-3">
+                  <div className="bg-white rounded-xl p-3 border min-w-0">
+                    <div className="text-xs text-slate-500 mb-1">Budget</div>
+                    <div className="text-sm font-semibold text-slate-900 truncate">
                       {selectedLead.budget || '-'}
                     </div>
                   </div>
-                  <div className="bg-white rounded-xl p-4 border">
-                    <div className="text-sm text-slate-500 mb-1">Location</div>
-                    <div className="text-lg font-semibold text-slate-900">
+                  <div className="bg-white rounded-xl p-3 border min-w-0">
+                    <div className="text-xs text-slate-500 mb-1">Location</div>
+                    <div className="text-sm font-semibold text-slate-900 truncate">
                       {selectedLead.location || '-'}
                     </div>
                   </div>
-                  <div className="bg-white rounded-xl p-4 border">
-                    <div className="text-sm text-slate-500 mb-1">Timeline</div>
-                    <div className="text-lg font-semibold text-slate-900">
+                  <div className="bg-white rounded-xl p-3 border min-w-0">
+                    <div className="text-xs text-slate-500 mb-1">Timeline</div>
+                    <div className="text-sm font-semibold text-slate-900 truncate">
                       {selectedLead.timeline || '-'}
                     </div>
                   </div>
@@ -477,11 +477,11 @@ export default function LeadManagement() {
 
                 {/* Timeline */}
                 <div className="bg-white rounded-xl border overflow-hidden">
-                  <div className="p-6 border-b">
+                  <div className="p-4 border-b">
                     <h3 className="font-semibold text-slate-900">Activity Timeline</h3>
                   </div>
-                  <div className="max-h-96 overflow-y-auto">
-                    <div className="p-6">
+                  <div className="max-h-80 overflow-y-auto">
+                    <div className="p-4">
                       <LeadTimeline leadId={selectedLead.id} currentUser={user} />
                     </div>
                   </div>
