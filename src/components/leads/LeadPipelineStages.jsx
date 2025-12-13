@@ -13,7 +13,7 @@ export default function LeadPipelineStages({ stages, currentStage, onStageClick,
 
   return (
     <div className="relative">
-      <div className="flex items-center gap-2 overflow-x-auto pb-2">
+      <div className="flex items-center gap-2 flex-wrap pb-2">
         {stages.map((stage, index) => {
           const isCompleted = index < currentIndex;
           const isCurrent = index === currentIndex;

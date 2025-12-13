@@ -146,7 +146,7 @@ export default function LeadDetailDialog({
             </div>
           </DialogHeader>
 
-          <div className="p-6 border-b">
+          <div className="p-6 border-b overflow-x-auto">
             <LeadPipelineStages
               stages={STAGES}
               currentStage={lead.status || 'new'}
