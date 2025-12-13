@@ -467,8 +467,15 @@ export default function LeadManagement() {
                 </div>
 
                 {/* Timeline */}
-                <div className="bg-white rounded-xl p-6 border">
-                  <LeadTimeline leadId={selectedLead.id} currentUser={user} />
+                <div className="bg-white rounded-xl border overflow-hidden">
+                  <div className="p-6 border-b">
+                    <h3 className="font-semibold text-slate-900">Activity Timeline</h3>
+                  </div>
+                  <div className="max-h-96 overflow-y-auto">
+                    <div className="p-6">
+                      <LeadTimeline leadId={selectedLead.id} currentUser={user} />
+                    </div>
+                  </div>
                 </div>
 
                 {/* Action Buttons */}
