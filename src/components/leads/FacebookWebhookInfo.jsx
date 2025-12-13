@@ -61,20 +61,31 @@ export default function FacebookWebhookInfo() {
 
           {/* Preview Warning */}
           {isPreview && (
-            <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
+            <div className="bg-red-50 border border-red-200 rounded-lg p-4">
               <div className="flex items-start gap-2">
-                <Info className="w-5 h-5 text-amber-600 mt-0.5 flex-shrink-0" />
+                <Info className="w-5 h-5 text-red-600 mt-0.5 flex-shrink-0" />
                 <div>
-                  <h4 className="font-semibold text-amber-900 mb-1">Using Preview Mode</h4>
-                  <p className="text-sm text-amber-800 mb-2">
-                    The URL below is for preview only. For LeadsBridge integration, enter your production app URL:
+                  <h4 className="font-semibold text-red-900 mb-2">⚠️ Webhooks Don't Work in Preview Mode</h4>
+                  <p className="text-sm text-red-800 mb-3">
+                    External services cannot reach preview URLs. You must deploy your app to production first.
+                  </p>
+                  <div className="bg-white rounded-lg p-3 mb-3">
+                    <p className="text-sm font-semibold text-slate-900 mb-2">Steps to get your production URL:</p>
+                    <ol className="text-sm text-slate-700 space-y-1 list-decimal list-inside">
+                      <li>Deploy your app to production from the Base44 dashboard</li>
+                      <li>Your webhook URL will be: <code className="bg-slate-100 px-1 py-0.5 rounded text-xs">https://YOUR-APP-NAME.base44.app/api/functions/metaWebhook</code></li>
+                      <li>Use that production URL in LeadsBridge</li>
+                    </ol>
+                  </div>
+                  <p className="text-xs text-red-700 font-medium">
+                    💡 Or manually enter your production URL below to copy it:
                   </p>
                   <input
                     type="text"
                     placeholder="https://your-app.base44.app/api/functions/metaWebhook"
                     value={customUrl}
                     onChange={(e) => setCustomUrl(e.target.value)}
-                    className="w-full px-3 py-2 border rounded-lg text-sm font-mono"
+                    className="w-full px-3 py-2 border rounded-lg text-sm font-mono mt-2"
                   />
                 </div>
               </div>
