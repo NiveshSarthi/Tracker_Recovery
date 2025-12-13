@@ -84,9 +84,9 @@ Deno.serve(async (req) => {
         return Response.json({ success: true, message: 'Lead created', lead_id: newLead.id }, { status: 200 });
       }
       
-      // Unknown GET request
-      console.log('GET request with no recognizable parameters');
-      return new Response('Invalid request', { status: 400 });
+      // Unknown GET request - return success for health checks
+      console.log('GET request with no recognizable parameters - treating as health check');
+      return Response.json({ status: 'ok', message: 'Webhook endpoint is active' }, { status: 200 });
     }
     
     // Handle webhook data (POST request from Meta)
