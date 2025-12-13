@@ -155,7 +155,7 @@ export default function LeadDetailDialog({
             />
           </div>
 
-          <ScrollArea className="max-h-[50vh]">
+          <ScrollArea className="max-h-[60vh]">
             <div className="p-6 space-y-4">
               {/* Info Cards */}
               <div className="grid grid-cols-3 gap-3">
@@ -184,10 +184,8 @@ export default function LeadDetailDialog({
                 <div className="p-4 border-b bg-slate-50">
                   <h3 className="font-semibold text-slate-900">Activity Timeline</h3>
                 </div>
-                <div className="max-h-80 overflow-y-auto">
-                  <div className="p-4">
-                    <LeadTimeline leadId={lead.id} currentUser={currentUser} />
-                  </div>
+                <div className="p-4">
+                  <LeadTimeline leadId={lead.id} currentUser={currentUser} />
                 </div>
               </div>
 
