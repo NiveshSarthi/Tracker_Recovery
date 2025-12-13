@@ -189,13 +189,18 @@ export default function LeadManagement() {
       lead.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       lead.phone?.includes(searchQuery) ||
       lead.email?.toLowerCase().includes(searchQuery.toLowerCase());
-    
+
+    const isManualLead = !lead.lead_source || ['walkin', 'call', 'referral'].includes(lead.lead_source);
+    const isAutomaticLead = ['website', 'facebook', 'instagram'].includes(lead.lead_source);
+
     const matchesFilter = 
       filterStatus === 'all' ||
+      (filterStatus === 'manual' && isManualLead) ||
+      (filterStatus === 'automatic' && isAutomaticLead) ||
       (filterStatus === 'my_leads' && lead.assigned_to === user?.email) ||
       (filterStatus === 'unassigned' && !lead.assigned_to) ||
       lead.status === filterStatus;
-    
+
     return matchesSearch && matchesFilter;
   });
 
@@ -263,7 +268,7 @@ export default function LeadManagement() {
 
           {/* Filters */}
           <div className="flex gap-2">
-            {['all', 'my_leads', 'unassigned', 'new', 'contacted', 'qualified'].map(filter => (
+            {['all', 'manual', 'automatic', 'my_leads', 'unassigned', 'new', 'contacted', 'qualified'].map(filter => (
               <Button
                 key={filter}
                 size="sm"
