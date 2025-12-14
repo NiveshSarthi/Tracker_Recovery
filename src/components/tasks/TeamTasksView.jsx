@@ -126,38 +126,37 @@ export default function TeamTasksView() {
     return name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
   };
 
-  // Build task hierarchy
+  // Build task hierarchy - recursive
   const taskHierarchy = useMemo(() => {
-    const parentTasks = tasks.filter(t => !t.parent_task_id);
-    const subtaskMap = new Map();
+    const taskMap = new Map(tasks.map(t => [t.id, { ...t, subtasks: [] }]));
+    const rootTasks = [];
 
     tasks.forEach(task => {
-      if (task.parent_task_id) {
-        if (!subtaskMap.has(task.parent_task_id)) {
-          subtaskMap.set(task.parent_task_id, []);
-        }
-        subtaskMap.get(task.parent_task_id).push(task);
+      const taskNode = taskMap.get(task.id);
+      if (task.parent_task_id && taskMap.has(task.parent_task_id)) {
+        taskMap.get(task.parent_task_id).subtasks.push(taskNode);
+      } else if (!task.parent_task_id) {
+        rootTasks.push(taskNode);
       }
     });
 
-    return parentTasks.map(parent => ({
-      ...parent,
-      subtasks: subtaskMap.get(parent.id) || []
-    }));
+    return rootTasks;
   }, [tasks]);
 
-  // Flatten hierarchy for display
+  // Flatten hierarchy for display - recursive
   const flattenedTasks = useMemo(() => {
     const result = [];
-    taskHierarchy.forEach(parent => {
-      result.push({ ...parent, level: 0, hasSubtasks: parent.subtasks.length > 0 });
+    
+    const flatten = (task, level = 0) => {
+      const hasSubtasks = task.subtasks && task.subtasks.length > 0;
+      result.push({ ...task, level, hasSubtasks, isSubtask: level > 0 });
       
-      if (!collapsedParents.has(parent.id) && parent.subtasks.length > 0) {
-        parent.subtasks.forEach(subtask => {
-          result.push({ ...subtask, level: 1, isSubtask: true });
-        });
+      if (!collapsedParents.has(task.id) && hasSubtasks) {
+        task.subtasks.forEach(subtask => flatten(subtask, level + 1));
       }
-    });
+    };
+    
+    taskHierarchy.forEach(task => flatten(task));
     return result;
   }, [taskHierarchy, collapsedParents]);
 
@@ -245,15 +244,16 @@ export default function TeamTasksView() {
       return assignee?.department_id === exportDept;
     });
 
-    // Build hierarchy for export
-    const parentTasks = filteredByDept.filter(t => !t.parent_task_id);
-    const subtaskMap = new Map();
+    // Build hierarchy for export - recursive
+    const taskMap = new Map(filteredByDept.map(t => [t.id, { ...t, subtasks: [] }]));
+    const parentTasks = [];
+
     filteredByDept.forEach(task => {
-      if (task.parent_task_id) {
-        if (!subtaskMap.has(task.parent_task_id)) {
-          subtaskMap.set(task.parent_task_id, []);
-        }
-        subtaskMap.get(task.parent_task_id).push(task);
+      const taskNode = taskMap.get(task.id);
+      if (task.parent_task_id && taskMap.has(task.parent_task_id)) {
+        taskMap.get(task.parent_task_id).subtasks.push(taskNode);
+      } else if (!task.parent_task_id) {
+        parentTasks.push(taskNode);
       }
     });
 
@@ -398,14 +398,15 @@ export default function TeamTasksView() {
       // Task title with indent for subtasks
       doc.setTextColor(0, 0, 0);
       doc.setFontSize(8);
-      doc.setFont(undefined, isSubtask ? 'normal' : 'bold');
-      const leftMargin = 16 + (indent * 8);
-      const maxTitleWidth = isSubtask ? 55 : 60;
+      doc.setFont(undefined, indent === 0 ? 'bold' : 'normal');
+      const leftMargin = 16 + (indent * 5);
+      const maxTitleWidth = 60 - (indent * 5);
       const taskTitle = task.title.length > maxTitleWidth ? task.title.substring(0, maxTitleWidth - 3) + '...' : task.title;
       
-      if (isSubtask) {
+      if (indent > 0) {
         doc.setTextColor(100, 100, 100);
-        doc.text('>', leftMargin - 4, y);
+        const indentStr = Array(indent).fill('>').join('');
+        doc.text(indentStr, leftMargin - (indent * 3), y);
         doc.setTextColor(0, 0, 0);
       }
       
@@ -435,15 +436,15 @@ export default function TeamTasksView() {
       y += 7;
     };
 
-    // Render all parent tasks with their subtasks
-    parentTasks.forEach(parent => {
-      renderTask(parent, 0);
-      
-      const subtasks = subtaskMap.get(parent.id) || [];
-      subtasks.forEach(subtask => {
-        renderTask(subtask, 1);
-      });
-    });
+    // Render all tasks recursively
+    const renderTaskRecursive = (task, level = 0) => {
+      renderTask(task, level);
+      if (task.subtasks && task.subtasks.length > 0) {
+        task.subtasks.forEach(subtask => renderTaskRecursive(subtask, level + 1));
+      }
+    };
+
+    parentTasks.forEach(parent => renderTaskRecursive(parent, 0));
 
     // Footer
     const pageCount = doc.internal.getNumberOfPages();
@@ -680,15 +681,21 @@ export default function TeamTasksView() {
                     <TableCell>
                       <div 
                         className="flex flex-col"
-                        style={{ paddingLeft: `${task.level * 24}px` }}
+                        style={{ paddingLeft: `${task.level * 20}px` }}
                       >
                         <div className="flex items-center gap-2">
-                          {task.isSubtask && (
-                            <div className="w-4 h-px bg-slate-300"></div>
+                          {task.level > 0 && (
+                            <div className="flex items-center gap-1">
+                              {Array(task.level).fill(0).map((_, i) => (
+                                <div key={i} className="w-2 h-px bg-slate-300"></div>
+                              ))}
+                            </div>
                           )}
                           <span className={cn(
                             "font-semibold text-slate-900 truncate max-w-[280px] group-hover:text-indigo-600 transition-colors",
-                            task.isSubtask && "text-slate-700 text-sm"
+                            task.level > 0 && "text-slate-700",
+                            task.level === 1 && "text-sm",
+                            task.level > 1 && "text-xs"
                           )} title={task.title}>
                             {task.title}
                           </span>
