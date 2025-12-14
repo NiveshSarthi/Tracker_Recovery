@@ -24,7 +24,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import { cn } from '@/lib/utils';
-import { Search, Calendar, AlertCircle, ArrowUpCircle, CheckCircle2, Circle, Clock, Flame, TrendingUp, Users as UsersIcon, Target, Download, ChevronDown, ChevronRight } from 'lucide-react';
+import { Search, Calendar, AlertCircle, ArrowUpCircle, CheckCircle2, Circle, Clock, Flame, TrendingUp, Users as UsersIcon, Target, Download, ChevronDown, ChevronRight, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent } from '@/components/ui/card';
 import { jsPDF } from 'jspdf';
@@ -55,6 +55,8 @@ export default function TeamTasksView() {
   });
   const [exportDept, setExportDept] = useState('all');
   const [collapsedParents, setCollapsedParents] = useState(new Set());
+  const [sortField, setSortField] = useState(null);
+  const [sortDirection, setSortDirection] = useState('asc');
 
   // Fetch Users & Invitations
   const { data: teamData } = useQuery({
@@ -172,8 +174,17 @@ export default function TeamTasksView() {
     });
   };
 
+  const handleSort = (field) => {
+    if (sortField === field) {
+      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSortField(field);
+      setSortDirection('asc');
+    }
+  };
+
   const filteredTasks = useMemo(() => {
-    return flattenedTasks.filter(task => {
+    let result = flattenedTasks.filter(task => {
       // Search
       if (filters.search) {
         const searchLower = filters.search.toLowerCase();
@@ -223,7 +234,49 @@ export default function TeamTasksView() {
 
       return true;
     });
-  }, [flattenedTasks, filters, users]);
+
+    // Apply sorting
+    if (sortField) {
+      result = [...result].sort((a, b) => {
+        let aValue, bValue;
+
+        switch (sortField) {
+          case 'title':
+            aValue = a.title.toLowerCase();
+            bValue = b.title.toLowerCase();
+            break;
+          case 'assignee':
+            const aAssignee = users.find(u => u.email === a.assignee_email);
+            const bAssignee = users.find(u => u.email === b.assignee_email);
+            aValue = aAssignee?.full_name?.toLowerCase() || '';
+            bValue = bAssignee?.full_name?.toLowerCase() || '';
+            break;
+          case 'status':
+            const statusOrder = { backlog: 0, todo: 1, in_progress: 2, review: 3, done: 4, blocked: 5 };
+            aValue = statusOrder[a.status] ?? 999;
+            bValue = statusOrder[b.status] ?? 999;
+            break;
+          case 'priority':
+            const priorityOrder = { critical: 0, high: 1, medium: 2, low: 3 };
+            aValue = priorityOrder[a.priority] ?? 999;
+            bValue = priorityOrder[b.priority] ?? 999;
+            break;
+          case 'due_date':
+            aValue = a.due_date ? new Date(a.due_date).getTime() : 9999999999999;
+            bValue = b.due_date ? new Date(b.due_date).getTime() : 9999999999999;
+            break;
+          default:
+            return 0;
+        }
+
+        if (aValue < bValue) return sortDirection === 'asc' ? -1 : 1;
+        if (aValue > bValue) return sortDirection === 'asc' ? 1 : -1;
+        return 0;
+      });
+    }
+
+    return result;
+  }, [flattenedTasks, filters, users, sortField, sortDirection]);
 
   // Calculate statistics
   const totalTasks = tasks.length;
@@ -662,12 +715,72 @@ export default function TeamTasksView() {
           <TableHeader>
             <TableRow className="bg-gradient-to-r from-slate-50 to-indigo-50/50 border-b-2">
               <TableHead className="w-8"></TableHead>
-              <TableHead className="w-[300px] font-bold text-slate-700">Task</TableHead>
-              <TableHead className="font-bold text-slate-700">Assignee</TableHead>
-              <TableHead className="font-bold text-slate-700">Status</TableHead>
-              <TableHead className="font-bold text-slate-700">Priority</TableHead>
+              <TableHead className="w-[300px]">
+                <button
+                  onClick={() => handleSort('title')}
+                  className="flex items-center gap-2 font-bold text-slate-700 hover:text-indigo-600 transition-colors"
+                >
+                  Task
+                  {sortField === 'title' ? (
+                    sortDirection === 'asc' ? <ArrowUp className="w-4 h-4" /> : <ArrowDown className="w-4 h-4" />
+                  ) : (
+                    <ArrowUpDown className="w-4 h-4 opacity-30" />
+                  )}
+                </button>
+              </TableHead>
+              <TableHead>
+                <button
+                  onClick={() => handleSort('assignee')}
+                  className="flex items-center gap-2 font-bold text-slate-700 hover:text-indigo-600 transition-colors"
+                >
+                  Assignee
+                  {sortField === 'assignee' ? (
+                    sortDirection === 'asc' ? <ArrowUp className="w-4 h-4" /> : <ArrowDown className="w-4 h-4" />
+                  ) : (
+                    <ArrowUpDown className="w-4 h-4 opacity-30" />
+                  )}
+                </button>
+              </TableHead>
+              <TableHead>
+                <button
+                  onClick={() => handleSort('status')}
+                  className="flex items-center gap-2 font-bold text-slate-700 hover:text-indigo-600 transition-colors"
+                >
+                  Status
+                  {sortField === 'status' ? (
+                    sortDirection === 'asc' ? <ArrowUp className="w-4 h-4" /> : <ArrowDown className="w-4 h-4" />
+                  ) : (
+                    <ArrowUpDown className="w-4 h-4 opacity-30" />
+                  )}
+                </button>
+              </TableHead>
+              <TableHead>
+                <button
+                  onClick={() => handleSort('priority')}
+                  className="flex items-center gap-2 font-bold text-slate-700 hover:text-indigo-600 transition-colors"
+                >
+                  Priority
+                  {sortField === 'priority' ? (
+                    sortDirection === 'asc' ? <ArrowUp className="w-4 h-4" /> : <ArrowDown className="w-4 h-4" />
+                  ) : (
+                    <ArrowUpDown className="w-4 h-4 opacity-30" />
+                  )}
+                </button>
+              </TableHead>
               <TableHead className="font-bold text-slate-700">Sprint</TableHead>
-              <TableHead className="font-bold text-slate-700">Due Date</TableHead>
+              <TableHead>
+                <button
+                  onClick={() => handleSort('due_date')}
+                  className="flex items-center gap-2 font-bold text-slate-700 hover:text-indigo-600 transition-colors"
+                >
+                  Due Date
+                  {sortField === 'due_date' ? (
+                    sortDirection === 'asc' ? <ArrowUp className="w-4 h-4" /> : <ArrowDown className="w-4 h-4" />
+                  ) : (
+                    <ArrowUpDown className="w-4 h-4 opacity-30" />
+                  )}
+                </button>
+              </TableHead>
               <TableHead className="text-right font-bold text-slate-700">Action</TableHead>
             </TableRow>
           </TableHeader>
