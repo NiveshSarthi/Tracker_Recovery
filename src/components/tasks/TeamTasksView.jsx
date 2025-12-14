@@ -341,106 +341,92 @@ export default function TeamTasksView() {
 
     y += 30;
 
-    // Tasks Section
+    // Tasks Table Section
     doc.setTextColor(0, 0, 0);
     doc.setFontSize(12);
     doc.setFont(undefined, 'bold');
     doc.text('Tasks & Subtasks', 14, y);
     y += 7;
 
-    // Helper function to render a task
+    // Table header
+    doc.setFillColor(248, 250, 252); // slate-50
+    doc.rect(14, y - 4, 182, 8, 'F');
+    doc.setDrawColor(226, 232, 240); // slate-200
+    doc.setLineWidth(0.5);
+    doc.rect(14, y - 4, 182, 8, 'S');
+    
+    doc.setTextColor(0, 0, 0);
+    doc.setFontSize(9);
+    doc.setFont(undefined, 'bold');
+    doc.text('Task / Subtask', 16, y);
+    doc.text('Assignee', 85, y);
+    doc.text('Status', 125, y);
+    doc.text('Priority', 150, y);
+    doc.text('Due Date', 175, y);
+    y += 8;
+
+    // Helper function to render a task row
     const renderTask = (task, indent = 0) => {
-      if (y > 270) {
+      if (y > 275) {
         doc.addPage();
         y = 20;
+        
+        // Repeat header on new page
+        doc.setFillColor(248, 250, 252);
+        doc.rect(14, y - 4, 182, 8, 'F');
+        doc.setDrawColor(226, 232, 240);
+        doc.rect(14, y - 4, 182, 8, 'S');
+        doc.setTextColor(0, 0, 0);
+        doc.setFontSize(9);
+        doc.setFont(undefined, 'bold');
+        doc.text('Task / Subtask', 16, y);
+        doc.text('Assignee', 85, y);
+        doc.text('Status', 125, y);
+        doc.text('Priority', 150, y);
+        doc.text('Due Date', 175, y);
+        y += 8;
       }
 
       const assignee = users.find(u => u.email === task.assignee_email);
       const isSubtask = indent > 0;
-      const leftMargin = 14 + (indent * 6);
 
-      // Task background
-      if (isSubtask) {
-        doc.setFillColor(249, 250, 251); // slate-50
-        doc.roundedRect(leftMargin - 2, y - 4, 182 - (indent * 6), 16, 2, 2, 'F');
-      } else {
-        doc.setFillColor(255, 255, 255);
-        doc.setDrawColor(226, 232, 240); // slate-200
-        doc.setLineWidth(0.5);
-        doc.roundedRect(12, y - 4, 186, 16, 2, 2, 'FD');
-      }
+      // Row border
+      doc.setDrawColor(226, 232, 240);
+      doc.setLineWidth(0.3);
+      doc.line(14, y + 3, 196, y + 3);
 
-      // Subtask indicator
-      if (isSubtask) {
-        doc.setDrawColor(203, 213, 225); // slate-300
-        doc.setLineWidth(0.8);
-        doc.line(leftMargin - 4, y, leftMargin, y);
-      }
-
-      // Task title
+      // Task title with indent for subtasks
       doc.setTextColor(0, 0, 0);
-      doc.setFontSize(isSubtask ? 8 : 9);
+      doc.setFontSize(8);
       doc.setFont(undefined, isSubtask ? 'normal' : 'bold');
-      const maxTitleWidth = isSubtask ? 45 : 55;
+      const leftMargin = 16 + (indent * 8);
+      const prefix = isSubtask ? '└─ ' : '';
+      const maxTitleWidth = isSubtask ? 50 : 60;
       const taskTitle = task.title.length > maxTitleWidth ? task.title.substring(0, maxTitleWidth - 3) + '...' : task.title;
-      doc.text(taskTitle, leftMargin, y + 2);
+      doc.text(prefix + taskTitle, leftMargin, y);
 
       // Assignee
-      doc.setFontSize(7);
       doc.setFont(undefined, 'normal');
-      doc.setTextColor(71, 85, 105); // slate-600
       const assigneeName = assignee ? (assignee.full_name || assignee.email.split('@')[0]) : 'Unassigned';
-      const assigneeShort = assigneeName.length > 18 ? assigneeName.substring(0, 15) + '...' : assigneeName;
-      doc.text(assigneeShort, leftMargin, y + 8);
+      const assigneeShort = assigneeName.length > 20 ? assigneeName.substring(0, 17) + '...' : assigneeName;
+      doc.text(assigneeShort, 85, y);
 
-      // Status badge
-      const statusX = 120;
+      // Status
       const statusLabel = statusConfig[task.status]?.label || task.status;
-      let statusColor;
-      switch(task.status) {
-        case 'done': statusColor = [16, 185, 129]; break; // emerald
-        case 'in_progress': statusColor = [245, 158, 11]; break; // amber
-        case 'todo': statusColor = [59, 130, 246]; break; // blue
-        case 'review': statusColor = [168, 85, 247]; break; // purple
-        case 'blocked': statusColor = [239, 68, 68]; break; // red
-        default: statusColor = [148, 163, 184]; // slate
-      }
-      doc.setFillColor(...statusColor);
-      doc.roundedRect(statusX, y - 2, 25, 6, 1.5, 1.5, 'F');
-      doc.setTextColor(255, 255, 255);
-      doc.setFontSize(6.5);
-      doc.setFont(undefined, 'bold');
-      doc.text(statusLabel, statusX + 2, y + 2);
+      doc.text(statusLabel, 125, y);
 
-      // Priority badge
-      const priorityX = 147;
+      // Priority
       const priorityLabel = priorityConfig[task.priority]?.label || task.priority;
-      let priorityColor;
-      switch(task.priority) {
-        case 'critical': priorityColor = [239, 68, 68]; break; // red
-        case 'high': priorityColor = [249, 115, 22]; break; // orange
-        case 'medium': priorityColor = [59, 130, 246]; break; // blue
-        case 'low': priorityColor = [148, 163, 184]; break; // slate
-        default: priorityColor = [148, 163, 184];
-      }
-      doc.setFillColor(...priorityColor);
-      doc.roundedRect(priorityX, y - 2, 22, 6, 1.5, 1.5, 'F');
-      doc.setTextColor(255, 255, 255);
-      doc.setFontSize(6.5);
-      doc.setFont(undefined, 'bold');
-      doc.text(priorityLabel, priorityX + 2, y + 2);
+      doc.text(priorityLabel, 150, y);
 
       // Due date
       if (task.due_date) {
-        const dueX = 171;
-        const isOverdue = isPast(new Date(task.due_date)) && task.status !== 'done';
-        doc.setTextColor(isOverdue ? 239 : 71, isOverdue ? 68 : 85, isOverdue ? 68 : 105);
-        doc.setFontSize(6.5);
-        doc.setFont(undefined, 'normal');
-        doc.text(format(new Date(task.due_date), 'MMM d'), dueX, y + 2);
+        doc.text(format(new Date(task.due_date), 'MMM d, yyyy'), 175, y);
+      } else {
+        doc.text('-', 175, y);
       }
 
-      y += 18;
+      y += 7;
     };
 
     // Render all parent tasks with their subtasks
@@ -451,11 +437,6 @@ export default function TeamTasksView() {
       subtasks.forEach(subtask => {
         renderTask(subtask, 1);
       });
-      
-      // Add spacing between parent task groups
-      if (subtasks.length > 0) {
-        y += 2;
-      }
     });
 
     // Footer
