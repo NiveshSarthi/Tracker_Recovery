@@ -188,29 +188,35 @@ export default function TaskDetail() {
   });
 
   const deleteTaskMutation = useMutation({
-    mutationFn: async () => {
-      // If this is a recurring master task, delete all instances too
-      if (task.is_recurring) {
-        const instances = await base44.entities.Task.filter({ 
-          parent_recurring_task_id: taskId 
-        });
+    mutationFn: async (deleteType = 'single') => {
+      // If deleteType is 'series', delete the entire recurring series
+      if (deleteType === 'series') {
+        const masterTaskId = task.is_recurring_instance 
+          ? task.parent_recurring_task_id 
+          : taskId;
         
-        // Delete all instances first
+        // Delete all instances
+        const instances = await base44.entities.Task.filter({ 
+          parent_recurring_task_id: masterTaskId 
+        });
         for (const instance of instances) {
           await base44.entities.Task.delete(instance.id);
         }
         
         // Delete completion logs
         const completions = await base44.entities.RecurringTaskCompletion.filter({ 
-          recurring_task_id: taskId 
+          recurring_task_id: masterTaskId 
         });
         for (const completion of completions) {
           await base44.entities.RecurringTaskCompletion.delete(completion.id);
         }
+        
+        // Delete the master task
+        await base44.entities.Task.delete(masterTaskId);
+      } else {
+        // Just delete this single task
+        await base44.entities.Task.delete(taskId);
       }
-      
-      // Delete the task itself
-      await base44.entities.Task.delete(taskId);
     },
     onSuccess: () => {
       window.location.href = createPageUrl('MyTasks');
@@ -400,20 +406,26 @@ export default function TaskDetail() {
             <AlertDialogContent>
               <AlertDialogHeader>
                 <AlertDialogTitle>
-                  {task.is_recurring ? 'Delete Recurring Task Series' : 'Delete Task'}
+                  {(task.is_recurring || task.is_recurring_instance) ? 'Delete Recurring Task' : 'Delete Task'}
                 </AlertDialogTitle>
                 <AlertDialogDescription>
                   {task.is_recurring ? (
-                    <div className="space-y-2">
+                    <div className="space-y-3">
                       <p className="font-medium text-red-600">
-                        This is a recurring task. Deleting it will permanently remove:
+                        This is the master recurring task. Deleting it will permanently remove:
                       </p>
                       <ul className="list-disc list-inside text-sm space-y-1">
                         <li>The master recurring task</li>
                         <li>All generated instances</li>
                         <li>All completion history</li>
                       </ul>
-                      <p className="mt-2">This action cannot be undone.</p>
+                      <p className="mt-2 text-sm font-medium">This action cannot be undone.</p>
+                    </div>
+                  ) : task.is_recurring_instance ? (
+                    <div className="space-y-3">
+                      <p className="text-sm">
+                        This is an instance of a recurring task. Choose what to delete:
+                      </p>
                     </div>
                   ) : (
                     'Are you sure you want to delete this task? This action cannot be undone.'
@@ -422,12 +434,30 @@ export default function TaskDetail() {
               </AlertDialogHeader>
               <AlertDialogFooter>
                 <AlertDialogCancel>Cancel</AlertDialogCancel>
-                <AlertDialogAction 
-                  onClick={() => deleteTaskMutation.mutate()}
-                  className="bg-red-600 hover:bg-red-700"
-                >
-                  {task.is_recurring ? 'Delete Series' : 'Delete'}
-                </AlertDialogAction>
+                
+                {task.is_recurring_instance ? (
+                  <>
+                    <AlertDialogAction 
+                      onClick={() => deleteTaskMutation.mutate('single')}
+                      className="bg-amber-600 hover:bg-amber-700"
+                    >
+                      Delete This Instance
+                    </AlertDialogAction>
+                    <AlertDialogAction 
+                      onClick={() => deleteTaskMutation.mutate('series')}
+                      className="bg-red-600 hover:bg-red-700"
+                    >
+                      Delete Entire Series
+                    </AlertDialogAction>
+                  </>
+                ) : (
+                  <AlertDialogAction 
+                    onClick={() => deleteTaskMutation.mutate(task.is_recurring ? 'series' : 'single')}
+                    className="bg-red-600 hover:bg-red-700"
+                  >
+                    {task.is_recurring ? 'Delete Series' : 'Delete'}
+                  </AlertDialogAction>
+                )}
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
