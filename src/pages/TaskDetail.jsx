@@ -89,6 +89,7 @@ const statusConfig = {
 export default function TaskDetail() {
   const [user, setUser] = useState(null);
   const [duplicateOpen, setDuplicateOpen] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const queryClient = useQueryClient();
   
   const urlParams = new URLSearchParams(window.location.search);
@@ -219,8 +220,15 @@ export default function TaskDetail() {
       }
     },
     onSuccess: () => {
-      window.location.href = createPageUrl('MyTasks');
+      setDeleteDialogOpen(false);
+      toast.success('Task deleted successfully');
+      setTimeout(() => {
+        window.location.href = createPageUrl('MyTasks');
+      }, 500);
     },
+    onError: (error) => {
+      toast.error('Failed to delete task: ' + error.message);
+    }
   });
 
   const handleStatusChange = async (status) => {
@@ -397,7 +405,7 @@ export default function TaskDetail() {
             </Button>
           </Link>
 
-          <AlertDialog>
+          <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
             <AlertDialogTrigger asChild>
               <Button variant="outline" size="icon" className="text-red-600 hover:text-red-700">
                 <Trash2 className="w-4 h-4" />
@@ -433,29 +441,41 @@ export default function TaskDetail() {
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
-                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogCancel disabled={deleteTaskMutation.isPending}>Cancel</AlertDialogCancel>
                 
                 {task.is_recurring_instance ? (
                   <>
                     <AlertDialogAction 
-                      onClick={() => deleteTaskMutation.mutate('single')}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        deleteTaskMutation.mutate('single');
+                      }}
+                      disabled={deleteTaskMutation.isPending}
                       className="bg-amber-600 hover:bg-amber-700"
                     >
-                      Delete This Instance
+                      {deleteTaskMutation.isPending ? 'Deleting...' : 'Delete This Instance'}
                     </AlertDialogAction>
                     <AlertDialogAction 
-                      onClick={() => deleteTaskMutation.mutate('series')}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        deleteTaskMutation.mutate('series');
+                      }}
+                      disabled={deleteTaskMutation.isPending}
                       className="bg-red-600 hover:bg-red-700"
                     >
-                      Delete Entire Series
+                      {deleteTaskMutation.isPending ? 'Deleting...' : 'Delete Entire Series'}
                     </AlertDialogAction>
                   </>
                 ) : (
                   <AlertDialogAction 
-                    onClick={() => deleteTaskMutation.mutate(task.is_recurring ? 'series' : 'single')}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      deleteTaskMutation.mutate(task.is_recurring ? 'series' : 'single');
+                    }}
+                    disabled={deleteTaskMutation.isPending}
                     className="bg-red-600 hover:bg-red-700"
                   >
-                    {task.is_recurring ? 'Delete Series' : 'Delete'}
+                    {deleteTaskMutation.isPending ? 'Deleting...' : task.is_recurring ? 'Delete Series' : 'Delete'}
                   </AlertDialogAction>
                 )}
               </AlertDialogFooter>
