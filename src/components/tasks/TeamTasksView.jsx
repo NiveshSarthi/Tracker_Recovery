@@ -238,68 +238,236 @@ export default function TeamTasksView() {
   const handleExportPDF = () => {
     const doc = new jsPDF();
     
-    // Filter tasks by selected department
-    const tasksToExport = tasks.filter(task => {
+    // Filter tasks by selected department and build hierarchy
+    const filteredByDept = tasks.filter(task => {
       if (exportDept === 'all') return true;
       const assignee = users.find(u => u.email === task.assignee_email);
       return assignee?.department_id === exportDept;
+    });
+
+    // Build hierarchy for export
+    const parentTasks = filteredByDept.filter(t => !t.parent_task_id);
+    const subtaskMap = new Map();
+    filteredByDept.forEach(task => {
+      if (task.parent_task_id) {
+        if (!subtaskMap.has(task.parent_task_id)) {
+          subtaskMap.set(task.parent_task_id, []);
+        }
+        subtaskMap.get(task.parent_task_id).push(task);
+      }
     });
 
     const deptName = exportDept === 'all' 
       ? 'All Departments' 
       : departments.find(d => d.id === exportDept)?.name || 'Unknown';
 
-    // Title
-    doc.setFontSize(20);
-    doc.text(`Team Tasks Report - ${deptName}`, 14, 20);
+    // Calculate stats
+    const totalExport = filteredByDept.length;
+    const completedExport = filteredByDept.filter(t => t.status === 'done').length;
+    const inProgressExport = filteredByDept.filter(t => t.status === 'in_progress').length;
+    const overdueExport = filteredByDept.filter(t => t.due_date && t.status !== 'done' && isPast(new Date(t.due_date))).length;
+    const completionRateExport = totalExport > 0 ? Math.round((completedExport / totalExport) * 100) : 0;
 
-    // Metadata
-    doc.setFontSize(10);
-    doc.text(`Generated: ${format(new Date(), 'MMM d, yyyy h:mm a')}`, 14, 30);
-    doc.text(`Total Tasks: ${tasksToExport.length}`, 14, 36);
+    let y = 20;
 
-    // Table Header
-    doc.setFontSize(11);
+    // Header with gradient effect (simulated with rectangles)
+    doc.setFillColor(79, 70, 229); // indigo-600
+    doc.rect(0, 0, 210, 35, 'F');
+    
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(22);
     doc.setFont(undefined, 'bold');
-    let y = 50;
-    doc.text('Task', 14, y);
-    doc.text('Assignee', 80, y);
-    doc.text('Status', 130, y);
-    doc.text('Priority', 160, y);
-
-    // Table Content
+    doc.text('Team Tasks Report', 14, 16);
+    
+    doc.setFontSize(11);
     doc.setFont(undefined, 'normal');
-    doc.setFontSize(9);
+    doc.text(deptName, 14, 24);
+    doc.text(`Generated: ${format(new Date(), 'MMM d, yyyy h:mm a')}`, 14, 30);
+
+    y = 45;
+
+    // Stats Section with colored boxes
+    doc.setTextColor(0, 0, 0);
+    doc.setFontSize(12);
+    doc.setFont(undefined, 'bold');
+    doc.text('Overview', 14, y);
+    y += 8;
+
+    // Stats boxes
+    const statsBoxWidth = 45;
+    const statsBoxHeight = 20;
+    const spacing = 2;
+
+    // Total Tasks
+    doc.setFillColor(99, 102, 241); // indigo
+    doc.roundedRect(14, y, statsBoxWidth, statsBoxHeight, 3, 3, 'F');
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(18);
+    doc.setFont(undefined, 'bold');
+    doc.text(totalExport.toString(), 20, y + 12);
+    doc.setFontSize(8);
+    doc.setFont(undefined, 'normal');
+    doc.text('Total Tasks', 20, y + 17);
+
+    // In Progress
+    doc.setFillColor(245, 158, 11); // amber
+    doc.roundedRect(14 + statsBoxWidth + spacing, y, statsBoxWidth, statsBoxHeight, 3, 3, 'F');
+    doc.setFontSize(18);
+    doc.setFont(undefined, 'bold');
+    doc.text(inProgressExport.toString(), 20 + statsBoxWidth + spacing, y + 12);
+    doc.setFontSize(8);
+    doc.setFont(undefined, 'normal');
+    doc.text('In Progress', 20 + statsBoxWidth + spacing, y + 17);
+
+    // Completed
+    doc.setFillColor(16, 185, 129); // emerald
+    doc.roundedRect(14 + (statsBoxWidth + spacing) * 2, y, statsBoxWidth, statsBoxHeight, 3, 3, 'F');
+    doc.setFontSize(18);
+    doc.setFont(undefined, 'bold');
+    doc.text(completedExport.toString(), 20 + (statsBoxWidth + spacing) * 2, y + 12);
+    doc.setFontSize(8);
+    doc.setFont(undefined, 'normal');
+    doc.text(`Completed (${completionRateExport}%)`, 20 + (statsBoxWidth + spacing) * 2, y + 17);
+
+    // Overdue
+    doc.setFillColor(239, 68, 68); // red
+    doc.roundedRect(14 + (statsBoxWidth + spacing) * 3, y, statsBoxWidth, statsBoxHeight, 3, 3, 'F');
+    doc.setFontSize(18);
+    doc.setFont(undefined, 'bold');
+    doc.text(overdueExport.toString(), 20 + (statsBoxWidth + spacing) * 3, y + 12);
+    doc.setFontSize(8);
+    doc.setFont(undefined, 'normal');
+    doc.text('Overdue', 20 + (statsBoxWidth + spacing) * 3, y + 17);
+
+    y += 30;
+
+    // Tasks Section
+    doc.setTextColor(0, 0, 0);
+    doc.setFontSize(12);
+    doc.setFont(undefined, 'bold');
+    doc.text('Tasks & Subtasks', 14, y);
     y += 7;
 
-    tasksToExport.forEach((task, index) => {
+    // Helper function to render a task
+    const renderTask = (task, indent = 0) => {
       if (y > 270) {
         doc.addPage();
         y = 20;
-        // Repeat headers
-        doc.setFont(undefined, 'bold');
-        doc.setFontSize(11);
-        doc.text('Task', 14, y);
-        doc.text('Assignee', 80, y);
-        doc.text('Status', 130, y);
-        doc.text('Priority', 160, y);
-        doc.setFont(undefined, 'normal');
-        doc.setFontSize(9);
-        y += 7;
       }
 
       const assignee = users.find(u => u.email === task.assignee_email);
-      const taskTitle = task.title.length > 35 ? task.title.substring(0, 32) + '...' : task.title;
+      const isSubtask = indent > 0;
+      const leftMargin = 14 + (indent * 6);
+
+      // Task background
+      if (isSubtask) {
+        doc.setFillColor(249, 250, 251); // slate-50
+        doc.roundedRect(leftMargin - 2, y - 4, 182 - (indent * 6), 16, 2, 2, 'F');
+      } else {
+        doc.setFillColor(255, 255, 255);
+        doc.setDrawColor(226, 232, 240); // slate-200
+        doc.setLineWidth(0.5);
+        doc.roundedRect(12, y - 4, 186, 16, 2, 2, 'FD');
+      }
+
+      // Subtask indicator
+      if (isSubtask) {
+        doc.setDrawColor(203, 213, 225); // slate-300
+        doc.setLineWidth(0.8);
+        doc.line(leftMargin - 4, y, leftMargin, y);
+      }
+
+      // Task title
+      doc.setTextColor(0, 0, 0);
+      doc.setFontSize(isSubtask ? 8 : 9);
+      doc.setFont(undefined, isSubtask ? 'normal' : 'bold');
+      const maxTitleWidth = isSubtask ? 45 : 55;
+      const taskTitle = task.title.length > maxTitleWidth ? task.title.substring(0, maxTitleWidth - 3) + '...' : task.title;
+      doc.text(taskTitle, leftMargin, y + 2);
+
+      // Assignee
+      doc.setFontSize(7);
+      doc.setFont(undefined, 'normal');
+      doc.setTextColor(71, 85, 105); // slate-600
       const assigneeName = assignee ? (assignee.full_name || assignee.email.split('@')[0]) : 'Unassigned';
-      const assigneeShort = assigneeName.length > 20 ? assigneeName.substring(0, 17) + '...' : assigneeName;
+      const assigneeShort = assigneeName.length > 18 ? assigneeName.substring(0, 15) + '...' : assigneeName;
+      doc.text(assigneeShort, leftMargin, y + 8);
 
-      doc.text(taskTitle, 14, y);
-      doc.text(assigneeShort, 80, y);
-      doc.text(statusConfig[task.status]?.label || task.status, 130, y);
-      doc.text(priorityConfig[task.priority]?.label || task.priority, 160, y);
+      // Status badge
+      const statusX = 120;
+      const statusLabel = statusConfig[task.status]?.label || task.status;
+      let statusColor;
+      switch(task.status) {
+        case 'done': statusColor = [16, 185, 129]; break; // emerald
+        case 'in_progress': statusColor = [245, 158, 11]; break; // amber
+        case 'todo': statusColor = [59, 130, 246]; break; // blue
+        case 'review': statusColor = [168, 85, 247]; break; // purple
+        case 'blocked': statusColor = [239, 68, 68]; break; // red
+        default: statusColor = [148, 163, 184]; // slate
+      }
+      doc.setFillColor(...statusColor);
+      doc.roundedRect(statusX, y - 2, 25, 6, 1.5, 1.5, 'F');
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(6.5);
+      doc.setFont(undefined, 'bold');
+      doc.text(statusLabel, statusX + 2, y + 2);
 
-      y += 7;
+      // Priority badge
+      const priorityX = 147;
+      const priorityLabel = priorityConfig[task.priority]?.label || task.priority;
+      let priorityColor;
+      switch(task.priority) {
+        case 'critical': priorityColor = [239, 68, 68]; break; // red
+        case 'high': priorityColor = [249, 115, 22]; break; // orange
+        case 'medium': priorityColor = [59, 130, 246]; break; // blue
+        case 'low': priorityColor = [148, 163, 184]; break; // slate
+        default: priorityColor = [148, 163, 184];
+      }
+      doc.setFillColor(...priorityColor);
+      doc.roundedRect(priorityX, y - 2, 22, 6, 1.5, 1.5, 'F');
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(6.5);
+      doc.setFont(undefined, 'bold');
+      doc.text(priorityLabel, priorityX + 2, y + 2);
+
+      // Due date
+      if (task.due_date) {
+        const dueX = 171;
+        const isOverdue = isPast(new Date(task.due_date)) && task.status !== 'done';
+        doc.setTextColor(isOverdue ? 239 : 71, isOverdue ? 68 : 85, isOverdue ? 68 : 105);
+        doc.setFontSize(6.5);
+        doc.setFont(undefined, 'normal');
+        doc.text(format(new Date(task.due_date), 'MMM d'), dueX, y + 2);
+      }
+
+      y += 18;
+    };
+
+    // Render all parent tasks with their subtasks
+    parentTasks.forEach(parent => {
+      renderTask(parent, 0);
+      
+      const subtasks = subtaskMap.get(parent.id) || [];
+      subtasks.forEach(subtask => {
+        renderTask(subtask, 1);
+      });
+      
+      // Add spacing between parent task groups
+      if (subtasks.length > 0) {
+        y += 2;
+      }
     });
+
+    // Footer
+    const pageCount = doc.internal.getNumberOfPages();
+    for (let i = 1; i <= pageCount; i++) {
+      doc.setPage(i);
+      doc.setFontSize(8);
+      doc.setTextColor(148, 163, 184);
+      doc.setFont(undefined, 'normal');
+      doc.text(`Page ${i} of ${pageCount}`, 14, 287);
+      doc.text('Generated by Team Tasks System', 105, 287, { align: 'center' });
+    }
 
     // Save PDF
     doc.save(`team-tasks-${deptName.replace(/\s+/g, '-')}-${format(new Date(), 'yyyy-MM-dd')}.pdf`);
