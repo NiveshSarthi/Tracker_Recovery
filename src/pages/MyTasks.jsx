@@ -178,7 +178,13 @@ export default function MyTasks() {
   };
 
   // Filter tasks
-  const myTasks = tasks.filter(t => t.assignee_email === user?.email);
+  const myTasks = tasks.filter(t => {
+    // Show if directly assigned
+    if (t.assignee_email === user?.email) return true;
+    // Show if assignees array includes user
+    if (t.assignees && Array.isArray(t.assignees) && t.assignees.includes(user?.email)) return true;
+    return false;
+  });
   
   const sortedMyTasks = [...myTasks].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
   
