@@ -106,7 +106,6 @@ export default function SalesMemberComparison({ users = [], departments = [], pr
     let baseFilteredUsers = users.filter(u => {
       if (!u.department_id || !salesDeptIds.includes(u.department_id)) return false;
       if (selectedDepartment !== 'all' && u.department_id !== selectedDepartment) return false;
-      if (selectedMembers.length > 0 && !selectedMembers.includes(u.email)) return false;
       return true;
     });
 
@@ -120,11 +119,16 @@ export default function SalesMemberComparison({ users = [], departments = [], pr
     }
 
     return baseFilteredUsers;
-  }, [users, salesDeptIds, selectedDepartment, selectedMembers, isSalesMgr, currentUser]);
+  }, [users, salesDeptIds, selectedDepartment, isSalesMgr, currentUser]);
 
   // Calculate metrics for each user
   const userMetrics = useMemo(() => {
-    return filteredUsers.map(user => {
+    // Apply member selection filter here only for metrics calculation
+    const usersToCalculate = selectedMembers.length > 0 
+      ? filteredUsers.filter(u => selectedMembers.includes(u.email))
+      : filteredUsers;
+      
+    return usersToCalculate.map(user => {
       // Filter activities for this user within date range
       const userActivities = activities.filter(a => {
         if (a.user_email !== user.email) return false;
@@ -193,7 +197,7 @@ export default function SalesMemberComparison({ users = [], departments = [], pr
         totalActivities: walkIns + closures + meetings + followUps + siteVisits
       };
     });
-  }, [filteredUsers, activities, dailyPerformance, targets, dateRange, selectedProject]);
+  }, [filteredUsers, activities, dailyPerformance, targets, dateRange, selectedProject, selectedMembers]);
 
   // Sort metrics
   const sortedMetrics = useMemo(() => {
