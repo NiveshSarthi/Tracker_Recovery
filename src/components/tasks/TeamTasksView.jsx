@@ -421,18 +421,22 @@ export default function TeamTasksView() {
       doc.setTextColor(0, 0, 0);
       doc.setFontSize(8);
       doc.setFont(undefined, indent === 0 ? 'bold' : 'normal');
-      const leftMargin = 16 + (indent * 5);
-      const maxTitleWidth = 60 - (indent * 5);
-      const taskTitle = task.title.length > maxTitleWidth ? task.title.substring(0, maxTitleWidth - 3) + '...' : task.title;
+      const leftMargin = 16 + (indent * 3);
+      const maxWidth = 65; // Maximum width for task column
+      const availableWidth = maxWidth - (indent * 3);
       
+      // Indent indicator
       if (indent > 0) {
-        doc.setTextColor(100, 100, 100);
-        const indentStr = Array(indent).fill('>').join('');
-        doc.text(indentStr, leftMargin - (indent * 3), y);
+        doc.setTextColor(150, 150, 150);
+        const indentStr = Array(indent).fill('>').join(' ');
+        doc.text(indentStr, leftMargin - (indent * 2.5), y);
         doc.setTextColor(0, 0, 0);
       }
       
-      doc.text(taskTitle, leftMargin, y);
+      // Truncate title to fit available width
+      const taskTitle = doc.splitTextToSize(task.title, availableWidth);
+      const displayTitle = taskTitle[0]; // Only show first line
+      doc.text(displayTitle, leftMargin, y);
 
       // Assignee
       doc.setFont(undefined, 'normal');
