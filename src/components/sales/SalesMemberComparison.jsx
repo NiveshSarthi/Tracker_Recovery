@@ -234,7 +234,14 @@ export default function SalesMemberComparison({ users = [], departments = [], pr
           valueB = b.performancePercentage;
       }
 
-      return sortOrder === 'asc' ? valueA - valueB : valueB - valueA;
+      const primaryComparison = sortOrder === 'asc' ? valueA - valueB : valueB - valueA;
+      
+      // Tiebreaker: if primary values are equal, sort by total activities
+      if (primaryComparison === 0) {
+        return b.totalActivities - a.totalActivities;
+      }
+      
+      return primaryComparison;
     });
 
     return sorted;
