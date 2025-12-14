@@ -400,10 +400,16 @@ export default function TeamTasksView() {
       doc.setFontSize(8);
       doc.setFont(undefined, isSubtask ? 'normal' : 'bold');
       const leftMargin = 16 + (indent * 8);
-      const prefix = isSubtask ? '└─ ' : '';
-      const maxTitleWidth = isSubtask ? 50 : 60;
+      const maxTitleWidth = isSubtask ? 55 : 60;
       const taskTitle = task.title.length > maxTitleWidth ? task.title.substring(0, maxTitleWidth - 3) + '...' : task.title;
-      doc.text(prefix + taskTitle, leftMargin, y);
+      
+      if (isSubtask) {
+        doc.setTextColor(100, 100, 100);
+        doc.text('>', leftMargin - 4, y);
+        doc.setTextColor(0, 0, 0);
+      }
+      
+      doc.text(taskTitle, leftMargin, y);
 
       // Assignee
       doc.setFont(undefined, 'normal');
