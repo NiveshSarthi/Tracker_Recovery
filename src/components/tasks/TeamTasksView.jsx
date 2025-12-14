@@ -237,25 +237,47 @@ export default function TeamTasksView() {
   const handleExportPDF = () => {
     const doc = new jsPDF();
     
-    // Filter tasks by selected department and build hierarchy
-    const filteredByDept = tasks.filter(task => {
+    // Build full hierarchy first
+    const taskMap = new Map(tasks.map(t => [t.id, { ...t, subtasks: [] }]));
+    const allParentTasks = [];
+
+    tasks.forEach(task => {
+      const taskNode = taskMap.get(task.id);
+      if (task.parent_task_id && taskMap.has(task.parent_task_id)) {
+        taskMap.get(task.parent_task_id).subtasks.push(taskNode);
+      } else if (!task.parent_task_id) {
+        allParentTasks.push(taskNode);
+      }
+    });
+
+    // Filter parent tasks by department, but keep ALL their subtasks
+    const parentTasks = allParentTasks.filter(task => {
       if (exportDept === 'all') return true;
       const assignee = users.find(u => u.email === task.assignee_email);
       return assignee?.department_id === exportDept;
     });
 
-    // Build hierarchy for export - recursive
-    const taskMap = new Map(filteredByDept.map(t => [t.id, { ...t, subtasks: [] }]));
-    const parentTasks = [];
-
-    filteredByDept.forEach(task => {
-      const taskNode = taskMap.get(task.id);
-      if (task.parent_task_id && taskMap.has(task.parent_task_id)) {
-        taskMap.get(task.parent_task_id).subtasks.push(taskNode);
-      } else if (!task.parent_task_id) {
-        parentTasks.push(taskNode);
+    // Count all tasks including subtasks for stats
+    const countTasksRecursive = (task) => {
+      let count = 1;
+      if (task.subtasks && task.subtasks.length > 0) {
+        task.subtasks.forEach(sub => {
+          count += countTasksRecursive(sub);
+        });
       }
-    });
+      return count;
+    };
+
+    const allFilteredTasks = [];
+    const collectTasks = (task) => {
+      allFilteredTasks.push(task);
+      if (task.subtasks && task.subtasks.length > 0) {
+        task.subtasks.forEach(sub => collectTasks(sub));
+      }
+    };
+    parentTasks.forEach(task => collectTasks(task));
+
+    const filteredByDept = allFilteredTasks;
 
     const deptName = exportDept === 'all' 
       ? 'All Departments' 
