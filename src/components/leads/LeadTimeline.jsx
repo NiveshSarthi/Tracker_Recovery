@@ -170,17 +170,19 @@ export default function LeadTimeline({ leadId, currentUser, users = [] }) {
                         </AvatarFallback>
                       </Avatar>
                       <div className="flex-1 min-w-0">
-                        <div className="flex items-center justify-between mb-1">
-                          <span className="text-sm font-medium text-slate-900">
+                        <div className="flex items-center justify-between mb-2">
+                          <span className="text-sm font-semibold text-slate-900">
                             {userName}
                           </span>
                           <span className="text-xs text-slate-500">
                             {format(new Date(discussion.created_date), 'MMM dd, hh:mm a')}
                           </span>
                         </div>
-                        <p className="text-sm text-slate-700 whitespace-pre-wrap break-words">
-                          {discussion.notes}
-                        </p>
+                        {discussion.notes && (
+                          <p className="text-sm text-slate-700 leading-relaxed">
+                            {discussion.notes}
+                          </p>
+                        )}
                       </div>
                     </div>
                   );
