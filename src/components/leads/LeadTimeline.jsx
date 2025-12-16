@@ -282,7 +282,7 @@ export default function LeadTimeline({ leadId, currentUser, users = [] }) {
                             )}
 
                             {/* User */}
-                            {activity.actor_email && (
+                            {activity.actor_email && !activity.actor_email.includes('base44.com') && !activity.actor_email.includes('service') && (
                               <div className="flex items-center gap-1.5 text-xs text-slate-500">
                                 <UserCircle2 className="w-3.5 h-3.5" />
                                 <span>by {activity.actor_email}</span>
