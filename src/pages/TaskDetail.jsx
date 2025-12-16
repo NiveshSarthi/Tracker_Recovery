@@ -181,20 +181,6 @@ export default function TaskDetail() {
     );
   }, [rawSubtasks, user]);
 
-  // Get team members working on this task's subtasks
-  const subtaskTeamMembers = React.useMemo(() => {
-    const assigneeEmails = new Set();
-    subtasks.forEach(subtask => {
-      if (subtask.assignee_email) assigneeEmails.add(subtask.assignee_email);
-      if (subtask.assignees) {
-        subtask.assignees.forEach(email => assigneeEmails.add(email));
-      }
-    });
-    return Array.from(assigneeEmails)
-      .map(email => users.find(u => u.email === email))
-      .filter(Boolean);
-  }, [subtasks, users]);
-
   const updateTaskMutation = useMutation({
     mutationFn: (data) => base44.entities.Task.update(taskId, data),
     onSuccess: () => {
@@ -334,6 +320,20 @@ export default function TaskDetail() {
         role_id: inv.role_id,
       }))
   ];
+
+  // Get team members working on this task's subtasks
+  const subtaskTeamMembers = React.useMemo(() => {
+    const assigneeEmails = new Set();
+    subtasks.forEach(subtask => {
+      if (subtask.assignee_email) assigneeEmails.add(subtask.assignee_email);
+      if (subtask.assignees) {
+        subtask.assignees.forEach(email => assigneeEmails.add(email));
+      }
+    });
+    return Array.from(assigneeEmails)
+      .map(email => users.find(u => u.email === email))
+      .filter(Boolean);
+  }, [subtasks, users]);
 
   const getInitials = (email) => {
     if (!email) return '?';
