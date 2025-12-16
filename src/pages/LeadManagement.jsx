@@ -19,7 +19,9 @@ import {
   Building,
   Check,
   Sparkles,
-  Plus
+  Plus,
+  Upload,
+  Download
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { Button } from '@/components/ui/button';
@@ -44,6 +46,7 @@ import LeadSourceBadge from '@/components/leads/LeadSourceBadge';
 import LeadProgressBar from '@/components/leads/LeadProgressBar';
 import CreateLeadDialog from '@/components/leads/CreateLeadDialog';
 import FacebookWebhookInfo from '@/components/leads/FacebookWebhookInfo';
+import ImportLeadsDialog from '@/components/leads/ImportLeadsDialog';
 import {
   Table,
   TableBody,
@@ -72,6 +75,7 @@ export default function LeadManagement() {
   const [filterStatus, setFilterStatus] = useState('all');
   const [selectedLeads, setSelectedLeads] = useState([]);
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
+  const [importDialogOpen, setImportDialogOpen] = useState(false);
   
   const queryClient = useQueryClient();
 
@@ -141,6 +145,40 @@ export default function LeadManagement() {
     return name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
   };
 
+  const handleExportCSV = () => {
+    if (filteredLeads.length === 0) {
+      toast.error('No leads to export');
+      return;
+    }
+
+    const headers = ['Name', 'Phone', 'Email', 'Status', 'Source', 'Location', 'Budget', 'Requirements', 'Timeline', 'Assigned To', 'Created Date'];
+    const csvData = filteredLeads.map(lead => [
+      lead.lead_name || lead.name || '',
+      lead.phone || '',
+      lead.email || '',
+      lead.status || 'new',
+      lead.lead_source || '',
+      lead.location || '',
+      lead.budget || '',
+      lead.requirements || '',
+      lead.timeline || '',
+      lead.assigned_to || '',
+      lead.created_date ? new Date(lead.created_date).toLocaleString() : ''
+    ]);
+
+    const csv = [headers, ...csvData].map(row => row.map(cell => `"${cell}"`).join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `leads-export-${new Date().toISOString().split('T')[0]}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    toast.success(`Exported ${filteredLeads.length} leads`);
+  };
+
   const handleBulkAction = async (action) => {
     if (selectedLeads.length === 0) return;
 
@@ -194,6 +232,14 @@ export default function LeadManagement() {
             <Badge variant="outline" className="text-xs">
               {filteredLeads.length} leads
             </Badge>
+            <Button size="sm" variant="outline" onClick={handleExportCSV}>
+              <Download className="w-4 h-4 mr-1" />
+              Export CSV
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => setImportDialogOpen(true)}>
+              <Upload className="w-4 h-4 mr-1" />
+              Import CSV
+            </Button>
             <Button size="sm" onClick={() => setCreateDialogOpen(true)}>
               <Plus className="w-4 h-4 mr-1" />
               New Lead
@@ -390,6 +436,11 @@ export default function LeadManagement() {
         open={createDialogOpen}
         onOpenChange={setCreateDialogOpen}
         currentUser={user}
+      />
+      <ImportLeadsDialog
+        open={importDialogOpen}
+        onOpenChange={setImportDialogOpen}
+        salesUsers={users}
       />
       </div>
     </div>
