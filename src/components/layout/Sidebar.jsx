@@ -69,7 +69,6 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
 
   const navItems = [
     { name: 'Dashboard', icon: LayoutDashboard, page: 'Dashboard' },
-    { name: 'Leads', icon: Users, page: 'Leads', salesOnly: true },
     { name: 'Inventory Bucket', icon: Database, page: 'MasterData', salesOnly: true },
     { name: 'RE Leads', icon: Home, page: 'RELeadsDashboard', adminOnly: true },
     { name: 'Marketing', icon: Video, page: 'Marketing', marketingOnly: true },
