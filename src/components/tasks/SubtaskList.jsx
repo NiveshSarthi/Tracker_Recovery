@@ -66,6 +66,7 @@ import UserMultiSelect from '@/components/common/UserMultiSelect';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
+import { handleParentTaskAutomation } from '@/components/utils/subtaskAutomation';
 
 const priorityConfig = {
   critical: { label: 'Critical', color: 'bg-red-100 text-red-700' },
@@ -122,16 +123,30 @@ export default function SubtaskList({ parentTaskId, projectId, subtasks = [], us
 
   const updateSubtaskMutation = useMutation({
     mutationFn: ({ id, data }) => base44.entities.Task.update(id, data),
-    onSuccess: () => {
+    onSuccess: async (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ['subtasks', parentTaskId] });
+      queryClient.invalidateQueries({ queryKey: ['task', parentTaskId] });
+      queryClient.invalidateQueries({ queryKey: ['my-tasks'] });
+      queryClient.invalidateQueries({ queryKey: ['all-tasks-admin'] });
+      
+      // Trigger parent automation if status changed
+      if (variables.data.status) {
+        await handleParentTaskAutomation(variables.id, variables.data.status, parentTaskId);
+      }
     },
   });
 
   const deleteSubtaskMutation = useMutation({
     mutationFn: (id) => base44.entities.Task.delete(id),
-    onSuccess: () => {
+    onSuccess: async () => {
       queryClient.invalidateQueries({ queryKey: ['subtasks', parentTaskId] });
+      queryClient.invalidateQueries({ queryKey: ['task', parentTaskId] });
+      queryClient.invalidateQueries({ queryKey: ['my-tasks'] });
+      queryClient.invalidateQueries({ queryKey: ['all-tasks-admin'] });
       toast.success('Subtask deleted');
+      
+      // Check parent status after deletion
+      await handleParentTaskAutomation(null, null, parentTaskId);
     },
   });
 
