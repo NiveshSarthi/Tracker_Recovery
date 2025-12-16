@@ -42,6 +42,7 @@ import LeadScoreBadge from '@/components/leads/LeadScoreBadge';
 import LeadSourceBadge from '@/components/leads/LeadSourceBadge';
 import LeadProgressBar from '@/components/leads/LeadProgressBar';
 import NextActionSuggestion from '@/components/leads/NextActionSuggestion';
+import StageDetailsHistory from '@/components/leads/StageDetailsHistory';
 
 const STAGES = [
   { key: 'new', label: 'New', color: 'bg-slate-500' },
@@ -353,6 +354,9 @@ export default function LeadDetail() {
 
             {/* Next Action Suggestion */}
             <NextActionSuggestion lead={lead} />
+
+            {/* Stage Details History */}
+            <StageDetailsHistory leadId={lead.id} />
 
             {/* Lead Information Grid */}
             <div className="grid grid-cols-3 gap-4">

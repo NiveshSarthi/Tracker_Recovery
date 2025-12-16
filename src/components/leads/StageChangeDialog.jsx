@@ -99,7 +99,25 @@ export default function StageChangeDialog({ open, onOpenChange, lead, targetStag
             activity_type: 'Stage Change',
             description: `Stage Updated: ${currentStageLabel} → ${targetStageLabel}`,
             actor_email: lead.assigned_to || lead.created_by,
-            metadata: { from: lead.status, to: targetStage.key }
+            metadata: { 
+              from: lead.status, 
+              to: targetStage.key,
+              stageDetails: {
+                budget: data.budget,
+                requirements: data.requirement,
+                location: data.location,
+                timeline: data.timeline,
+                verified_budget: data.verified_budget,
+                proposal_sent: data.proposal_sent,
+                negotiation_notes: data.negotiation_notes,
+                visit_date: data.visit_date,
+                agreement_signed: data.agreement_signed,
+                payment_amount: data.payment_amount,
+                payment_date: data.payment_date,
+                final_amount: data.final_amount,
+                notes: data.notes
+              }
+            }
           });
         }
 
