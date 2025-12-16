@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { createPageUrl } from '@/utils';
 import { cn } from '@/lib/utils';
 import {
   Search,
@@ -147,7 +148,22 @@ export default function LeadManagement() {
       for (const id of selectedLeads) {
         const lead = leads.find(l => l.id === id);
         if (lead) {
-          await handleContactToggle(lead, true);
+          const willChangeStage = lead.status === 'new';
+          
+          await updateLeadMutation.mutateAsync({
+            id: lead.id,
+            data: { 
+              last_contact_date: new Date().toISOString(),
+              status: 'contacted'
+            }
+          });
+
+          await createActivityMutation.mutateAsync({
+            lead_id: lead.id,
+            activity_type: willChangeStage ? 'stage_change' : 'status_change',
+            notes: willChangeStage ? 'Contacted & Stage Updated: New → Contacted' : 'Status: Marked as contacted',
+            created_by: user?.email,
+          });
         }
       }
       setSelectedLeads([]);
