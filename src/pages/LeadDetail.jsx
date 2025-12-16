@@ -116,6 +116,13 @@ export default function LeadDetail() {
   const handleContactToggle = async (contacted) => {
     if (!lead) return;
     
+    // Check permissions: only admin or assigned user can change contact status
+    const canEdit = currentUser?.role === 'admin' || lead.assigned_to === currentUser?.email;
+    if (!canEdit) {
+      toast.error('Only the assigned owner or admin can change the lead status');
+      return;
+    }
+    
     const willChangeStage = contacted && lead.status === 'new';
     
     // Check for duplicate within last 5 seconds
@@ -159,6 +166,13 @@ export default function LeadDetail() {
 
   const handleStageClick = (stage) => {
     if (!lead) return;
+    
+    // Check permissions: only admin or assigned user can change status
+    const canEdit = currentUser?.role === 'admin' || lead.assigned_to === currentUser?.email;
+    if (!canEdit) {
+      toast.error('Only the assigned owner or admin can change the lead status');
+      return;
+    }
     
     const currentIndex = STAGES.findIndex(s => s.key === lead.status);
     const targetIndex = STAGES.findIndex(s => s.key === stage.key);
@@ -274,14 +288,37 @@ export default function LeadDetail() {
               
               <Separator orientation="vertical" className="h-8" />
 
-              <Button 
-                size="sm" 
-                className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow-md"
-                onClick={() => setAssignDialogOpen(true)}
-              >
-                <User className="w-4 h-4 mr-2" />
-                {!lead.assigned_to ? 'Assign Lead' : 'Reassign'}
-              </Button>
+              {currentUser?.role === 'admin' ? (
+                <Button 
+                  size="sm" 
+                  className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow-md"
+                  onClick={() => setAssignDialogOpen(true)}
+                >
+                  <User className="w-4 h-4 mr-2" />
+                  {!lead.assigned_to ? 'Assign Lead' : 'Reassign'}
+                </Button>
+              ) : !lead.assigned_to ? (
+                <Button 
+                  size="sm" 
+                  className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow-md"
+                  onClick={async () => {
+                    await updateLeadMutation.mutateAsync({
+                      id: lead.id,
+                      data: { assigned_to: currentUser.email }
+                    });
+                    await createActivityMutation.mutateAsync({
+                      lead_id: lead.id,
+                      activity_type: 'Assignment',
+                      description: `Self-assigned`,
+                      actor_email: currentUser.email,
+                    });
+                    toast.success('Lead assigned to you');
+                  }}
+                >
+                  <User className="w-4 h-4 mr-2" />
+                  Assign to Me
+                </Button>
+              ) : null}
             </div>
           </div>
         </div>
@@ -480,28 +517,30 @@ export default function LeadDetail() {
             )}
 
             {/* Action Buttons */}
-            <div className="flex gap-3">
-              {!lead.is_cold && (
-                <Button
-                  variant="outline"
-                  onClick={() => setColdDialogOpen(true)}
-                  className="flex-1 border-blue-200 text-blue-700 hover:bg-blue-50"
-                >
-                  <Snowflake className="w-4 h-4 mr-2" />
-                  Mark as Cold Lead
-                </Button>
-              )}
-              {lead.status !== 'lost' && (
-                <Button
-                  variant="outline"
-                  onClick={() => setLostDialogOpen(true)}
-                  className="flex-1 border-red-200 text-red-700 hover:bg-red-50"
-                >
-                  <XCircle className="w-4 h-4 mr-2" />
-                  Mark as Lost
-                </Button>
-              )}
-            </div>
+            {(currentUser?.role === 'admin' || lead.assigned_to === currentUser?.email) && (
+              <div className="flex gap-3">
+                {!lead.is_cold && (
+                  <Button
+                    variant="outline"
+                    onClick={() => setColdDialogOpen(true)}
+                    className="flex-1 border-blue-200 text-blue-700 hover:bg-blue-50"
+                  >
+                    <Snowflake className="w-4 h-4 mr-2" />
+                    Mark as Cold Lead
+                  </Button>
+                )}
+                {lead.status !== 'lost' && (
+                  <Button
+                    variant="outline"
+                    onClick={() => setLostDialogOpen(true)}
+                    className="flex-1 border-red-200 text-red-700 hover:bg-red-50"
+                  >
+                    <XCircle className="w-4 h-4 mr-2" />
+                    Mark as Lost
+                  </Button>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Right Column - Timeline */}

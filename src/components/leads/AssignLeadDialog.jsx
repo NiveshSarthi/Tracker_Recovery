@@ -26,6 +26,8 @@ export default function AssignLeadDialog({ open, onOpenChange, lead, users, curr
   const [note, setNote] = useState('');
 
   const queryClient = useQueryClient();
+  
+  const isAdmin = currentUser?.role === 'admin';
 
   const assignMutation = useMutation({
     mutationFn: async () => {
@@ -64,23 +66,31 @@ export default function AssignLeadDialog({ open, onOpenChange, lead, users, curr
         <div className="space-y-4 py-4">
           <div className="space-y-2">
             <Label>Assign To *</Label>
-            <Select value={assignee} onValueChange={setAssignee}>
-              <SelectTrigger>
-                <SelectValue placeholder="Select user" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={currentUser?.email}>
-                  Myself ({currentUser?.email})
-                </SelectItem>
-                {users
-                  .filter(u => u.email !== currentUser?.email)
-                  .map(user => (
-                    <SelectItem key={user.email} value={user.email}>
-                      {user.full_name || user.email}
-                    </SelectItem>
-                  ))}
-              </SelectContent>
-            </Select>
+            {isAdmin ? (
+              <Select value={assignee} onValueChange={setAssignee}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select user" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={currentUser?.email}>
+                    Myself ({currentUser?.email})
+                  </SelectItem>
+                  {users
+                    .filter(u => u.email !== currentUser?.email)
+                    .map(user => (
+                      <SelectItem key={user.email} value={user.email}>
+                        {user.full_name || user.email}
+                      </SelectItem>
+                    ))}
+                </SelectContent>
+              </Select>
+            ) : (
+              <Input 
+                value={currentUser?.email || ''} 
+                disabled 
+                className="bg-slate-100"
+              />
+            )}
           </div>
 
           <div className="space-y-2">

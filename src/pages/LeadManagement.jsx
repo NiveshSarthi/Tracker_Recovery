@@ -322,6 +322,29 @@ export default function LeadManagement() {
                             LOST
                           </Badge>
                         )}
+                        {!lead.assigned_to && user?.role !== 'admin' && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={async (e) => {
+                              e.stopPropagation();
+                              await updateLeadMutation.mutateAsync({
+                                id: lead.id,
+                                data: { assigned_to: user.email }
+                              });
+                              await createActivityMutation.mutateAsync({
+                                lead_id: lead.id,
+                                activity_type: 'Assignment',
+                                description: `Self-assigned`,
+                                actor_email: user.email,
+                              });
+                              toast.success('Lead assigned to you');
+                            }}
+                            className="text-xs h-6"
+                          >
+                            Assign to Me
+                          </Button>
+                        )}
                       </div>
                     </TableCell>
                     <TableCell>{lead.phone}</TableCell>
