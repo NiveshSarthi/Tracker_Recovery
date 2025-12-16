@@ -216,7 +216,7 @@ export default function LeadTimeline({ leadId, currentUser, users = [] }) {
                 </div>
               ) : (
                 systemActivities.map((activity, index) => {
-                  const config = ACTIVITY_CONFIG[activity.activity_type] || ACTIVITY_CONFIG.note;
+                  const config = ACTIVITY_CONFIG[activity.activity_type] || ACTIVITY_CONFIG['Note'] || { icon: MessageSquare, color: 'bg-slate-500', label: 'Activity' };
                   const Icon = config.icon;
                   const isLast = index === systemActivities.length - 1;
 
