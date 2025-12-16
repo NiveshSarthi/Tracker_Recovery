@@ -67,6 +67,7 @@ export default function StageChangeDialog({ open, onOpenChange, lead, targetStag
     payment_amount: lead?.payment_amount || '',
     payment_date: lead?.payment_date || '',
     final_amount: lead?.final_amount || '',
+    stage_notes: '',
   });
   const [errors, setErrors] = useState({});
 
@@ -115,7 +116,7 @@ export default function StageChangeDialog({ open, onOpenChange, lead, targetStag
                 payment_amount: data.payment_amount,
                 payment_date: data.payment_date,
                 final_amount: data.final_amount,
-                notes: data.notes
+                notes: data.stage_notes
               }
             }
           });
@@ -333,6 +334,17 @@ export default function StageChangeDialog({ open, onOpenChange, lead, targetStag
               {errors.final_amount && <p className="text-xs text-red-600">{errors.final_amount}</p>}
             </div>
           )}
+
+          {/* Always show notes field */}
+          <div className="space-y-2">
+            <Label>Additional Notes (Optional)</Label>
+            <Textarea
+              placeholder="Add any additional notes about this stage transition..."
+              value={formData.stage_notes}
+              onChange={(e) => setFormData({ ...formData, stage_notes: e.target.value })}
+              rows={2}
+            />
+          </div>
         </div>
 
         <DialogFooter className="flex gap-2">
