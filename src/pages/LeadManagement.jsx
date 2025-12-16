@@ -42,7 +42,6 @@ import NextActionSuggestion from '@/components/leads/NextActionSuggestion';
 import LeadSourceBadge from '@/components/leads/LeadSourceBadge';
 import LeadProgressBar from '@/components/leads/LeadProgressBar';
 import CreateLeadDialog from '@/components/leads/CreateLeadDialog';
-import LeadDetailDialog from '@/components/leads/LeadDetailDialog';
 import FacebookWebhookInfo from '@/components/leads/FacebookWebhookInfo';
 import {
   Table,
@@ -68,15 +67,10 @@ const STAGES = [
 
 export default function LeadManagement() {
   const [user, setUser] = useState(null);
-  const [selectedLead, setSelectedLead] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [filterStatus, setFilterStatus] = useState('all');
   const [selectedLeads, setSelectedLeads] = useState([]);
-  const [stageDialogOpen, setStageDialogOpen] = useState(false);
-  const [targetStage, setTargetStage] = useState(null);
-  const [assignDialogOpen, setAssignDialogOpen] = useState(false);
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
-  const [detailDialogOpen, setDetailDialogOpen] = useState(false);
   
   const queryClient = useQueryClient();
 
@@ -119,70 +113,7 @@ export default function LeadManagement() {
     },
   });
 
-  const handleContactToggle = async (lead, contacted) => {
-    const willChangeStage = contacted && lead.status === 'new';
-    
-    // Check for duplicate within last 5 seconds
-    const recentActivities = await base44.entities.RELeadActivity.filter(
-      { lead_id: lead.id },
-      '-created_date',
-      5
-    );
-    
-    const noteText = contacted 
-      ? (willChangeStage ? 'Contacted & Stage Updated: New → Contacted' : 'Status: Marked as contacted')
-      : 'Status: Marked as not contacted';
-    
-    const isDuplicate = recentActivities.some(activity => {
-      const timeDiff = Date.now() - new Date(activity.created_date).getTime();
-      return timeDiff < 5000 && activity.notes === noteText;
-    });
 
-    await updateLeadMutation.mutateAsync({
-      id: lead.id,
-      data: { 
-        last_contact_date: contacted ? new Date().toISOString() : null,
-        status: contacted ? 'contacted' : lead.status
-      }
-    });
-
-    if (!isDuplicate) {
-      await createActivityMutation.mutateAsync({
-        lead_id: lead.id,
-        activity_type: contacted && willChangeStage ? 'stage_change' : 'status_change',
-        notes: noteText,
-        created_by: user?.email,
-      });
-    }
-
-    toast.success(contacted ? 'Lead marked as contacted' : 'Contact status cleared');
-    
-    if (willChangeStage) {
-      setSelectedLead({ ...lead, status: 'contacted' });
-    }
-  };
-
-  const handleStageClick = (stage) => {
-    if (!selectedLead) return;
-    
-    const currentIndex = STAGES.findIndex(s => s.key === selectedLead.status);
-    const targetIndex = STAGES.findIndex(s => s.key === stage.key);
-    
-    if (targetIndex === currentIndex + 1) {
-      setTargetStage(stage);
-      setStageDialogOpen(true);
-    } else if (targetIndex > currentIndex + 1) {
-      toast.error('Complete previous stages first');
-    }
-  };
-
-  const triggerConfetti = () => {
-    confetti({
-      particleCount: 100,
-      spread: 70,
-      origin: { y: 0.6 }
-    });
-  };
 
   const filteredLeads = leads.filter(lead => {
     const matchesSearch = 
@@ -351,8 +282,7 @@ export default function LeadManagement() {
                       overdueLeads.some(l => l.id === lead.id) && "bg-red-50"
                     )}
                     onClick={() => {
-                      setSelectedLead(lead);
-                      setDetailDialogOpen(true);
+                      window.location.href = createPageUrl(`LeadDetail?id=${lead.id}`);
                     }}
                   >
                     <TableCell onClick={(e) => e.stopPropagation()}>
@@ -417,23 +347,6 @@ export default function LeadManagement() {
       </div>
 
       {/* Dialogs */}
-      <LeadDetailDialog
-        open={detailDialogOpen}
-        onOpenChange={setDetailDialogOpen}
-        lead={selectedLead}
-        users={users}
-        currentUser={user}
-        onContactToggle={handleContactToggle}
-        onLeadUpdate={(updatedLead) => {
-          setSelectedLead(updatedLead);
-          queryClient.invalidateQueries({ queryKey: ['leads-management'] });
-          if (updatedLead.status === 'closed_won') {
-            triggerConfetti();
-            toast.success('🎉 Deal Won! Congratulations!', { duration: 5000 });
-          }
-        }}
-      />
-
       <CreateLeadDialog
         open={createDialogOpen}
         onOpenChange={setCreateDialogOpen}
