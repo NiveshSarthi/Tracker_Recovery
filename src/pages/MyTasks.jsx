@@ -190,18 +190,24 @@ export default function MyTasks() {
   
   const filteredTasks = sortedMyTasks.filter(task => {
     // Tab filter
-    if (activeTab === 'today') {
-      if (!task.due_date || !isToday(new Date(task.due_date))) return false;
+    if (activeTab === 'all') {
+      // Exclude closed (done) tasks from 'all' tab
+      if (task.status === 'done') return false;
+    } else if (activeTab === 'today') {
+      if (!task.due_date || !isToday(new Date(task.due_date)) || task.status === 'done') return false;
     } else if (activeTab === 'tomorrow') {
-      if (!task.due_date || !isTomorrow(new Date(task.due_date))) return false;
+      if (!task.due_date || !isTomorrow(new Date(task.due_date)) || task.status === 'done') return false;
     } else if (activeTab === 'upcoming') {
-      if (!task.due_date) return false;
+      if (!task.due_date || task.status === 'done') return false;
       const date = new Date(task.due_date);
       const nextWeek = addDays(new Date(), 7);
       if (isPast(date) || date > nextWeek) return false;
     } else if (activeTab === 'overdue') {
       if (!task.due_date || task.status === 'done') return false;
       if (!isPast(new Date(task.due_date)) || isToday(new Date(task.due_date))) return false;
+    } else if (activeTab === 'closed') {
+      // Only show closed (done) tasks
+      if (task.status !== 'done') return false;
     }
 
     // Search filter
@@ -268,10 +274,11 @@ export default function MyTasks() {
     );
   }
 
-  const todayTasks = myTasks.filter(t => t.due_date && isToday(new Date(t.due_date)));
+  const todayTasks = myTasks.filter(t => t.due_date && isToday(new Date(t.due_date)) && t.status !== 'done');
   const overdueTasks = myTasks.filter(t => t.due_date && t.status !== 'done' && isPast(new Date(t.due_date)) && !isToday(new Date(t.due_date)));
   const completedTasks = myTasks.filter(t => t.status === 'done');
   const inProgressTasks = myTasks.filter(t => t.status === 'in_progress');
+  const activeTasks = myTasks.filter(t => t.status !== 'done');
   const completionRate = myTasks.length > 0 ? Math.round((completedTasks.length / myTasks.length) * 100) : 0;
 
   return (
@@ -355,7 +362,7 @@ export default function MyTasks() {
               value="all" 
               className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-indigo-500 data-[state=active]:to-purple-500 data-[state=active]:text-white data-[state=active]:shadow-md transition-all"
             >
-              All ({myTasks.length})
+              All ({activeTasks.length})
             </TabsTrigger>
             <TabsTrigger 
               value="today" 
@@ -381,6 +388,13 @@ export default function MyTasks() {
             >
               <Flame className="w-3 h-3 mr-1" />
               Overdue ({overdueTasks.length})
+            </TabsTrigger>
+            <TabsTrigger 
+              value="closed" 
+              className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-slate-500 data-[state=active]:to-gray-600 data-[state=active]:text-white data-[state=active]:shadow-md transition-all"
+            >
+              <CheckCircle2 className="w-3 h-3 mr-1" />
+              Closed ({completedTasks.length})
             </TabsTrigger>
           </TabsList>
 
