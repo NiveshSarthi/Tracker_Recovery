@@ -275,6 +275,13 @@ export default function MyTasks() {
   }
 
   const todayTasks = myTasks.filter(t => t.due_date && isToday(new Date(t.due_date)) && t.status !== 'done');
+  const tomorrowTasks = myTasks.filter(t => t.due_date && isTomorrow(new Date(t.due_date)) && t.status !== 'done');
+  const upcomingTasks = myTasks.filter(t => {
+    if (!t.due_date || t.status === 'done') return false;
+    const date = new Date(t.due_date);
+    const nextWeek = addDays(new Date(), 7);
+    return !isPast(date) && date > new Date() && date <= nextWeek && !isToday(date) && !isTomorrow(date);
+  });
   const overdueTasks = myTasks.filter(t => t.due_date && t.status !== 'done' && isPast(new Date(t.due_date)) && !isToday(new Date(t.due_date)));
   const completedTasks = myTasks.filter(t => t.status === 'done');
   const inProgressTasks = myTasks.filter(t => t.status === 'in_progress');
@@ -374,13 +381,13 @@ export default function MyTasks() {
               value="tomorrow" 
               className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-emerald-500 data-[state=active]:to-teal-500 data-[state=active]:text-white data-[state=active]:shadow-md transition-all"
             >
-              Tomorrow ({myTasks.filter(t => t.due_date && isTomorrow(new Date(t.due_date))).length})
+              Tomorrow ({tomorrowTasks.length})
             </TabsTrigger>
             <TabsTrigger 
               value="upcoming" 
               className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-amber-500 data-[state=active]:to-orange-500 data-[state=active]:text-white data-[state=active]:shadow-md transition-all"
             >
-              Upcoming
+              Upcoming ({upcomingTasks.length})
             </TabsTrigger>
             <TabsTrigger 
               value="overdue" 
