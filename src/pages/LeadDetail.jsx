@@ -152,6 +152,9 @@ export default function LeadDetail() {
     }
 
     toast.success(contacted ? 'Lead marked as contacted' : 'Contact status cleared');
+    
+    // Refetch lead data to update UI
+    await refetchLead();
   };
 
   const handleStageClick = (stage) => {
