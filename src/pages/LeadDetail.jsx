@@ -145,9 +145,9 @@ export default function LeadDetail() {
     if (!isDuplicate) {
       await createActivityMutation.mutateAsync({
         lead_id: lead.id,
-        activity_type: contacted && willChangeStage ? 'stage_change' : 'status_change',
-        notes: noteText,
-        created_by: currentUser?.email,
+        activity_type: contacted && willChangeStage ? 'Stage Change' : 'Note',
+        description: noteText,
+        actor_email: currentUser?.email,
       });
     }
 
