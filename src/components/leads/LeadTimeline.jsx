@@ -37,10 +37,20 @@ const ACTIVITY_CONFIG = {
   meeting: { icon: Calendar, color: 'bg-rose-500', label: 'Meeting' },
 };
 
-export default function LeadTimeline({ leadId, currentUser }) {
+export default function LeadTimeline({ leadId, currentUser, users = [] }) {
   const [addActivityOpen, setAddActivityOpen] = useState(false);
   const [discussionText, setDiscussionText] = useState('');
   const queryClient = useQueryClient();
+
+  const getUserName = (email) => {
+    const user = users.find(u => u.email === email);
+    return user?.full_name || email;
+  };
+
+  const getInitials = (name) => {
+    if (!name) return '?';
+    return name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
+  };
 
   const { data: activities = [] } = useQuery({
     queryKey: ['lead-activities', leadId],
@@ -116,7 +126,7 @@ export default function LeadTimeline({ leadId, currentUser }) {
           <div className="flex gap-3 mb-4">
             <Avatar className="w-9 h-9 flex-shrink-0">
               <AvatarFallback className="bg-gradient-to-br from-blue-500 to-indigo-600 text-white text-xs font-medium">
-                {currentUser?.email?.slice(0, 2).toUpperCase()}
+                {getInitials(getUserName(currentUser?.email))}
               </AvatarFallback>
             </Avatar>
             <div className="flex-1">
@@ -150,28 +160,31 @@ export default function LeadTimeline({ leadId, currentUser }) {
               </div>
             ) : (
               <div className="space-y-4">
-                {discussions.map((discussion) => (
-                  <div key={discussion.id} className="flex gap-3 p-3 rounded-lg bg-slate-50 hover:bg-slate-100 transition-colors">
-                    <Avatar className="w-8 h-8 flex-shrink-0">
-                      <AvatarFallback className="bg-slate-300 text-slate-700 text-xs">
-                        {discussion.created_by?.slice(0, 2).toUpperCase()}
-                      </AvatarFallback>
-                    </Avatar>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between mb-1">
-                        <span className="text-sm font-medium text-slate-900">
-                          {discussion.created_by}
-                        </span>
-                        <span className="text-xs text-slate-500">
-                          {format(new Date(discussion.created_date), 'MMM dd, hh:mm a')}
-                        </span>
+                {discussions.map((discussion) => {
+                  const userName = getUserName(discussion.created_by);
+                  return (
+                    <div key={discussion.id} className="flex gap-3 p-3 rounded-lg bg-slate-50 hover:bg-slate-100 transition-colors">
+                      <Avatar className="w-8 h-8 flex-shrink-0">
+                        <AvatarFallback className="bg-slate-300 text-slate-700 text-xs">
+                          {getInitials(userName)}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center justify-between mb-1">
+                          <span className="text-sm font-medium text-slate-900">
+                            {userName}
+                          </span>
+                          <span className="text-xs text-slate-500">
+                            {format(new Date(discussion.created_date), 'MMM dd, hh:mm a')}
+                          </span>
+                        </div>
+                        <p className="text-sm text-slate-700 whitespace-pre-wrap break-words">
+                          {discussion.notes}
+                        </p>
                       </div>
-                      <p className="text-sm text-slate-700 whitespace-pre-wrap break-words">
-                        {discussion.notes}
-                      </p>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </ScrollArea>

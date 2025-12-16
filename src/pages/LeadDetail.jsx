@@ -515,7 +515,7 @@ export default function LeadDetail() {
               </CardHeader>
               <CardContent className="p-0">
                 <div className="px-6 pb-6">
-                  <LeadTimeline leadId={lead.id} currentUser={currentUser} />
+                  <LeadTimeline leadId={lead.id} currentUser={currentUser} users={users} />
                 </div>
               </CardContent>
             </Card>
