@@ -49,6 +49,7 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
   const [projectsOpen, setProjectsOpen] = useState(true);
   const [adminOpen, setAdminOpen] = useState(true);
   const [tasksOpen, setTasksOpen] = useState(true);
+  const [salesOpen, setSalesOpen] = useState(true);
 
   // Check if user is in a sales department
   const salesDeptIds = departments
@@ -67,8 +68,6 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
 
   const navItems = [
     { name: 'Dashboard', icon: LayoutDashboard, page: 'Dashboard' },
-    { name: 'Sales Activity', icon: Target, page: 'MyActivity', salesOnly: true },
-    { name: 'Sales Performance', icon: TrendingUp, page: 'SalesPerformance', salesOnly: true },
     { name: 'Leads', icon: Users, page: 'Leads', salesOnly: true },
     { name: 'Inventory Bucket', icon: Database, page: 'MasterData', salesOnly: true },
     { name: 'RE Leads', icon: Home, page: 'RELeadsDashboard', adminOnly: true },
@@ -194,6 +193,46 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
                       <span className="font-medium">Team Tasks</span>
                     </Link>
                   )}
+                </CollapsibleContent>
+              </Collapsible>
+            </div>
+          )}
+
+          {/* Sales Section */}
+          {!collapsed && (isSalesUser || isAdmin) && (
+            <div className="mt-6 px-3">
+              <Collapsible open={salesOpen} onOpenChange={setSalesOpen}>
+                <div className="flex items-center justify-between mb-2">
+                  <CollapsibleTrigger className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-500 hover:text-slate-300 w-full">
+                    {salesOpen ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
+                    Sales
+                  </CollapsibleTrigger>
+                </div>
+                <CollapsibleContent className="space-y-1">
+                  <Link 
+                    to={createPageUrl('MyActivity')}
+                    className={cn(
+                      "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200",
+                      currentPage === 'MyActivity'
+                        ? "bg-indigo-600 text-white shadow-lg shadow-indigo-500/25" 
+                        : "text-slate-400 hover:text-white hover:bg-slate-800"
+                    )}
+                  >
+                    <Target className="w-5 h-5 flex-shrink-0" />
+                    <span className="font-medium">Sales Activity</span>
+                  </Link>
+                  <Link 
+                    to={createPageUrl('SalesPerformance')}
+                    className={cn(
+                      "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200",
+                      currentPage === 'SalesPerformance'
+                        ? "bg-indigo-600 text-white shadow-lg shadow-indigo-500/25" 
+                        : "text-slate-400 hover:text-white hover:bg-slate-800"
+                    )}
+                  >
+                    <TrendingUp className="w-5 h-5 flex-shrink-0" />
+                    <span className="font-medium">Sales Performance</span>
+                  </Link>
                 </CollapsibleContent>
               </Collapsible>
             </div>
