@@ -1,18 +1,12 @@
 import React from 'react';
 import { cn } from '@/lib/utils';
-import { Check, Lock, XCircle, Snowflake, MoreVertical } from 'lucide-react';
+import { Check, Lock } from 'lucide-react';
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 
 export default function LeadPipelineStages({ stages, currentStage, onStageClick, isLost, onMarkAsLost, onMarkAsCold }) {
   const currentIndex = stages.findIndex(s => s.key === currentStage);
@@ -80,40 +74,6 @@ export default function LeadPipelineStages({ stages, currentStage, onStageClick,
                     {/* Current Indicator */}
                     {isCurrent && (
                       <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-2 h-2 bg-blue-500 rounded-full" />
-                    )}
-
-                    {/* Stage Actions Menu */}
-                    {!isLost && (
-                      <DropdownMenu>
-                        <DropdownMenuTrigger
-                          onClick={(e) => e.stopPropagation()}
-                          className="absolute top-1 right-1 p-1 hover:bg-slate-200 rounded-md transition-colors"
-                        >
-                          <MoreVertical className="w-4 h-4 text-slate-500" />
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              onMarkAsLost?.();
-                            }}
-                            className="text-red-600 cursor-pointer"
-                          >
-                            <XCircle className="w-4 h-4 mr-2" />
-                            Mark as Lost
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              onMarkAsCold?.();
-                            }}
-                            className="text-blue-600 cursor-pointer"
-                          >
-                            <Snowflake className="w-4 h-4 mr-2" />
-                            Mark as Cold
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
                     )}
                   </button>
                 </TooltipTrigger>

@@ -306,8 +306,6 @@ export default function LeadDetail() {
                   currentStage={lead.status || 'new'}
                   onStageClick={handleStageClick}
                   isLost={lead.status === 'lost'}
-                  onMarkAsLost={() => setLostDialogOpen(true)}
-                  onMarkAsCold={() => setColdDialogOpen(true)}
                 />
                 <div className="mt-4">
                   <LeadProgressBar currentStage={lead.status || 'new'} />
@@ -535,6 +533,8 @@ export default function LeadDetail() {
           handleLeadUpdate(updatedLead);
           setStageDialogOpen(false);
         }}
+        onMarkAsLost={() => setLostDialogOpen(true)}
+        onMarkAsCold={() => setColdDialogOpen(true)}
       />
 
       <AssignLeadDialog
