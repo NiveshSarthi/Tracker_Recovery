@@ -138,7 +138,7 @@ export default function LeadDetail() {
       id: lead.id,
       data: { 
         last_contact_date: contacted ? new Date().toISOString() : null,
-        status: contacted ? 'contacted' : lead.status
+        status: willChangeStage ? 'contacted' : lead.status
       }
     });
 
