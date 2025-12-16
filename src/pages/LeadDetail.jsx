@@ -78,13 +78,14 @@ export default function LeadDetail() {
     fetchUser();
   }, []);
 
-  const { data: lead, isLoading } = useQuery({
+  const { data: lead, isLoading, refetch: refetchLead } = useQuery({
     queryKey: ['lead-detail', leadId],
     queryFn: async () => {
       const leads = await base44.entities.Lead.filter({ id: leadId });
       return leads[0];
     },
     enabled: !!leadId,
+    refetchOnWindowFocus: false,
   });
 
   const { data: users = [] } = useQuery({
@@ -108,6 +109,7 @@ export default function LeadDetail() {
     mutationFn: (data) => base44.entities.RELeadActivity.create(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['lead-activities'] });
+      queryClient.invalidateQueries({ queryKey: ['lead-detail', leadId] });
     },
   });
 
@@ -177,6 +179,8 @@ export default function LeadDetail() {
   const handleLeadUpdate = (updatedLead) => {
     queryClient.invalidateQueries({ queryKey: ['lead-detail', leadId] });
     queryClient.invalidateQueries({ queryKey: ['leads-management'] });
+    queryClient.invalidateQueries({ queryKey: ['lead-activities'] });
+    queryClient.invalidateQueries({ queryKey: ['users-for-leads'] });
     
     if (updatedLead.status === 'closed_won') {
       triggerConfetti();
