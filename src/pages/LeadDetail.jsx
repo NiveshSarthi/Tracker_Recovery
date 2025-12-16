@@ -13,11 +13,22 @@ import {
   Clock, 
   User, 
   Snowflake, 
-  XCircle 
+  XCircle,
+  DollarSign,
+  Calendar as CalendarIcon,
+  MessageSquare,
+  PhoneCall,
+  Building,
+  Star,
+  Target,
+  TrendingUp,
+  Activity
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { ScrollArea } from '@/components/ui/scroll-area';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Separator } from '@/components/ui/separator';
 import { toast } from 'sonner';
 import confetti from 'canvas-confetti';
 import LeadPipelineStages from '@/components/leads/LeadPipelineStages';
@@ -27,6 +38,10 @@ import LeadTimeline from '@/components/leads/LeadTimeline';
 import LostLeadDialog from '@/components/leads/LostLeadDialog';
 import ColdLeadDialog from '@/components/leads/ColdLeadDialog';
 import LeadQuickActions from '@/components/leads/LeadQuickActions';
+import LeadScoreBadge from '@/components/leads/LeadScoreBadge';
+import LeadSourceBadge from '@/components/leads/LeadSourceBadge';
+import LeadProgressBar from '@/components/leads/LeadProgressBar';
+import NextActionSuggestion from '@/components/leads/NextActionSuggestion';
 
 const STAGES = [
   { key: 'new', label: 'New', color: 'bg-slate-500' },
@@ -191,70 +206,74 @@ export default function LeadDetail() {
     );
   }
 
+  const getInitials = (name) => {
+    if (!name) return '?';
+    return name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
+  };
+
+  const getAssignedUser = () => {
+    if (!lead?.assigned_to) return null;
+    return users.find(u => u.email === lead.assigned_to);
+  };
+
+  const assignedUser = getAssignedUser();
+
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-slate-50">
       {/* Header */}
-      <div className="bg-white border-b sticky top-0 z-10">
-        <div className="p-6">
+      <div className="bg-white/80 backdrop-blur-sm border-b sticky top-0 z-10 shadow-sm">
+        <div className="max-w-7xl mx-auto px-6 py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
               <Link to={createPageUrl('LeadManagement')}>
-                <Button variant="ghost" size="icon">
+                <Button variant="ghost" size="icon" className="hover:bg-slate-100">
                   <ArrowLeft className="w-5 h-5" />
                 </Button>
               </Link>
               <div>
-                <h1 className="text-2xl font-bold">{lead.lead_name || lead.name}</h1>
-                <div className="flex items-center gap-1 text-sm text-slate-600 mt-1">
-                  <Mail className="w-4 h-4" />
-                  <span>{lead.email || 'No email'}</span>
+                <div className="flex items-center gap-3">
+                  <h1 className="text-2xl font-bold text-slate-900">{lead.lead_name || lead.name}</h1>
+                  {lead.is_cold && (
+                    <Badge className="bg-blue-100 text-blue-700 border-blue-200">
+                      <Snowflake className="w-3 h-3 mr-1" />
+                      Cold Lead
+                    </Badge>
+                  )}
+                  {lead.status === 'lost' && (
+                    <Badge className="bg-red-100 text-red-700 border-red-200">
+                      Lost
+                    </Badge>
+                  )}
+                  <LeadScoreBadge lead={lead} />
+                </div>
+                <div className="flex items-center gap-4 mt-2">
+                  <div className="flex items-center gap-1.5 text-sm text-slate-600">
+                    <Mail className="w-4 h-4" />
+                    <span>{lead.email || 'No email'}</span>
+                  </div>
+                  <div className="flex items-center gap-1.5 text-sm text-slate-600">
+                    <Phone className="w-4 h-4" />
+                    <span>{lead.phone}</span>
+                  </div>
+                  {lead.lead_source && (
+                    <LeadSourceBadge source={lead.lead_source} />
+                  )}
                 </div>
               </div>
             </div>
 
             <div className="flex items-center gap-3">
-              {/* Quick Action Icons */}
               <LeadQuickActions lead={lead} currentUser={currentUser} />
+              
+              <Separator orientation="vertical" className="h-8" />
 
-              {/* Contact Status Buttons */}
-              <Button
-                size="sm"
-                variant="outline"
-                className={cn(
-                  "rounded-full w-10 h-10 p-0",
-                  lead.last_contact_date && "bg-green-50 border-green-300"
-                )}
-                onClick={() => handleContactToggle(!lead.last_contact_date)}
-              >
-                <CheckCircle2 className={cn(
-                  "w-5 h-5",
-                  lead.last_contact_date ? "text-green-600" : "text-slate-400"
-                )} />
-              </Button>
-
-              <Button
-                size="sm"
-                variant="outline"
-                className={cn(
-                  "rounded-full w-10 h-10 p-0",
-                  !lead.last_contact_date && "bg-orange-50 border-orange-300"
-                )}
-                onClick={() => handleContactToggle(false)}
-              >
-                <Clock className={cn(
-                  "w-5 h-5",
-                  !lead.last_contact_date ? "text-orange-600" : "text-slate-400"
-                )} />
-              </Button>
-
-              {/* Assign Button */}
               <Button 
                 size="sm" 
-                className="bg-slate-900 hover:bg-slate-800 text-white rounded-lg px-4"
+                className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow-md"
                 onClick={() => setAssignDialogOpen(true)}
               >
                 <User className="w-4 h-4 mr-2" />
-                {!lead.assigned_to ? 'Assign' : 'Reassign'}
+                {!lead.assigned_to ? 'Assign Lead' : 'Reassign'}
               </Button>
             </div>
           </div>
@@ -262,72 +281,237 @@ export default function LeadDetail() {
       </div>
 
       {/* Content */}
-      <div className="p-6">
-        <div className="max-w-7xl mx-auto">
-          <div className="grid grid-cols-[1fr,350px] gap-6">
-            {/* Left Column - Stages + Info */}
-            <div className="space-y-6">
-              {/* Pipeline Stages */}
-              <div className="bg-white rounded-xl border p-6">
+      <div className="max-w-7xl mx-auto px-6 py-6">
+        <div className="grid grid-cols-[1fr,400px] gap-6">
+          {/* Left Column */}
+          <div className="space-y-6">
+            {/* Pipeline Progress */}
+            <Card className="border-0 shadow-md">
+              <CardHeader className="pb-4">
+                <CardTitle className="text-lg font-semibold flex items-center gap-2">
+                  <Target className="w-5 h-5 text-blue-600" />
+                  Lead Pipeline Progress
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
                 <LeadPipelineStages
                   stages={STAGES}
                   currentStage={lead.status || 'new'}
                   onStageClick={handleStageClick}
                   isLost={lead.status === 'lost'}
                 />
-              </div>
+                <div className="mt-4">
+                  <LeadProgressBar currentStage={lead.status || 'new'} />
+                </div>
+              </CardContent>
+            </Card>
 
-              {/* Info Cards */}
-              <div className="grid grid-cols-3 gap-4">
-                <div className="bg-white rounded-xl p-4 border">
-                  <div className="text-xs text-slate-500 mb-1">Budget</div>
-                  <div className="text-lg font-semibold text-slate-900">
-                    {lead.budget || '-'}
-                  </div>
-                </div>
-                <div className="bg-white rounded-xl p-4 border">
-                  <div className="text-xs text-slate-500 mb-1">Location</div>
-                  <div className="text-lg font-semibold text-slate-900">
-                    {lead.location || '-'}
-                  </div>
-                </div>
-                <div className="bg-white rounded-xl p-4 border">
-                  <div className="text-xs text-slate-500 mb-1">Timeline</div>
-                  <div className="text-lg font-semibold text-slate-900">
-                    {lead.timeline || '-'}
-                  </div>
-                </div>
-              </div>
+            {/* Next Action Suggestion */}
+            <NextActionSuggestion lead={lead} />
 
-              {/* Action Buttons */}
-              <div className="flex gap-3">
-                {!lead.is_cold && (
-                  <Button
-                    variant="outline"
-                    onClick={() => setColdDialogOpen(true)}
-                    className="text-blue-600 border-blue-200 hover:bg-blue-50"
-                  >
-                    <Snowflake className="w-4 h-4 mr-2" />
-                    Mark as Cold
-                  </Button>
-                )}
-                {lead.status !== 'lost' && (
-                  <Button
-                    variant="outline"
-                    onClick={() => setLostDialogOpen(true)}
-                    className="text-red-600 border-red-200 hover:bg-red-50"
-                  >
-                    <XCircle className="w-4 h-4 mr-2" />
-                    Mark as Lost
-                  </Button>
-                )}
-              </div>
+            {/* Lead Information Grid */}
+            <div className="grid grid-cols-3 gap-4">
+              <Card className="border-0 shadow-md bg-gradient-to-br from-blue-50 to-white">
+                <CardContent className="pt-6">
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="p-2 bg-blue-100 rounded-lg">
+                      <DollarSign className="w-5 h-5 text-blue-600" />
+                    </div>
+                  </div>
+                  <div className="text-xs text-slate-600 mb-1">Budget</div>
+                  <div className="text-xl font-bold text-slate-900">
+                    {lead.budget || 'Not specified'}
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card className="border-0 shadow-md bg-gradient-to-br from-purple-50 to-white">
+                <CardContent className="pt-6">
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="p-2 bg-purple-100 rounded-lg">
+                      <MapPin className="w-5 h-5 text-purple-600" />
+                    </div>
+                  </div>
+                  <div className="text-xs text-slate-600 mb-1">Location</div>
+                  <div className="text-xl font-bold text-slate-900">
+                    {lead.location || 'Not specified'}
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card className="border-0 shadow-md bg-gradient-to-br from-amber-50 to-white">
+                <CardContent className="pt-6">
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="p-2 bg-amber-100 rounded-lg">
+                      <CalendarIcon className="w-5 h-5 text-amber-600" />
+                    </div>
+                  </div>
+                  <div className="text-xs text-slate-600 mb-1">Timeline</div>
+                  <div className="text-xl font-bold text-slate-900">
+                    {lead.timeline || 'Flexible'}
+                  </div>
+                </CardContent>
+              </Card>
             </div>
 
-            {/* Right Column - Timeline */}
-            <div className="bg-white rounded-xl border p-6">
-              <LeadTimeline leadId={lead.id} currentUser={currentUser} />
+            {/* Contact Status & Details */}
+            <Card className="border-0 shadow-md">
+              <CardHeader>
+                <CardTitle className="text-lg font-semibold flex items-center gap-2">
+                  <Activity className="w-5 h-5 text-green-600" />
+                  Contact Status & Details
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex items-center justify-between p-4 bg-slate-50 rounded-lg">
+                  <div className="flex items-center gap-3">
+                    <div className={cn(
+                      "w-12 h-12 rounded-full flex items-center justify-center",
+                      lead.last_contact_date ? "bg-green-100" : "bg-orange-100"
+                    )}>
+                      {lead.last_contact_date ? (
+                        <CheckCircle2 className="w-6 h-6 text-green-600" />
+                      ) : (
+                        <Clock className="w-6 h-6 text-orange-600" />
+                      )}
+                    </div>
+                    <div>
+                      <div className="font-medium text-slate-900">
+                        {lead.last_contact_date ? 'Contacted' : 'Not Contacted Yet'}
+                      </div>
+                      <div className="text-sm text-slate-600">
+                        {lead.last_contact_date 
+                          ? `Last contact: ${new Date(lead.last_contact_date).toLocaleDateString()}`
+                          : 'Reach out to this lead soon'
+                        }
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button
+                      size="sm"
+                      variant={lead.last_contact_date ? "default" : "outline"}
+                      onClick={() => handleContactToggle(true)}
+                      className={lead.last_contact_date ? "bg-green-600 hover:bg-green-700" : ""}
+                    >
+                      Mark Contacted
+                    </Button>
+                    {lead.last_contact_date && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleContactToggle(false)}
+                      >
+                        Clear
+                      </Button>
+                    )}
+                  </div>
+                </div>
+
+                {lead.assigned_to && assignedUser && (
+                  <div className="flex items-center justify-between p-4 bg-slate-50 rounded-lg">
+                    <div className="flex items-center gap-3">
+                      <Avatar className="w-10 h-10">
+                        <AvatarFallback className="bg-gradient-to-br from-blue-500 to-indigo-600 text-white">
+                          {getInitials(assignedUser.full_name || assignedUser.email)}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div>
+                        <div className="font-medium text-slate-900">
+                          {assignedUser.full_name || assignedUser.email}
+                        </div>
+                        <div className="text-sm text-slate-600">Assigned Owner</div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {lead.next_follow_up && (
+                  <div className="flex items-center gap-3 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                    <CalendarIcon className="w-5 h-5 text-blue-600" />
+                    <div>
+                      <div className="font-medium text-blue-900">Next Follow-up Scheduled</div>
+                      <div className="text-sm text-blue-700">
+                        {new Date(lead.next_follow_up).toLocaleString()}
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Additional Info */}
+            {(lead.project_name || lead.requirements || lead.notes) && (
+              <Card className="border-0 shadow-md">
+                <CardHeader>
+                  <CardTitle className="text-lg font-semibold flex items-center gap-2">
+                    <Building className="w-5 h-5 text-indigo-600" />
+                    Additional Information
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  {lead.project_name && (
+                    <div>
+                      <div className="text-xs text-slate-500 mb-1">Project Interest</div>
+                      <div className="text-sm font-medium text-slate-900">{lead.project_name}</div>
+                    </div>
+                  )}
+                  {lead.requirements && (
+                    <div>
+                      <div className="text-xs text-slate-500 mb-1">Requirements</div>
+                      <div className="text-sm text-slate-700">{lead.requirements}</div>
+                    </div>
+                  )}
+                  {lead.notes && (
+                    <div>
+                      <div className="text-xs text-slate-500 mb-1">Notes</div>
+                      <div className="text-sm text-slate-700">{lead.notes}</div>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Action Buttons */}
+            <div className="flex gap-3">
+              {!lead.is_cold && (
+                <Button
+                  variant="outline"
+                  onClick={() => setColdDialogOpen(true)}
+                  className="flex-1 border-blue-200 text-blue-700 hover:bg-blue-50"
+                >
+                  <Snowflake className="w-4 h-4 mr-2" />
+                  Mark as Cold Lead
+                </Button>
+              )}
+              {lead.status !== 'lost' && (
+                <Button
+                  variant="outline"
+                  onClick={() => setLostDialogOpen(true)}
+                  className="flex-1 border-red-200 text-red-700 hover:bg-red-50"
+                >
+                  <XCircle className="w-4 h-4 mr-2" />
+                  Mark as Lost
+                </Button>
+              )}
             </div>
+          </div>
+
+          {/* Right Column - Timeline */}
+          <div className="space-y-6">
+            <Card className="border-0 shadow-md sticky top-24">
+              <CardHeader className="pb-4">
+                <CardTitle className="text-lg font-semibold flex items-center gap-2">
+                  <MessageSquare className="w-5 h-5 text-indigo-600" />
+                  Activity Timeline
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-0">
+                <div className="px-6 pb-6">
+                  <LeadTimeline leadId={lead.id} currentUser={currentUser} />
+                </div>
+              </CardContent>
+            </Card>
           </div>
         </div>
       </div>
