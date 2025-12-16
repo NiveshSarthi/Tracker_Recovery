@@ -48,6 +48,7 @@ const domainIcons = {
 export default function Sidebar({ projects = [], currentPage, user, collapsed, onToggle, departments = [] }) {
   const [projectsOpen, setProjectsOpen] = useState(true);
   const [adminOpen, setAdminOpen] = useState(true);
+  const [tasksOpen, setTasksOpen] = useState(true);
 
   // Check if user is in a sales department
   const salesDeptIds = departments
@@ -66,8 +67,6 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
 
   const navItems = [
     { name: 'Dashboard', icon: LayoutDashboard, page: 'Dashboard' },
-    { name: 'My Tasks', icon: CheckSquare, page: 'MyTasks' },
-    { name: 'Team Tasks', icon: Users, page: 'TeamTasks', adminOnly: true },
     { name: 'Sales Activity', icon: Target, page: 'MyActivity', salesOnly: true },
     { name: 'Sales Performance', icon: TrendingUp, page: 'SalesPerformance', salesOnly: true },
     { name: 'Leads', icon: Users, page: 'Leads', salesOnly: true },
@@ -175,6 +174,48 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
               );
             })}
           </div>
+
+          {/* Tasks Section */}
+          {!collapsed && (
+            <div className="mt-6 px-3">
+              <Collapsible open={tasksOpen} onOpenChange={setTasksOpen}>
+                <div className="flex items-center justify-between mb-2">
+                  <CollapsibleTrigger className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-500 hover:text-slate-300 w-full">
+                    {tasksOpen ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
+                    Tasks
+                  </CollapsibleTrigger>
+                </div>
+                <CollapsibleContent className="space-y-1">
+                  <Link 
+                    to={createPageUrl('MyTasks')}
+                    className={cn(
+                      "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200",
+                      currentPage === 'MyTasks'
+                        ? "bg-indigo-600 text-white shadow-lg shadow-indigo-500/25" 
+                        : "text-slate-400 hover:text-white hover:bg-slate-800"
+                    )}
+                  >
+                    <CheckSquare className="w-5 h-5 flex-shrink-0" />
+                    <span className="font-medium">My Tasks</span>
+                  </Link>
+                  {isAdmin && (
+                    <Link 
+                      to={createPageUrl('TeamTasks')}
+                      className={cn(
+                        "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200",
+                        currentPage === 'TeamTasks'
+                          ? "bg-indigo-600 text-white shadow-lg shadow-indigo-500/25" 
+                          : "text-slate-400 hover:text-white hover:bg-slate-800"
+                      )}
+                    >
+                      <Users className="w-5 h-5 flex-shrink-0" />
+                      <span className="font-medium">Team Tasks</span>
+                    </Link>
+                  )}
+                </CollapsibleContent>
+              </Collapsible>
+            </div>
+          )}
 
           {/* Admin Section */}
           {isAdmin && !collapsed && (
