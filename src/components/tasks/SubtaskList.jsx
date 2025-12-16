@@ -110,9 +110,42 @@ export default function SubtaskList({ parentTaskId, projectId, subtasks = [], us
   });
 
   const createSubtaskMutation = useMutation({
-    mutationFn: (data) => base44.entities.Task.create(data),
+    mutationFn: async (data) => {
+      // Create the subtask
+      const subtask = await base44.entities.Task.create(data);
+      
+      // Check if parent task is in 'done' status and reopen it
+      const parents = await base44.entities.Task.filter({ id: parentTaskId });
+      const parentTask = parents[0];
+      
+      if (parentTask && parentTask.status === 'done') {
+        await base44.entities.Task.update(parentTaskId, { 
+          status: 'in_progress'
+        });
+        
+        // Log activity
+        await base44.entities.Activity.create({
+          task_id: parentTaskId,
+          project_id: parentTask.project_id,
+          actor_email: 'system',
+          action: 'status_changed',
+          field_changed: 'status',
+          old_value: 'done',
+          new_value: 'in_progress',
+          metadata: {
+            reason: 'Parent task reopened because a new subtask was added',
+            automated: true
+          }
+        });
+      }
+      
+      return subtask;
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['subtasks', parentTaskId] });
+      queryClient.invalidateQueries({ queryKey: ['task', parentTaskId] });
+      queryClient.invalidateQueries({ queryKey: ['my-tasks'] });
+      queryClient.invalidateQueries({ queryKey: ['all-tasks-admin'] });
       setNewTitle('');
       setNewPriority('medium');
       setNewAssignees([]);
