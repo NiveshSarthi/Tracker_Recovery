@@ -78,6 +78,16 @@ export default function StageDetailsHistory({ leadId }) {
                     </div>
                   )}
 
+                  {details.verified_budget && (
+                    <div className="flex items-start gap-2 text-sm">
+                      <DollarSign className="w-4 h-4 text-slate-500 mt-0.5" />
+                      <div>
+                        <span className="text-slate-600 font-medium">Verified Budget: </span>
+                        <span className="text-slate-900">{details.verified_budget}</span>
+                      </div>
+                    </div>
+                  )}
+
                   {details.timeline && (
                     <div className="flex items-start gap-2 text-sm">
                       <Clock className="w-4 h-4 text-slate-500 mt-0.5" />
@@ -104,6 +114,80 @@ export default function StageDetailsHistory({ leadId }) {
                       <div>
                         <span className="text-slate-600 font-medium">Requirements: </span>
                         <span className="text-slate-900">{details.requirements}</span>
+                      </div>
+                    </div>
+                  )}
+
+                  {details.proposal_sent && (
+                    <div className="flex items-start gap-2 text-sm">
+                      <FileText className="w-4 h-4 text-slate-500 mt-0.5" />
+                      <div>
+                        <span className="text-slate-600 font-medium">Proposal Details: </span>
+                        <span className="text-slate-900">{details.proposal_sent}</span>
+                      </div>
+                    </div>
+                  )}
+
+                  {details.negotiation_notes && (
+                    <div className="flex items-start gap-2 text-sm">
+                      <FileText className="w-4 h-4 text-slate-500 mt-0.5" />
+                      <div>
+                        <span className="text-slate-600 font-medium">Negotiation Notes: </span>
+                        <span className="text-slate-900">{details.negotiation_notes}</span>
+                      </div>
+                    </div>
+                  )}
+
+                  {details.visit_date && (
+                    <div className="flex items-start gap-2 text-sm">
+                      <Calendar className="w-4 h-4 text-slate-500 mt-0.5" />
+                      <div>
+                        <span className="text-slate-600 font-medium">Site Visit Date: </span>
+                        <span className="text-slate-900">
+                          {format(new Date(details.visit_date), 'MMM dd, yyyy')}
+                        </span>
+                      </div>
+                    </div>
+                  )}
+
+                  {details.agreement_signed && (
+                    <div className="flex items-start gap-2 text-sm">
+                      <FileText className="w-4 h-4 text-slate-500 mt-0.5" />
+                      <div>
+                        <span className="text-slate-600 font-medium">Agreement Details: </span>
+                        <span className="text-slate-900">{details.agreement_signed}</span>
+                      </div>
+                    </div>
+                  )}
+
+                  {details.payment_amount && (
+                    <div className="flex items-start gap-2 text-sm">
+                      <DollarSign className="w-4 h-4 text-slate-500 mt-0.5" />
+                      <div>
+                        <span className="text-slate-600 font-medium">Payment Amount: </span>
+                        <span className="text-slate-900">{details.payment_amount}</span>
+                      </div>
+                    </div>
+                  )}
+
+                  {details.payment_date && (
+                    <div className="flex items-start gap-2 text-sm">
+                      <Calendar className="w-4 h-4 text-slate-500 mt-0.5" />
+                      <div>
+                        <span className="text-slate-600 font-medium">Payment Date: </span>
+                        <span className="text-slate-900">
+                          {format(new Date(details.payment_date), 'MMM dd, yyyy')}
+                        </span>
+                      </div>
+                    </div>
+                  )}
+
+                  {details.final_amount && (
+                    <div className="flex items-start gap-2 text-sm">
+                      <DollarSign className="w-4 h-4 text-slate-500 mt-0.5" />
+                      <div>
+                        <span className="text-slate-600 font-medium">Final Deal Amount: </span>
+                        <span className="text-slate-900">{details.final_amount}</span>
                       </div>
                     </div>
                   )}
