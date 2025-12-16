@@ -13,15 +13,10 @@ import {
   RefreshCw,
   Plus,
   MoreVertical,
-  UserCircle2,
-  Send,
-  ArrowRight
+  UserCircle2
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Textarea } from '@/components/ui/textarea';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { toast } from 'sonner';
 
 const ACTIVITY_CONFIG = {
   call: { icon: Phone, color: 'bg-purple-500', label: 'Phone Call' },
@@ -35,7 +30,6 @@ const ACTIVITY_CONFIG = {
 
 export default function LeadTimeline({ leadId, currentUser }) {
   const [addActivityOpen, setAddActivityOpen] = useState(false);
-  const [discussionText, setDiscussionText] = useState('');
   const queryClient = useQueryClient();
 
   const { data: activities = [] } = useQuery({
@@ -55,45 +49,6 @@ export default function LeadTimeline({ leadId, currentUser }) {
     });
   }, [activities]);
 
-  const addDiscussionMutation = useMutation({
-    mutationFn: async (text) => {
-      return await base44.entities.RELeadActivity.create({
-        lead_id: leadId,
-        activity_type: 'note',
-        notes: text,
-        created_by: currentUser?.email
-      });
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['lead-activities', leadId] });
-      setDiscussionText('');
-      toast.success('Discussion added');
-    }
-  });
-
-  const handleAddDiscussion = () => {
-    if (!discussionText.trim()) return;
-    addDiscussionMutation.mutate(discussionText);
-  };
-
-  const getStatusLabel = (status) => {
-    const statusMap = {
-      'new': 'New',
-      'contacted': 'Contacted',
-      'screening': 'Screening',
-      'qualified': 'Qualified',
-      'proposal': 'Proposal',
-      'negotiation': 'Negotiation',
-      'site_visit': 'Site Visit',
-      'agreement': 'Agreement',
-      'payment': 'Payment',
-      'closed_won': 'Closed Won',
-      'lost': 'Lost',
-      'cold': 'Cold'
-    };
-    return statusMap[status] || status;
-  };
-
   return (
     <div className="bg-white rounded-xl border overflow-hidden">
       <div className="p-4 border-b bg-slate-50">
@@ -101,34 +56,6 @@ export default function LeadTimeline({ leadId, currentUser }) {
       </div>
       
       <div className="p-4">
-        {/* Discussion Box */}
-        <div className="mb-4 pb-4 border-b">
-          <div className="flex gap-2">
-            <Avatar className="w-8 h-8 flex-shrink-0">
-              <AvatarFallback className="bg-indigo-100 text-indigo-600 text-xs">
-                {currentUser?.email?.slice(0, 2).toUpperCase()}
-              </AvatarFallback>
-            </Avatar>
-            <div className="flex-1">
-              <Textarea
-                placeholder="Add a discussion note..."
-                value={discussionText}
-                onChange={(e) => setDiscussionText(e.target.value)}
-                className="min-h-[80px] mb-2 resize-none"
-              />
-              <Button
-                size="sm"
-                onClick={handleAddDiscussion}
-                disabled={!discussionText.trim() || addDiscussionMutation.isPending}
-                className="bg-blue-600 hover:bg-blue-700"
-              >
-                <Send className="w-3 h-3 mr-2" />
-                {addDiscussionMutation.isPending ? 'Adding...' : 'Add Discussion'}
-              </Button>
-            </div>
-          </div>
-        </div>
-
         <ScrollArea className="h-[400px]">
           <div className="space-y-0">
             {/* Add Activity Button */}
@@ -173,28 +100,10 @@ export default function LeadTimeline({ leadId, currentUser }) {
                             </span>
                           </div>
                           
-                          {/* Activity Title */}
+                          {/* Activity Title/Notes */}
                           <div className="text-base font-semibold text-slate-900 mb-1">
-                            {activity.activity_type === 'stage_change' && activity.metadata?.from && activity.metadata?.to ? (
-                              <div className="flex items-center gap-2 flex-wrap">
-                                <span>Status Change</span>
-                                <div className="flex items-center gap-1 text-sm font-normal">
-                                  <span className="text-slate-600">{getStatusLabel(activity.metadata.from)}</span>
-                                  <ArrowRight className="w-4 h-4 text-slate-400" />
-                                  <span className="text-emerald-600 font-semibold">{getStatusLabel(activity.metadata.to)}</span>
-                                </div>
-                              </div>
-                            ) : (
-                              config.label
-                            )}
+                            {activity.notes || config.label}
                           </div>
-
-                          {/* Notes */}
-                          {activity.notes && (
-                            <div className="text-sm text-slate-600 mb-2">
-                              {activity.notes}
-                            </div>
-                          )}
 
                           {/* User */}
                           {activity.created_by && (

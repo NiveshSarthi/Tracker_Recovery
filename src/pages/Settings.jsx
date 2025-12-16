@@ -17,7 +17,6 @@ import {
   TrendingUp
 } from 'lucide-react';
 import CustomFieldsManager from '@/components/admin/CustomFieldsManager';
-import TaskAutomationSettings from '@/components/admin/TaskAutomationSettings';
 import DepartmentManager from '@/components/admin/DepartmentManager';
 import SalesKPISettingsPanel from '@/components/admin/SalesKPISettings';
 import BuilderManager from '@/components/admin/BuilderManager';
