@@ -88,6 +88,8 @@ export default function SubtaskList({ parentTaskId, projectId, subtasks = [], us
   const [newPriority, setNewPriority] = useState('medium');
   const [newAssignees, setNewAssignees] = useState([]);
   const [newAttachments, setNewAttachments] = useState([]);
+  const [newStartDate, setNewStartDate] = useState(null);
+  const [newEndDate, setNewEndDate] = useState(null);
   const [editingId, setEditingId] = useState(null);
   const [editTitle, setEditTitle] = useState('');
   const [selectedSubtasks, setSelectedSubtasks] = useState([]);
@@ -150,6 +152,8 @@ export default function SubtaskList({ parentTaskId, projectId, subtasks = [], us
       setNewPriority('medium');
       setNewAssignees([]);
       setNewAttachments([]);
+      setNewStartDate(null);
+      setNewEndDate(null);
       setIsAdding(false);
     },
   });
@@ -284,6 +288,8 @@ export default function SubtaskList({ parentTaskId, projectId, subtasks = [], us
       assignee_email: newAssignees[0] || null,
       assignees: newAssignees,
       attachments: newAttachments,
+      start_date: newStartDate ? format(newStartDate, 'yyyy-MM-dd') : null,
+      due_date: newEndDate ? format(newEndDate, 'yyyy-MM-dd') : null,
       order: subtasks.length,
     });
   };
@@ -578,27 +584,21 @@ export default function SubtaskList({ parentTaskId, projectId, subtasks = [], us
                             {subtask.priority || 'medium'}
                           </Badge>
 
+                          {/* Start Date */}
+                          {subtask.start_date && (
+                            <Badge variant="outline" className="text-xs">
+                              <Calendar className="w-3 h-3 mr-1" />
+                              Start: {format(new Date(subtask.start_date), 'MMM d')}
+                            </Badge>
+                          )}
+
                           {/* Due Date */}
-                          <Popover>
-                            <PopoverTrigger asChild>
-                              <Button variant="ghost" size="sm" className="h-6 px-2 text-xs">
-                                <Calendar className="w-3 h-3 mr-1" />
-                                {subtask.due_date ? format(new Date(subtask.due_date), 'MMM d') : 'Set due'}
-                              </Button>
-                            </PopoverTrigger>
-                            <PopoverContent className="w-auto p-0">
-                              <CalendarUI
-                                mode="single"
-                                selected={subtask.due_date ? new Date(subtask.due_date) : undefined}
-                                onSelect={(date) => {
-                                  updateSubtaskMutation.mutate({
-                                    id: subtask.id,
-                                    data: { due_date: date ? format(date, 'yyyy-MM-dd') : null },
-                                  });
-                                }}
-                              />
-                            </PopoverContent>
-                          </Popover>
+                          {subtask.due_date && (
+                            <Badge variant="outline" className="text-xs">
+                              <Calendar className="w-3 h-3 mr-1" />
+                              Due: {format(new Date(subtask.due_date), 'MMM d')}
+                            </Badge>
+                          )}
 
                           {/* Time Estimate */}
                           {subtask.estimated_hours && (
@@ -800,6 +800,38 @@ export default function SubtaskList({ parentTaskId, projectId, subtasks = [], us
                 placeholder="Assignees..."
               />
             </div>
+          </div>
+          <div className="flex gap-2">
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button variant="outline" size="sm" className="flex-1">
+                  <Calendar className="w-3 h-3 mr-1" />
+                  {newStartDate ? format(newStartDate, 'MMM d') : 'Start Date'}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0">
+                <CalendarUI
+                  mode="single"
+                  selected={newStartDate}
+                  onSelect={setNewStartDate}
+                />
+              </PopoverContent>
+            </Popover>
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button variant="outline" size="sm" className="flex-1">
+                  <Calendar className="w-3 h-3 mr-1" />
+                  {newEndDate ? format(newEndDate, 'MMM d') : 'End Date'}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0">
+                <CalendarUI
+                  mode="single"
+                  selected={newEndDate}
+                  onSelect={setNewEndDate}
+                />
+              </PopoverContent>
+            </Popover>
           </div>
           <FileUpload
             files={newAttachments}

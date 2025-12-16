@@ -181,6 +181,20 @@ export default function TaskDetail() {
     );
   }, [rawSubtasks, user]);
 
+  // Get team members working on this task's subtasks
+  const subtaskTeamMembers = React.useMemo(() => {
+    const assigneeEmails = new Set();
+    subtasks.forEach(subtask => {
+      if (subtask.assignee_email) assigneeEmails.add(subtask.assignee_email);
+      if (subtask.assignees) {
+        subtask.assignees.forEach(email => assigneeEmails.add(email));
+      }
+    });
+    return Array.from(assigneeEmails)
+      .map(email => users.find(u => u.email === email))
+      .filter(Boolean);
+  }, [subtasks, users]);
+
   const updateTaskMutation = useMutation({
     mutationFn: (data) => base44.entities.Task.update(taskId, data),
     onSuccess: () => {
@@ -499,9 +513,47 @@ export default function TaskDetail() {
 
           {/* Subtasks */}
           <div className="bg-white rounded-2xl border border-slate-200 p-6">
-            <h3 className="font-semibold text-slate-900 mb-4">
-              Subtasks {subtasks.length > 0 && `(${subtasks.length})`}
-            </h3>
+            <div className="flex items-start justify-between mb-4">
+              <div>
+                <h3 className="font-semibold text-slate-900">
+                  Subtasks {subtasks.length > 0 && `(${subtasks.length})`}
+                </h3>
+                {subtaskTeamMembers.length > 0 && (
+                  <div className="flex items-center gap-2 mt-2">
+                    <span className="text-xs text-slate-500">Team working on this:</span>
+                    <div className="flex -space-x-2">
+                      {subtaskTeamMembers.slice(0, 5).map((member, idx) => {
+                        const initials = member?.full_name
+                          ? member.full_name.split(' ').map(n => n[0]).join('').slice(0, 2)
+                          : member?.email?.slice(0, 2);
+                        return (
+                          <Avatar key={idx} className="w-6 h-6 border-2 border-white" title={member?.full_name || member?.email}>
+                            <AvatarFallback className="bg-indigo-100 text-indigo-700 text-[10px]">
+                              {initials?.toUpperCase()}
+                            </AvatarFallback>
+                          </Avatar>
+                        );
+                      })}
+                      {subtaskTeamMembers.length > 5 && (
+                        <Avatar className="w-6 h-6 border-2 border-white">
+                          <AvatarFallback className="bg-slate-100 text-slate-600 text-[9px]">
+                            +{subtaskTeamMembers.length - 5}
+                          </AvatarFallback>
+                        </Avatar>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+              {task.parent_task_id && (
+                <Link to={createPageUrl(`TaskDetail?id=${task.parent_task_id}`)}>
+                  <Button variant="outline" size="sm">
+                    <ExternalLink className="w-3 h-3 mr-1" />
+                    Parent Task
+                  </Button>
+                </Link>
+              )}
+            </div>
             <SubtaskList 
               parentTaskId={taskId}
               projectId={task.project_id}
