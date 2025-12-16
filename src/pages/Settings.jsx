@@ -142,8 +142,13 @@ export default function Settings() {
                 <Building className="w-4 h-4" />
                 Builders
               </TabsTrigger>
-              </>
-              )}
+              <TabsTrigger value="automation" className="flex items-center gap-2">
+                <Sliders className="w-4 h-4" />
+                Automation
+              </TabsTrigger>
+            </>
+          )}
+
         </TabsList>
 
         {/* Profile Tab */}
@@ -462,6 +467,12 @@ export default function Settings() {
                 <BuilderManager />
               </CardContent>
             </Card>
+          </TabsContent>
+        )}
+
+        {isAdmin && (
+          <TabsContent value="automation">
+            <TaskAutomationSettings projects={[]} />
           </TabsContent>
         )}
       </Tabs>
