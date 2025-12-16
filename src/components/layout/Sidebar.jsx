@@ -51,6 +51,7 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
   const [adminOpen, setAdminOpen] = useState(true);
   const [tasksOpen, setTasksOpen] = useState(true);
   const [salesOpen, setSalesOpen] = useState(true);
+  const [leadsOpen, setLeadsOpen] = useState(true);
 
   // Check if user is in a sales department
   const salesDeptIds = departments
@@ -238,21 +239,43 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
             </div>
           )}
 
-          {/* Lead Management */}
-          {(isSalesUser || isAdmin) && (
-            <div className="mt-6 px-3 space-y-1">
-              <Link 
-                to={createPageUrl('LeadManagement')}
-                className={cn(
-                  "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200",
-                  currentPage === 'LeadManagement'
-                    ? "bg-indigo-600 text-white shadow-lg shadow-indigo-500/25" 
-                    : "text-slate-400 hover:text-white hover:bg-slate-800"
-                )}
-              >
-                <UserCheck className="w-5 h-5 flex-shrink-0" />
-                {!collapsed && <span className="font-medium">Lead Management</span>}
-              </Link>
+          {/* Leads Section */}
+          {!collapsed && (isSalesUser || isAdmin) && (
+            <div className="mt-6 px-3">
+              <Collapsible open={leadsOpen} onOpenChange={setLeadsOpen}>
+                <div className="flex items-center justify-between mb-2">
+                  <CollapsibleTrigger className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-500 hover:text-slate-300 w-full">
+                    {leadsOpen ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
+                    Leads
+                  </CollapsibleTrigger>
+                </div>
+                <CollapsibleContent className="space-y-1">
+                  <Link 
+                    to={createPageUrl('LeadManagement')}
+                    className={cn(
+                      "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200",
+                      currentPage === 'LeadManagement'
+                        ? "bg-indigo-600 text-white shadow-lg shadow-indigo-500/25" 
+                        : "text-slate-400 hover:text-white hover:bg-slate-800"
+                    )}
+                  >
+                    <UserCheck className="w-5 h-5 flex-shrink-0" />
+                    <span className="font-medium">Lead Management</span>
+                  </Link>
+                  <Link 
+                    to={createPageUrl('Leads')}
+                    className={cn(
+                      "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200",
+                      currentPage === 'Leads'
+                        ? "bg-indigo-600 text-white shadow-lg shadow-indigo-500/25" 
+                        : "text-slate-400 hover:text-white hover:bg-slate-800"
+                    )}
+                  >
+                    <Users className="w-5 h-5 flex-shrink-0" />
+                    <span className="font-medium">Leads</span>
+                  </Link>
+                </CollapsibleContent>
+              </Collapsible>
             </div>
           )}
 
