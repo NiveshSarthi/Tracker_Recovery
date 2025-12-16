@@ -15,12 +15,16 @@ import {
   MoreVertical,
   UserCircle2,
   Send,
-  ArrowRight
+  ArrowRight,
+  History
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Textarea } from '@/components/ui/textarea';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Separator } from '@/components/ui/separator';
 import { toast } from 'sonner';
 
 const ACTIVITY_CONFIG = {
@@ -94,138 +98,178 @@ export default function LeadTimeline({ leadId, currentUser }) {
     return statusMap[status] || status;
   };
 
+  // Filter discussions (notes) and other activities
+  const discussions = uniqueActivities.filter(a => a.activity_type === 'note');
+  const systemActivities = uniqueActivities.filter(a => a.activity_type !== 'note');
+
   return (
-    <div className="bg-white rounded-xl border overflow-hidden">
-      <div className="p-4 border-b bg-slate-50">
-        <h3 className="font-bold text-slate-900">Timeline</h3>
-      </div>
-      
-      <div className="p-4">
-        {/* Discussion Box */}
-        <div className="mb-4 pb-4 border-b">
-          <div className="flex gap-2">
-            <Avatar className="w-8 h-8 flex-shrink-0">
-              <AvatarFallback className="bg-indigo-100 text-indigo-600 text-xs">
+    <div className="space-y-4">
+      {/* Discussion Section */}
+      <Card className="border-0 shadow-md">
+        <CardHeader className="pb-3">
+          <CardTitle className="text-lg font-semibold flex items-center gap-2">
+            <MessageSquare className="w-5 h-5 text-blue-600" />
+            Discussion
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="flex gap-3 mb-4">
+            <Avatar className="w-9 h-9 flex-shrink-0">
+              <AvatarFallback className="bg-gradient-to-br from-blue-500 to-indigo-600 text-white text-xs font-medium">
                 {currentUser?.email?.slice(0, 2).toUpperCase()}
               </AvatarFallback>
             </Avatar>
             <div className="flex-1">
               <Textarea
-                placeholder="Add a discussion note..."
+                placeholder="Share your thoughts, notes or updates about this lead..."
                 value={discussionText}
                 onChange={(e) => setDiscussionText(e.target.value)}
-                className="min-h-[80px] mb-2 resize-none"
+                className="min-h-[100px] mb-3 resize-none border-slate-200 focus:border-blue-500"
               />
               <Button
                 size="sm"
                 onClick={handleAddDiscussion}
                 disabled={!discussionText.trim() || addDiscussionMutation.isPending}
-                className="bg-blue-600 hover:bg-blue-700"
+                className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700"
               >
-                <Send className="w-3 h-3 mr-2" />
-                {addDiscussionMutation.isPending ? 'Adding...' : 'Add Discussion'}
+                <Send className="w-4 h-4 mr-2" />
+                {addDiscussionMutation.isPending ? 'Posting...' : 'Post Discussion'}
               </Button>
             </div>
           </div>
-        </div>
 
-        <ScrollArea className="h-[400px]">
-          <div className="space-y-0">
-            {/* Add Activity Button */}
-            <button
-              onClick={() => setAddActivityOpen(!addActivityOpen)}
-              className="flex items-center gap-3 pb-4 text-blue-600 hover:text-blue-700 transition-colors group"
-            >
-              <div className="w-10 h-10 rounded-full border-2 border-blue-500 flex items-center justify-center group-hover:bg-blue-50 transition-colors">
-                <Plus className="w-5 h-5" />
+          <Separator className="my-4" />
+
+          {/* Discussion List */}
+          <ScrollArea className="h-[300px] pr-4">
+            {discussions.length === 0 ? (
+              <div className="text-center py-12">
+                <MessageSquare className="w-12 h-12 mx-auto mb-3 text-slate-300" />
+                <p className="text-sm text-slate-500">No discussions yet</p>
+                <p className="text-xs text-slate-400 mt-1">Start a conversation about this lead</p>
               </div>
-              <span className="font-semibold text-base">Add Activity</span>
-            </button>
-
-            {/* Activity Items */}
-            {uniqueActivities.map((activity, index) => {
-              const config = ACTIVITY_CONFIG[activity.activity_type] || ACTIVITY_CONFIG.note;
-              const Icon = config.icon;
-              const isLast = index === uniqueActivities.length - 1;
-
-              return (
-                <div key={activity.id} className="relative">
-                  {/* Vertical Line */}
-                  {!isLast && (
-                    <div className="absolute left-5 top-10 bottom-0 w-px bg-slate-200" />
-                  )}
-
-                  <div className="flex items-start gap-3 pb-4">
-                    {/* Icon */}
-                    <div className={cn("w-10 h-10 rounded-full flex items-center justify-center text-white flex-shrink-0 z-10", config.color)}>
-                      <Icon className="w-5 h-5" />
-                    </div>
-
-                    {/* Content */}
-                    <div className="flex-1 pt-1">
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex-1">
-                          {/* Date & Time */}
-                          <div className="text-sm font-semibold text-slate-900 mb-0.5">
-                            {format(new Date(activity.created_date), 'MMM dd, yyyy')}
-                            <span className="ml-2 font-normal text-slate-600">
-                              {format(new Date(activity.created_date), 'hh:mm a')}
-                            </span>
-                          </div>
-                          
-                          {/* Activity Title */}
-                          <div className="text-base font-semibold text-slate-900 mb-1">
-                            {activity.activity_type === 'stage_change' && activity.metadata?.from && activity.metadata?.to ? (
-                              <div className="flex items-center gap-2 flex-wrap">
-                                <span>Status Change</span>
-                                <div className="flex items-center gap-1 text-sm font-normal">
-                                  <span className="text-slate-600">{getStatusLabel(activity.metadata.from)}</span>
-                                  <ArrowRight className="w-4 h-4 text-slate-400" />
-                                  <span className="text-emerald-600 font-semibold">{getStatusLabel(activity.metadata.to)}</span>
-                                </div>
-                              </div>
-                            ) : (
-                              config.label
-                            )}
-                          </div>
-
-                          {/* Notes */}
-                          {activity.notes && (
-                            <div className="text-sm text-slate-600 mb-2">
-                              {activity.notes}
-                            </div>
-                          )}
-
-                          {/* User */}
-                          {activity.created_by && (
-                            <div className="flex items-center gap-1 text-sm text-slate-600">
-                              <UserCircle2 className="w-4 h-4" />
-                              <span>by {activity.created_by}</span>
-                            </div>
-                          )}
-                        </div>
-
-                        {/* More Menu */}
-                        <button className="text-slate-400 hover:text-slate-600 transition-colors p-1">
-                          <MoreVertical className="w-5 h-5" />
-                        </button>
+            ) : (
+              <div className="space-y-4">
+                {discussions.map((discussion) => (
+                  <div key={discussion.id} className="flex gap-3 p-3 rounded-lg bg-slate-50 hover:bg-slate-100 transition-colors">
+                    <Avatar className="w-8 h-8 flex-shrink-0">
+                      <AvatarFallback className="bg-slate-300 text-slate-700 text-xs">
+                        {discussion.created_by?.slice(0, 2).toUpperCase()}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between mb-1">
+                        <span className="text-sm font-medium text-slate-900">
+                          {discussion.created_by}
+                        </span>
+                        <span className="text-xs text-slate-500">
+                          {format(new Date(discussion.created_date), 'MMM dd, hh:mm a')}
+                        </span>
                       </div>
+                      <p className="text-sm text-slate-700 whitespace-pre-wrap break-words">
+                        {discussion.notes}
+                      </p>
                     </div>
                   </div>
-                </div>
-              );
-            })}
-
-            {uniqueActivities.length === 0 && (
-              <div className="text-center py-12 text-slate-400">
-                <MessageSquare className="w-12 h-12 mx-auto mb-3 text-slate-300" />
-                <p className="text-sm">No activities yet</p>
-                <p className="text-xs mt-1">Click "Add Activity" to get started</p>
+                ))}
               </div>
             )}
-          </div>
-        </ScrollArea>
-      </div>
+          </ScrollArea>
+        </CardContent>
+      </Card>
+
+      {/* Activity History Section */}
+      <Card className="border-0 shadow-md">
+        <CardHeader className="pb-3">
+          <CardTitle className="text-lg font-semibold flex items-center gap-2">
+            <History className="w-5 h-5 text-indigo-600" />
+            Activity History
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <ScrollArea className="h-[400px] pr-4">
+            <div className="space-y-0">
+              {systemActivities.length === 0 ? (
+                <div className="text-center py-12">
+                  <History className="w-12 h-12 mx-auto mb-3 text-slate-300" />
+                  <p className="text-sm text-slate-500">No activity recorded yet</p>
+                  <p className="text-xs text-slate-400 mt-1">System activities will appear here</p>
+                </div>
+              ) : (
+                systemActivities.map((activity, index) => {
+                  const config = ACTIVITY_CONFIG[activity.activity_type] || ACTIVITY_CONFIG.note;
+                  const Icon = config.icon;
+                  const isLast = index === systemActivities.length - 1;
+
+                  return (
+                    <div key={activity.id} className="relative">
+                      {/* Vertical Line */}
+                      {!isLast && (
+                        <div className="absolute left-5 top-12 bottom-0 w-px bg-slate-200" />
+                      )}
+
+                      <div className="flex items-start gap-4 pb-6">
+                        {/* Icon */}
+                        <div className={cn(
+                          "w-10 h-10 rounded-full flex items-center justify-center text-white flex-shrink-0 z-10 shadow-md",
+                          config.color
+                        )}>
+                          <Icon className="w-5 h-5" />
+                        </div>
+
+                        {/* Content */}
+                        <div className="flex-1 pt-1">
+                          <div className="bg-white border border-slate-200 rounded-lg p-3 shadow-sm hover:shadow-md transition-shadow">
+                            {/* Date & Time */}
+                            <div className="text-xs text-slate-500 mb-2">
+                              {format(new Date(activity.created_date), 'MMMM dd, yyyy • hh:mm a')}
+                            </div>
+                            
+                            {/* Activity Title */}
+                            <div className="font-semibold text-slate-900 mb-2">
+                              {activity.activity_type === 'stage_change' && activity.metadata?.from && activity.metadata?.to ? (
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  <span>Stage Updated</span>
+                                  <div className="flex items-center gap-2 text-sm font-normal">
+                                    <span className="px-2 py-0.5 bg-slate-100 text-slate-700 rounded">
+                                      {getStatusLabel(activity.metadata.from)}
+                                    </span>
+                                    <ArrowRight className="w-4 h-4 text-slate-400" />
+                                    <span className="px-2 py-0.5 bg-emerald-100 text-emerald-700 rounded font-semibold">
+                                      {getStatusLabel(activity.metadata.to)}
+                                    </span>
+                                  </div>
+                                </div>
+                              ) : (
+                                config.label
+                              )}
+                            </div>
+
+                            {/* Notes */}
+                            {activity.notes && (
+                              <div className="text-sm text-slate-600 mb-2 p-2 bg-slate-50 rounded">
+                                {activity.notes}
+                              </div>
+                            )}
+
+                            {/* User */}
+                            {activity.created_by && (
+                              <div className="flex items-center gap-1.5 text-xs text-slate-500">
+                                <UserCircle2 className="w-3.5 h-3.5" />
+                                <span>by {activity.created_by}</span>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </ScrollArea>
+        </CardContent>
+      </Card>
     </div>
   );
 }
