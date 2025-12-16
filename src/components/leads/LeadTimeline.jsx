@@ -159,30 +159,32 @@ export default function LeadTimeline({ leadId, currentUser, users = [] }) {
                 <p className="text-xs text-slate-400 mt-1">Start a conversation about this lead</p>
               </div>
             ) : (
-              <div className="space-y-4">
+              <div className="space-y-3">
                 {discussions.map((discussion) => {
                   const userName = getUserName(discussion.created_by);
+                  const messageText = discussion.notes || discussion.activity_notes || '(No message)';
+                  
                   return (
-                    <div key={discussion.id} className="flex gap-3 p-3 rounded-lg bg-slate-50 hover:bg-slate-100 transition-colors">
-                      <Avatar className="w-8 h-8 flex-shrink-0">
-                        <AvatarFallback className="bg-slate-300 text-slate-700 text-xs">
+                    <div key={discussion.id} className="flex gap-3">
+                      <Avatar className="w-9 h-9 flex-shrink-0">
+                        <AvatarFallback className="bg-gradient-to-br from-slate-400 to-slate-600 text-white text-xs font-semibold">
                           {getInitials(userName)}
                         </AvatarFallback>
                       </Avatar>
                       <div className="flex-1 min-w-0">
-                        <div className="flex items-center justify-between mb-2">
-                          <span className="text-sm font-semibold text-slate-900">
-                            {userName}
-                          </span>
-                          <span className="text-xs text-slate-500">
-                            {format(new Date(discussion.created_date), 'MMM dd, hh:mm a')}
-                          </span>
-                        </div>
-                        {discussion.notes && (
-                          <p className="text-sm text-slate-700 leading-relaxed">
-                            {discussion.notes}
+                        <div className="bg-white border border-slate-200 rounded-lg p-3 shadow-sm">
+                          <div className="flex items-center justify-between mb-2">
+                            <span className="text-sm font-bold text-slate-900">
+                              {userName}
+                            </span>
+                            <span className="text-xs text-slate-500 font-medium">
+                              {format(new Date(discussion.created_date), 'MMM dd, hh:mm a')}
+                            </span>
+                          </div>
+                          <p className="text-sm text-slate-800 leading-relaxed whitespace-pre-wrap">
+                            {messageText}
                           </p>
-                        )}
+                        </div>
                       </div>
                     </div>
                   );
