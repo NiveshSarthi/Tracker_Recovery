@@ -25,9 +25,9 @@ export default function ColdLeadDialog({ open, onOpenChange, lead, onSuccess }) 
       // Log activity
       await base44.entities.RELeadActivity.create({
         lead_id: lead.id,
-        activity_type: 'status_change',
-        notes: 'Lead marked as cold - no response after multiple attempts',
-        created_by: lead.assigned_to || lead.created_by,
+        activity_type: 'Note',
+        description: 'Lead marked as cold - no response after multiple attempts',
+        actor_email: lead.assigned_to || lead.created_by,
       });
 
       return { ...lead, is_cold: true };
