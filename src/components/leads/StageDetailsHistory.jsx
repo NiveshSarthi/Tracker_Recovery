@@ -31,6 +31,9 @@ export default function StageDetailsHistory({ leadId, lead, currentUser }) {
     enabled: !!leadId,
   });
 
+  // Check permissions: only admin or assigned owner can see details
+  const canViewDetails = currentUser?.role === 'admin' || lead?.assigned_to === currentUser?.email;
+
   const stageActivities = activities.filter(a => a.metadata?.stageDetails);
 
   if (stageActivities.length === 0) {
@@ -212,6 +215,7 @@ export default function StageDetailsHistory({ leadId, lead, currentUser }) {
                     </div>
                   )}
                 </div>
+                )}
               </div>
             </div>
           );
