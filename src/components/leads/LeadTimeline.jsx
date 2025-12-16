@@ -73,9 +73,9 @@ export default function LeadTimeline({ leadId, currentUser, users = [] }) {
     mutationFn: async (text) => {
       return await base44.entities.RELeadActivity.create({
         lead_id: leadId,
-        activity_type: 'note',
-        notes: text,
-        created_by: currentUser?.email
+        activity_type: 'Note',
+        description: text,
+        actor_email: currentUser?.email
       });
     },
     onSuccess: () => {
@@ -109,8 +109,8 @@ export default function LeadTimeline({ leadId, currentUser, users = [] }) {
   };
 
   // Filter discussions (notes) and other activities
-  const discussions = uniqueActivities.filter(a => a.activity_type === 'note');
-  const systemActivities = uniqueActivities.filter(a => a.activity_type !== 'note');
+  const discussions = uniqueActivities.filter(a => a.activity_type === 'Note');
+  const systemActivities = uniqueActivities.filter(a => a.activity_type !== 'Note');
 
   return (
     <div className="space-y-4">
@@ -161,8 +161,8 @@ export default function LeadTimeline({ leadId, currentUser, users = [] }) {
             ) : (
               <div className="space-y-3">
                 {discussions.map((discussion) => {
-                  const userName = getUserName(discussion.created_by);
-                  const messageText = discussion.notes || discussion.activity_notes || '(No message)';
+                  const userName = getUserName(discussion.actor_email);
+                  const messageText = discussion.description || '(No message)';
                   
                   return (
                     <div key={discussion.id} className="flex gap-3">
@@ -262,18 +262,18 @@ export default function LeadTimeline({ leadId, currentUser, users = [] }) {
                               )}
                             </div>
 
-                            {/* Notes */}
-                            {activity.notes && (
+                            {/* Description */}
+                            {activity.description && (
                               <div className="text-sm text-slate-600 mb-2 p-2 bg-slate-50 rounded">
-                                {activity.notes}
+                                {activity.description}
                               </div>
                             )}
 
                             {/* User */}
-                            {activity.created_by && (
+                            {activity.actor_email && (
                               <div className="flex items-center gap-1.5 text-xs text-slate-500">
                                 <UserCircle2 className="w-3.5 h-3.5" />
-                                <span>by {activity.created_by}</span>
+                                <span>by {activity.actor_email}</span>
                               </div>
                             )}
                           </div>
