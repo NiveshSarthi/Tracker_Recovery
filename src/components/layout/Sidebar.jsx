@@ -141,38 +141,20 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
         </div>
 
         <ScrollArea className="flex-1 py-4">
-          {/* Main Navigation */}
+          {/* Main Navigation - Dashboard */}
           <div className="px-3 space-y-1">
-            {navItems.map((item) => {
-              // Skip sales-only items for non-sales users (unless admin), except Inventory Bucket (accessible to all)
-              if (item.salesOnly && !isSalesUser && !isAdmin && item.name !== 'Inventory Bucket') return null;
-              // Skip marketing-only items for non-marketing users (unless admin)
-              if (item.marketingOnly && !isMarketingUser && !isAdmin) return null;
-              // Skip admin-only items for non-admins
-              if (item.adminOnly && !isAdmin) return null;
-              // Hide items from Sales Executives
-              if (item.hiddenForSalesExec && isSalesExec) return null;
-              // Hide Reports and Projects from Sales Managers and Executives
-              if ((item.name === 'Reports' || item.name === 'Projects') && !canAccessReportsProjects) return null;
-              
-              const Icon = item.icon;
-              const isActive = currentPage === item.page;
-              return (
-                <Link 
-                  key={item.name} 
-                  to={createPageUrl(item.page)}
-                  className={cn(
-                    "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200",
-                    isActive 
-                      ? "bg-indigo-600 text-white shadow-lg shadow-indigo-500/25" 
-                      : "text-slate-400 hover:text-white hover:bg-slate-800"
-                  )}
-                >
-                  <Icon className="w-5 h-5 flex-shrink-0" />
-                  {!collapsed && <span className="font-medium">{item.name}</span>}
-                </Link>
-              );
-            })}
+            <Link 
+              to={createPageUrl('Dashboard')}
+              className={cn(
+                "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200",
+                currentPage === 'Dashboard'
+                  ? "bg-indigo-600 text-white shadow-lg shadow-indigo-500/25" 
+                  : "text-slate-400 hover:text-white hover:bg-slate-800"
+              )}
+            >
+              <LayoutDashboard className="w-5 h-5 flex-shrink-0" />
+              {!collapsed && <span className="font-medium">Dashboard</span>}
+            </Link>
           </div>
 
           {/* Tasks Section */}
@@ -216,6 +198,40 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
               </Collapsible>
             </div>
           )}
+
+          {/* Other Navigation */}
+          <div className="mt-6 px-3 space-y-1">
+            {navItems.slice(1).map((item) => {
+              // Skip sales-only items for non-sales users (unless admin), except Inventory Bucket (accessible to all)
+              if (item.salesOnly && !isSalesUser && !isAdmin && item.name !== 'Inventory Bucket') return null;
+              // Skip marketing-only items for non-marketing users (unless admin)
+              if (item.marketingOnly && !isMarketingUser && !isAdmin) return null;
+              // Skip admin-only items for non-admins
+              if (item.adminOnly && !isAdmin) return null;
+              // Hide items from Sales Executives
+              if (item.hiddenForSalesExec && isSalesExec) return null;
+              // Hide Reports and Projects from Sales Managers and Executives
+              if ((item.name === 'Reports' || item.name === 'Projects') && !canAccessReportsProjects) return null;
+              
+              const Icon = item.icon;
+              const isActive = currentPage === item.page;
+              return (
+                <Link 
+                  key={item.name} 
+                  to={createPageUrl(item.page)}
+                  className={cn(
+                    "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200",
+                    isActive 
+                      ? "bg-indigo-600 text-white shadow-lg shadow-indigo-500/25" 
+                      : "text-slate-400 hover:text-white hover:bg-slate-800"
+                  )}
+                >
+                  <Icon className="w-5 h-5 flex-shrink-0" />
+                  {!collapsed && <span className="font-medium">{item.name}</span>}
+                </Link>
+              );
+            })}
+          </div>
 
           {/* Admin Section */}
           {isAdmin && !collapsed && (
