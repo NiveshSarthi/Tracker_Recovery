@@ -33,8 +33,13 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { Loader2, ArrowRight, XCircle, Snowflake } from 'lucide-react';
-import { Separator } from '@/components/ui/separator';
+import { Loader2, ArrowRight, XCircle, Snowflake, ChevronDown } from 'lucide-react';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 
 const STAGE_REQUIREMENTS = {
   contacted: [],
@@ -312,54 +317,54 @@ export default function StageChangeDialog({ open, onOpenChange, lead, targetStag
           )}
         </div>
 
-        <DialogFooter className="flex-col sm:flex-row gap-3">
-          <div className="flex-1 flex gap-2">
-            <Button 
-              variant="outline" 
-              onClick={() => {
-                onOpenChange(false);
-                onMarkAsLost?.();
-              }} 
-              disabled={updateMutation.isPending}
-              className="flex-1 border-red-200 text-red-700 hover:bg-red-50"
-            >
-              <XCircle className="w-4 h-4 mr-2" />
-              Mark as Lost
-            </Button>
-            <Button 
-              variant="outline" 
-              onClick={() => {
-                onOpenChange(false);
-                onMarkAsCold?.();
-              }} 
-              disabled={updateMutation.isPending}
-              className="flex-1 border-blue-200 text-blue-700 hover:bg-blue-50"
-            >
-              <Snowflake className="w-4 h-4 mr-2" />
-              Mark as Cold
-            </Button>
-          </div>
-          
-          <Separator className="sm:hidden" />
-          
-          <div className="flex gap-2">
-            <Button variant="outline" onClick={() => onOpenChange(false)} disabled={updateMutation.isPending}>
-              Cancel
-            </Button>
-            <Button onClick={handleSubmit} disabled={updateMutation.isPending}>
-              {updateMutation.isPending ? (
-                <>
-                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  Saving...
-                </>
-              ) : (
-                <>
-                  Save & Move
-                  <ArrowRight className="w-4 h-4 ml-2" />
-                </>
-              )}
-            </Button>
-          </div>
+        <DialogFooter className="flex gap-2">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" disabled={updateMutation.isPending}>
+                Mark
+                <ChevronDown className="w-4 h-4 ml-2" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent>
+              <DropdownMenuItem
+                onClick={() => {
+                  onOpenChange(false);
+                  onMarkAsLost?.();
+                }}
+                className="text-red-600 cursor-pointer"
+              >
+                <XCircle className="w-4 h-4 mr-2" />
+                Mark as Lost
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={() => {
+                  onOpenChange(false);
+                  onMarkAsCold?.();
+                }}
+                className="text-blue-600 cursor-pointer"
+              >
+                <Snowflake className="w-4 h-4 mr-2" />
+                Mark as Cold
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={updateMutation.isPending}>
+            Cancel
+          </Button>
+          <Button onClick={handleSubmit} disabled={updateMutation.isPending}>
+            {updateMutation.isPending ? (
+              <>
+                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                Saving...
+              </>
+            ) : (
+              <>
+                Save & Move
+                <ArrowRight className="w-4 h-4 ml-2" />
+              </>
+            )}
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
