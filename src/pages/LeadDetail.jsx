@@ -158,10 +158,11 @@ export default function LeadDetail() {
       });
     }
 
-    toast.success(contacted ? 'Lead marked as contacted' : 'Contact status cleared');
+    // Invalidate queries to ensure fresh data
+    queryClient.invalidateQueries({ queryKey: ['lead-detail', leadId] });
+    queryClient.invalidateQueries({ queryKey: ['leads-management'] });
     
-    // Refetch lead data to update UI
-    await refetchLead();
+    toast.success(contacted ? 'Lead marked as contacted' : 'Contact status cleared');
   };
 
   const handleStageClick = (stage) => {
