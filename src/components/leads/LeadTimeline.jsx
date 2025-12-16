@@ -17,7 +17,9 @@ import {
   Send,
   ArrowRight,
   History,
-  Mail
+  Mail,
+  MapPin,
+  Clock
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -29,14 +31,15 @@ import { Separator } from '@/components/ui/separator';
 import { toast } from 'sonner';
 
 const ACTIVITY_CONFIG = {
-  call: { icon: Phone, color: 'bg-purple-500', label: 'Phone Call' },
-  note: { icon: MessageSquare, color: 'bg-slate-500', label: 'Note' },
-  status_change: { icon: CheckCircle, color: 'bg-green-500', label: 'Status Change' },
-  stage_change: { icon: RefreshCw, color: 'bg-purple-500', label: 'Stage Change' },
-  assignment: { icon: UserPlus, color: 'bg-amber-500', label: 'Assignment' },
-  email: { icon: Mail, color: 'bg-indigo-500', label: 'Email' },
-  whatsapp: { icon: MessageSquare, color: 'bg-green-500', label: 'WhatsApp' },
-  meeting: { icon: Calendar, color: 'bg-rose-500', label: 'Meeting' },
+  Call: { icon: Phone, color: 'bg-purple-500', label: 'Phone Call' },
+  Note: { icon: MessageSquare, color: 'bg-slate-500', label: 'Note' },
+  'Stage Change': { icon: RefreshCw, color: 'bg-purple-500', label: 'Stage Change' },
+  Assignment: { icon: UserPlus, color: 'bg-amber-500', label: 'Assignment' },
+  Email: { icon: Mail, color: 'bg-indigo-500', label: 'Email' },
+  WhatsApp: { icon: MessageSquare, color: 'bg-green-500', label: 'WhatsApp' },
+  Meeting: { icon: Calendar, color: 'bg-rose-500', label: 'Meeting' },
+  'Site Visit': { icon: MapPin, color: 'bg-orange-500', label: 'Site Visit' },
+  'Follow-up': { icon: Clock, color: 'bg-blue-500', label: 'Follow-up' },
 };
 
 export default function LeadTimeline({ leadId, currentUser, users = [] }) {
@@ -75,7 +78,7 @@ export default function LeadTimeline({ leadId, currentUser, users = [] }) {
     mutationFn: async (text) => {
       return await base44.entities.RELeadActivity.create({
         lead_id: leadId,
-        activity_type: 'note',
+        activity_type: 'Note',
         description: text,
         actor_email: currentUser?.email
       });
@@ -111,8 +114,8 @@ export default function LeadTimeline({ leadId, currentUser, users = [] }) {
   };
 
   // Filter discussions (notes) and other activities
-  const discussions = uniqueActivities.filter(a => a.activity_type === 'note');
-  const systemActivities = uniqueActivities.filter(a => a.activity_type !== 'note');
+  const discussions = uniqueActivities.filter(a => a.activity_type === 'Note');
+  const systemActivities = uniqueActivities.filter(a => a.activity_type !== 'Note');
 
   return (
     <div className="space-y-4">
@@ -216,7 +219,7 @@ export default function LeadTimeline({ leadId, currentUser, users = [] }) {
                 </div>
               ) : (
                 systemActivities.map((activity, index) => {
-                  const config = ACTIVITY_CONFIG[activity.activity_type] || ACTIVITY_CONFIG['note'] || { icon: MessageSquare, color: 'bg-slate-500', label: 'Activity' };
+                  const config = ACTIVITY_CONFIG[activity.activity_type] || ACTIVITY_CONFIG['Note'] || { icon: MessageSquare, color: 'bg-slate-500', label: 'Activity' };
                   const Icon = config.icon;
                   const isLast = index === systemActivities.length - 1;
 
@@ -246,7 +249,7 @@ export default function LeadTimeline({ leadId, currentUser, users = [] }) {
                             
                             {/* Activity Title */}
                             <div className="font-semibold text-slate-900 mb-2">
-                              {activity.activity_type === 'stage_change' && activity.metadata?.from && activity.metadata?.to ? (
+                              {activity.activity_type === 'Stage Change' && activity.metadata?.from && activity.metadata?.to ? (
                                 <div className="flex items-center gap-2 flex-wrap">
                                   <span>Stage Updated</span>
                                   <div className="flex items-center gap-2 text-sm font-normal">
@@ -259,7 +262,7 @@ export default function LeadTimeline({ leadId, currentUser, users = [] }) {
                                     </span>
                                   </div>
                                 </div>
-                              ) : activity.activity_type === 'status_change' && activity.description?.includes('→') ? (
+                              ) : activity.description?.includes('→') ? (
                                 <div className="flex items-center gap-2 flex-wrap">
                                   <span>Status Updated</span>
                                   <div className="text-sm font-normal text-slate-600">
