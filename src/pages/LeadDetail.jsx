@@ -346,7 +346,7 @@ export default function LeadDetail() {
                   isLost={lead.status === 'lost'}
                 />
                 <div className="mt-4">
-                  <LeadProgressBar currentStage={lead.status || 'new'} />
+                  <LeadProgressBar status={lead.status || 'new'} />
                 </div>
               </CardContent>
             </Card>
