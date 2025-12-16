@@ -356,7 +356,7 @@ export default function LeadDetail() {
             <NextActionSuggestion lead={lead} />
 
             {/* Stage Details History */}
-            <StageDetailsHistory leadId={lead.id} />
+            <StageDetailsHistory leadId={lead.id} lead={lead} currentUser={currentUser} />
 
             {/* Lead Information Grid */}
             <div className="grid grid-cols-3 gap-4">

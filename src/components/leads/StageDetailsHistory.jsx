@@ -20,7 +20,7 @@ const STAGE_LABELS = {
   closed_won: 'Closed Won'
 };
 
-export default function StageDetailsHistory({ leadId }) {
+export default function StageDetailsHistory({ leadId, lead, currentUser }) {
   const { data: activities = [] } = useQuery({
     queryKey: ['lead-stage-details', leadId],
     queryFn: () => base44.entities.RELeadActivity.filter(
@@ -66,7 +66,8 @@ export default function StageDetailsHistory({ leadId }) {
                   </span>
                 </div>
 
-                {/* Stage Details */}
+                {/* Stage Details - Only visible to admins and assigned owner */}
+                {canViewDetails && (
                 <div className="pl-7 space-y-2">
                   {details.budget && (
                     <div className="flex items-start gap-2 text-sm">
