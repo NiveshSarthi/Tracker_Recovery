@@ -17,6 +17,7 @@ import {
   TrendingUp
 } from 'lucide-react';
 import CustomFieldsManager from '@/components/admin/CustomFieldsManager';
+import TaskAutomationSettings from '@/components/admin/TaskAutomationSettings';
 import DepartmentManager from '@/components/admin/DepartmentManager';
 import SalesKPISettingsPanel from '@/components/admin/SalesKPISettings';
 import BuilderManager from '@/components/admin/BuilderManager';
@@ -78,6 +79,12 @@ export default function Settings() {
       const orgs = await base44.entities.Organization.list();
       return orgs[0];
     },
+  });
+
+  const { data: projects = [] } = useQuery({
+    queryKey: ['projects'],
+    queryFn: () => base44.entities.Project.list(),
+    enabled: isAdmin,
   });
 
   const updateProfileMutation = useMutation({
@@ -472,7 +479,7 @@ export default function Settings() {
 
         {isAdmin && (
           <TabsContent value="automation">
-            <TaskAutomationSettings projects={[]} />
+            <TaskAutomationSettings projects={projects} />
           </TabsContent>
         )}
       </Tabs>
