@@ -35,8 +35,8 @@ export default function LeadQuickActions({ lead, currentUser }) {
       await base44.entities.RELeadActivity.create({
         lead_id: lead.id,
         activity_type: type,
-        description: notes,
-        actor_email: currentUser?.email,
+        notes,
+        created_by: currentUser?.email,
       });
 
       await base44.entities.Lead.update(lead.id, {
@@ -58,9 +58,9 @@ export default function LeadQuickActions({ lead, currentUser }) {
 
       await base44.entities.RELeadActivity.create({
         lead_id: lead.id,
-        activity_type: 'Follow-up',
-        description: `Follow-up scheduled for ${new Date(followUpDate).toLocaleDateString()}: ${followUpNotes}`,
-        actor_email: currentUser?.email,
+        activity_type: 'note',
+        notes: `Follow-up scheduled for ${new Date(followUpDate).toLocaleDateString()}: ${followUpNotes}`,
+        created_by: currentUser?.email,
       });
     },
     onSuccess: () => {
@@ -74,7 +74,7 @@ export default function LeadQuickActions({ lead, currentUser }) {
   });
 
   const handleCall = async () => {
-    await logActivityMutation.mutateAsync({ type: 'Call', notes: callNotes || 'Call made' });
+    await logActivityMutation.mutateAsync({ type: 'call', notes: callNotes || 'Call made' });
     setCallDialogOpen(false);
     setCallNotes('');
     toast.success('Call logged');
@@ -83,12 +83,12 @@ export default function LeadQuickActions({ lead, currentUser }) {
   const handleWhatsApp = () => {
     const message = encodeURIComponent(`Hi ${lead.name}, this is ${currentUser?.full_name} from our team.`);
     window.open(`https://wa.me/${lead.phone.replace(/\D/g, '')}?text=${message}`, '_blank');
-    logActivityMutation.mutate({ type: 'WhatsApp', notes: 'WhatsApp message sent' });
+    logActivityMutation.mutate({ type: 'note', notes: 'WhatsApp message sent' });
   };
 
   const handleEmail = () => {
     window.open(`mailto:${lead.email}?subject=Regarding your inquiry&body=Hi ${lead.name},`);
-    logActivityMutation.mutate({ type: 'Email', notes: 'Email composed' });
+    logActivityMutation.mutate({ type: 'note', notes: 'Email composed' });
   };
 
   return (

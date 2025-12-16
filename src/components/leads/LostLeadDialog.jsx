@@ -57,9 +57,9 @@ export default function LostLeadDialog({ open, onOpenChange, lead, onSuccess }) 
       // Log activity
       await base44.entities.RELeadActivity.create({
         lead_id: lead.id,
-        activity_type: 'Note',
-        description: `Lead marked as lost: ${reason}${comment ? ` - ${comment}` : ''}`,
-        actor_email: lead.assigned_to || lead.created_by,
+        activity_type: 'status_change',
+        notes: `Lead marked as lost: ${reason}${comment ? ` - ${comment}` : ''}`,
+        created_by: lead.assigned_to || lead.created_by,
       });
 
       return { ...lead, status: 'lost', lost_reason: reason, lost_comment: comment };

@@ -79,9 +79,9 @@ export default function StageChangeDialog({ open, onOpenChange, lead, targetStag
         );
 
         const isDuplicate = recentActivities.some(activity => {
-          if (activity.activity_type !== 'Stage Change') return false;
+          if (activity.activity_type !== 'stage_change') return false;
           const timeDiff = Date.now() - new Date(activity.created_date).getTime();
-          return timeDiff < 5000 && activity.description?.includes(`${currentStageLabel} → ${targetStageLabel}`);
+          return timeDiff < 5000 && activity.notes?.includes(`${currentStageLabel} → ${targetStageLabel}`);
         });
 
         await base44.entities.Lead.update(lead.id, data);
@@ -90,10 +90,9 @@ export default function StageChangeDialog({ open, onOpenChange, lead, targetStag
         if (!isDuplicate) {
           await base44.entities.RELeadActivity.create({
             lead_id: lead.id,
-            activity_type: 'Stage Change',
-            description: `Stage Updated: ${currentStageLabel} → ${targetStageLabel}`,
-            actor_email: lead.assigned_to || lead.created_by,
-            metadata: { from: lead.status, to: targetStage.key }
+            activity_type: 'stage_change',
+            notes: `Stage Updated: ${currentStageLabel} → ${targetStageLabel}`,
+            created_by: lead.assigned_to || lead.created_by,
           });
         }
 

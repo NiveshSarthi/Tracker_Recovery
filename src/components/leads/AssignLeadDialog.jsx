@@ -36,9 +36,9 @@ export default function AssignLeadDialog({ open, onOpenChange, lead, users, curr
       // Log activity
       await base44.entities.RELeadActivity.create({
         lead_id: lead.id,
-        activity_type: 'Assignment',
-        description: note || `Assigned to ${assignee}`,
-        actor_email: currentUser?.email,
+        activity_type: 'assignment',
+        notes: note || `Assigned to ${assignee}`,
+        created_by: currentUser?.email,
       });
 
       return { ...lead, assigned_to: assignee };
