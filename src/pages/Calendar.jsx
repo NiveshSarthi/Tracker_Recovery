@@ -101,8 +101,19 @@ export default function Calendar() {
   const isLoading = tasksLoading || meetingsLoading;
 
   const myTasks = tasks.filter(t => {
+    if (!t.due_date) return false;
+    
+    // Admin sees all tasks
+    if (user?.role === 'admin') {
+      if (!showCompleted && t.status === 'done') return false;
+      if (!priorityFilter.includes(t.priority)) return false;
+      return true;
+    }
+    
+    // Regular users see only their assigned or created tasks
     const isAssigned = t.assignee_email === user?.email || t.assignees?.includes(user?.email);
-    if (!isAssigned || !t.due_date) return false;
+    const isCreator = t.created_by === user?.email;
+    if (!isAssigned && !isCreator) return false;
     if (!showCompleted && t.status === 'done') return false;
     if (!priorityFilter.includes(t.priority)) return false;
     return true;
