@@ -25,7 +25,8 @@ import {
   Sparkles,
   TrendingUp,
   Target,
-  Flame
+  Flame,
+  Filter
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -42,6 +43,9 @@ import {
 } from '@/components/ui/dropdown-menu';
 import TaskFilters from '@/components/tasks/TaskFilters';
 import TaskCard from '@/components/tasks/TaskCard';
+import AdvancedFilterPanel from '@/components/filters/AdvancedFilterPanel';
+import FilterChips from '@/components/filters/FilterChips';
+import { TASK_FILTERS } from '@/components/filters/filterConfigs';
 
 const priorityConfig = {
   critical: { label: 'Critical', color: 'bg-red-100 text-red-700 border-red-200' },
@@ -69,6 +73,8 @@ export default function MyTasks() {
     priority: 'all',
     type: 'all',
   });
+  const [advancedFilters, setAdvancedFilters] = useState({});
+  const [showAdvancedFilter, setShowAdvancedFilter] = useState(false);
 
   const queryClient = useQueryClient();
 
@@ -124,6 +130,12 @@ export default function MyTasks() {
   const { data: sprints = [] } = useQuery({
     queryKey: ['all-sprints'],
     queryFn: () => base44.entities.Sprint.list(),
+  });
+
+  const { data: savedFilters = [] } = useQuery({
+    queryKey: ['saved-filters', 'tasks'],
+    queryFn: () => base44.entities.SavedFilter.filter({ module: 'tasks' }),
+    enabled: !!user,
   });
 
   const updateTaskMutation = useMutation({
@@ -188,7 +200,93 @@ export default function MyTasks() {
   
   const sortedMyTasks = [...myTasks].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
   
+  const applyAdvancedFilters = (task) => {
+    // Status filter
+    if (advancedFilters.status?.length > 0 && !advancedFilters.status.includes(task.status)) {
+      return false;
+    }
+    // Priority filter
+    if (advancedFilters.priority?.length > 0 && !advancedFilters.priority.includes(task.priority)) {
+      return false;
+    }
+    // Task type filter
+    if (advancedFilters.task_type?.length > 0 && !advancedFilters.task_type.includes(task.task_type)) {
+      return false;
+    }
+    // Assignees filter
+    if (advancedFilters.assignees?.length > 0) {
+      const taskAssignees = task.assignees || (task.assignee_email ? [task.assignee_email] : []);
+      if (!advancedFilters.assignees.some(email => taskAssignees.includes(email))) {
+        return false;
+      }
+    }
+    // Created by filter
+    if (advancedFilters.created_by?.length > 0 && !advancedFilters.created_by.includes(task.created_by)) {
+      return false;
+    }
+    // Project filter
+    if (advancedFilters.project_id && task.project_id !== advancedFilters.project_id) {
+      return false;
+    }
+    // Recurring filter
+    if (advancedFilters.is_recurring === 'true' && !task.is_recurring) {
+      return false;
+    }
+    if (advancedFilters.is_recurring === 'false' && task.is_recurring) {
+      return false;
+    }
+    // Date range filter
+    if (advancedFilters.date_range) {
+      const taskDate = task.due_date || task.created_date;
+      if (!taskDate) return false;
+      
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const taskDateObj = new Date(taskDate);
+      taskDateObj.setHours(0, 0, 0, 0);
+      
+      switch (advancedFilters.date_range) {
+        case 'today':
+          if (taskDateObj.getTime() !== today.getTime()) return false;
+          break;
+        case 'yesterday':
+          const yesterday = new Date(today);
+          yesterday.setDate(yesterday.getDate() - 1);
+          if (taskDateObj.getTime() !== yesterday.getTime()) return false;
+          break;
+        case 'tomorrow':
+          const tomorrow = new Date(today);
+          tomorrow.setDate(tomorrow.getDate() + 1);
+          if (taskDateObj.getTime() !== tomorrow.getTime()) return false;
+          break;
+        case 'this_week':
+          const weekStart = new Date(today);
+          weekStart.setDate(today.getDate() - today.getDay());
+          const weekEnd = new Date(weekStart);
+          weekEnd.setDate(weekStart.getDate() + 6);
+          if (taskDateObj < weekStart || taskDateObj > weekEnd) return false;
+          break;
+        case 'this_month':
+          if (taskDateObj.getMonth() !== today.getMonth() || taskDateObj.getFullYear() !== today.getFullYear()) return false;
+          break;
+        case 'last_7_days':
+          const last7 = new Date(today);
+          last7.setDate(today.getDate() - 7);
+          if (taskDateObj < last7 || taskDateObj > today) return false;
+          break;
+        case 'last_30_days':
+          const last30 = new Date(today);
+          last30.setDate(today.getDate() - 30);
+          if (taskDateObj < last30 || taskDateObj > today) return false;
+          break;
+      }
+    }
+    return true;
+  };
+  
   const filteredTasks = sortedMyTasks.filter(task => {
+    // Apply advanced filters first
+    if (!applyAdvancedFilters(task)) return false;
     // Tab filter
     if (activeTab === 'all') {
       // Exclude closed (done) tasks from 'all' tab
@@ -230,6 +328,36 @@ export default function MyTasks() {
 
     return true;
   });
+
+  const handleSaveFilter = async (filterData) => {
+    await base44.entities.SavedFilter.create({
+      ...filterData,
+      created_by: user?.email,
+      is_global: user?.role === 'admin'
+    });
+    queryClient.invalidateQueries({ queryKey: ['saved-filters'] });
+  };
+
+  const handleLoadFilter = (savedFilter) => {
+    setAdvancedFilters(savedFilter.filters);
+  };
+
+  const handleDeleteFilter = async (filterId) => {
+    await base44.entities.SavedFilter.delete(filterId);
+    queryClient.invalidateQueries({ queryKey: ['saved-filters'] });
+  };
+
+  const handleRemoveFilter = (field) => {
+    setAdvancedFilters(prev => {
+      const newFilters = { ...prev };
+      delete newFilters[field];
+      return newFilters;
+    });
+  };
+
+  const handleClearAllFilters = () => {
+    setAdvancedFilters({});
+  };
 
   const handleStatusToggle = async (task) => {
     const newStatus = task.status === 'done' ? 'todo' : 'done';
@@ -407,6 +535,14 @@ export default function MyTasks() {
 
           <div className="flex gap-2">
             <Button
+              variant="outline"
+              onClick={() => setShowAdvancedFilter(true)}
+              className="gap-2"
+            >
+              <Filter className="w-4 h-4" />
+              Advanced Filters
+            </Button>
+            <Button
               variant={viewMode === 'list' ? 'default' : 'outline'}
               size="icon"
               onClick={() => setViewMode('list')}
@@ -427,6 +563,18 @@ export default function MyTasks() {
 
         {/* Content */}
         <TabsContent value={activeTab} className="mt-0">
+          {/* Filter Chips */}
+          {Object.keys(advancedFilters).length > 0 && (
+            <div className="mt-4">
+              <FilterChips
+                filters={advancedFilters}
+                onRemoveFilter={handleRemoveFilter}
+                onClearAll={handleClearAllFilters}
+                moduleConfig={TASK_FILTERS}
+              />
+            </div>
+          )}
+
           {/* Filters */}
           <div className="mt-4">
             <TaskFilters filters={filters} onFilterChange={setFilters} users={users} />
@@ -593,6 +741,19 @@ export default function MyTasks() {
         </div>
         </TabsContent>
       </Tabs>
+
+      {/* Advanced Filter Panel */}
+      <AdvancedFilterPanel
+        isOpen={showAdvancedFilter}
+        onClose={() => setShowAdvancedFilter(false)}
+        filters={advancedFilters}
+        onApplyFilters={setAdvancedFilters}
+        moduleConfig={TASK_FILTERS}
+        savedFilters={savedFilters}
+        onSaveFilter={handleSaveFilter}
+        onLoadFilter={handleLoadFilter}
+        onDeleteFilter={handleDeleteFilter}
+      />
     </div>
   );
 }
