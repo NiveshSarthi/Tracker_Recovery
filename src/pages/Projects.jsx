@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import ProjectTemplates from '@/components/projects/ProjectTemplates';
@@ -20,7 +20,8 @@ import {
   List,
   Code2,
   Building2,
-  Layers
+  Layers,
+  Filter
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -35,6 +36,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import AdvancedFilterPanel from '@/components/filters/AdvancedFilterPanel';
+import FilterChips from '@/components/filters/FilterChips';
 
 const domainIcons = {
   it: Code2,
@@ -54,10 +57,20 @@ export default function Projects() {
   const [statusFilter, setStatusFilter] = useState('all');
   const [viewMode, setViewMode] = useState('grid');
   const [showTemplates, setShowTemplates] = useState(false);
+  const [advancedFilters, setAdvancedFilters] = useState({});
+  const [showAdvancedFilter, setShowAdvancedFilter] = useState(false);
+
+  const queryClient = useQueryClient();
 
   const { data: currentUser } = useQuery({
     queryKey: ['current-user-projects'],
     queryFn: () => base44.auth.me(),
+  });
+
+  const { data: savedFilters = [] } = useQuery({
+    queryKey: ['saved-filters', 'projects'],
+    queryFn: () => base44.entities.SavedFilter.filter({ module: 'projects' }),
+    enabled: !!currentUser,
   });
 
   const { data: projects = [], isLoading } = useQuery({
@@ -70,7 +83,26 @@ export default function Projects() {
     queryFn: () => base44.entities.Task.list('-updated_date', 2000),
   });
 
+  const applyAdvancedFilters = (project) => {
+    // Status filter
+    if (advancedFilters.status?.length > 0 && !advancedFilters.status.includes(project.status)) {
+      return false;
+    }
+    // Domain filter
+    if (advancedFilters.domain?.length > 0 && !advancedFilters.domain.includes(project.domain)) {
+      return false;
+    }
+    // Owner filter
+    if (advancedFilters.owner_email && project.owner_email !== advancedFilters.owner_email) {
+      return false;
+    }
+    return true;
+  };
+
   const filteredProjects = projects.filter(project => {
+    // Apply advanced filters first
+    if (!applyAdvancedFilters(project)) return false;
+
     if (searchQuery) {
       const searchLower = searchQuery.toLowerCase();
       if (!project.name.toLowerCase().includes(searchLower) &&
@@ -83,6 +115,36 @@ export default function Projects() {
     }
     return true;
   });
+
+  const handleSaveFilter = async (filterData) => {
+    await base44.entities.SavedFilter.create({
+      ...filterData,
+      created_by: currentUser?.email,
+      is_global: currentUser?.role === 'admin'
+    });
+    queryClient.invalidateQueries({ queryKey: ['saved-filters'] });
+  };
+
+  const handleLoadFilter = (savedFilter) => {
+    setAdvancedFilters(savedFilter.filters);
+  };
+
+  const handleDeleteFilter = async (filterId) => {
+    await base44.entities.SavedFilter.delete(filterId);
+    queryClient.invalidateQueries({ queryKey: ['saved-filters'] });
+  };
+
+  const handleRemoveFilter = (field) => {
+    setAdvancedFilters(prev => {
+      const newFilters = { ...prev };
+      delete newFilters[field];
+      return newFilters;
+    });
+  };
+
+  const handleClearAllFilters = () => {
+    setAdvancedFilters({});
+  };
 
   const getProjectStats = (projectId) => {
     let projectTasks = tasks.filter(t => t.project_id === projectId);
@@ -145,6 +207,10 @@ export default function Projects() {
           <p className="text-slate-500 mt-1">{projects.length} total projects</p>
         </div>
         <div className="flex gap-2">
+          <Button variant="outline" onClick={() => setShowAdvancedFilter(true)}>
+            <Filter className="w-4 h-4 mr-2" />
+            Filters
+          </Button>
           <Button variant="outline" onClick={() => setShowTemplates(true)}>
             Use Template
           </Button>
@@ -156,6 +222,20 @@ export default function Projects() {
           </Link>
         </div>
       </div>
+
+      {/* Filter Chips */}
+      {Object.keys(advancedFilters).length > 0 && (
+        <FilterChips
+          filters={advancedFilters}
+          onRemoveFilter={handleRemoveFilter}
+          onClearAll={handleClearAllFilters}
+          moduleConfig={{
+            status: { label: 'Status', type: 'multi-select' },
+            domain: { label: 'Domain', type: 'multi-select' },
+            owner_email: { label: 'Owner', type: 'user-select' }
+          }}
+        />
+      )}
 
       {/* Filters */}
       <div className="flex flex-col sm:flex-row gap-4">
@@ -370,6 +450,43 @@ export default function Projects() {
       )}
 
       <ProjectTemplates open={showTemplates} onOpenChange={setShowTemplates} />
+
+      {/* Advanced Filter Panel */}
+      <AdvancedFilterPanel
+        isOpen={showAdvancedFilter}
+        onClose={() => setShowAdvancedFilter(false)}
+        filters={advancedFilters}
+        onApplyFilters={setAdvancedFilters}
+        moduleConfig={{
+          status: {
+            label: 'Status',
+            type: 'multi-select',
+            options: [
+              { value: 'active', label: 'Active' },
+              { value: 'on_hold', label: 'On Hold' },
+              { value: 'completed', label: 'Completed' },
+              { value: 'archived', label: 'Archived' }
+            ]
+          },
+          domain: {
+            label: 'Domain',
+            type: 'multi-select',
+            options: [
+              { value: 'it', label: 'IT' },
+              { value: 'real_estate', label: 'Real Estate' },
+              { value: 'generic', label: 'Generic' }
+            ]
+          },
+          owner_email: {
+            label: 'Project Owner',
+            type: 'user-select'
+          }
+        }}
+        savedFilters={savedFilters}
+        onSaveFilter={handleSaveFilter}
+        onLoadFilter={handleLoadFilter}
+        onDeleteFilter={handleDeleteFilter}
+      />
     </div>
   );
 }
