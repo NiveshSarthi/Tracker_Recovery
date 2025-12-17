@@ -27,6 +27,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import MentionInput from '@/components/common/MentionInput';
+import { cn } from '@/lib/utils';
 
 const STATUS_CONFIG = {
   editing: { label: 'Editing', next: 'review', color: 'bg-slate-100 text-slate-700' },
