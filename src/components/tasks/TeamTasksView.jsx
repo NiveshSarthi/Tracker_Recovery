@@ -24,7 +24,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import { cn } from '@/lib/utils';
-import { Search, Calendar, AlertCircle, ArrowUpCircle, CheckCircle2, Circle, Clock, Flame, TrendingUp, Users as UsersIcon, Target, Download, ChevronDown, ChevronRight, ArrowUpDown, ArrowUp, ArrowDown, Filter } from 'lucide-react';
+import { Search, Calendar, AlertCircle, ArrowUpCircle, CheckCircle2, Circle, Clock, Flame, TrendingUp, Users as UsersIcon, Target, Download, ChevronDown, ChevronRight, ArrowUpDown, ArrowUp, ArrowDown, Filter, Play } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent } from '@/components/ui/card';
 import { jsPDF } from 'jspdf';
@@ -139,6 +139,18 @@ export default function TeamTasksView() {
     queryKey: ['sprints'],
     queryFn: () => base44.entities.Sprint.list(),
   });
+
+  // Fetch Projects
+  const { data: projects = [] } = useQuery({
+    queryKey: ['projects-team'],
+    queryFn: () => base44.entities.Project.list('-updated_date', 500)
+  });
+
+  // Get active sprints only
+  const activeSprints = useMemo(() => 
+    sprints.filter(s => s.status === 'active'),
+    [sprints]
+  );
 
   const { data: savedFilters = [] } = useQuery({
     queryKey: ['saved-filters', 'tasks'],
@@ -643,6 +655,77 @@ export default function TeamTasksView() {
 
   return (
     <div className="space-y-6">
+      {/* Active Sprints Section */}
+      {activeSprints.length > 0 && (
+        <div className="space-y-4">
+          <h2 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
+            <Target className="w-5 h-5 text-indigo-600" />
+            Active Sprints ({activeSprints.length})
+          </h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {activeSprints.map(sprint => {
+              const sprintTasks = filteredTasks.filter(t => t.sprint_id === sprint.id);
+              const sprintProject = projects.find(p => p.id === sprint.project_id);
+              const completedTasks = sprintTasks.filter(t => t.status === 'done').length;
+              const progress = sprintTasks.length > 0 ? Math.round((completedTasks / sprintTasks.length) * 100) : 0;
+              const totalPoints = sprintTasks.reduce((sum, t) => sum + (t.story_points || 0), 0);
+              const completedPoints = sprintTasks.filter(t => t.status === 'done').reduce((sum, t) => sum + (t.story_points || 0), 0);
+              
+              return (
+                <div key={sprint.id} className="bg-white rounded-xl border border-indigo-200 p-5 shadow-sm hover:shadow-md transition-all">
+                  <div className="flex items-start justify-between mb-3">
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2 mb-1">
+                        <Play className="w-4 h-4 text-emerald-500" />
+                        <h3 className="font-semibold text-slate-900 line-clamp-1">{sprint.name}</h3>
+                      </div>
+                      {sprintProject && (
+                        <p className="text-xs text-slate-500">{sprintProject.name}</p>
+                      )}
+                    </div>
+                  </div>
+                  
+                  {sprint.goal && (
+                    <p className="text-sm text-slate-600 mb-3 line-clamp-2">{sprint.goal}</p>
+                  )}
+                  
+                  <div className="grid grid-cols-3 gap-3 mb-3">
+                    <div>
+                      <div className="text-xs text-slate-500">Tasks</div>
+                      <div className="text-lg font-bold text-slate-900">{sprintTasks.length}</div>
+                    </div>
+                    <div>
+                      <div className="text-xs text-slate-500">Points</div>
+                      <div className="text-lg font-bold text-indigo-600">{completedPoints}/{totalPoints}</div>
+                    </div>
+                    <div>
+                      <div className="text-xs text-slate-500">Done</div>
+                      <div className="text-lg font-bold text-emerald-600">{progress}%</div>
+                    </div>
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <div className="w-full bg-slate-100 rounded-full h-2">
+                      <div 
+                        className="bg-gradient-to-r from-indigo-500 to-purple-500 h-2 rounded-full transition-all" 
+                        style={{ width: `${progress}%` }}
+                      />
+                    </div>
+                    
+                    {sprint.end_date && (
+                      <div className="flex items-center gap-1 text-xs text-slate-500">
+                        <Calendar className="w-3 h-3" />
+                        <span>Due: {format(new Date(sprint.end_date), 'MMM d, yyyy')}</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* Stats Cards */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
         <Card className="relative overflow-hidden bg-gradient-to-br from-indigo-500 to-indigo-600 border-0 shadow-lg hover:shadow-xl transition-all group">
