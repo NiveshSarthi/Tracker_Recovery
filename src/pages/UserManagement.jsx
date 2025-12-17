@@ -415,8 +415,8 @@ export default function UserManagement() {
     // Role filter
     if (roleFilter !== 'all' && user.role_id !== roleFilter) return false;
     // Status filter
-    if (statusFilter === 'active' && user.active === false) return false;
-    if (statusFilter === 'inactive' && user.active !== false) return false;
+    if (statusFilter === 'active' && user.status !== 'active' && user.active !== true) return false;
+    if (statusFilter === 'inactive' && (user.status === 'inactive' || user.active === false)) return false;
     return true;
   });
 
@@ -479,7 +479,7 @@ export default function UserManagement() {
         u.full_name || 'No Name',
         u.email,
         getRoleName(u.role_id),
-        u.active !== false ? 'Active' : 'Inactive',
+        (u.status === 'active' || u.active === true) ? 'Active' : 'Inactive',
         u.project_ids?.length || 0,
         u.last_login || 'Never'
       ].join(','))
@@ -686,7 +686,7 @@ export default function UserManagement() {
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-2">
                           <Switch
-                            checked={user.active !== false}
+                            checked={user.status === 'active' || (user.active === true)}
                             onCheckedChange={(checked) => {
                               if (user.type === 'invitation') {
                                 toggleInvitationActiveMutation.mutate({ id: user.id, active: checked });
@@ -702,13 +702,13 @@ export default function UserManagement() {
                           />
                           <Badge className={cn(
                             "text-xs",
-                            user.active !== false 
-                              ? (user.status === 'active' || user.status === 'approved' ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700")
+                            (user.status === 'active' || user.active === true)
+                              ? "bg-emerald-100 text-emerald-700"
                               : "bg-slate-100 text-slate-600"
                           )}>
                             {user.type === 'invitation' 
                               ? (user.status === 'active' ? 'Active' : (user.status === 'inactive' ? 'Revoked' : 'Invited'))
-                              : (user.active !== false ? 'Active' : 'Inactive')
+                              : (user.status === 'active' || user.active === true ? 'Active' : 'Inactive')
                             }
                           </Badge>
                         </div>
@@ -747,7 +747,7 @@ export default function UserManagement() {
                             )}
 
                             <DropdownMenuSeparator />
-                            {user.active !== false ? (
+                            {(user.status === 'active' || user.active === true) ? (
                               <DropdownMenuItem 
                                 onClick={() => {
                                   if (user.type === 'invitation') {
@@ -1250,7 +1250,7 @@ export default function UserManagement() {
                   <p className="text-sm text-slate-500">User can login when active</p>
                 </div>
                 <Switch
-                  checked={editingUser?.active !== false}
+                  checked={editingUser?.status === 'active' || editingUser?.active === true}
                   onCheckedChange={(checked) => setEditingUser(u => ({ ...u, active: checked, status: checked ? 'active' : 'inactive' }))}
                 />
               </div>
