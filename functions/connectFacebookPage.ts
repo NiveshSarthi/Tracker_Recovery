@@ -77,7 +77,14 @@ Deno.serve(async (req) => {
             }
           );
           
-          const subscribed = subscribeResponse.ok;
+          const subscribeResult = await subscribeResponse.json();
+          console.log(`Subscription for form ${form.name}:`, subscribeResult);
+          
+          const subscribed = subscribeResponse.ok && subscribeResult.success;
+          
+          if (!subscribed) {
+            console.error(`Failed to subscribe form ${form.name}:`, subscribeResult);
+          }
           
           leadForms.push({
             form_id: form.id,
