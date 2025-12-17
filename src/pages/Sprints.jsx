@@ -91,6 +91,13 @@ export default function Sprints() {
     enabled: !!user,
   });
 
+  const { data: allTasks = [] } = useQuery({
+    queryKey: ['all-tasks-for-sprints', projectId],
+    queryFn: () => projectId
+      ? base44.entities.Task.filter({ project_id: projectId }, '-created_date', 2000)
+      : base44.entities.Task.list('-created_date', 2000),
+  });
+
   // Filter sprints to only show those from visible projects OR where user has assigned tasks
   const sprints = React.useMemo(() => {
     if (user?.role === 'admin') return allSprints;
@@ -111,13 +118,6 @@ export default function Sprints() {
       visibleProjectIds.includes(s.project_id) || userTaskSprintIds.has(s.id)
     );
   }, [allSprints, visibleProjectIds, user, allTasks]);
-
-  const { data: allTasks = [] } = useQuery({
-    queryKey: ['all-tasks-for-sprints', projectId],
-    queryFn: () => projectId
-      ? base44.entities.Task.filter({ project_id: projectId }, '-created_date', 2000)
-      : base44.entities.Task.list('-created_date', 2000),
-  });
 
   const createSprintMutation = useMutation({
     mutationFn: (data) => base44.entities.Sprint.create(data),
