@@ -718,8 +718,8 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
                     <TabsTrigger value="activity" className="flex-1 rounded-none border-b-2 border-transparent data-[state=active]:border-indigo-600 data-[state=active]:bg-transparent">Activity Log</TabsTrigger>
                  </TabsList>
 
-                 <TabsContent value="details" className="flex-1 p-0 !mt-0 h-full overflow-hidden flex flex-col data-[state=active]:flex">
-                    <div className="flex-1 bg-white relative marketing-quill-fix">
+                 <TabsContent value="details" className="flex-1 p-0 !mt-0 overflow-hidden flex flex-col data-[state=active]:flex">
+                    <div className="flex-1 bg-white relative marketing-quill-fix h-full">
                       <style>{`
                         .marketing-quill-fix {
                           display: flex;
@@ -730,17 +730,23 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
                           display: flex;
                           flex-direction: column;
                           height: 100%;
+                          flex: 1;
                         }
                         .marketing-quill-fix .ql-toolbar {
                           flex-shrink: 0;
+                          border-top: none !important;
+                          border-left: none !important;
+                          border-right: none !important;
                         }
                         .marketing-quill-fix .ql-container {
                           flex: 1;
                           overflow-y: auto;
                           font-size: 14px;
+                          border: none !important;
                         }
                         .marketing-quill-fix .ql-editor {
                           min-height: 100%;
+                          padding: 16px;
                         }
                         .marketing-quill-fix .ql-toolbar button svg,
                         .marketing-quill-fix .ql-toolbar span svg {
@@ -752,7 +758,7 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
                         theme="snow"
                         value={formData.description}
                         onChange={(content) => setFormData({...formData, description: content})}
-                        className="h-full border-none"
+                        className="h-full"
                         readOnly={!canAction}
                         modules={{
                           toolbar: canAction ? [
