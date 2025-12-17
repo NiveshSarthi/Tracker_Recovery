@@ -29,7 +29,14 @@ export default function AuthGuard({ children }) {
         return;
       }
 
-      // All authenticated users are allowed - no restrictions
+      // Check if user is active
+      if (user.status === 'inactive' || user.active === false) {
+        setErrorMessage('Your account has been deactivated. Please contact your administrator for assistance.');
+        setAuthState('denied');
+        return;
+      }
+
+      // All authenticated and active users are allowed
       setAuthState('authorized');
     } catch (error) {
       console.error('Auth check error:', error);
