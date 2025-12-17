@@ -850,20 +850,24 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
                     <TabsTrigger value="activity" className="flex-1 rounded-none border-b-2 border-transparent data-[state=active]:border-indigo-600 data-[state=active]:bg-transparent">Activity Log</TabsTrigger>
                  </TabsList>
 
-                 <TabsContent value="details" className="flex-1 p-0 !mt-0 flex flex-col data-[state=active]:flex" style={{ height: '100%' }}>
-                    <div className="flex-1 bg-white relative marketing-quill-fix" style={{ display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+                 <TabsContent value="details" className="flex-1 p-0 !mt-0 flex flex-col overflow-hidden data-[state=active]:flex" style={{ height: '100%' }}>
+                    <div className="flex-1 bg-white relative marketing-quill-fix" style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, maxHeight: '100%' }}>
                       <style>{`
                         .marketing-quill-fix {
                           display: flex !important;
                           flex-direction: column !important;
                           flex: 1 !important;
                           min-height: 0 !important;
+                          max-height: 100% !important;
+                          overflow: hidden !important;
                         }
                         .marketing-quill-fix .quill {
                           display: flex !important;
                           flex-direction: column !important;
                           flex: 1 !important;
                           min-height: 0 !important;
+                          max-height: 100% !important;
+                          overflow: hidden !important;
                         }
                         .marketing-quill-fix .ql-toolbar {
                           flex-shrink: 0 !important;
@@ -877,11 +881,11 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
                           font-size: 14px !important;
                           border: none !important;
                           min-height: 0 !important;
+                          max-height: 100% !important;
                         }
                         .marketing-quill-fix .ql-editor {
-                          min-height: 100% !important;
+                          min-height: auto !important;
                           padding: 16px !important;
-                          padding-bottom: 150px !important;
                           cursor: text !important;
                         }
                         .marketing-quill-fix .ql-toolbar button svg,
