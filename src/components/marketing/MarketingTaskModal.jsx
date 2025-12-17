@@ -521,9 +521,9 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
           </div>
         </div>
         
-        <div className="flex-1 overflow-hidden flex flex-col md:flex-row">
+        <div className="flex-1 overflow-hidden flex flex-col md:flex-row" style={{ minHeight: 0 }}>
            {/* LEFT PANEL: FORM */}
-           <ScrollArea className="flex-1 p-6 pt-4 bg-slate-50/50">
+           <ScrollArea className="flex-1 p-6 pt-4 bg-slate-50/50" style={{ height: '100%' }}>
               <div className="space-y-6">
                  {/* Campaign Info Card */}
                  <div className="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
