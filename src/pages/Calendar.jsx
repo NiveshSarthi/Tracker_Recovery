@@ -101,7 +101,8 @@ export default function Calendar() {
   const isLoading = tasksLoading || meetingsLoading;
 
   const myTasks = tasks.filter(t => {
-    if (t.assignee_email !== user?.email || !t.due_date) return false;
+    const isAssigned = t.assignee_email === user?.email || t.assignees?.includes(user?.email);
+    if (!isAssigned || !t.due_date) return false;
     if (!showCompleted && t.status === 'done') return false;
     if (!priorityFilter.includes(t.priority)) return false;
     return true;

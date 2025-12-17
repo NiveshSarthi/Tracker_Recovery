@@ -22,6 +22,7 @@ import MyTasks from './pages/MyTasks';
 import NewProject from './pages/NewProject';
 import NewTask from './pages/NewTask';
 import Notifications from './pages/Notifications';
+import PrivacyPolicy from './pages/PrivacyPolicy';
 import Profile from './pages/Profile';
 import ProjectBoard from './pages/ProjectBoard';
 import Projects from './pages/Projects';
@@ -42,7 +43,6 @@ import TaskList from './pages/TaskList';
 import Team from './pages/Team';
 import TeamTasks from './pages/TeamTasks';
 import UserManagement from './pages/UserManagement';
-import PrivacyPolicy from './pages/PrivacyPolicy';
 import __Layout from './Layout.jsx';
 
 
@@ -71,6 +71,7 @@ export const PAGES = {
     "NewProject": NewProject,
     "NewTask": NewTask,
     "Notifications": Notifications,
+    "PrivacyPolicy": PrivacyPolicy,
     "Profile": Profile,
     "ProjectBoard": ProjectBoard,
     "Projects": Projects,
@@ -91,7 +92,6 @@ export const PAGES = {
     "Team": Team,
     "TeamTasks": TeamTasks,
     "UserManagement": UserManagement,
-    "PrivacyPolicy": PrivacyPolicy,
 }
 
 export const pagesConfig = {
