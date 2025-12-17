@@ -24,10 +24,13 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import { cn } from '@/lib/utils';
-import { Search, Calendar, AlertCircle, ArrowUpCircle, CheckCircle2, Circle, Clock, Flame, TrendingUp, Users as UsersIcon, Target, Download, ChevronDown, ChevronRight, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
+import { Search, Calendar, AlertCircle, ArrowUpCircle, CheckCircle2, Circle, Clock, Flame, TrendingUp, Users as UsersIcon, Target, Download, ChevronDown, ChevronRight, ArrowUpDown, ArrowUp, ArrowDown, Filter } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent } from '@/components/ui/card';
 import { jsPDF } from 'jspdf';
+import AdvancedFilterPanel from '@/components/filters/AdvancedFilterPanel';
+import FilterChips from '@/components/filters/FilterChips';
+import { TASK_FILTERS } from '@/components/filters/filterConfigs';
 
 const statusConfig = {
   backlog: { label: 'Backlog', color: 'text-slate-400', bg: 'bg-slate-100' },
@@ -57,6 +60,20 @@ export default function TeamTasksView() {
   const [collapsedParents, setCollapsedParents] = useState(new Set());
   const [sortField, setSortField] = useState(null);
   const [sortDirection, setSortDirection] = useState('asc');
+  const [advancedFilters, setAdvancedFilters] = useState({});
+  const [showAdvancedFilter, setShowAdvancedFilter] = useState(false);
+  const [user, setUser] = useState(null);
+
+  // Fetch current user
+  React.useEffect(() => {
+    const fetchUser = async () => {
+      try {
+        const userData = await base44.auth.me();
+        setUser(userData);
+      } catch (e) {}
+    };
+    fetchUser();
+  }, []);
 
   // Fetch Users & Invitations
   const { data: teamData } = useQuery({
@@ -123,6 +140,12 @@ export default function TeamTasksView() {
     queryFn: () => base44.entities.Sprint.list(),
   });
 
+  const { data: savedFilters = [] } = useQuery({
+    queryKey: ['saved-filters', 'tasks'],
+    queryFn: () => base44.entities.SavedFilter.filter({ module: 'tasks' }),
+    enabled: !!user,
+  });
+
   const getInitials = (name) => {
     if (!name) return '?';
     return name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
@@ -183,8 +206,77 @@ export default function TeamTasksView() {
     }
   };
 
+  const applyAdvancedFilters = (task) => {
+    // Status filter
+    if (advancedFilters.status?.length > 0 && !advancedFilters.status.includes(task.status)) {
+      return false;
+    }
+    // Priority filter
+    if (advancedFilters.priority?.length > 0 && !advancedFilters.priority.includes(task.priority)) {
+      return false;
+    }
+    // Task type filter
+    if (advancedFilters.task_type?.length > 0 && !advancedFilters.task_type.includes(task.task_type)) {
+      return false;
+    }
+    // Assignees filter
+    if (advancedFilters.assignees?.length > 0) {
+      const taskAssignees = task.assignees || (task.assignee_email ? [task.assignee_email] : []);
+      if (!advancedFilters.assignees.some(email => taskAssignees.includes(email))) {
+        return false;
+      }
+    }
+    // Created by filter
+    if (advancedFilters.created_by?.length > 0 && !advancedFilters.created_by.includes(task.created_by)) {
+      return false;
+    }
+    // Project filter
+    if (advancedFilters.project_id && task.project_id !== advancedFilters.project_id) {
+      return false;
+    }
+    // Recurring filter
+    if (advancedFilters.is_recurring === 'true' && !task.is_recurring) {
+      return false;
+    }
+    if (advancedFilters.is_recurring === 'false' && task.is_recurring) {
+      return false;
+    }
+    return true;
+  };
+
+  const handleSaveFilter = async (filterData) => {
+    await base44.entities.SavedFilter.create({
+      ...filterData,
+      created_by: user?.email,
+      is_global: user?.role === 'admin'
+    });
+  };
+
+  const handleLoadFilter = (savedFilter) => {
+    setAdvancedFilters(savedFilter.filters);
+  };
+
+  const handleDeleteFilter = async (filterId) => {
+    await base44.entities.SavedFilter.delete(filterId);
+  };
+
+  const handleRemoveFilter = (field) => {
+    setAdvancedFilters(prev => {
+      const newFilters = { ...prev };
+      delete newFilters[field];
+      return newFilters;
+    });
+  };
+
+  const handleClearAllFilters = () => {
+    setAdvancedFilters({});
+  };
+
   const filteredTasks = useMemo(() => {
     let result = flattenedTasks.filter(task => {
+      // Apply advanced filters first
+      if (!applyAdvancedFilters(task)) return false;
+
       // Search
       if (filters.search) {
         const searchLower = filters.search.toLowerCase();
@@ -276,7 +368,7 @@ export default function TeamTasksView() {
     }
 
     return result;
-  }, [flattenedTasks, filters, users, sortField, sortDirection]);
+  }, [flattenedTasks, filters, users, sortField, sortDirection, advancedFilters]);
 
   // Calculate statistics
   const totalTasks = tasks.length;
@@ -647,6 +739,16 @@ export default function TeamTasksView() {
         </Button>
       </div>
 
+      {/* Filter Chips */}
+      {Object.keys(advancedFilters).length > 0 && (
+        <FilterChips
+          filters={advancedFilters}
+          onRemoveFilter={handleRemoveFilter}
+          onClearAll={handleClearAllFilters}
+          moduleConfig={TASK_FILTERS}
+        />
+      )}
+
       {/* Filters */}
       <div className="flex flex-col lg:flex-row gap-4 p-5 bg-white/80 backdrop-blur-sm rounded-2xl border-2 border-slate-200/50 shadow-lg">
         <div className="flex-1 relative">
@@ -658,6 +760,11 @@ export default function TeamTasksView() {
             onChange={(e) => setFilters(prev => ({ ...prev, search: e.target.value }))}
           />
         </div>
+        
+        <Button variant="outline" onClick={() => setShowAdvancedFilter(true)} className="whitespace-nowrap">
+          <Filter className="w-4 h-4 mr-2" />
+          Advanced Filters
+        </Button>
         
         <Select value={filters.member} onValueChange={(v) => setFilters(prev => ({ ...prev, member: v }))}>
           <SelectTrigger className="w-full lg:w-48 bg-white">
@@ -929,6 +1036,19 @@ export default function TeamTasksView() {
           </TableBody>
         </Table>
       </div>
+
+      {/* Advanced Filter Panel */}
+      <AdvancedFilterPanel
+        isOpen={showAdvancedFilter}
+        onClose={() => setShowAdvancedFilter(false)}
+        filters={advancedFilters}
+        onApplyFilters={setAdvancedFilters}
+        moduleConfig={TASK_FILTERS}
+        savedFilters={savedFilters}
+        onSaveFilter={handleSaveFilter}
+        onLoadFilter={handleLoadFilter}
+        onDeleteFilter={handleDeleteFilter}
+      />
     </div>
   );
 }
