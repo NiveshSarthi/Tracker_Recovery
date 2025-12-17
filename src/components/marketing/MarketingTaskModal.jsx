@@ -851,52 +851,45 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
                  </TabsList>
 
                  <TabsContent value="details" className="flex-1 p-0 !mt-0 data-[state=active]:flex" style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
-                    <div className="marketing-quill-wrapper">
-                      <style>{`
-                        .marketing-quill-wrapper {
-                          display: flex;
-                          flex-direction: column;
-                          flex: 1;
-                          min-height: 0;
-                          height: 100%;
-                          background: white;
-                        }
-                        .marketing-quill-wrapper .quill {
-                          display: flex;
-                          flex-direction: column;
-                          flex: 1;
-                          min-height: 0;
-                          height: 100%;
-                        }
-                        .marketing-quill-wrapper .ql-toolbar {
-                          flex-shrink: 0;
-                          border-top: none;
-                          border-left: none;
-                          border-right: none;
-                          border-bottom: 1px solid #e2e8f0;
-                        }
-                        .marketing-quill-wrapper .ql-container {
-                          flex: 1;
-                          min-height: 0;
-                          overflow-y: auto;
-                          font-size: 14px;
-                          border: none;
-                        }
-                        .marketing-quill-wrapper .ql-editor {
-                          padding: 16px;
-                          cursor: text;
-                        }
-                        .marketing-quill-wrapper .ql-toolbar button svg,
-                        .marketing-quill-wrapper .ql-toolbar span svg {
-                           width: 18px;
-                           height: 18px;
-                        }
-                      `}</style>
+                    <style>{`
+                      .marketing-details-tab .quill {
+                        display: flex;
+                        flex-direction: column;
+                        height: 100%;
+                        width: 100%;
+                      }
+                      .marketing-details-tab .ql-toolbar {
+                        flex-shrink: 0;
+                        border-top: none;
+                        border-left: none;
+                        border-right: none;
+                        border-bottom: 1px solid #e2e8f0;
+                        background: white;
+                      }
+                      .marketing-details-tab .ql-container {
+                        flex: 1;
+                        overflow-y: auto;
+                        font-size: 14px;
+                        border: none;
+                        background: white;
+                      }
+                      .marketing-details-tab .ql-editor {
+                        padding: 16px;
+                        cursor: text;
+                        min-height: 100%;
+                      }
+                      .marketing-details-tab .ql-toolbar button svg,
+                      .marketing-details-tab .ql-toolbar span svg {
+                         width: 18px;
+                         height: 18px;
+                      }
+                    `}</style>
+                    <div className="marketing-details-tab" style={{ display: 'flex', flexDirection: 'column', flex: 1, height: '100%' }}>
                       <ReactQuill 
                         theme="snow"
                         value={formData.description}
                         onChange={(content) => setFormData({...formData, description: content})}
-                        style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, height: '100%' }}
+                        style={{ display: 'flex', flexDirection: 'column', flex: 1, height: '100%' }}
                         readOnly={!canAction}
                         modules={{
                           toolbar: canAction ? [
