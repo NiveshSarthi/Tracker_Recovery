@@ -75,6 +75,7 @@ export default function MyTasks() {
   });
   const [advancedFilters, setAdvancedFilters] = useState({});
   const [showAdvancedFilter, setShowAdvancedFilter] = useState(false);
+  const [selectedTasks, setSelectedTasks] = useState([]);
 
   const queryClient = useQueryClient();
 
@@ -359,21 +360,12 @@ export default function MyTasks() {
     setAdvancedFilters({});
   };
 
-  const handleStatusToggle = async (task) => {
-    const newStatus = task.status === 'done' ? 'todo' : 'done';
-    
-    // Handle recurring task completion
-    if (task.is_recurring_instance && newStatus === 'done') {
-      const today = format(new Date(), 'yyyy-MM-dd');
-      // Log completion
-      await base44.entities.RecurringTaskCompletion.create({
-        recurring_task_id: task.parent_recurring_task_id,
-        completion_date: task.instance_date || today,
-        completed_by: user?.email
-      });
-    }
-    
-    updateTaskMutation.mutate({ id: task.id, data: { status: newStatus, progress: newStatus === 'done' ? 100 : task.progress } });
+  const handleTaskSelect = (taskId) => {
+    setSelectedTasks(prev => 
+      prev.includes(taskId) 
+        ? prev.filter(id => id !== taskId)
+        : [...prev, taskId]
+    );
   };
 
   const getDueDateLabel = (dateStr) => {
@@ -636,8 +628,8 @@ export default function MyTasks() {
                               </div>
 
                               <Checkbox
-                                checked={task.status === 'done'}
-                                onCheckedChange={() => handleStatusToggle(task)}
+                                checked={selectedTasks.includes(task.id)}
+                                onCheckedChange={() => handleTaskSelect(task.id)}
                                 className="flex-shrink-0"
                               />
 
