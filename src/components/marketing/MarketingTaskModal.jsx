@@ -748,20 +748,77 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
                     </div>
                  </TabsContent>
                  
-                 <TabsContent value="comments" className="flex-1 flex flex-col !mt-0 p-0 h-full overflow-hidden data-[state=active]:flex">
-                    <ScrollArea className="flex-1 p-4">
-                        <div className="space-y-4">
+                 <TabsContent value="comments" className="flex-1 flex flex-col !mt-0 p-0 h-full overflow-hidden data-[state=active]:flex bg-gradient-to-b from-slate-50 to-white">
+                    <ScrollArea className="flex-1 p-5">
+                        <div className="space-y-6 max-w-2xl">
                             {comments.length === 0 ? (
-                                <div className="text-center text-slate-400 py-8 text-sm">No comments yet</div>
+                                <div className="flex flex-col items-center justify-center py-16 text-center">
+                                  <div className="w-16 h-16 rounded-full bg-gradient-to-br from-indigo-100 to-purple-100 flex items-center justify-center mb-4">
+                                    <Send className="w-8 h-8 text-indigo-500" />
+                                  </div>
+                                  <p className="text-slate-500 font-medium mb-1">No comments yet</p>
+                                  <p className="text-xs text-slate-400">Start the conversation</p>
+                                </div>
                             ) : (
-                                comments.map(c => (
-                                    <div key={c.id} className="flex gap-3">
-                                        <div className="w-8 h-8 rounded-full bg-indigo-100 flex items-center justify-center text-xs font-bold text-indigo-700 shrink-0">
-                                            {c.author_email?.[0]?.toUpperCase()}
+                                comments.map((c, idx) => {
+                                  const isCurrentUser = c.author_email === user?.email;
+                                  const authorUser = users.find(u => u.email === c.author_email);
+                                  const authorName = authorUser?.full_name || c.author_email?.split('@')[0] || 'Unknown';
+                                  const authorInitials = authorName.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
+                                  
+                                  return (
+                                    <div key={c.id} className={cn("flex gap-3", isCurrentUser && "flex-row-reverse")}>
+                                        <div className={cn(
+                                          "w-9 h-9 rounded-full flex items-center justify-center text-sm font-semibold shrink-0 shadow-sm",
+                                          isCurrentUser 
+                                            ? "bg-gradient-to-br from-indigo-500 to-purple-600 text-white" 
+                                            : "bg-gradient-to-br from-slate-200 to-slate-300 text-slate-700"
+                                        )}>
+                                            {authorInitials}
                                         </div>
-                                        <div className="space-y-1 flex-1 min-w-0">
-                                            <div className="bg-white p-3 rounded-lg border shadow-sm text-sm">
-                                                <div className="whitespace-pre-wrap break-words">{c.content}</div>
+                                        <div className={cn("space-y-1.5 flex-1 min-w-0 max-w-[85%]", isCurrentUser && "items-end")}>
+                                            <div className={cn(
+                                              "rounded-2xl px-4 py-3 shadow-sm",
+                                              isCurrentUser 
+                                                ? "bg-gradient-to-br from-indigo-500 to-indigo-600 text-white rounded-tr-sm" 
+                                                : "bg-white border border-slate-200 text-slate-800 rounded-tl-sm"
+                                            )}>
+                                                {/* Author name for non-current user */}
+                                                {!isCurrentUser && (
+                                                  <p className="text-xs font-semibold text-indigo-600 mb-1.5">
+                                                    {authorName}
+                                                  </p>
+                                                )}
+                                                
+                                                {/* Message content */}
+                                                <div className={cn(
+                                                  "text-sm leading-relaxed whitespace-pre-wrap break-words",
+                                                  isCurrentUser ? "text-white" : "text-slate-700"
+                                                )}>
+                                                  {c.content}
+                                                </div>
+                                                
+                                                {/* Mentions */}
+                                                {c.mentions && c.mentions.length > 0 && (
+                                                  <div className="mt-2 flex flex-wrap gap-1.5">
+                                                    {c.mentions.map(email => {
+                                                      const mentionedUser = users.find(u => u.email === email);
+                                                      return (
+                                                        <span 
+                                                          key={email} 
+                                                          className={cn(
+                                                            "text-xs px-2 py-0.5 rounded-full font-medium",
+                                                            isCurrentUser 
+                                                              ? "bg-white/20 text-white" 
+                                                              : "bg-indigo-50 text-indigo-700"
+                                                          )}
+                                                        >
+                                                          @{mentionedUser?.full_name || email.split('@')[0]}
+                                                        </span>
+                                                      );
+                                                    })}
+                                                  </div>
+                                                )}
                                                 
                                                 {/* Attachments */}
                                                 {c.attachments && c.attachments.length > 0 && (
@@ -772,66 +829,92 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
                                                         href={att.url} 
                                                         target="_blank" 
                                                         rel="noopener noreferrer"
-                                                        className="flex items-center gap-2 p-2 bg-slate-50 hover:bg-slate-100 rounded border border-slate-200 transition-colors group"
+                                                        className={cn(
+                                                          "flex items-center gap-2.5 p-2.5 rounded-lg transition-all group",
+                                                          isCurrentUser 
+                                                            ? "bg-white/15 hover:bg-white/25" 
+                                                            : "bg-slate-50 hover:bg-slate-100 border border-slate-200"
+                                                        )}
                                                       >
                                                         {att.type?.startsWith('image/') ? (
                                                           <div className="flex-1 min-w-0">
                                                             <img 
                                                               src={att.url} 
                                                               alt={att.name}
-                                                              className="max-w-full h-auto rounded max-h-48 object-contain"
+                                                              className="max-w-full h-auto rounded-lg max-h-56 object-contain shadow-sm"
                                                             />
-                                                            <p className="text-xs text-slate-600 mt-1 truncate">{att.name}</p>
+                                                            <p className={cn(
+                                                              "text-xs mt-2 truncate",
+                                                              isCurrentUser ? "text-white/80" : "text-slate-600"
+                                                            )}>
+                                                              {att.name}
+                                                            </p>
                                                           </div>
                                                         ) : (
                                                           <>
-                                                            <FileText className="w-4 h-4 text-slate-400 shrink-0" />
+                                                            <div className={cn(
+                                                              "w-10 h-10 rounded-lg flex items-center justify-center shrink-0",
+                                                              isCurrentUser ? "bg-white/20" : "bg-indigo-50"
+                                                            )}>
+                                                              <FileText className={cn(
+                                                                "w-5 h-5",
+                                                                isCurrentUser ? "text-white" : "text-indigo-500"
+                                                              )} />
+                                                            </div>
                                                             <div className="flex-1 min-w-0">
-                                                              <p className="text-xs font-medium truncate">{att.name}</p>
-                                                              <p className="text-[10px] text-slate-400">
+                                                              <p className={cn(
+                                                                "text-sm font-medium truncate",
+                                                                isCurrentUser ? "text-white" : "text-slate-700"
+                                                              )}>
+                                                                {att.name}
+                                                              </p>
+                                                              <p className={cn(
+                                                                "text-xs",
+                                                                isCurrentUser ? "text-white/70" : "text-slate-400"
+                                                              )}>
                                                                 {att.size ? `${(att.size / 1024).toFixed(1)} KB` : 'File'}
                                                               </p>
                                                             </div>
-                                                            <Upload className="w-3 h-3 text-slate-400 opacity-0 group-hover:opacity-100" />
+                                                            <Upload className={cn(
+                                                              "w-4 h-4 opacity-0 group-hover:opacity-100 transition-opacity",
+                                                              isCurrentUser ? "text-white/70" : "text-slate-400"
+                                                            )} />
                                                           </>
                                                         )}
                                                       </a>
                                                     ))}
                                                   </div>
                                                 )}
-                                                
-                                                {/* Mentions */}
-                                                {c.mentions && c.mentions.length > 0 && (
-                                                  <div className="mt-2 flex flex-wrap gap-1">
-                                                    {c.mentions.map(email => {
-                                                      const mentionedUser = users.find(u => u.email === email);
-                                                      return (
-                                                        <span key={email} className="text-xs bg-indigo-50 text-indigo-700 px-1.5 py-0.5 rounded">
-                                                          @{mentionedUser?.full_name || email.split('@')[0]}
-                                                        </span>
-                                                      );
-                                                    })}
-                                                  </div>
-                                                )}
                                             </div>
-                                            <div className="text-[10px] text-slate-400 pl-1">
-                                                {c.author_email?.split('@')[0]} • {format(new Date(c.created_date), 'MMM d, h:mm a')}
+                                            
+                                            {/* Timestamp */}
+                                            <div className={cn(
+                                              "text-[11px] text-slate-400 px-2 flex items-center gap-1.5",
+                                              isCurrentUser && "justify-end"
+                                            )}>
+                                              <span>{format(new Date(c.created_date), 'MMM d, h:mm a')}</span>
+                                              {isCurrentUser && (
+                                                <span className="inline-flex items-center">
+                                                  <CheckCircle className="w-3 h-3 text-indigo-400" />
+                                                </span>
+                                              )}
                                             </div>
                                         </div>
                                     </div>
-                                ))
+                                  );
+                                })
                             )}
                         </div>
                     </ScrollArea>
                     
                     <div 
-                      className="p-3 border-t bg-white"
+                      className="p-4 border-t bg-white shadow-lg"
                       onDrop={handleDrop}
                       onDragOver={(e) => e.preventDefault()}
                     >
                         {/* Attachments Preview */}
                         {attachments.length > 0 && (
-                          <div className="mb-2 flex flex-wrap gap-2">
+                          <div className="mb-3 flex flex-wrap gap-2 p-3 bg-slate-50 rounded-xl border border-slate-200">
                             {attachments.map((att, idx) => (
                               <div key={idx} className="relative group">
                                 {att.type?.startsWith('image/') ? (
@@ -839,24 +922,24 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
                                     <img 
                                       src={att.url} 
                                       alt={att.name}
-                                      className="w-16 h-16 object-cover rounded border"
+                                      className="w-20 h-20 object-cover rounded-lg border-2 border-white shadow-sm"
                                     />
                                     <button
                                       onClick={() => removeAttachment(idx)}
-                                      className="absolute -top-1 -right-1 w-5 h-5 bg-red-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                                      className="absolute -top-2 -right-2 w-6 h-6 bg-red-500 text-white rounded-full flex items-center justify-center shadow-lg hover:bg-red-600 transition-colors"
                                     >
-                                      <X className="w-3 h-3" />
+                                      <X className="w-3.5 h-3.5" />
                                     </button>
                                   </div>
                                 ) : (
-                                  <div className="flex items-center gap-1 px-2 py-1 bg-slate-100 rounded text-xs border relative">
-                                    <FileText className="w-3 h-3" />
-                                    <span className="max-w-[80px] truncate">{att.name}</span>
+                                  <div className="flex items-center gap-2 px-3 py-2 bg-white rounded-lg text-sm border border-slate-200 shadow-sm group-hover:shadow transition-shadow">
+                                    <FileText className="w-4 h-4 text-slate-400" />
+                                    <span className="max-w-[100px] truncate text-slate-700">{att.name}</span>
                                     <button
                                       onClick={() => removeAttachment(idx)}
-                                      className="ml-1 text-red-500 hover:text-red-700"
+                                      className="ml-1 text-slate-400 hover:text-red-500 transition-colors"
                                     >
-                                      <X className="w-3 h-3" />
+                                      <X className="w-4 h-4" />
                                     </button>
                                   </div>
                                 )}
@@ -867,17 +950,19 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
                         
                         <div className="flex gap-2 items-end">
                             <div className="flex-1">
-                              <MentionInput
-                                value={comment}
-                                onChange={setComment}
-                                users={mentionableUsers}
-                                placeholder="Type @ to mention, paste screenshots, or drag files..."
-                                className="min-h-[60px]"
-                                onPaste={handlePaste}
-                              />
+                              <div className="relative">
+                                <MentionInput
+                                  value={comment}
+                                  onChange={setComment}
+                                  users={mentionableUsers}
+                                  placeholder="Type @ to mention, paste screenshots, or drag files..."
+                                  className="min-h-[60px] pr-24 border-slate-300 focus:ring-indigo-500 focus:border-indigo-500 rounded-xl"
+                                  onPaste={handlePaste}
+                                />
+                              </div>
                             </div>
                             
-                            <div className="flex gap-1">
+                            <div className="flex gap-2">
                               <input
                                 ref={fileInputRef}
                                 type="file"
@@ -895,21 +980,25 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
                                 variant="outline"
                                 onClick={() => fileInputRef.current?.click()}
                                 disabled={uploadingFile}
+                                className="h-10 w-10 rounded-xl border-slate-300 hover:bg-slate-50"
                               >
-                                <Paperclip className="w-4 h-4" />
+                                <Paperclip className="w-4 h-4 text-slate-600" />
                               </Button>
                               <Button 
                                 size="icon" 
                                 onClick={handleSendComment}
                                 disabled={(!comment.trim() && attachments.length === 0) || uploadingFile}
+                                className="h-10 w-10 rounded-xl bg-gradient-to-r from-indigo-500 to-indigo-600 hover:from-indigo-600 hover:to-indigo-700 shadow-md"
                               >
                                 <Send className="w-4 h-4" />
                               </Button>
                             </div>
                         </div>
                         
-                        <p className="text-[10px] text-slate-400 mt-1.5">
-                          Paste screenshots (Ctrl+V), drag files, or click <Paperclip className="w-3 h-3 inline" />
+                        <p className="text-[11px] text-slate-400 mt-2 flex items-center gap-1">
+                          <span>💡</span>
+                          <span>Paste screenshots (Ctrl+V), drag files, or click</span>
+                          <Paperclip className="w-3 h-3 inline" />
                         </p>
                     </div>
                  </TabsContent>
