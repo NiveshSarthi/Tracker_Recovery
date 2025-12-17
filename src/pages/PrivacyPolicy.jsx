@@ -115,8 +115,8 @@ export default function PrivacyPolicy() {
                 If you have any questions about this privacy policy, please contact us at:
               </p>
               <p className="text-slate-700 mt-2">
-                <strong>Email:</strong> privacy@yourcompany.com<br />
-                <strong>Address:</strong> Your Company Address
+                <strong>Email:</strong> info@niveshsarthi.com<br />
+                <strong>Address:</strong> Nivesh Sarthi, India
               </p>
             </section>
           </CardContent>
