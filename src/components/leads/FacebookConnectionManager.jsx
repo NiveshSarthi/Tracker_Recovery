@@ -44,13 +44,17 @@ export default function FacebookConnectionManager() {
       toast.success(data.message || 'Facebook pages connected successfully');
     },
     onError: (error) => {
-      const message = error.response?.data?.error || error.message || 'Failed to connect Facebook';
-      const needsAuth = error.response?.data?.needsAuth;
+      console.error('Facebook connection error:', error);
+      const errorData = error.response?.data;
+      const needsAuth = errorData?.needsAuth;
       
-      if (needsAuth) {
-        toast.error('Please authorize Facebook in Dashboard Settings → Integrations first');
+      if (needsAuth || error.response?.status === 400) {
+        toast.error('⚠️ Facebook Authorization Required', {
+          description: 'Go to Dashboard → Settings → Integrations → Authorize Facebook first',
+          duration: 6000,
+        });
       } else {
-        toast.error(message);
+        toast.error(errorData?.error || error.message || 'Failed to connect Facebook');
       }
     }
   });
@@ -122,6 +126,13 @@ export default function FacebookConnectionManager() {
             <div className="bg-purple-50 border border-purple-200 rounded-lg p-3">
               <div className="text-2xl font-bold text-purple-900">{subscribedForms}</div>
               <div className="text-xs text-purple-700">Active Webhooks</div>
+            </div>
+          </div>
+
+          {/* Warning Banner */}
+          <div className="bg-amber-50 border border-amber-200 rounded-lg p-3">
+            <div className="text-xs text-amber-800">
+              ⚠️ <strong>Facebook Authorization Required:</strong> Go to Dashboard → Settings → Integrations to authorize Facebook first
             </div>
           </div>
 
