@@ -48,7 +48,7 @@ export default function Layout({ children, currentPageName }) {
   const toggleSidebar = () => setSidebarCollapsed(!sidebarCollapsed);
 
   // Pages that should not have layout
-  const noLayoutPages = ['Login', 'Register', 'ForgotPassword'];
+  const noLayoutPages = ['Login', 'Register', 'ForgotPassword', 'PrivacyPolicy'];
   if (noLayoutPages.includes(currentPageName)) {
     return <>{children}</>;
   }
