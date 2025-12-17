@@ -849,18 +849,10 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
                 )}
 
               </div>
-           </ScrollArea>
+                </ScrollArea>
+              </TabsContent>
 
-           {/* RIGHT PANEL: COMMENTS & HISTORY */}
-           <div className="w-full md:w-[350px] border-l flex flex-col bg-slate-50/50">
-              <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col">
-                 <TabsList className="w-full rounded-none border-b bg-transparent p-0 h-10">
-                    <TabsTrigger value="details" className="flex-1 rounded-none border-b-2 border-transparent data-[state=active]:border-indigo-600 data-[state=active]:bg-transparent">Description</TabsTrigger>
-                    <TabsTrigger value="comments" className="flex-1 rounded-none border-b-2 border-transparent data-[state=active]:border-indigo-600 data-[state=active]:bg-transparent">Discussion</TabsTrigger>
-                    <TabsTrigger value="activity" className="flex-1 rounded-none border-b-2 border-transparent data-[state=active]:border-indigo-600 data-[state=active]:bg-transparent">Activity Log</TabsTrigger>
-                 </TabsList>
-
-                 <TabsContent value="details" className="flex-1 p-0 !mt-0 data-[state=active]:flex" style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
+              <TabsContent value="description" className="flex-1 p-0 !mt-0 data-[state=active]:flex" style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
                     <div className="marketing-quill-wrapper">
                       <style>{`
                         .marketing-quill-wrapper {
