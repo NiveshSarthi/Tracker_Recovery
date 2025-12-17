@@ -910,10 +910,9 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
                         }}
                         placeholder={canAction ? "Write campaign brief, script, and details..." : "No description provided."}
                       />
-                    </div>
-                 </TabsContent>
-                 
-                 <TabsContent value="comments" className="flex-1 flex flex-col !mt-0 p-0 h-full overflow-hidden data-[state=active]:flex bg-gradient-to-b from-slate-50 to-white">
+                    </TabsContent>
+
+                    <TabsContent value="comments" className="flex-1 flex flex-col !mt-0 p-0 h-full overflow-hidden data-[state=active]:flex bg-gradient-to-b from-slate-50 to-white">
                     <ScrollArea className="flex-1 p-5">
                         <div className="space-y-6 max-w-2xl">
                             {comments.length === 0 ? (
