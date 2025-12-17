@@ -71,6 +71,9 @@ import { getUserDisplayByEmail } from '@/components/utils/userDisplay';
 import { createPageUrl } from '@/utils';
 import { Link } from 'react-router-dom';
 import { getVisibleLeads, getVisibleSalesUsers } from '@/components/utils/salesPermissions';
+import AdvancedFilterPanel from '@/components/filters/AdvancedFilterPanel';
+import FilterChips from '@/components/filters/FilterChips';
+import { LEAD_FILTERS } from '@/components/filters/filterConfigs';
 
 const statusConfig = {
   new: { label: 'New', color: 'bg-blue-100 text-blue-700', icon: AlertCircle },
@@ -96,6 +99,8 @@ export default function Leads() {
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(100);
   const [lastClickedIndex, setLastClickedIndex] = useState(null);
+  const [advancedFilters, setAdvancedFilters] = useState({});
+  const [showAdvancedFilter, setShowAdvancedFilter] = useState(false);
 
   const queryClient = useQueryClient();
 
@@ -161,7 +166,43 @@ export default function Leads() {
   // Check if user is sales member (non-admin)
   const isSalesMember = user?.department_id && salesDeptIds.includes(user.department_id) && user?.role !== 'admin';
 
+  const { data: savedFilters = [] } = useQuery({
+    queryKey: ['saved-filters', 'leads'],
+    queryFn: () => base44.entities.SavedFilter.filter({ module: 'leads' }),
+    enabled: !!user,
+  });
+
+  const applyAdvancedFilters = (lead) => {
+    // Stage filter
+    if (advancedFilters.stage?.length > 0 && !advancedFilters.stage.includes(lead.status)) {
+      return false;
+    }
+    // Source filter
+    if (advancedFilters.source?.length > 0 && !advancedFilters.source.includes(lead.source)) {
+      return false;
+    }
+    // Assigned to filter
+    if (advancedFilters.assigned_to?.length > 0 && !advancedFilters.assigned_to.includes(lead.assigned_to)) {
+      return false;
+    }
+    // Builder filter
+    if (advancedFilters.builder_id && lead.builder_id !== advancedFilters.builder_id) {
+      return false;
+    }
+    // City filter
+    if (advancedFilters.city && !lead.location?.toLowerCase().includes(advancedFilters.city.toLowerCase())) {
+      return false;
+    }
+    // Batch name filter
+    if (advancedFilters.batch_name && !lead.import_batch_name?.toLowerCase().includes(advancedFilters.batch_name.toLowerCase())) {
+      return false;
+    }
+    return true;
+  };
+
   const filteredLeads = visibleLeads.filter(lead => {
+    // Apply advanced filters first
+    if (!applyAdvancedFilters(lead)) return false;
     if (contactStatusFilter !== 'all' && lead.contact_status !== contactStatusFilter) return false;
     
     // Date filter
@@ -204,6 +245,36 @@ export default function Leads() {
     }
     return true;
   });
+
+  const handleSaveFilter = async (filterData) => {
+    await base44.entities.SavedFilter.create({
+      ...filterData,
+      created_by: user?.email,
+      is_global: user?.role === 'admin'
+    });
+    queryClient.invalidateQueries({ queryKey: ['saved-filters'] });
+  };
+
+  const handleLoadFilter = (savedFilter) => {
+    setAdvancedFilters(savedFilter.filters);
+  };
+
+  const handleDeleteFilter = async (filterId) => {
+    await base44.entities.SavedFilter.delete(filterId);
+    queryClient.invalidateQueries({ queryKey: ['saved-filters'] });
+  };
+
+  const handleRemoveFilter = (field) => {
+    setAdvancedFilters(prev => {
+      const newFilters = { ...prev };
+      delete newFilters[field];
+      return newFilters;
+    });
+  };
+
+  const handleClearAllFilters = () => {
+    setAdvancedFilters({});
+  };
 
   // Pagination
   const totalPages = Math.ceil(filteredLeads.length / itemsPerPage);
@@ -379,6 +450,10 @@ export default function Leads() {
           </div>
           {!isSalesMember && (
             <div className="flex gap-3">
+              <Button variant="outline" onClick={() => setShowAdvancedFilter(true)}>
+                <Filter className="w-4 h-4 mr-2" />
+                Advanced Filters
+              </Button>
               <Button variant="outline" onClick={exportToCSV} className="border-indigo-200 hover:bg-indigo-50">
                 <Download className="w-4 h-4 mr-2" />
                 Export {selectedLeads.length > 0 ? `(${selectedLeads.length})` : ''}
@@ -390,6 +465,16 @@ export default function Leads() {
             </div>
           )}
         </div>
+
+        {/* Filter Chips */}
+        {Object.keys(advancedFilters).length > 0 && (
+          <FilterChips
+            filters={advancedFilters}
+            onRemoveFilter={handleRemoveFilter}
+            onClearAll={handleClearAllFilters}
+            moduleConfig={LEAD_FILTERS}
+          />
+        )}
 
         {/* Stats Cards */}
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
@@ -1148,6 +1233,19 @@ export default function Leads() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Advanced Filter Panel */}
+      <AdvancedFilterPanel
+        isOpen={showAdvancedFilter}
+        onClose={() => setShowAdvancedFilter(false)}
+        filters={advancedFilters}
+        onApplyFilters={setAdvancedFilters}
+        moduleConfig={LEAD_FILTERS}
+        savedFilters={savedFilters}
+        onSaveFilter={handleSaveFilter}
+        onLoadFilter={handleLoadFilter}
+        onDeleteFilter={handleDeleteFilter}
+      />
       </div>
     </div>
   );

@@ -82,6 +82,9 @@ import AssignedLeadsSection from '@/components/sales/AssignedLeadsSection';
 import BuilderLeadVerificationQueue from '@/components/leads/BuilderLeadVerificationQueue';
 import DownloadActivityReportDialog from '@/components/sales/DownloadActivityReportDialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import AdvancedFilterPanel from '@/components/filters/AdvancedFilterPanel';
+import FilterChips from '@/components/filters/FilterChips';
+import { SALES_ACTIVITY_FILTERS } from '@/components/filters/filterConfigs';
 
 const sourceLabels = {
   walk_in: 'Walk-In',
@@ -110,6 +113,8 @@ export default function SalesPerformance() {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [selectedActivity, setSelectedActivity] = useState(null);
   const [formData, setFormData] = useState({});
+  const [advancedFilters, setAdvancedFilters] = useState({});
+  const [showAdvancedFilter, setShowAdvancedFilter] = useState(false);
 
   const queryClient = useQueryClient();
 
@@ -181,6 +186,12 @@ export default function SalesPerformance() {
   }, [user, allUsers, departments, salesDeptIds]);
 
   const salesUsers = allUsers.filter(u => u.department_id && salesDeptIds.includes(u.department_id));
+
+  const { data: savedFilters = [] } = useQuery({
+    queryKey: ['saved-filters', 'sales_activity'],
+    queryFn: () => base44.entities.SavedFilter.filter({ module: 'sales_activity' }),
+    enabled: !!user,
+  });
 
   const updateMutation = useMutation({
     mutationFn: ({ id, data }) => base44.entities.SalesActivity.update(id, data),
@@ -345,7 +356,34 @@ export default function SalesPerformance() {
     },
   });
 
+  const applyAdvancedFilters = (activity) => {
+    // Activity type filter
+    if (advancedFilters.activity_type?.length > 0 && !advancedFilters.activity_type.includes(activity.type)) {
+      return false;
+    }
+    // Sales member filter
+    if (advancedFilters.sales_member?.length > 0 && !advancedFilters.sales_member.includes(activity.user_email)) {
+      return false;
+    }
+    // Builder verification filter
+    if (advancedFilters.builder_verification_status && activity.builder_verification_status !== advancedFilters.builder_verification_status) {
+      return false;
+    }
+    // Approval status filter
+    if (advancedFilters.approval_status && activity.approval_status !== advancedFilters.approval_status) {
+      return false;
+    }
+    // Project filter
+    if (advancedFilters.project_id && activity.project_id !== advancedFilters.project_id) {
+      return false;
+    }
+    return true;
+  };
+
   const filteredActivities = activities.filter(activity => {
+    // Apply advanced filters first
+    if (!applyAdvancedFilters(activity)) return false;
+
     if (typeFilter !== 'all' && activity.type !== typeFilter) return false;
     if (memberFilter !== 'all' && activity.user_email !== memberFilter) return false;
     if (searchQuery) {
@@ -359,6 +397,36 @@ export default function SalesPerformance() {
     }
     return true;
   });
+
+  const handleSaveFilter = async (filterData) => {
+    await base44.entities.SavedFilter.create({
+      ...filterData,
+      created_by: user?.email,
+      is_global: user?.role === 'admin'
+    });
+    queryClient.invalidateQueries({ queryKey: ['saved-filters'] });
+  };
+
+  const handleLoadFilter = (savedFilter) => {
+    setAdvancedFilters(savedFilter.filters);
+  };
+
+  const handleDeleteFilter = async (filterId) => {
+    await base44.entities.SavedFilter.delete(filterId);
+    queryClient.invalidateQueries({ queryKey: ['saved-filters'] });
+  };
+
+  const handleRemoveFilter = (field) => {
+    setAdvancedFilters(prev => {
+      const newFilters = { ...prev };
+      delete newFilters[field];
+      return newFilters;
+    });
+  };
+
+  const handleClearAllFilters = () => {
+    setAdvancedFilters({});
+  };
 
   const handleEdit = (activity) => {
     setSelectedActivity(activity);
@@ -1038,6 +1106,18 @@ export default function SalesPerformance() {
               )}
             </div>
             
+            {/* Filter Chips */}
+            {Object.keys(advancedFilters).length > 0 && (
+              <div className="mb-6">
+                <FilterChips
+                  filters={advancedFilters}
+                  onRemoveFilter={handleRemoveFilter}
+                  onClearAll={handleClearAllFilters}
+                  moduleConfig={SALES_ACTIVITY_FILTERS}
+                />
+              </div>
+            )}
+            
             {/* Filters */}
             <Card className="mb-6">
           <CardContent className="p-4">
@@ -1053,6 +1133,10 @@ export default function SalesPerformance() {
                   />
                 </div>
               </div>
+              <Button variant="outline" onClick={() => setShowAdvancedFilter(true)}>
+                <Filter className="w-4 h-4 mr-2" />
+                Advanced Filters
+              </Button>
               <Select value={typeFilter} onValueChange={setTypeFilter}>
                 <SelectTrigger className="w-[150px]">
                   <SelectValue placeholder="Activity Type" />
@@ -1561,6 +1645,19 @@ export default function SalesPerformance() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Advanced Filter Panel */}
+      <AdvancedFilterPanel
+        isOpen={showAdvancedFilter}
+        onClose={() => setShowAdvancedFilter(false)}
+        filters={advancedFilters}
+        onApplyFilters={setAdvancedFilters}
+        moduleConfig={SALES_ACTIVITY_FILTERS}
+        savedFilters={savedFilters}
+        onSaveFilter={handleSaveFilter}
+        onLoadFilter={handleLoadFilter}
+        onDeleteFilter={handleDeleteFilter}
+      />
     </div>
   );
 }

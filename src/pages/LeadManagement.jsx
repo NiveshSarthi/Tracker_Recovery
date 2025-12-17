@@ -49,6 +49,9 @@ import FacebookWebhookInfo from '@/components/leads/FacebookWebhookInfo';
 import FacebookConnectionManager from '@/components/leads/FacebookConnectionManager';
 import FacebookSetupGuide from '@/components/leads/FacebookSetupGuide';
 import ImportLeadsDialog from '@/components/leads/ImportLeadsDialog';
+import AdvancedFilterPanel from '@/components/filters/AdvancedFilterPanel';
+import FilterChips from '@/components/filters/FilterChips';
+import { LEAD_FILTERS } from '@/components/filters/filterConfigs';
 import {
   Table,
   TableBody,
@@ -78,6 +81,8 @@ export default function LeadManagement() {
   const [selectedLeads, setSelectedLeads] = useState([]);
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [importDialogOpen, setImportDialogOpen] = useState(false);
+  const [advancedFilters, setAdvancedFilters] = useState({});
+  const [showAdvancedFilter, setShowAdvancedFilter] = useState(false);
   
   const queryClient = useQueryClient();
 
@@ -105,6 +110,12 @@ export default function LeadManagement() {
     },
   });
 
+  const { data: savedFilters = [] } = useQuery({
+    queryKey: ['saved-filters', 'leads'],
+    queryFn: () => base44.entities.SavedFilter.filter({ module: 'leads' }),
+    enabled: !!user,
+  });
+
   const updateLeadMutation = useMutation({
     mutationFn: ({ id, data }) => base44.entities.Lead.update(id, data),
     onSuccess: () => {
@@ -122,7 +133,26 @@ export default function LeadManagement() {
 
 
 
+  const applyAdvancedFilters = (lead) => {
+    // Stage filter
+    if (advancedFilters.stage?.length > 0 && !advancedFilters.stage.includes(lead.status)) {
+      return false;
+    }
+    // Source filter
+    if (advancedFilters.source?.length > 0 && !advancedFilters.source.includes(lead.lead_source)) {
+      return false;
+    }
+    // Assigned to filter
+    if (advancedFilters.assigned_to?.length > 0 && !advancedFilters.assigned_to.includes(lead.assigned_to)) {
+      return false;
+    }
+    return true;
+  };
+
   const filteredLeads = leads.filter(lead => {
+    // Apply advanced filters first
+    if (!applyAdvancedFilters(lead)) return false;
+
     const matchesSearch = 
       lead.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       lead.phone?.includes(searchQuery) ||
@@ -141,6 +171,36 @@ export default function LeadManagement() {
 
     return matchesSearch && matchesFilter;
   });
+
+  const handleSaveFilter = async (filterData) => {
+    await base44.entities.SavedFilter.create({
+      ...filterData,
+      created_by: user?.email,
+      is_global: user?.role === 'admin'
+    });
+    queryClient.invalidateQueries({ queryKey: ['saved-filters'] });
+  };
+
+  const handleLoadFilter = (savedFilter) => {
+    setAdvancedFilters(savedFilter.filters);
+  };
+
+  const handleDeleteFilter = async (filterId) => {
+    await base44.entities.SavedFilter.delete(filterId);
+    queryClient.invalidateQueries({ queryKey: ['saved-filters'] });
+  };
+
+  const handleRemoveFilter = (field) => {
+    setAdvancedFilters(prev => {
+      const newFilters = { ...prev };
+      delete newFilters[field];
+      return newFilters;
+    });
+  };
+
+  const handleClearAllFilters = () => {
+    setAdvancedFilters({});
+  };
 
   const getInitials = (name) => {
     if (!name) return '?';
@@ -236,6 +296,10 @@ export default function LeadManagement() {
             <Badge variant="outline" className="text-xs">
               {filteredLeads.length} leads
             </Badge>
+            <Button size="sm" variant="outline" onClick={() => setShowAdvancedFilter(true)}>
+              <Filter className="w-4 h-4 mr-1" />
+              Advanced Filters
+            </Button>
             <Button size="sm" variant="outline" onClick={handleExportCSV}>
               <Download className="w-4 h-4 mr-1" />
               Export CSV
@@ -250,6 +314,16 @@ export default function LeadManagement() {
             </Button>
           </div>
         </div>
+
+        {/* Filter Chips */}
+        {Object.keys(advancedFilters).length > 0 && (
+          <FilterChips
+            filters={advancedFilters}
+            onRemoveFilter={handleRemoveFilter}
+            onClearAll={handleClearAllFilters}
+            moduleConfig={LEAD_FILTERS}
+          />
+        )}
 
         <div className="flex items-center gap-3">
           {/* Search */}
@@ -445,6 +519,19 @@ export default function LeadManagement() {
         open={importDialogOpen}
         onOpenChange={setImportDialogOpen}
         salesUsers={users}
+      />
+
+      {/* Advanced Filter Panel */}
+      <AdvancedFilterPanel
+        isOpen={showAdvancedFilter}
+        onClose={() => setShowAdvancedFilter(false)}
+        filters={advancedFilters}
+        onApplyFilters={setAdvancedFilters}
+        moduleConfig={LEAD_FILTERS}
+        savedFilters={savedFilters}
+        onSaveFilter={handleSaveFilter}
+        onLoadFilter={handleLoadFilter}
+        onDeleteFilter={handleDeleteFilter}
       />
       </div>
     </div>

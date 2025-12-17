@@ -23,11 +23,16 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
 import { usePermissions } from '@/components/rbac/PermissionsContext';
+import AdvancedFilterPanel from '@/components/filters/AdvancedFilterPanel';
+import FilterChips from '@/components/filters/FilterChips';
+import { MEETING_FILTERS } from '@/components/filters/filterConfigs';
 
 export default function Meetings() {
   const [user, setUser] = useState(null);
   const [search, setSearch] = useState('');
   const [activeTab, setActiveTab] = useState('all');
+  const [advancedFilters, setAdvancedFilters] = useState({});
+  const [showAdvancedFilter, setShowAdvancedFilter] = useState(false);
   const { can } = usePermissions();
 
   useEffect(() => {
@@ -50,6 +55,12 @@ export default function Meetings() {
     queryFn: () => base44.entities.Project.list(),
   });
 
+  const { data: savedFilters = [] } = useQuery({
+    queryKey: ['saved-filters', 'meetings'],
+    queryFn: () => base44.entities.SavedFilter.filter({ module: 'meetings' }),
+    enabled: !!user,
+  });
+
   const canSchedule = can('calendar', 'create');
 
   const getProjectName = (projectId) => {
@@ -57,7 +68,28 @@ export default function Meetings() {
     return project?.name || null;
   };
 
+  const applyAdvancedFilters = (meeting) => {
+    // Status filter
+    if (advancedFilters.status?.length > 0 && !advancedFilters.status.includes(meeting.status)) {
+      return false;
+    }
+    // Participants filter
+    if (advancedFilters.participants?.length > 0) {
+      if (!advancedFilters.participants.some(email => meeting.participants?.includes(email))) {
+        return false;
+      }
+    }
+    // Project filter
+    if (advancedFilters.project_id && meeting.project_id !== advancedFilters.project_id) {
+      return false;
+    }
+    return true;
+  };
+
   const filteredMeetings = meetings.filter(meeting => {
+    // Apply advanced filters first
+    if (!applyAdvancedFilters(meeting)) return false;
+
     // Search filter
     if (search) {
       const searchLower = search.toLowerCase();
@@ -83,6 +115,34 @@ export default function Meetings() {
         return !isPast(startDate) || meeting.status === 'in_progress';
     }
   });
+
+  const handleSaveFilter = async (filterData) => {
+    await base44.entities.SavedFilter.create({
+      ...filterData,
+      created_by: user?.email,
+      is_global: user?.role === 'admin'
+    });
+  };
+
+  const handleLoadFilter = (savedFilter) => {
+    setAdvancedFilters(savedFilter.filters);
+  };
+
+  const handleDeleteFilter = async (filterId) => {
+    await base44.entities.SavedFilter.delete(filterId);
+  };
+
+  const handleRemoveFilter = (field) => {
+    setAdvancedFilters(prev => {
+      const newFilters = { ...prev };
+      delete newFilters[field];
+      return newFilters;
+    });
+  };
+
+  const handleClearAllFilters = () => {
+    setAdvancedFilters({});
+  };
 
   const getDateLabel = (dateStr) => {
     const date = parseISO(dateStr);
@@ -117,15 +177,31 @@ export default function Meetings() {
           <h1 className="text-2xl font-bold text-slate-900">Meetings</h1>
           <p className="text-slate-500 mt-1">Schedule and manage your meetings</p>
         </div>
-        {canSchedule && (
-          <Link to={createPageUrl('ScheduleMeeting')}>
-            <Button className="bg-indigo-600 hover:bg-indigo-700">
-              <Plus className="w-4 h-4 mr-2" />
-              Schedule Meeting
-            </Button>
-          </Link>
-        )}
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={() => setShowAdvancedFilter(true)}>
+            <Filter className="w-4 h-4 mr-2" />
+            Advanced Filters
+          </Button>
+          {canSchedule && (
+            <Link to={createPageUrl('ScheduleMeeting')}>
+              <Button className="bg-indigo-600 hover:bg-indigo-700">
+                <Plus className="w-4 h-4 mr-2" />
+                Schedule Meeting
+              </Button>
+            </Link>
+          )}
+        </div>
       </div>
+
+      {/* Filter Chips */}
+      {Object.keys(advancedFilters).length > 0 && (
+        <FilterChips
+          filters={advancedFilters}
+          onRemoveFilter={handleRemoveFilter}
+          onClearAll={handleClearAllFilters}
+          moduleConfig={MEETING_FILTERS}
+        />
+      )}
 
       {/* Search */}
       <div className="relative max-w-md">
@@ -249,6 +325,19 @@ export default function Meetings() {
           )}
         </div>
       </Tabs>
+
+      {/* Advanced Filter Panel */}
+      <AdvancedFilterPanel
+        isOpen={showAdvancedFilter}
+        onClose={() => setShowAdvancedFilter(false)}
+        filters={advancedFilters}
+        onApplyFilters={setAdvancedFilters}
+        moduleConfig={MEETING_FILTERS}
+        savedFilters={savedFilters}
+        onSaveFilter={handleSaveFilter}
+        onLoadFilter={handleLoadFilter}
+        onDeleteFilter={handleDeleteFilter}
+      />
     </div>
   );
 }
