@@ -522,9 +522,19 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
         </div>
         
         <div className="flex-1 overflow-hidden flex flex-col md:flex-row" style={{ minHeight: 0 }}>
-           {/* LEFT PANEL: FORM */}
-           <ScrollArea className="flex-1 p-6 pt-4 bg-slate-50/50" style={{ height: '100%' }}>
-              <div className="space-y-6">
+           {/* LEFT PANEL: TABS + FORM */}
+           <div className="flex-1 flex flex-col overflow-hidden bg-slate-50/50">
+              <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col overflow-hidden">
+                 <TabsList className="w-full rounded-none border-b bg-white p-0 h-12 flex-shrink-0">
+                    <TabsTrigger value="details" className="flex-1 rounded-none border-b-2 border-transparent data-[state=active]:border-indigo-600 data-[state=active]:bg-transparent">Details</TabsTrigger>
+                    <TabsTrigger value="description" className="flex-1 rounded-none border-b-2 border-transparent data-[state=active]:border-indigo-600 data-[state=active]:bg-transparent">Description</TabsTrigger>
+                    <TabsTrigger value="comments" className="flex-1 rounded-none border-b-2 border-transparent data-[state=active]:border-indigo-600 data-[state=active]:bg-transparent">Discussion</TabsTrigger>
+                    <TabsTrigger value="activity" className="flex-1 rounded-none border-b-2 border-transparent data-[state=active]:border-indigo-600 data-[state=active]:bg-transparent">Activity Log</TabsTrigger>
+                 </TabsList>
+
+                 <TabsContent value="details" className="flex-1 p-0 !mt-0 overflow-hidden data-[state=active]:flex" style={{ display: 'flex', flexDirection: 'column' }}>
+                    <ScrollArea className="flex-1 p-6" style={{ height: '100%' }}>
+                       <div className="space-y-6">
                  {/* Campaign Info Card */}
                  <div className="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
                    <div className="flex items-center gap-2 mb-4">
