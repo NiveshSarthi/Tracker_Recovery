@@ -235,29 +235,33 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="p-6 lg:p-8 space-y-8">
-      {/* Welcome Section */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-slate-900 dark:text-white">
-            Welcome back, {user?.full_name?.split(' ')[0] || 'there'}
-          </h1>
-          <p className="text-sm sm:text-base text-slate-500 dark:text-slate-400 mt-1">
-            {viewAllTasks && isAdmin 
-              ? "Viewing all team members' tasks" 
-              : "Here's what's happening with your tasks today"}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2 sm:gap-3 items-center">
-          {/* Sales Dashboard - For Admin, Sales Manager, and Sales Executive */}
-          {(isAdmin || user?.job_title === 'Sales Manager' || isSalesExec) && (
-            <Link to={createPageUrl('SalesPerformance')}>
-              <Button variant="outline" className="text-sm sm:text-base border-indigo-200 text-indigo-700 hover:bg-indigo-50">
-                <TrendingUp className="w-4 h-4 sm:mr-2" />
-                <span className="hidden sm:inline">Sales Dashboard</span>
-              </Button>
-            </Link>
-          )}
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-purple-50/30 p-6 lg:p-8">
+      <div className="max-w-[1600px] mx-auto space-y-8">
+        {/* Welcome Section */}
+        <div className="relative">
+          <div className="absolute inset-0 bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 rounded-3xl opacity-10 blur-3xl" />
+          <div className="relative bg-white/80 backdrop-blur-xl rounded-2xl border-2 border-white/50 shadow-xl p-6">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div>
+                <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 bg-clip-text text-transparent">
+                  Welcome back, {user?.full_name?.split(' ')[0] || 'there'}
+                </h1>
+                <p className="text-sm sm:text-base text-slate-600 mt-2 font-medium">
+                  {viewAllTasks && isAdmin 
+                    ? "Viewing all team members' tasks" 
+                    : "Here's what's happening with your tasks today"}
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2 sm:gap-3 items-center">
+                {/* Sales Dashboard - For Admin, Sales Manager, and Sales Executive */}
+                {(isAdmin || user?.job_title === 'Sales Manager' || isSalesExec) && (
+                  <Link to={createPageUrl('SalesPerformance')}>
+                    <Button variant="outline" className="text-sm sm:text-base border-indigo-200 text-indigo-700 hover:bg-indigo-50 shadow-sm">
+                      <TrendingUp className="w-4 h-4 sm:mr-2" />
+                      <span className="hidden sm:inline">Sales Dashboard</span>
+                    </Button>
+                  </Link>
+                )}
           {isAdmin && (
             <Select 
               value={viewAllTasks ? "team" : "my_tasks"} 
@@ -291,60 +295,63 @@ export default function Dashboard() {
               </SelectContent>
             </Select>
           )}
-          {/* New Project - Only for Admin */}
-          {isAdmin && (
-            <Link to={createPageUrl('NewProject')}>
-              <Button variant="outline" className="text-sm sm:text-base">
-                <FolderKanban className="w-4 h-4 sm:mr-2" />
-                <span className="hidden sm:inline">New Project</span>
-              </Button>
-            </Link>
-          )}
+                {/* New Project - Only for Admin */}
+                {isAdmin && (
+                  <Link to={createPageUrl('NewProject')}>
+                    <Button variant="outline" className="text-sm sm:text-base shadow-sm">
+                      <FolderKanban className="w-4 h-4 sm:mr-2" />
+                      <span className="hidden sm:inline">New Project</span>
+                    </Button>
+                  </Link>
+                )}
+              </div>
+            </div>
+          </div>
         </div>
-      </div>
 
       {/* Quick Actions */}
       <QuickActions isSalesExec={isSalesExec} isSalesManager={user?.job_title === 'Sales Manager'} />
 
       {/* Sales KPI Dashboard - Moved to SalesPerformance page */}
 
-      {/* Stats Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-6">
-        <StatsCard
-          title={viewAllTasks && isAdmin ? "Team Tasks" : "My Tasks"}
-          value={myTasks.length}
-          subtitle={`${inProgressTasks.length} in progress`}
-          icon={viewAllTasks && isAdmin ? Users : CheckSquare}
-          color="indigo"
-        />
-        <StatsCard
-          title={dueFilter === 'week' ? "Due This Week" : `Due ${dueFilter.charAt(0).toUpperCase() + dueFilter.slice(1)}`}
-          value={dueTasks.length}
-          subtitle={dueTasks.length > 0 ? "Focus on these" : "All clear!"}
-          icon={Calendar}
-          color="blue"
-        />
-        <StatsCard
-          title="Overdue"
-          value={overdueTasks.length}
-          subtitle={overdueTasks.length > 0 ? "Needs attention" : "Great job!"}
-          icon={AlertTriangle}
-          color={overdueTasks.length > 0 ? "red" : "green"}
-        />
-        <StatsCard
-          title="Completed"
-          value={completedTasks.length}
-          subtitle="Total completed"
-          icon={Target}
-          color="green"
-          trend={completedTasks.length > 0 ? "up" : undefined}
-          trendValue={completedTasks.length > 0 ? "+12%" : undefined}
-        />
-        
-        {/* Meeting Status Card */}
-        <div className="bg-white dark:bg-slate-800 rounded-2xl p-4 border border-slate-100 dark:border-slate-700 shadow-sm flex flex-col justify-between">
-          <div>
-            <p className="text-sm font-medium text-slate-500 dark:text-slate-400">Meeting Status</p>
+        {/* Stats Cards */}
+        <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-6">
+          <StatsCard
+            title={viewAllTasks && isAdmin ? "Team Tasks" : "My Tasks"}
+            value={myTasks.length}
+            subtitle={`${inProgressTasks.length} in progress`}
+            icon={viewAllTasks && isAdmin ? Users : CheckSquare}
+            color="indigo"
+          />
+          <StatsCard
+            title={dueFilter === 'week' ? "Due This Week" : `Due ${dueFilter.charAt(0).toUpperCase() + dueFilter.slice(1)}`}
+            value={dueTasks.length}
+            subtitle={dueTasks.length > 0 ? "Focus on these" : "All clear!"}
+            icon={Calendar}
+            color="blue"
+          />
+          <StatsCard
+            title="Overdue"
+            value={overdueTasks.length}
+            subtitle={overdueTasks.length > 0 ? "Needs attention" : "Great job!"}
+            icon={AlertTriangle}
+            color={overdueTasks.length > 0 ? "red" : "green"}
+          />
+          <StatsCard
+            title="Completed"
+            value={completedTasks.length}
+            subtitle="Total completed"
+            icon={Target}
+            color="green"
+            trend={completedTasks.length > 0 ? "up" : undefined}
+            trendValue={completedTasks.length > 0 ? "+12%" : undefined}
+          />
+          
+          {/* Meeting Status Card */}
+          <div className="relative overflow-hidden bg-white/80 backdrop-blur-sm dark:bg-slate-800 rounded-2xl p-4 border-2 border-white/50 dark:border-slate-700 shadow-lg flex flex-col justify-between group hover:shadow-xl transition-all">
+            <div className="absolute -top-12 -right-12 w-32 h-32 bg-gradient-to-br from-indigo-500/20 to-purple-500/20 rounded-full blur-2xl group-hover:scale-110 transition-transform" />
+            <div className="relative">
+              <p className="text-sm font-medium text-slate-500 dark:text-slate-400">Meeting Status</p>
             {(() => {
               const now = new Date();
               const currentMeeting = meetings.find(m => {
@@ -383,38 +390,39 @@ export default function Dashboard() {
                 </>
               );
             })()}
-          </div>
-          <div className="mt-3 flex justify-end">
-             <div className={cn("p-2 rounded-lg bg-slate-100 text-slate-600")}>
-               <Video className="w-4 h-4" />
-             </div>
+            </div>
+            <div className="mt-3 flex justify-end relative">
+               <div className={cn("p-2 rounded-lg bg-gradient-to-br from-indigo-100 to-purple-100 text-indigo-600")}>
+                 <Video className="w-4 h-4" />
+               </div>
+            </div>
           </div>
         </div>
-      </div>
 
-      {/* Blocked Tasks Alert */}
-      {blockedTasks.length > 0 && (
-        <div className="bg-red-50 border border-red-200 rounded-2xl p-4 flex items-start gap-4">
-          <div className="w-10 h-10 rounded-full bg-red-100 flex items-center justify-center flex-shrink-0">
-            <AlertTriangle className="w-5 h-5 text-red-600" />
+        {/* Blocked Tasks Alert */}
+        {blockedTasks.length > 0 && (
+          <div className="relative overflow-hidden bg-gradient-to-r from-red-50 to-rose-50 border-2 border-red-200/50 rounded-2xl p-4 flex items-start gap-4 shadow-lg backdrop-blur-sm">
+            <div className="absolute -top-8 -right-8 w-32 h-32 bg-red-500/10 rounded-full blur-3xl" />
+            <div className="relative w-10 h-10 rounded-full bg-gradient-to-br from-red-100 to-rose-100 flex items-center justify-center flex-shrink-0 shadow-md">
+              <AlertTriangle className="w-5 h-5 text-red-600" />
+            </div>
+            <div className="flex-1 relative">
+              <h4 className="font-semibold text-red-900">
+                {blockedTasks.length} blocked task{blockedTasks.length > 1 ? 's' : ''} require attention
+              </h4>
+              <p className="text-red-700 text-sm mt-1">
+                {blockedTasks.map(t => t.title).slice(0, 2).join(', ')}
+                {blockedTasks.length > 2 && ` and ${blockedTasks.length - 2} more`}
+              </p>
+            </div>
+            <Link to={createPageUrl('MyTasks?filter=blocked')}>
+              <Button size="sm" variant="outline" className="relative border-red-300 text-red-700 hover:bg-red-100 shadow-sm">
+                View
+                <ArrowRight className="w-4 h-4 ml-1" />
+              </Button>
+            </Link>
           </div>
-          <div className="flex-1">
-            <h4 className="font-semibold text-red-900">
-              {blockedTasks.length} blocked task{blockedTasks.length > 1 ? 's' : ''} require attention
-            </h4>
-            <p className="text-red-700 text-sm mt-1">
-              {blockedTasks.map(t => t.title).slice(0, 2).join(', ')}
-              {blockedTasks.length > 2 && ` and ${blockedTasks.length - 2} more`}
-            </p>
-          </div>
-          <Link to={createPageUrl('MyTasks?filter=blocked')}>
-            <Button size="sm" variant="outline" className="border-red-200 text-red-700 hover:bg-red-100">
-              View
-              <ArrowRight className="w-4 h-4 ml-1" />
-            </Button>
-          </Link>
-        </div>
-      )}
+        )}
 
       {/* Main Content Grid - Prioritized Info */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 items-start">
@@ -575,18 +583,19 @@ export default function Dashboard() {
         />
       )}
 
-      {/* Projects Overview */}
-      {!isSalesExec && user?.job_title !== 'Sales Manager' && (
-        <div className="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-sm border border-slate-100 dark:border-slate-700">
-          <div className="flex items-center justify-between mb-6">
-            <h3 className="font-semibold text-slate-900 dark:text-white">Active Projects</h3>
-            <Link to={createPageUrl('Projects')}>
-              <Button variant="ghost" size="sm" className="text-slate-500 hover:text-indigo-600">
-                View all
-                <ArrowRight className="w-4 h-4 ml-1" />
-              </Button>
-            </Link>
-          </div>
+        {/* Projects Overview */}
+        {!isSalesExec && user?.job_title !== 'Sales Manager' && (
+          <div className="relative overflow-hidden bg-white/80 backdrop-blur-sm dark:bg-slate-800 rounded-2xl p-6 shadow-lg border-2 border-white/50 dark:border-slate-700">
+            <div className="absolute -top-24 -right-24 w-48 h-48 bg-gradient-to-br from-indigo-500/10 to-purple-500/10 rounded-full blur-3xl" />
+            <div className="relative flex items-center justify-between mb-6">
+              <h3 className="font-semibold text-slate-900 dark:text-white text-lg">Active Projects</h3>
+              <Link to={createPageUrl('Projects')}>
+                <Button variant="ghost" size="sm" className="text-slate-500 hover:text-indigo-600 hover:bg-indigo-50">
+                  View all
+                  <ArrowRight className="w-4 h-4 ml-1" />
+                </Button>
+              </Link>
+            </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
             {projects.filter(p => p.status === 'active').slice(0, 3).map((project) => {
@@ -601,16 +610,17 @@ export default function Dashboard() {
                   to={createPageUrl(`ProjectBoard?id=${project.id}`)}
                   className="block"
                 >
-                  <div className="p-4 rounded-xl border border-slate-100 dark:border-slate-700 hover:border-indigo-200 dark:hover:border-indigo-500 hover:shadow-md transition-all group">
-                    <div className="flex items-start gap-3">
+                  <div className="relative overflow-hidden p-4 rounded-xl border-2 border-slate-200/50 dark:border-slate-700 hover:border-indigo-300 dark:hover:border-indigo-500 hover:shadow-xl hover:-translate-y-1 transition-all group bg-white/60 backdrop-blur-sm">
+                    <div className="absolute -top-12 -right-12 w-24 h-24 bg-gradient-to-br from-indigo-500/10 to-purple-500/10 rounded-full blur-2xl opacity-0 group-hover:opacity-100 transition-opacity" />
+                    <div className="relative flex items-start gap-3">
                       <div 
-                        className="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0"
+                        className="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 shadow-md"
                         style={{ backgroundColor: `${project.color}20` }}
                       >
                         <FolderKanban className="w-5 h-5" style={{ color: project.color }} />
                       </div>
                       <div className="flex-1 min-w-0">
-                        <h4 className="font-medium text-slate-900 dark:text-white truncate group-hover:text-indigo-600 transition-colors">
+                        <h4 className="font-semibold text-slate-900 dark:text-white truncate group-hover:text-transparent group-hover:bg-gradient-to-r group-hover:from-indigo-600 group-hover:to-purple-600 group-hover:bg-clip-text transition-all">
                           {project.name}
                         </h4>
                         <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
@@ -634,19 +644,22 @@ export default function Dashboard() {
 
             {projects.filter(p => p.status === 'active').length === 0 && (
               <div className="col-span-full text-center py-8">
-                <FolderKanban className="w-12 h-12 text-slate-300 mx-auto mb-3" />
-                <p className="text-slate-500 text-sm mb-4">No projects yet</p>
+                <div className="w-16 h-16 bg-gradient-to-br from-indigo-100 to-purple-100 rounded-xl flex items-center justify-center mx-auto mb-4 shadow-lg">
+                  <FolderKanban className="w-8 h-8 text-indigo-600" />
+                </div>
+                <p className="text-slate-600 text-sm mb-4 font-medium">No projects yet</p>
                 <Link to={createPageUrl('NewProject')}>
-                  <Button size="sm" variant="outline">
+                  <Button size="sm" className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 shadow-lg">
                     <Plus className="w-4 h-4 mr-2" />
                     Create Project
                   </Button>
                 </Link>
               </div>
             )}
+            </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }

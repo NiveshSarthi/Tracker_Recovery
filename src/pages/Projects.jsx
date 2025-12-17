@@ -199,29 +199,37 @@ export default function Projects() {
   }
 
   return (
-    <div className="p-6 lg:p-8 space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Projects</h1>
-          <p className="text-slate-500 mt-1">{projects.length} total projects</p>
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 p-6 lg:p-8">
+      <div className="max-w-7xl mx-auto space-y-6">
+        {/* Header */}
+        <div className="relative">
+          <div className="absolute inset-0 bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 rounded-3xl opacity-10 blur-3xl" />
+          <div className="relative bg-white/80 backdrop-blur-xl rounded-2xl border-2 border-white/50 shadow-xl p-6">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+              <div>
+                <h1 className="text-3xl font-bold bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 bg-clip-text text-transparent">
+                  Projects
+                </h1>
+                <p className="text-slate-600 mt-1 font-medium">{projects.length} total projects</p>
+              </div>
+              <div className="flex gap-2">
+                <Button variant="outline" onClick={() => setShowAdvancedFilter(true)} className="border-indigo-200 hover:bg-indigo-50">
+                  <Filter className="w-4 h-4 mr-2" />
+                  Filters
+                </Button>
+                <Button variant="outline" onClick={() => setShowTemplates(true)} className="border-purple-200 hover:bg-purple-50">
+                  Use Template
+                </Button>
+                <Link to={createPageUrl('NewProject')}>
+                  <Button className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 shadow-lg hover:shadow-xl transition-all">
+                    <Plus className="w-4 h-4 mr-2" />
+                    New Project
+                  </Button>
+                </Link>
+              </div>
+            </div>
+          </div>
         </div>
-        <div className="flex gap-2">
-          <Button variant="outline" onClick={() => setShowAdvancedFilter(true)}>
-            <Filter className="w-4 h-4 mr-2" />
-            Filters
-          </Button>
-          <Button variant="outline" onClick={() => setShowTemplates(true)}>
-            Use Template
-          </Button>
-          <Link to={createPageUrl('NewProject')}>
-            <Button className="bg-indigo-600 hover:bg-indigo-700">
-              <Plus className="w-4 h-4 mr-2" />
-              New Project
-            </Button>
-          </Link>
-        </div>
-      </div>
 
       {/* Filter Chips */}
       {Object.keys(advancedFilters).length > 0 && (
@@ -237,59 +245,66 @@ export default function Projects() {
         />
       )}
 
-      {/* Filters */}
-      <div className="flex flex-col sm:flex-row gap-4">
-        <div className="relative flex-1 max-w-md">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-          <Input
-            placeholder="Search projects..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-10"
-          />
-        </div>
+        {/* Filters */}
+        <div className="flex flex-col sm:flex-row gap-4 bg-white/60 backdrop-blur-sm rounded-xl p-4 border border-white/50 shadow-lg">
+          <div className="relative flex-1 max-w-md">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+            <Input
+              placeholder="Search projects..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-10 border-slate-200 focus:border-indigo-300"
+            />
+          </div>
 
-        <Tabs value={statusFilter} onValueChange={setStatusFilter}>
-          <TabsList className="bg-slate-100">
-            <TabsTrigger value="all">All</TabsTrigger>
-            <TabsTrigger value="active">Active</TabsTrigger>
-            <TabsTrigger value="on_hold">On Hold</TabsTrigger>
-            <TabsTrigger value="completed">Completed</TabsTrigger>
-          </TabsList>
-        </Tabs>
+          <Tabs value={statusFilter} onValueChange={setStatusFilter}>
+            <TabsList className="bg-white border-2 border-slate-200/50">
+              <TabsTrigger value="all" className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-indigo-500 data-[state=active]:to-purple-500 data-[state=active]:text-white">All</TabsTrigger>
+              <TabsTrigger value="active" className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-emerald-500 data-[state=active]:to-teal-500 data-[state=active]:text-white">Active</TabsTrigger>
+              <TabsTrigger value="on_hold" className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-amber-500 data-[state=active]:to-orange-500 data-[state=active]:text-white">On Hold</TabsTrigger>
+              <TabsTrigger value="completed" className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-violet-500 data-[state=active]:to-purple-500 data-[state=active]:text-white">Completed</TabsTrigger>
+            </TabsList>
+          </Tabs>
 
-        <div className="flex gap-2 ml-auto">
-          <Button
-            variant={viewMode === 'grid' ? 'secondary' : 'ghost'}
-            size="icon"
-            onClick={() => setViewMode('grid')}
-          >
-            <LayoutGrid className="w-4 h-4" />
-          </Button>
-          <Button
-            variant={viewMode === 'list' ? 'secondary' : 'ghost'}
-            size="icon"
-            onClick={() => setViewMode('list')}
-          >
-            <List className="w-4 h-4" />
-          </Button>
-        </div>
-      </div>
-
-      {/* Projects Grid */}
-      {filteredProjects.length === 0 ? (
-        <div className="text-center py-16 bg-slate-50 rounded-2xl">
-          <FolderKanban className="w-12 h-12 text-slate-300 mx-auto mb-4" />
-          <h3 className="text-lg font-medium text-slate-900 mb-2">No projects found</h3>
-          <p className="text-slate-500 mb-6">Create your first project to get started</p>
-          <Link to={createPageUrl('NewProject')}>
-            <Button>
-              <Plus className="w-4 h-4 mr-2" />
-              Create Project
+          <div className="flex gap-2 ml-auto">
+            <Button
+              variant={viewMode === 'grid' ? 'default' : 'ghost'}
+              size="icon"
+              onClick={() => setViewMode('grid')}
+              className={viewMode === 'grid' ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-lg' : ''}
+            >
+              <LayoutGrid className="w-4 h-4" />
             </Button>
-          </Link>
+            <Button
+              variant={viewMode === 'list' ? 'default' : 'ghost'}
+              size="icon"
+              onClick={() => setViewMode('list')}
+              className={viewMode === 'list' ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-lg' : ''}
+            >
+              <List className="w-4 h-4" />
+            </Button>
+          </div>
         </div>
-      ) : viewMode === 'grid' ? (
+
+        {/* Projects Grid */}
+        {filteredProjects.length === 0 ? (
+          <div className="relative">
+            <div className="absolute inset-0 bg-gradient-to-r from-indigo-100 via-purple-100 to-pink-100 rounded-3xl opacity-50 blur-2xl" />
+            <div className="relative text-center py-20 bg-white/60 backdrop-blur-xl rounded-3xl border-2 border-white/50 shadow-xl">
+              <div className="w-20 h-20 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-xl">
+                <FolderKanban className="w-10 h-10 text-white" />
+              </div>
+              <h3 className="text-2xl font-bold text-slate-900 mb-3">No projects found</h3>
+              <p className="text-slate-600 mb-8 text-lg">Create your first project to get started</p>
+              <Link to={createPageUrl('NewProject')}>
+                <Button className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 shadow-lg hover:shadow-xl transition-all px-6 py-6 text-base">
+                  <Plus className="w-5 h-5 mr-2" />
+                  Create Project
+                </Button>
+              </Link>
+            </div>
+          </div>
+        ) : viewMode === 'grid' ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredProjects.map((project) => {
             const DomainIcon = domainIcons[project.domain] || Layers;
@@ -301,7 +316,7 @@ export default function Projects() {
                 to={createPageUrl(`ProjectBoard?id=${project.id}`)}
                 className="block group"
               >
-                <div className="bg-white rounded-2xl border border-slate-200 p-6 hover:shadow-lg hover:border-indigo-200 transition-all">
+                <div className="relative overflow-hidden bg-white/80 backdrop-blur-sm rounded-2xl border-2 border-slate-200/50 p-6 hover:shadow-2xl hover:border-indigo-300 hover:-translate-y-1 transition-all">
                   {/* Header */}
                   <div className="flex items-start justify-between mb-4">
                     <div className="flex items-center gap-3">
@@ -449,10 +464,10 @@ export default function Projects() {
         </div>
       )}
 
-      <ProjectTemplates open={showTemplates} onOpenChange={setShowTemplates} />
+        <ProjectTemplates open={showTemplates} onOpenChange={setShowTemplates} />
 
-      {/* Advanced Filter Panel */}
-      <AdvancedFilterPanel
+        {/* Advanced Filter Panel */}
+        <AdvancedFilterPanel
         isOpen={showAdvancedFilter}
         onClose={() => setShowAdvancedFilter(false)}
         filters={advancedFilters}
@@ -486,7 +501,8 @@ export default function Projects() {
         onSaveFilter={handleSaveFilter}
         onLoadFilter={handleLoadFilter}
         onDeleteFilter={handleDeleteFilter}
-      />
+        />
+      </div>
     </div>
   );
 }
