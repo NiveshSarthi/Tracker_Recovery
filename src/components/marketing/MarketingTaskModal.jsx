@@ -16,7 +16,7 @@ import { Separator } from '@/components/ui/separator';
 import { 
   Upload, FileText, Film, Image as ImageIcon, Music, 
   History, CheckCircle, AlertCircle, Send, User, Activity,
-  Link as LinkIcon
+  Link as LinkIcon, Paperclip, X
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
@@ -26,6 +26,7 @@ import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
+import MentionInput from '@/components/common/MentionInput';
 
 const STATUS_CONFIG = {
   editing: { label: 'Editing', next: 'review', color: 'bg-slate-100 text-slate-700' },
@@ -67,6 +68,10 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
   const [revisionDialogOpen, setRevisionDialogOpen] = useState(false);
   const [revisionComment, setRevisionComment] = useState('');
   const [pendingStatusChange, setPendingStatusChange] = useState(null);
+  const [attachments, setAttachments] = useState([]);
+  const [uploadingFile, setUploadingFile] = useState(false);
+  const fileInputRef = React.useRef(null);
+  const commentInputRef = React.useRef(null);
 
   // Fetch Users for assignment
   const { data: departments = [] } = useQuery({
@@ -86,6 +91,19 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
     const deptName = userDept.name.toLowerCase();
     return deptName.includes('marketing') || deptName.includes('admin');
   });
+  
+  // Get task-related users for mentions
+  const taskRelatedUsers = [
+    formData.assignee_email,
+    formData.reviewer_email,
+    formData.compliance_email,
+    formData.publisher_email,
+    formData.analytics_email
+  ].filter(Boolean);
+  
+  const mentionableUsers = filteredUsers.filter(u => 
+    taskRelatedUsers.includes(u.email) || u.role === 'admin'
+  );
 
   // Fetch Comments
   const { data: comments = [] } = useQuery({
@@ -135,15 +153,45 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
   });
 
   const commentMutation = useMutation({
-    mutationFn: (content) => base44.entities.Comment.create({
+    mutationFn: ({ content, attachments, mentions }) => base44.entities.Comment.create({
       task_id: task.id,
       content,
       author_email: user.email,
-      mentions: []
+      mentions: mentions || [],
+      attachments: attachments || []
     }),
-    onSuccess: () => {
+    onSuccess: async (newComment) => {
       queryClient.invalidateQueries(['comments', task.id]);
+      
+      // Send notifications to mentioned users
+      const mentionedUsers = newComment.mentions || [];
+      for (const mentionedEmail of mentionedUsers) {
+        await base44.entities.Notification.create({
+          user_email: mentionedEmail,
+          type: 'mentioned',
+          title: 'You were mentioned',
+          message: `${user.full_name || user.email} mentioned you in Marketing Task: ${task.campaign_name}`,
+          task_id: task.id,
+          actor_email: user.email,
+          link: `/marketing?taskId=${task.id}`
+        });
+      }
+      
+      // Log comment activity
+      await MarketingLogger.log(task.id, 'commented', user, {
+        newValue: content,
+        mentions: mentionedUsers
+      });
+      
+      // Log attachment uploads
+      if (attachments.length > 0) {
+        await MarketingLogger.log(task.id, 'file_uploaded', user, {
+          newValue: `${attachments.length} file(s) attached`
+        });
+      }
+      
       setComment('');
+      setAttachments([]);
       toast.success('Comment added');
     }
   });
@@ -161,6 +209,101 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
       // Create log will happen after ID is known ideally, but for create we can just rely on system default or handle in onSuccess if we had the ID return.
       // Simple creation doesn't need heavy logging in the modal context as the task doesn't exist yet.
     }
+  };
+
+  const handleFileUpload = async (file) => {
+    if (!file) return;
+    
+    // Validate file type
+    const allowedTypes = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp', 'application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
+    if (!allowedTypes.includes(file.type)) {
+      toast.error('Invalid file type. Allowed: Images, PDF, Docs');
+      return;
+    }
+    
+    // Validate file size (10MB max)
+    if (file.size > 10 * 1024 * 1024) {
+      toast.error('File too large. Max 10MB');
+      return;
+    }
+    
+    setUploadingFile(true);
+    try {
+      const { file_url } = await base44.integrations.Core.UploadFile({ file });
+      
+      const newAttachment = {
+        name: file.name,
+        url: file_url,
+        type: file.type,
+        size: file.size
+      };
+      
+      setAttachments(prev => [...prev, newAttachment]);
+      toast.success('File uploaded');
+    } catch (error) {
+      toast.error('Upload failed');
+    } finally {
+      setUploadingFile(false);
+    }
+  };
+  
+  const handlePaste = async (e) => {
+    const items = e.clipboardData?.items;
+    if (!items) return;
+    
+    for (let i = 0; i < items.length; i++) {
+      if (items[i].type.indexOf('image') !== -1) {
+        e.preventDefault();
+        const blob = items[i].getAsFile();
+        if (blob) {
+          await handleFileUpload(blob);
+        }
+      }
+    }
+  };
+  
+  const handleDrop = async (e) => {
+    e.preventDefault();
+    const files = e.dataTransfer?.files;
+    if (files && files.length > 0) {
+      for (let i = 0; i < files.length; i++) {
+        await handleFileUpload(files[i]);
+      }
+    }
+  };
+  
+  const removeAttachment = (index) => {
+    setAttachments(prev => prev.filter((_, i) => i !== index));
+  };
+  
+  const extractMentions = (text) => {
+    const mentionRegex = /@([\w\s]+)/g;
+    const mentions = [];
+    let match;
+    
+    while ((match = mentionRegex.exec(text)) !== null) {
+      const mentionedName = match[1].trim();
+      const user = filteredUsers.find(u => 
+        (u.full_name || u.email).toLowerCase() === mentionedName.toLowerCase()
+      );
+      if (user) {
+        mentions.push(user.email);
+      }
+    }
+    
+    return [...new Set(mentions)];
+  };
+  
+  const handleSendComment = async () => {
+    if (!comment.trim() && attachments.length === 0) return;
+    
+    const mentions = extractMentions(comment);
+    
+    await commentMutation.mutateAsync({
+      content: comment,
+      attachments: attachments,
+      mentions: mentions
+    });
   };
 
   const handleRevisionRequest = (newStatus, actionType) => {
@@ -616,9 +759,60 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
                                         <div className="w-8 h-8 rounded-full bg-indigo-100 flex items-center justify-center text-xs font-bold text-indigo-700 shrink-0">
                                             {c.author_email?.[0]?.toUpperCase()}
                                         </div>
-                                        <div className="space-y-1">
+                                        <div className="space-y-1 flex-1 min-w-0">
                                             <div className="bg-white p-3 rounded-lg border shadow-sm text-sm">
-                                                {c.content}
+                                                <div className="whitespace-pre-wrap break-words">{c.content}</div>
+                                                
+                                                {/* Attachments */}
+                                                {c.attachments && c.attachments.length > 0 && (
+                                                  <div className="mt-3 space-y-2">
+                                                    {c.attachments.map((att, idx) => (
+                                                      <a 
+                                                        key={idx}
+                                                        href={att.url} 
+                                                        target="_blank" 
+                                                        rel="noopener noreferrer"
+                                                        className="flex items-center gap-2 p-2 bg-slate-50 hover:bg-slate-100 rounded border border-slate-200 transition-colors group"
+                                                      >
+                                                        {att.type?.startsWith('image/') ? (
+                                                          <div className="flex-1 min-w-0">
+                                                            <img 
+                                                              src={att.url} 
+                                                              alt={att.name}
+                                                              className="max-w-full h-auto rounded max-h-48 object-contain"
+                                                            />
+                                                            <p className="text-xs text-slate-600 mt-1 truncate">{att.name}</p>
+                                                          </div>
+                                                        ) : (
+                                                          <>
+                                                            <FileText className="w-4 h-4 text-slate-400 shrink-0" />
+                                                            <div className="flex-1 min-w-0">
+                                                              <p className="text-xs font-medium truncate">{att.name}</p>
+                                                              <p className="text-[10px] text-slate-400">
+                                                                {att.size ? `${(att.size / 1024).toFixed(1)} KB` : 'File'}
+                                                              </p>
+                                                            </div>
+                                                            <Upload className="w-3 h-3 text-slate-400 opacity-0 group-hover:opacity-100" />
+                                                          </>
+                                                        )}
+                                                      </a>
+                                                    ))}
+                                                  </div>
+                                                )}
+                                                
+                                                {/* Mentions */}
+                                                {c.mentions && c.mentions.length > 0 && (
+                                                  <div className="mt-2 flex flex-wrap gap-1">
+                                                    {c.mentions.map(email => {
+                                                      const mentionedUser = users.find(u => u.email === email);
+                                                      return (
+                                                        <span key={email} className="text-xs bg-indigo-50 text-indigo-700 px-1.5 py-0.5 rounded">
+                                                          @{mentionedUser?.full_name || email.split('@')[0]}
+                                                        </span>
+                                                      );
+                                                    })}
+                                                  </div>
+                                                )}
                                             </div>
                                             <div className="text-[10px] text-slate-400 pl-1">
                                                 {c.author_email?.split('@')[0]} • {format(new Date(c.created_date), 'MMM d, h:mm a')}
@@ -629,29 +823,94 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
                             )}
                         </div>
                     </ScrollArea>
-                    <div className="p-3 border-t bg-white">
-                        <div className="flex gap-2">
-                            <Input 
-                                placeholder="Type a comment..." 
+                    
+                    <div 
+                      className="p-3 border-t bg-white"
+                      onDrop={handleDrop}
+                      onDragOver={(e) => e.preventDefault()}
+                    >
+                        {/* Attachments Preview */}
+                        {attachments.length > 0 && (
+                          <div className="mb-2 flex flex-wrap gap-2">
+                            {attachments.map((att, idx) => (
+                              <div key={idx} className="relative group">
+                                {att.type?.startsWith('image/') ? (
+                                  <div className="relative">
+                                    <img 
+                                      src={att.url} 
+                                      alt={att.name}
+                                      className="w-16 h-16 object-cover rounded border"
+                                    />
+                                    <button
+                                      onClick={() => removeAttachment(idx)}
+                                      className="absolute -top-1 -right-1 w-5 h-5 bg-red-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                                    >
+                                      <X className="w-3 h-3" />
+                                    </button>
+                                  </div>
+                                ) : (
+                                  <div className="flex items-center gap-1 px-2 py-1 bg-slate-100 rounded text-xs border relative">
+                                    <FileText className="w-3 h-3" />
+                                    <span className="max-w-[80px] truncate">{att.name}</span>
+                                    <button
+                                      onClick={() => removeAttachment(idx)}
+                                      className="ml-1 text-red-500 hover:text-red-700"
+                                    >
+                                      <X className="w-3 h-3" />
+                                    </button>
+                                  </div>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                        
+                        <div className="flex gap-2 items-end">
+                            <div className="flex-1">
+                              <MentionInput
                                 value={comment}
-                                onChange={(e) => setComment(e.target.value)}
-                                onKeyDown={(e) => {
-                                    if (e.key === 'Enter' && !e.shiftKey) {
-                                        e.preventDefault();
-                                        if (comment.trim()) commentMutation.mutate(comment);
-                                    }
+                                onChange={setComment}
+                                users={mentionableUsers}
+                                placeholder="Type @ to mention, paste screenshots, or drag files..."
+                                className="min-h-[60px]"
+                                onPaste={handlePaste}
+                              />
+                            </div>
+                            
+                            <div className="flex gap-1">
+                              <input
+                                ref={fileInputRef}
+                                type="file"
+                                multiple
+                                accept="image/*,.pdf,.doc,.docx"
+                                onChange={(e) => {
+                                  if (e.target.files) {
+                                    Array.from(e.target.files).forEach(handleFileUpload);
+                                  }
                                 }}
-                            />
-                            <Button 
+                                className="hidden"
+                              />
+                              <Button 
                                 size="icon" 
-                                onClick={() => {
-                                    if (comment.trim()) commentMutation.mutate(comment);
-                                }}
-                                disabled={!comment.trim()}
-                            >
+                                variant="outline"
+                                onClick={() => fileInputRef.current?.click()}
+                                disabled={uploadingFile}
+                              >
+                                <Paperclip className="w-4 h-4" />
+                              </Button>
+                              <Button 
+                                size="icon" 
+                                onClick={handleSendComment}
+                                disabled={(!comment.trim() && attachments.length === 0) || uploadingFile}
+                              >
                                 <Send className="w-4 h-4" />
-                            </Button>
+                              </Button>
+                            </div>
                         </div>
+                        
+                        <p className="text-[10px] text-slate-400 mt-1.5">
+                          Paste screenshots (Ctrl+V), drag files, or click <Paperclip className="w-3 h-3 inline" />
+                        </p>
                     </div>
                  </TabsContent>
 
