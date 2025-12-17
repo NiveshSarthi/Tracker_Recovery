@@ -78,6 +78,15 @@ export default function MarketingPage() {
     enabled: isAuthorized
   });
 
+  // Send notifications for overdue/due tasks
+  useEffect(() => {
+    if (isAuthorized && user) {
+      base44.functions.invoke('notifyMarketingTasksDue', {}).catch(err => {
+        console.error('Failed to send task notifications:', err);
+      });
+    }
+  }, [isAuthorized, user]);
+
   const { data: departments = [] } = useQuery({
     queryKey: ['departments'],
     queryFn: () => base44.entities.Department.list('name'),
