@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -9,11 +10,12 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
-import { Facebook, Copy, Check, Webhook, Info } from 'lucide-react';
+import { Facebook, Copy, Check, Webhook, Info, TestTube } from 'lucide-react';
 import { toast } from 'sonner';
 
 export default function FacebookWebhookInfo() {
   const [copied, setCopied] = useState(false);
+  const [testing, setTesting] = useState(false);
   
   const productionUrl = 'https://tracker.niveshsarthi.com/api/functions/metaWebhook';
   const isPreview = window.location.hostname.includes('preview-sandbox');
@@ -24,6 +26,34 @@ export default function FacebookWebhookInfo() {
     setCopied(true);
     toast.success('Webhook URL copied!');
     setTimeout(() => setCopied(false), 2000);
+  };
+
+  const testWebhook = async () => {
+    setTesting(true);
+    try {
+      const response = await fetch(webhookUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: 'test@example.com',
+          full_name: 'Test Lead',
+          phone_number: '9999999999',
+          campaign_id: 'test_campaign',
+          ad_id: 'test_ad',
+          secret: 'base44_meta_verify_token'
+        })
+      });
+      
+      if (response.ok) {
+        toast.success('Test successful! Check your leads list for the test lead.');
+      } else {
+        toast.error('Test failed. Check console for details.');
+      }
+    } catch (error) {
+      toast.error('Test failed: ' + error.message);
+    } finally {
+      setTesting(false);
+    }
   };
 
   return (
@@ -94,6 +124,21 @@ export default function FacebookWebhookInfo() {
                   <Check className="w-4 h-4 text-green-600" />
                 ) : (
                   <Copy className="w-4 h-4" />
+                )}
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={testWebhook}
+                disabled={testing}
+              >
+                {testing ? (
+                  <>Testing...</>
+                ) : (
+                  <>
+                    <TestTube className="w-4 h-4 mr-1" />
+                    Test
+                  </>
                 )}
               </Button>
             </div>
