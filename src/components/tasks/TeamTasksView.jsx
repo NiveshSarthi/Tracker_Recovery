@@ -54,6 +54,7 @@ export default function TeamTasksView() {
     department: 'all',
     status: 'all',
     timeline: 'all',
+    sprint: 'all',
     search: ''
   });
   const [exportDept, setExportDept] = useState('all');
@@ -342,6 +343,12 @@ export default function TeamTasksView() {
         if (filters.timeline === 'overdue') {
            if (task.status === 'done' || !isPast(dueDate) || isToday(dueDate)) return false;
         }
+      }
+
+      // Sprint Filter
+      if (filters.sprint !== 'all') {
+        if (filters.sprint === 'no_sprint' && task.sprint_id) return false;
+        if (filters.sprint !== 'no_sprint' && task.sprint_id !== filters.sprint) return false;
       }
 
       return true;
@@ -832,6 +839,19 @@ export default function TeamTasksView() {
             <SelectItem value="today">Today</SelectItem>
             <SelectItem value="this_week">This Week</SelectItem>
             <SelectItem value="overdue">Overdue</SelectItem>
+          </SelectContent>
+        </Select>
+
+        <Select value={filters.sprint} onValueChange={(v) => setFilters(prev => ({ ...prev, sprint: v }))}>
+          <SelectTrigger className="w-full lg:w-48 bg-white">
+            <SelectValue placeholder="Sprint" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Sprints</SelectItem>
+            <SelectItem value="no_sprint">No Sprint</SelectItem>
+            {sprints.map(s => (
+              <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
+            ))}
           </SelectContent>
         </Select>
       </div>
