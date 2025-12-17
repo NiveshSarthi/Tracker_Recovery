@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { 
   Plus, 
   LayoutGrid, 
@@ -40,6 +41,9 @@ export default function MarketingPage() {
   const [isLoadingAuth, setIsLoadingAuth] = useState(true);
   const [advancedFilters, setAdvancedFilters] = useState({});
   const [showAdvancedFilter, setShowAdvancedFilter] = useState(false);
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [assigneeFilter, setAssigneeFilter] = useState('all');
+  const [departmentFilter, setDepartmentFilter] = useState('all');
 
   // Auth Check
   useEffect(() => {
@@ -110,6 +114,9 @@ export default function MarketingPage() {
       }))
   ];
 
+  const marketingDeptIds = departments.filter(d => d.name?.toLowerCase().includes('marketing')).map(d => d.id);
+  const marketingUsers = allUsers.filter(u => u.department_id && marketingDeptIds.includes(u.department_id));
+
   const applyAdvancedFilters = (task) => {
     // Status filter
     if (advancedFilters.status?.length > 0 && !advancedFilters.status.includes(task.status)) {
@@ -140,6 +147,19 @@ export default function MarketingPage() {
     // Apply advanced filters first
     if (!applyAdvancedFilters(task)) return false;
 
+    // Status filter
+    if (statusFilter !== 'all' && task.status !== statusFilter) return false;
+
+    // Assignee filter
+    if (assigneeFilter !== 'all' && task.assignee_email !== assigneeFilter) return false;
+
+    // Department filter (filter users by department, then check if task assignee is in that department)
+    if (departmentFilter !== 'all') {
+      const taskAssignee = allUsers.find(u => u.email === task.assignee_email);
+      if (!taskAssignee || taskAssignee.department_id !== departmentFilter) return false;
+    }
+
+    // Search filter
     return task.campaign_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
            task.description?.toLowerCase().includes(searchQuery.toLowerCase());
   });
@@ -320,6 +340,53 @@ export default function MarketingPage() {
         </TabsList>
 
         <TabsContent value="workflow" className="flex-1 flex flex-col data-[state=active]:flex mt-0 space-y-6">
+          {/* Basic Filters */}
+          <div className="flex flex-wrap gap-3 bg-white/80 backdrop-blur-sm rounded-xl p-4 border border-slate-200 shadow-sm">
+            <Select value={statusFilter} onValueChange={setStatusFilter}>
+              <SelectTrigger className="w-[180px] bg-white">
+                <SelectValue placeholder="Status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Status</SelectItem>
+                <SelectItem value="editing">Editing</SelectItem>
+                <SelectItem value="review">Review</SelectItem>
+                <SelectItem value="revision">Revision</SelectItem>
+                <SelectItem value="compliance">Compliance</SelectItem>
+                <SelectItem value="compliance_revision">Compliance Revision</SelectItem>
+                <SelectItem value="approved">Approved</SelectItem>
+                <SelectItem value="published">Published</SelectItem>
+                <SelectItem value="tracking">Tracking</SelectItem>
+                <SelectItem value="closed">Closed</SelectItem>
+              </SelectContent>
+            </Select>
+
+            <Select value={departmentFilter} onValueChange={setDepartmentFilter}>
+              <SelectTrigger className="w-[200px] bg-white">
+                <SelectValue placeholder="Department" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Departments</SelectItem>
+                {departments.map(dept => (
+                  <SelectItem key={dept.id} value={dept.id}>{dept.name}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            <Select value={assigneeFilter} onValueChange={setAssigneeFilter}>
+              <SelectTrigger className="w-[200px] bg-white">
+                <SelectValue placeholder="Team Member" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Members</SelectItem>
+                {marketingUsers.map(u => (
+                  <SelectItem key={u.email} value={u.email}>
+                    {u.full_name || u.email}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
           {/* Filter Chips */}
           {Object.keys(advancedFilters).length > 0 && (
             <FilterChips
