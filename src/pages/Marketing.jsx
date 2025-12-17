@@ -25,6 +25,9 @@ import MarketingTaskModal from '@/components/marketing/MarketingTaskModal';
 import MarketingKPIManager from '@/components/marketing/MarketingKPIManager';
 import MarketingDailyLogger from '@/components/marketing/MarketingDailyLogger';
 import MarketingKPIDashboard from '@/components/marketing/MarketingKPIDashboard';
+import AdvancedFilterPanel from '@/components/filters/AdvancedFilterPanel';
+import FilterChips from '@/components/filters/FilterChips';
+import { MARKETING_FILTERS } from '@/components/filters/filterConfigs';
 
 export default function MarketingPage() {
   const [viewMode, setViewMode] = useState('kanban');
@@ -35,6 +38,8 @@ export default function MarketingPage() {
   const [user, setUser] = useState(null);
   const [isAuthorized, setIsAuthorized] = useState(false);
   const [isLoadingAuth, setIsLoadingAuth] = useState(true);
+  const [advancedFilters, setAdvancedFilters] = useState({});
+  const [showAdvancedFilter, setShowAdvancedFilter] = useState(false);
 
   // Auth Check
   useEffect(() => {
@@ -87,6 +92,12 @@ export default function MarketingPage() {
     enabled: isAuthorized,
   });
 
+  const { data: savedFilters = [] } = useQuery({
+    queryKey: ['saved-filters', 'marketing'],
+    queryFn: () => base44.entities.SavedFilter.filter({ module: 'marketing' }),
+    enabled: !!user,
+  });
+
   const allUsers = [
     ...usersFromEntity,
     ...invitations
@@ -99,10 +110,67 @@ export default function MarketingPage() {
       }))
   ];
 
-  const filteredTasks = tasks.filter(task => 
-    task.campaign_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    task.description?.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const applyAdvancedFilters = (task) => {
+    // Status filter
+    if (advancedFilters.status?.length > 0 && !advancedFilters.status.includes(task.status)) {
+      return false;
+    }
+    // Task type filter
+    if (advancedFilters.task_type?.length > 0 && !advancedFilters.task_type.includes(task.task_type)) {
+      return false;
+    }
+    // Assignee filter
+    if (advancedFilters.assignee_email?.length > 0 && !advancedFilters.assignee_email.includes(task.assignee_email)) {
+      return false;
+    }
+    // Reviewer filter
+    if (advancedFilters.reviewer_email?.length > 0 && !advancedFilters.reviewer_email.includes(task.reviewer_email)) {
+      return false;
+    }
+    // Platforms filter
+    if (advancedFilters.platforms?.length > 0) {
+      if (!task.platforms || !advancedFilters.platforms.some(platform => task.platforms.includes(platform))) {
+        return false;
+      }
+    }
+    return true;
+  };
+
+  const filteredTasks = tasks.filter(task => {
+    // Apply advanced filters first
+    if (!applyAdvancedFilters(task)) return false;
+
+    return task.campaign_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+           task.description?.toLowerCase().includes(searchQuery.toLowerCase());
+  });
+
+  const handleSaveFilter = async (filterData) => {
+    await base44.entities.SavedFilter.create({
+      ...filterData,
+      created_by: user?.email,
+      is_global: user?.role === 'admin'
+    });
+  };
+
+  const handleLoadFilter = (savedFilter) => {
+    setAdvancedFilters(savedFilter.filters);
+  };
+
+  const handleDeleteFilter = async (filterId) => {
+    await base44.entities.SavedFilter.delete(filterId);
+  };
+
+  const handleRemoveFilter = (field) => {
+    setAdvancedFilters(prev => {
+      const newFilters = { ...prev };
+      delete newFilters[field];
+      return newFilters;
+    });
+  };
+
+  const handleClearAllFilters = () => {
+    setAdvancedFilters({});
+  };
 
   const handleCreateTask = () => {
     setSelectedTask(null);
@@ -170,6 +238,15 @@ export default function MarketingPage() {
                       onChange={(e) => setSearchQuery(e.target.value)}
                     />
                   </div>
+
+                  <Button 
+                    variant="outline" 
+                    onClick={() => setShowAdvancedFilter(true)}
+                    className="h-11 px-4 border-slate-200 hover:bg-slate-50"
+                  >
+                    <Filter className="w-4 h-4 mr-2" />
+                    Filters
+                  </Button>
                   
                   <div className="flex items-center bg-white/90 backdrop-blur-sm rounded-xl border border-slate-200 p-1 shadow-sm">
                     <Button 
@@ -243,6 +320,16 @@ export default function MarketingPage() {
         </TabsList>
 
         <TabsContent value="workflow" className="flex-1 flex flex-col data-[state=active]:flex mt-0 space-y-6">
+          {/* Filter Chips */}
+          {Object.keys(advancedFilters).length > 0 && (
+            <FilterChips
+              filters={advancedFilters}
+              onRemoveFilter={handleRemoveFilter}
+              onClearAll={handleClearAllFilters}
+              moduleConfig={MARKETING_FILTERS}
+            />
+          )}
+
           {/* Stats */}
           <MarketingStats tasks={tasks} />
 
@@ -292,6 +379,19 @@ export default function MarketingPage() {
           user={user}
         />
       )}
+
+      {/* Advanced Filter Panel */}
+      <AdvancedFilterPanel
+        isOpen={showAdvancedFilter}
+        onClose={() => setShowAdvancedFilter(false)}
+        filters={advancedFilters}
+        onApplyFilters={setAdvancedFilters}
+        moduleConfig={MARKETING_FILTERS}
+        savedFilters={savedFilters}
+        onSaveFilter={handleSaveFilter}
+        onLoadFilter={handleLoadFilter}
+        onDeleteFilter={handleDeleteFilter}
+      />
     </div>
   );
 }

@@ -1,320 +1,363 @@
-// Filter configurations for different modules
-
+// Task Filters
 export const TASK_FILTERS = {
-  module: 'tasks',
-  title: 'Task Filters',
-  filters: [
-    {
-      field: 'date_range',
-      label: 'Date Range',
-      type: 'date_preset'
-    },
-    {
-      field: 'status',
-      label: 'Status',
-      type: 'multi_select',
-      options: [
-        { value: 'backlog', label: 'Backlog' },
-        { value: 'todo', label: 'To Do' },
-        { value: 'in_progress', label: 'In Progress' },
-        { value: 'review', label: 'Review' },
-        { value: 'done', label: 'Done' },
-        { value: 'blocked', label: 'Blocked' }
-      ]
-    },
-    {
-      field: 'priority',
-      label: 'Priority',
-      type: 'multi_select',
-      options: [
-        { value: 'critical', label: 'Critical' },
-        { value: 'high', label: 'High' },
-        { value: 'medium', label: 'Medium' },
-        { value: 'low', label: 'Low' }
-      ]
-    },
-    {
-      field: 'task_type',
-      label: 'Task Type',
-      type: 'multi_select',
-      options: [
-        { value: 'epic', label: 'Epic' },
-        { value: 'story', label: 'Story' },
-        { value: 'task', label: 'Task' },
-        { value: 'bug', label: 'Bug' },
-        { value: 'feature', label: 'Feature' },
-        { value: 'improvement', label: 'Improvement' }
-      ]
-    },
-    {
-      field: 'assignees',
-      label: 'Assigned To',
-      type: 'user_select'
-    },
-    {
-      field: 'created_by',
-      label: 'Created By',
-      type: 'user_select'
-    },
-    {
-      field: 'project_id',
-      label: 'Project',
-      type: 'project'
-    },
-    {
-      field: 'is_recurring',
-      label: 'Recurring',
-      type: 'select',
-      options: [
-        { value: 'true', label: 'Recurring Only' },
-        { value: 'false', label: 'Non-recurring Only' }
-      ]
-    }
-  ]
+  date_range: { 
+    label: 'Date Range', 
+    type: 'date_preset',
+    options: [
+      { value: 'today', label: 'Today' },
+      { value: 'yesterday', label: 'Yesterday' },
+      { value: 'tomorrow', label: 'Tomorrow' },
+      { value: 'this_week', label: 'This Week' },
+      { value: 'this_month', label: 'This Month' },
+      { value: 'last_7_days', label: 'Last 7 Days' },
+      { value: 'last_30_days', label: 'Last 30 Days' }
+    ]
+  },
+  status: { 
+    label: 'Status', 
+    type: 'multi_select',
+    options: [
+      { value: 'backlog', label: 'Backlog' },
+      { value: 'todo', label: 'To Do' },
+      { value: 'in_progress', label: 'In Progress' },
+      { value: 'review', label: 'Review' },
+      { value: 'done', label: 'Done' },
+      { value: 'blocked', label: 'Blocked' }
+    ]
+  },
+  priority: { 
+    label: 'Priority', 
+    type: 'multi_select',
+    options: [
+      { value: 'critical', label: 'Critical' },
+      { value: 'high', label: 'High' },
+      { value: 'medium', label: 'Medium' },
+      { value: 'low', label: 'Low' }
+    ]
+  },
+  task_type: { 
+    label: 'Task Type', 
+    type: 'multi_select',
+    options: [
+      { value: 'epic', label: 'Epic' },
+      { value: 'story', label: 'Story' },
+      { value: 'task', label: 'Task' },
+      { value: 'bug', label: 'Bug' },
+      { value: 'feature', label: 'Feature' },
+      { value: 'improvement', label: 'Improvement' }
+    ]
+  },
+  assignees: { 
+    label: 'Assignees', 
+    type: 'user_multi_select'
+  },
+  created_by: { 
+    label: 'Created By', 
+    type: 'user_multi_select'
+  },
+  project_id: {
+    label: 'Project',
+    type: 'project_select'
+  },
+  is_recurring: {
+    label: 'Recurring',
+    type: 'single_select',
+    options: [
+      { value: 'true', label: 'Recurring Tasks' },
+      { value: 'false', label: 'Non-recurring Tasks' }
+    ]
+  }
 };
 
+// Lead Filters
 export const LEAD_FILTERS = {
-  module: 'leads',
-  title: 'Lead Filters',
-  filters: [
-    {
-      field: 'date_range',
-      label: 'Date Range',
-      type: 'date_preset'
-    },
-    {
-      field: 'stage',
-      label: 'Lead Stage',
-      type: 'multi_select',
-      options: [
-        { value: 'new', label: 'New Lead' },
-        { value: 'contacted', label: 'Contacted' },
-        { value: 'qualified', label: 'Qualified' },
-        { value: 'proposal', label: 'Proposal Sent' },
-        { value: 'negotiation', label: 'Negotiation' },
-        { value: 'won', label: 'Won' },
-        { value: 'lost', label: 'Lost' },
-        { value: 'cold', label: 'Cold' }
-      ]
-    },
-    {
-      field: 'source',
-      label: 'Lead Source',
-      type: 'multi_select',
-      options: [
-        { value: 'website', label: 'Website' },
-        { value: 'referral', label: 'Referral' },
-        { value: 'facebook', label: 'Facebook' },
-        { value: 'instagram', label: 'Instagram' },
-        { value: 'google', label: 'Google Ads' },
-        { value: 'walk_in', label: 'Walk-in' },
-        { value: 'other', label: 'Other' }
-      ]
-    },
-    {
-      field: 'assigned_to',
-      label: 'Assigned To',
-      type: 'user_select'
-    },
-    {
-      field: 'builder_id',
-      label: 'Builder',
-      type: 'builder'
-    },
-    {
-      field: 'property_type',
-      label: 'Property Type',
-      type: 'multi_select',
-      options: [
-        { value: 'apartment', label: 'Apartment' },
-        { value: 'villa', label: 'Villa' },
-        { value: 'plot', label: 'Plot' },
-        { value: 'commercial', label: 'Commercial' }
-      ]
-    },
-    {
-      field: 'budget_range',
-      label: 'Budget Range (Lakhs)',
-      type: 'number_range'
-    },
-    {
-      field: 'city',
-      label: 'City',
-      type: 'text'
-    },
-    {
-      field: 'batch_name',
-      label: 'Batch Name',
-      type: 'text'
-    }
-  ]
+  date_range: { 
+    label: 'Date Range', 
+    type: 'date_preset',
+    options: [
+      { value: 'today', label: 'Today' },
+      { value: 'yesterday', label: 'Yesterday' },
+      { value: 'this_week', label: 'This Week' },
+      { value: 'this_month', label: 'This Month' },
+      { value: 'last_7_days', label: 'Last 7 Days' },
+      { value: 'last_30_days', label: 'Last 30 Days' }
+    ]
+  },
+  stage: { 
+    label: 'Lead Stage', 
+    type: 'multi_select',
+    options: [
+      { value: 'new', label: 'New' },
+      { value: 'contacted', label: 'Contacted' },
+      { value: 'screening', label: 'Screening' },
+      { value: 'qualified', label: 'Qualified' },
+      { value: 'proposal', label: 'Proposal' },
+      { value: 'negotiation', label: 'Negotiation' },
+      { value: 'site_visit', label: 'Site Visit' },
+      { value: 'agreement', label: 'Agreement' },
+      { value: 'payment', label: 'Payment' },
+      { value: 'closed_won', label: 'Closed Won' },
+      { value: 'lost', label: 'Lost' },
+      { value: 'cold', label: 'Cold' }
+    ]
+  },
+  source: { 
+    label: 'Source', 
+    type: 'multi_select',
+    options: [
+      { value: 'walkin', label: 'Walk-in' },
+      { value: 'call', label: 'Call' },
+      { value: 'referral', label: 'Referral' },
+      { value: 'website', label: 'Website' },
+      { value: 'facebook', label: 'Facebook' },
+      { value: 'instagram', label: 'Instagram' }
+    ]
+  },
+  assigned_to: { 
+    label: 'Assigned To', 
+    type: 'user_multi_select'
+  },
+  builder_id: {
+    label: 'Builder',
+    type: 'builder_select'
+  },
+  property_type: { 
+    label: 'Property Type', 
+    type: 'multi_select',
+    options: [
+      { value: 'apartment', label: 'Apartment' },
+      { value: 'villa', label: 'Villa' },
+      { value: 'plot', label: 'Plot' },
+      { value: 'commercial', label: 'Commercial' }
+    ]
+  },
+  budget: {
+    label: 'Budget Range',
+    type: 'number_range',
+    placeholder: { min: 'Min budget', max: 'Max budget' }
+  },
+  city: {
+    label: 'City',
+    type: 'text'
+  },
+  batch_name: {
+    label: 'Batch Name',
+    type: 'text'
+  }
 };
 
+// Sales Activity Filters
 export const SALES_ACTIVITY_FILTERS = {
-  module: 'sales_activity',
-  title: 'Sales Activity Filters',
-  filters: [
-    {
-      field: 'date_range',
-      label: 'Date Range',
-      type: 'date_preset'
-    },
-    {
-      field: 'activity_type',
-      label: 'Activity Type',
-      type: 'multi_select',
-      options: [
-        { value: 'call', label: 'Call' },
-        { value: 'meeting', label: 'Meeting' },
-        { value: 'site_visit', label: 'Site Visit' },
-        { value: 'follow_up', label: 'Follow-up' },
-        { value: 'closure', label: 'Closure' },
-        { value: 'walk_in', label: 'Walk-in' }
-      ]
-    },
-    {
-      field: 'sales_member',
-      label: 'Sales Member',
-      type: 'user_select'
-    },
-    {
-      field: 'builder_verification_status',
-      label: 'Builder Verification',
-      type: 'select',
-      options: [
-        { value: 'pending', label: 'Pending' },
-        { value: 'verified', label: 'Verified' },
-        { value: 'rejected', label: 'Rejected' }
-      ]
-    },
-    {
-      field: 'approval_status',
-      label: 'Approval Status',
-      type: 'select',
-      options: [
-        { value: 'pending', label: 'Pending' },
-        { value: 'approved', label: 'Approved' },
-        { value: 'rejected', label: 'Rejected' }
-      ]
-    },
-    {
-      field: 'project_id',
-      label: 'Project',
-      type: 'project'
-    }
-  ]
+  date_range: { 
+    label: 'Date Range', 
+    type: 'date_preset',
+    options: [
+      { value: 'today', label: 'Today' },
+      { value: 'yesterday', label: 'Yesterday' },
+      { value: 'this_week', label: 'This Week' },
+      { value: 'this_month', label: 'This Month' },
+      { value: 'last_7_days', label: 'Last 7 Days' },
+      { value: 'last_30_days', label: 'Last 30 Days' }
+    ]
+  },
+  activity_type: { 
+    label: 'Activity Type', 
+    type: 'multi_select',
+    options: [
+      { value: 'walk_in', label: 'Walk-In' },
+      { value: 'closure', label: 'Closure' }
+    ]
+  },
+  sales_member: { 
+    label: 'Sales Member', 
+    type: 'user_multi_select'
+  },
+  builder_verification_status: {
+    label: 'Builder Verification',
+    type: 'single_select',
+    options: [
+      { value: 'pending', label: 'Pending' },
+      { value: 'verified', label: 'Verified' },
+      { value: 'not_verified', label: 'Not Verified' }
+    ]
+  },
+  approval_status: {
+    label: 'Approval Status',
+    type: 'single_select',
+    options: [
+      { value: 'pending', label: 'Pending' },
+      { value: 'approved', label: 'Approved' },
+      { value: 'changes_requested', label: 'Changes Requested' },
+      { value: 'pending_assignment', label: 'Pending Assignment' }
+    ]
+  },
+  project_id: {
+    label: 'Project',
+    type: 'project_select'
+  }
 };
 
+// Inventory Filters
 export const INVENTORY_FILTERS = {
-  module: 'inventory',
-  title: 'Inventory Filters',
-  filters: [
-    {
-      field: 'project_id',
-      label: 'Project',
-      type: 'project'
-    },
-    {
-      field: 'builder_id',
-      label: 'Builder',
-      type: 'builder'
-    },
-    {
-      field: 'unit_type',
-      label: 'Unit Type',
-      type: 'multi_select',
-      options: [
-        { value: '1bhk', label: '1 BHK' },
-        { value: '2bhk', label: '2 BHK' },
-        { value: '3bhk', label: '3 BHK' },
-        { value: '4bhk', label: '4 BHK' },
-        { value: 'villa', label: 'Villa' },
-        { value: 'plot', label: 'Plot' }
-      ]
-    },
-    {
-      field: 'price_range',
-      label: 'Price Range (Lakhs)',
-      type: 'number_range'
-    },
-    {
-      field: 'availability_status',
-      label: 'Availability',
-      type: 'multi_select',
-      options: [
-        { value: 'available', label: 'Available' },
-        { value: 'sold', label: 'Sold' },
-        { value: 'blocked', label: 'Blocked' },
-        { value: 'reserved', label: 'Reserved' }
-      ]
-    }
-  ]
+  project_id: {
+    label: 'Project',
+    type: 'project_select'
+  },
+  builder_id: {
+    label: 'Builder',
+    type: 'builder_select'
+  },
+  unit_type: {
+    label: 'Unit Type',
+    type: 'multi_select',
+    options: [
+      { value: 'apartment', label: 'Apartment' },
+      { value: 'villa', label: 'Villa' },
+      { value: 'plot', label: 'Plot' },
+      { value: 'commercial', label: 'Commercial' }
+    ]
+  },
+  price_range: {
+    label: 'Price Range',
+    type: 'number_range',
+    placeholder: { min: 'Min price', max: 'Max price' }
+  },
+  status: {
+    label: 'Availability',
+    type: 'multi_select',
+    options: [
+      { value: 'available', label: 'Available' },
+      { value: 'sold', label: 'Sold' },
+      { value: 'on_hold', label: 'On Hold' }
+    ]
+  }
 };
 
+// Meeting Filters
 export const MEETING_FILTERS = {
-  module: 'meetings',
-  title: 'Meeting Filters',
-  filters: [
-    {
-      field: 'date_range',
-      label: 'Date Range',
-      type: 'date_preset'
-    },
-    {
-      field: 'status',
-      label: 'Status',
-      type: 'multi_select',
-      options: [
-        { value: 'scheduled', label: 'Scheduled' },
-        { value: 'in_progress', label: 'In Progress' },
-        { value: 'completed', label: 'Completed' },
-        { value: 'cancelled', label: 'Cancelled' }
-      ]
-    },
-    {
-      field: 'participants',
-      label: 'Participants',
-      type: 'user_select'
-    },
-    {
-      field: 'project_id',
-      label: 'Related Project',
-      type: 'project'
-    }
-  ]
+  date_range: { 
+    label: 'Date Range', 
+    type: 'date_preset',
+    options: [
+      { value: 'today', label: 'Today' },
+      { value: 'tomorrow', label: 'Tomorrow' },
+      { value: 'this_week', label: 'This Week' },
+      { value: 'this_month', label: 'This Month' }
+    ]
+  },
+  status: {
+    label: 'Status',
+    type: 'multi_select',
+    options: [
+      { value: 'scheduled', label: 'Scheduled' },
+      { value: 'in_progress', label: 'In Progress' },
+      { value: 'completed', label: 'Completed' },
+      { value: 'cancelled', label: 'Cancelled' }
+    ]
+  },
+  participants: {
+    label: 'Participants',
+    type: 'user_multi_select'
+  },
+  project_id: {
+    label: 'Related Project',
+    type: 'project_select'
+  }
 };
 
+// Activity Log Filters
 export const ACTIVITY_LOG_FILTERS = {
-  module: 'activity_logs',
-  title: 'Activity Log Filters',
-  filters: [
-    {
-      field: 'date_range',
-      label: 'Date Range',
-      type: 'date_preset'
-    },
-    {
-      field: 'action',
-      label: 'Action Type',
-      type: 'multi_select',
-      options: [
-        { value: 'created', label: 'Created' },
-        { value: 'updated', label: 'Updated' },
-        { value: 'deleted', label: 'Deleted' },
-        { value: 'status_changed', label: 'Status Changed' },
-        { value: 'assigned', label: 'Assigned' },
-        { value: 'commented', label: 'Commented' }
-      ]
-    },
-    {
-      field: 'actor_email',
-      label: 'Performed By',
-      type: 'user_select'
-    },
-    {
-      field: 'project_id',
-      label: 'Project',
-      type: 'project'
-    }
-  ]
+  date_range: { 
+    label: 'Date Range', 
+    type: 'date_preset',
+    options: [
+      { value: 'today', label: 'Today' },
+      { value: 'yesterday', label: 'Yesterday' },
+      { value: 'this_week', label: 'This Week' },
+      { value: 'this_month', label: 'This Month' },
+      { value: 'last_7_days', label: 'Last 7 Days' }
+    ]
+  },
+  action: {
+    label: 'Action Type',
+    type: 'multi_select',
+    options: [
+      { value: 'created', label: 'Created' },
+      { value: 'updated', label: 'Updated' },
+      { value: 'deleted', label: 'Deleted' },
+      { value: 'commented', label: 'Commented' },
+      { value: 'assigned', label: 'Assigned' },
+      { value: 'status_changed', label: 'Status Changed' }
+    ]
+  },
+  actor_email: {
+    label: 'Performed By',
+    type: 'user_multi_select'
+  },
+  project_id: {
+    label: 'Project',
+    type: 'project_select'
+  }
+};
+
+// Marketing Filters
+export const MARKETING_FILTERS = {
+  date_range: { 
+    label: 'Date Range', 
+    type: 'date_preset',
+    options: [
+      { value: 'today', label: 'Today' },
+      { value: 'this_week', label: 'This Week' },
+      { value: 'this_month', label: 'This Month' },
+      { value: 'last_7_days', label: 'Last 7 Days' },
+      { value: 'last_30_days', label: 'Last 30 Days' }
+    ]
+  },
+  status: { 
+    label: 'Status', 
+    type: 'multi_select',
+    options: [
+      { value: 'editing', label: 'Editing' },
+      { value: 'review', label: 'Review' },
+      { value: 'revision', label: 'Revision' },
+      { value: 'compliance', label: 'Compliance' },
+      { value: 'compliance_revision', label: 'Compliance Revision' },
+      { value: 'approved', label: 'Approved' },
+      { value: 'published', label: 'Published' },
+      { value: 'tracking', label: 'Tracking' },
+      { value: 'closed', label: 'Closed' }
+    ]
+  },
+  task_type: { 
+    label: 'Content Type', 
+    type: 'multi_select',
+    options: [
+      { value: 'video', label: 'Video' },
+      { value: 'flyer', label: 'Flyer' },
+      { value: 'poster', label: 'Poster' },
+      { value: 'social_post', label: 'Social Post' },
+      { value: 'article', label: 'Article' },
+      { value: 'other', label: 'Other' }
+    ]
+  },
+  assignee_email: { 
+    label: 'Assignee', 
+    type: 'user_multi_select'
+  },
+  reviewer_email: { 
+    label: 'Reviewer', 
+    type: 'user_multi_select'
+  },
+  platforms: {
+    label: 'Platforms',
+    type: 'multi_select',
+    options: [
+      { value: 'youtube', label: 'YouTube' },
+      { value: 'instagram', label: 'Instagram' },
+      { value: 'facebook', label: 'Facebook' },
+      { value: 'twitter', label: 'Twitter' },
+      { value: 'linkedin', label: 'LinkedIn' },
+      { value: 'tiktok', label: 'TikTok' }
+    ]
+  }
 };
