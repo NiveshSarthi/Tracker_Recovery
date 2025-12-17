@@ -49,19 +49,53 @@ export default function Sprints() {
   const [deletingSprint, setDeletingSprint] = useState(null);
   const [selectedProjectId, setSelectedProjectId] = useState(projectId || null);
 
+  const [user, setUser] = React.useState(null);
+
+  React.useEffect(() => {
+    const fetchUser = async () => {
+      try {
+        const userData = await base44.auth.me();
+        setUser(userData);
+      } catch (e) {}
+    };
+    fetchUser();
+  }, []);
+
   const { data: projects = [] } = useQuery({
     queryKey: ['all-projects'],
-    queryFn: () => base44.entities.Project.list(),
+    queryFn: () => base44.entities.Project.list('-updated_date', 2000),
+    enabled: !!user,
   });
 
   const project = projectId ? projects.find(p => p.id === projectId) : null;
 
-  const { data: sprints = [], isLoading } = useQuery({
+  // Filter projects based on user permissions
+  const visibleProjects = React.useMemo(() => {
+    if (!user) return [];
+    if (user.role === 'admin') return projects;
+    
+    // Show projects where user is owner or member
+    return projects.filter(p => 
+      p.owner_email === user.email || 
+      (p.members && p.members.includes(user.email))
+    );
+  }, [projects, user]);
+
+  const visibleProjectIds = visibleProjects.map(p => p.id);
+
+  const { data: allSprints = [], isLoading } = useQuery({
     queryKey: ['sprints', projectId],
     queryFn: () => projectId 
-      ? base44.entities.Sprint.filter({ project_id: projectId }, '-created_date', 1000)
-      : base44.entities.Sprint.list('-created_date', 1000),
+      ? base44.entities.Sprint.filter({ project_id: projectId }, '-created_date', 2000)
+      : base44.entities.Sprint.list('-created_date', 2000),
+    enabled: !!user,
   });
+
+  // Filter sprints to only show those from visible projects
+  const sprints = React.useMemo(() => {
+    if (user?.role === 'admin') return allSprints;
+    return allSprints.filter(s => visibleProjectIds.includes(s.project_id));
+  }, [allSprints, visibleProjectIds, user]);
 
   const { data: allTasks = [] } = useQuery({
     queryKey: ['all-tasks-for-sprints', projectId],
@@ -250,7 +284,7 @@ export default function Sprints() {
         <Button 
           onClick={() => setShowCreateDialog(true)}
           className="bg-indigo-600 hover:bg-indigo-700"
-          disabled={projects.length === 0}
+          disabled={visibleProjects.length === 0}
         >
           <Plus className="w-4 h-4 mr-2" />
           Create Sprint
@@ -300,12 +334,14 @@ export default function Sprints() {
           <Target className="w-12 h-12 text-slate-300 mx-auto mb-4" />
           <h3 className="text-lg font-medium text-slate-900 mb-2">No sprints yet</h3>
           <p className="text-slate-500 mb-6">Create your first sprint to start planning</p>
-          <Button onClick={() => setShowCreateDialog(true)} disabled={projects.length === 0}>
+          <Button onClick={() => setShowCreateDialog(true)} disabled={visibleProjects.length === 0}>
             <Plus className="w-4 h-4 mr-2" />
             Create Sprint
           </Button>
-          {projects.length === 0 && (
-            <p className="text-sm text-slate-400 mt-2">Create a project first</p>
+          {visibleProjects.length === 0 && (
+            <p className="text-sm text-slate-400 mt-2">
+              {user?.role === 'admin' ? 'Create a project first' : 'No accessible projects'}
+            </p>
           )}
         </div>
       )}
@@ -320,7 +356,7 @@ export default function Sprints() {
         }}
         sprint={editingSprint}
         projectId={selectedProjectId || projectId}
-        projects={projects}
+        projects={visibleProjects}
         onProjectChange={setSelectedProjectId}
         onSave={(data) => {
           if (editingSprint) {
