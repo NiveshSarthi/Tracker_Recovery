@@ -1173,7 +1173,7 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
                  </div>
                  </div>
 
-        <DialogFooter className="p-5 border-t bg-gradient-to-r from-slate-50 to-slate-100">
+                 <DialogFooter className="p-5 border-t bg-gradient-to-r from-slate-50 to-slate-100">
            <div className="flex justify-between w-full items-center">
               <div className="flex items-center gap-2 text-xs text-slate-500">
                  <History className="w-3.5 h-3.5" />
