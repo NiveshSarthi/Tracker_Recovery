@@ -16,7 +16,7 @@ import { Separator } from '@/components/ui/separator';
 import { 
   Upload, FileText, Film, Image as ImageIcon, Music, 
   History, CheckCircle, AlertCircle, Send, User, Activity,
-  Link as LinkIcon, Paperclip, X
+  Link as LinkIcon, Paperclip, X, Tag as TagIcon
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
@@ -53,6 +53,7 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
     description: '',
     status: 'editing',
     platforms: [],
+    tags: [],
     assignee_email: user?.email,
     reviewer_email: '',
     compliance_email: '',
@@ -73,6 +74,8 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
   const [pendingStatusChange, setPendingStatusChange] = useState(null);
   const [attachments, setAttachments] = useState([]);
   const [uploadingFile, setUploadingFile] = useState(false);
+  const [tagInput, setTagInput] = useState('');
+  const [showTagSuggestions, setShowTagSuggestions] = useState(false);
   const fileInputRef = React.useRef(null);
   const commentInputRef = React.useRef(null);
 
@@ -126,11 +129,36 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
     enabled: !!task?.related_task_id
   });
 
+  // Fetch existing tags from all marketing tasks
+  const { data: allTasks = [] } = useQuery({
+    queryKey: ['all-marketing-tasks-tags'],
+    queryFn: () => base44.entities.MarketingTask.list('-created_date', 1000),
+  });
+
+  const existingTags = React.useMemo(() => {
+    const tagSet = new Set();
+    allTasks.forEach(t => {
+      if (t.tags && Array.isArray(t.tags)) {
+        t.tags.forEach(tag => tagSet.add(tag));
+      }
+    });
+    return Array.from(tagSet);
+  }, [allTasks]);
+
+  const filteredTagSuggestions = React.useMemo(() => {
+    if (!tagInput.trim()) return [];
+    return existingTags.filter(tag => 
+      tag.toLowerCase().includes(tagInput.toLowerCase()) &&
+      !formData.tags.includes(tag)
+    );
+  }, [tagInput, existingTags, formData.tags]);
+
   useEffect(() => {
     if (task) {
       setFormData({
         ...task,
         platforms: task.platforms || [],
+        tags: task.tags || [],
         files: task.files || { video: '', thumbnail: '', script: '', license: '' },
         metrics: task.metrics || { views: 0, likes: 0, ctr: 0 }
       });
@@ -739,6 +767,86 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
                         );
                       })}
                    </div>
+                 </div>
+
+                 {/* Tags Card */}
+                 <div className="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+                   <div className="flex items-center gap-2 mb-4">
+                     <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center">
+                       <TagIcon className="w-4 h-4 text-white" />
+                     </div>
+                     <h3 className="font-semibold text-slate-900">Campaign Tags</h3>
+                   </div>
+
+                   {/* Selected Tags */}
+                   {formData.tags.length > 0 && (
+                     <div className="flex flex-wrap gap-2 mb-3">
+                       {formData.tags.map((tag, idx) => (
+                         <Badge key={idx} className="bg-emerald-100 text-emerald-700 border-emerald-200 px-3 py-1 text-sm flex items-center gap-1.5">
+                           {tag}
+                           {canAction && (
+                             <button
+                               onClick={() => {
+                                 const newTags = formData.tags.filter((_, i) => i !== idx);
+                                 setFormData({...formData, tags: newTags});
+                               }}
+                               className="hover:text-red-600 transition-colors"
+                             >
+                               <X className="w-3 h-3" />
+                             </button>
+                           )}
+                         </Badge>
+                       ))}
+                     </div>
+                   )}
+
+                   {/* Tag Input */}
+                   {canAction && (
+                     <div className="relative">
+                       <Input
+                         value={tagInput}
+                         onChange={(e) => {
+                           setTagInput(e.target.value);
+                           setShowTagSuggestions(true);
+                         }}
+                         onKeyDown={(e) => {
+                           if (e.key === 'Enter' && tagInput.trim()) {
+                             e.preventDefault();
+                             const newTag = tagInput.trim();
+                             if (!formData.tags.includes(newTag)) {
+                               setFormData({...formData, tags: [...formData.tags, newTag]});
+                             }
+                             setTagInput('');
+                             setShowTagSuggestions(false);
+                           }
+                         }}
+                         placeholder="Type tag and press Enter..."
+                         className="border-slate-300 focus:border-emerald-500 focus:ring-emerald-500"
+                       />
+
+                       {/* Tag Suggestions */}
+                       {showTagSuggestions && filteredTagSuggestions.length > 0 && (
+                         <div className="absolute z-10 w-full mt-1 bg-white border border-slate-200 rounded-lg shadow-lg max-h-40 overflow-y-auto">
+                           {filteredTagSuggestions.map((tag, idx) => (
+                             <button
+                               key={idx}
+                               onClick={() => {
+                                 if (!formData.tags.includes(tag)) {
+                                   setFormData({...formData, tags: [...formData.tags, tag]});
+                                 }
+                                 setTagInput('');
+                                 setShowTagSuggestions(false);
+                               }}
+                               className="w-full text-left px-3 py-2 hover:bg-emerald-50 transition-colors text-sm flex items-center gap-2"
+                             >
+                               <TagIcon className="w-3 h-3 text-emerald-600" />
+                               {tag}
+                             </button>
+                           ))}
+                         </div>
+                       )}
+                     </div>
+                   )}
                  </div>
                 
                 {/* Project Assets Card */}
