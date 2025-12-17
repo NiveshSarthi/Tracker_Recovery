@@ -522,19 +522,9 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
         </div>
         
         <div className="flex-1 overflow-hidden flex flex-col md:flex-row" style={{ minHeight: 0 }}>
-           {/* LEFT PANEL: TABS + FORM */}
-           <div className="flex-1 flex flex-col overflow-hidden bg-slate-50/50">
-              <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col overflow-hidden">
-                 <TabsList className="w-full rounded-none border-b bg-white p-0 h-12 flex-shrink-0">
-                    <TabsTrigger value="details" className="flex-1 rounded-none border-b-2 border-transparent data-[state=active]:border-indigo-600 data-[state=active]:bg-transparent">Details</TabsTrigger>
-                    <TabsTrigger value="description" className="flex-1 rounded-none border-b-2 border-transparent data-[state=active]:border-indigo-600 data-[state=active]:bg-transparent">Description</TabsTrigger>
-                    <TabsTrigger value="comments" className="flex-1 rounded-none border-b-2 border-transparent data-[state=active]:border-indigo-600 data-[state=active]:bg-transparent">Discussion</TabsTrigger>
-                    <TabsTrigger value="activity" className="flex-1 rounded-none border-b-2 border-transparent data-[state=active]:border-indigo-600 data-[state=active]:bg-transparent">Activity Log</TabsTrigger>
-                 </TabsList>
-
-                 <TabsContent value="details" className="flex-1 p-0 !mt-0 overflow-hidden data-[state=active]:flex" style={{ display: 'flex', flexDirection: 'column' }}>
-                    <ScrollArea className="flex-1 p-6" style={{ height: '100%' }}>
-                       <div className="space-y-6">
+           {/* LEFT PANEL: FORM */}
+           <ScrollArea className="flex-1 p-6 pt-4 bg-slate-50/50" style={{ height: '100%' }}>
+              <div className="space-y-6">
                  {/* Campaign Info Card */}
                  <div className="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
                    <div className="flex items-center gap-2 mb-4">
@@ -849,10 +839,18 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
                 )}
 
               </div>
-                </ScrollArea>
-              </TabsContent>
+           </ScrollArea>
 
-              <TabsContent value="description" className="flex-1 p-0 !mt-0 data-[state=active]:flex" style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
+           {/* RIGHT PANEL: COMMENTS & HISTORY */}
+           <div className="w-full md:w-[350px] border-l flex flex-col bg-slate-50/50">
+              <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col">
+                 <TabsList className="w-full rounded-none border-b bg-transparent p-0 h-10">
+                    <TabsTrigger value="details" className="flex-1 rounded-none border-b-2 border-transparent data-[state=active]:border-indigo-600 data-[state=active]:bg-transparent">Description</TabsTrigger>
+                    <TabsTrigger value="comments" className="flex-1 rounded-none border-b-2 border-transparent data-[state=active]:border-indigo-600 data-[state=active]:bg-transparent">Discussion</TabsTrigger>
+                    <TabsTrigger value="activity" className="flex-1 rounded-none border-b-2 border-transparent data-[state=active]:border-indigo-600 data-[state=active]:bg-transparent">Activity Log</TabsTrigger>
+                 </TabsList>
+
+                 <TabsContent value="details" className="flex-1 p-0 !mt-0 data-[state=active]:flex" style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
                     <div className="marketing-quill-wrapper">
                       <style>{`
                         .marketing-quill-wrapper {
@@ -910,9 +908,10 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
                         }}
                         placeholder={canAction ? "Write campaign brief, script, and details..." : "No description provided."}
                       />
-                    </TabsContent>
-
-                    <TabsContent value="comments" className="flex-1 flex flex-col !mt-0 p-0 h-full overflow-hidden data-[state=active]:flex bg-gradient-to-b from-slate-50 to-white">
+                    </div>
+                 </TabsContent>
+                 
+                 <TabsContent value="comments" className="flex-1 flex flex-col !mt-0 p-0 h-full overflow-hidden data-[state=active]:flex bg-gradient-to-b from-slate-50 to-white">
                     <ScrollArea className="flex-1 p-5">
                         <div className="space-y-6 max-w-2xl">
                             {comments.length === 0 ? (
