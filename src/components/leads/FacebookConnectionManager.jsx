@@ -135,7 +135,7 @@ export default function FacebookConnectionManager() {
               <li>Go to <a href="https://developers.facebook.com/tools/explorer" target="_blank" className="underline font-medium">Facebook Graph API Explorer</a></li>
               <li>Select your App from dropdown (or create one)</li>
               <li>Click "Generate Access Token"</li>
-              <li>Grant these permissions: <code className="bg-amber-100 px-1 py-0.5 rounded text-[10px]">pages_show_list, leads_retrieval, pages_manage_metadata</code></li>
+              <li>Grant these permissions: <code className="bg-amber-100 px-1 py-0.5 rounded text-[10px]">pages_show_list, leads_retrieval, pages_manage_ads, pages_manage_metadata</code></li>
               <li>Select your Facebook Page</li>
               <li>Copy the generated token</li>
               <li>Add it as FACEBOOK_PAGE_ACCESS_TOKEN in Dashboard Settings</li>
