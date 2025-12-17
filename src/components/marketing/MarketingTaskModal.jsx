@@ -58,7 +58,9 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
     compliance_email: '',
     publisher_email: '',
     analytics_email: '',
+    cameraman_email: '',
     version: 1,
+    shoot_date: '',
     due_date: '',
     files: { video: '', thumbnail: '', script: '', license: '' },
     metrics: { views: 0, likes: 0, ctr: 0 }
@@ -533,34 +535,58 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
                      </div>
                      <h3 className="font-semibold text-slate-900">Campaign Details</h3>
                    </div>
-                   <div className="grid grid-cols-3 gap-4">
-                      <div className="col-span-2 space-y-2">
-                          <Label className="text-xs font-medium text-slate-600">Campaign Name</Label>
-                          <Input 
-                              value={formData.campaign_name} 
-                              onChange={(e) => setFormData({...formData, campaign_name: e.target.value})}
-                              placeholder="e.g. Summer Product Launch Campaign"
-                              disabled={!canAction}
-                              className="border-slate-300 focus:border-indigo-500 focus:ring-indigo-500"
-                          />
+                   <div className="space-y-4">
+                      <div className="grid grid-cols-3 gap-4">
+                        <div className="col-span-2 space-y-2">
+                            <Label className="text-xs font-medium text-slate-600">Campaign Name</Label>
+                            <Input 
+                                value={formData.campaign_name} 
+                                onChange={(e) => setFormData({...formData, campaign_name: e.target.value})}
+                                placeholder="e.g. Summer Product Launch Campaign"
+                                disabled={!canAction}
+                                className="border-slate-300 focus:border-indigo-500 focus:ring-indigo-500"
+                            />
+                        </div>
+                        <div className="space-y-2">
+                            <Label className="text-xs font-medium text-slate-600">Content Type</Label>
+                            <Select 
+                                value={formData.task_type} 
+                                onValueChange={(v) => setFormData({...formData, task_type: v})}
+                                disabled={!canAction}
+                            >
+                               <SelectTrigger className="border-slate-300"><SelectValue placeholder="Type" /></SelectTrigger>
+                               <SelectContent>
+                                  <SelectItem value="video">🎥 Video</SelectItem>
+                                  <SelectItem value="flyer">📄 Flyer</SelectItem>
+                                  <SelectItem value="poster">🖼️ Poster</SelectItem>
+                                  <SelectItem value="social_post">📱 Social Post</SelectItem>
+                                  <SelectItem value="article">📝 Article</SelectItem>
+                                  <SelectItem value="other">✨ Other</SelectItem>
+                               </SelectContent>
+                            </Select>
+                        </div>
                       </div>
-                      <div className="space-y-2">
-                          <Label className="text-xs font-medium text-slate-600">Content Type</Label>
-                          <Select 
-                              value={formData.task_type} 
-                              onValueChange={(v) => setFormData({...formData, task_type: v})}
-                              disabled={!canAction}
-                          >
-                             <SelectTrigger className="border-slate-300"><SelectValue placeholder="Type" /></SelectTrigger>
-                             <SelectContent>
-                                <SelectItem value="video">🎥 Video</SelectItem>
-                                <SelectItem value="flyer">📄 Flyer</SelectItem>
-                                <SelectItem value="poster">🖼️ Poster</SelectItem>
-                                <SelectItem value="social_post">📱 Social Post</SelectItem>
-                                <SelectItem value="article">📝 Article</SelectItem>
-                                <SelectItem value="other">✨ Other</SelectItem>
-                             </SelectContent>
-                          </Select>
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                          <Label className="text-xs font-medium text-slate-600">📅 Shoot Date</Label>
+                          <Input 
+                            type="date"
+                            value={formData.shoot_date || ''}
+                            onChange={(e) => setFormData({...formData, shoot_date: e.target.value})}
+                            disabled={!canAction}
+                            className="border-slate-300 focus:border-indigo-500 focus:ring-indigo-500"
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label className="text-xs font-medium text-slate-600">🎯 Due Date</Label>
+                          <Input 
+                            type="date"
+                            value={formData.due_date || ''}
+                            onChange={(e) => setFormData({...formData, due_date: e.target.value})}
+                            disabled={!canAction}
+                            className="border-slate-300 focus:border-indigo-500 focus:ring-indigo-500"
+                          />
+                        </div>
                       </div>
                    </div>
                  </div>
@@ -634,7 +660,7 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
                             </SelectContent>
                          </Select>
                       </div>
-                      <div className="space-y-2 col-span-2">
+                      <div className="space-y-2">
                          <Label className="text-xs font-medium text-slate-600 flex items-center gap-1.5">
                            📊 Analytics (Performance)
                          </Label>
@@ -649,8 +675,23 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
                             </SelectContent>
                          </Select>
                       </div>
-                    </div>
-                 </div>
+                      <div className="space-y-2">
+                         <Label className="text-xs font-medium text-slate-600 flex items-center gap-1.5">
+                           🎥 Camera Man
+                         </Label>
+                         <Select 
+                             value={formData.cameraman_email} 
+                             onValueChange={(v) => setFormData({...formData, cameraman_email: v})}
+                             disabled={!canAction}
+                         >
+                            <SelectTrigger className="border-slate-300"><SelectValue placeholder="Select Camera Man" /></SelectTrigger>
+                            <SelectContent>
+                               {filteredUsers.map(u => <SelectItem key={u.email} value={u.email}>{u.full_name || u.email}</SelectItem>)}
+                            </SelectContent>
+                         </Select>
+                      </div>
+                      </div>
+                      </div>
 
                  {/* Platforms Card */}
                  <div className="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
