@@ -45,23 +45,42 @@ export default function MarketingTaskCard({ task, onClick }) {
   // Progress Calculation
   const progress = PROGRESS_MAP[task.status] || 0;
   const isOverdue = task.due_date && isPast(new Date(task.due_date)) && !isToday(new Date(task.due_date));
+  const isDueToday = task.due_date && isToday(new Date(task.due_date));
+  const isPending = task.status !== 'closed' && (isOverdue || isDueToday);
 
   return (
     <motion.div
       whileHover={{ scale: 1.02, y: -2 }}
       transition={{ type: 'spring', stiffness: 300 }}
+      className={isPending ? 'ring-2 ring-offset-2 rounded-lg' : ''}
+      style={{
+        ringColor: isOverdue ? '#dc2626' : '#f59e0b'
+      }}
     >
       <Card 
-        className="hover:shadow-lg transition-all cursor-pointer border-l-4 group relative overflow-hidden"
+        className={`hover:shadow-lg transition-all cursor-pointer border-l-4 group relative overflow-hidden ${
+          isPending ? (isOverdue ? 'bg-red-50/50 border-red-500' : 'bg-amber-50/50 border-amber-500') : ''
+        }`}
         style={{ 
-          borderLeftColor: 
-            task.status.includes('revision') ? '#f97316' : 
-            task.status === 'approved' ? '#eab308' :
-            task.status === 'published' ? '#10b981' : 
-            '#6366f1'
+          borderLeftColor: isPending 
+            ? (isOverdue ? '#dc2626' : '#f59e0b')
+            : task.status.includes('revision') ? '#f97316' 
+            : task.status === 'approved' ? '#eab308'
+            : task.status === 'published' ? '#10b981' 
+            : '#6366f1'
         }}
         onClick={onClick}
       >
+        {isPending && (
+          <div className="absolute top-0 right-0">
+            <div className={`px-2 py-0.5 text-[10px] font-bold text-white flex items-center gap-1 ${
+              isOverdue ? 'bg-red-600' : 'bg-amber-600'
+            }`}>
+              <AlertTriangle className="w-3 h-3 animate-pulse" />
+              {isOverdue ? 'OVERDUE' : 'DUE TODAY'}
+            </div>
+          </div>
+        )}
         <CardContent className="p-3 space-y-3">
           <div className="flex justify-between items-start gap-2">
             <div className="space-y-1">
