@@ -129,23 +129,10 @@ export default function FacebookConnectionManager() {
             </div>
           </div>
 
-          {/* Warning Banner */}
-          <div className="bg-amber-50 border border-amber-300 rounded-lg p-4">
-            <div className="flex items-start gap-3">
-              <AlertCircle className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
-              <div className="space-y-2">
-                <div className="font-semibold text-amber-900">⚠️ Authorization Required</div>
-                <div className="text-xs text-amber-800 space-y-1">
-                  <p>Before connecting, you must authorize Facebook in Settings:</p>
-                  <ol className="list-decimal list-inside pl-2 space-y-0.5">
-                    <li>Go to Dashboard sidebar → Settings</li>
-                    <li>Click "Integrations" tab</li>
-                    <li>Find Facebook → Click "Authorize"</li>
-                    <li>Grant permissions when prompted</li>
-                    <li>Return here and click "Connect Facebook"</li>
-                  </ol>
-                </div>
-              </div>
+          {/* Info Banner */}
+          <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
+            <div className="text-xs text-blue-800">
+              ✓ Facebook Page Access Token configured. Click "Connect Facebook" to link your pages.
             </div>
           </div>
 

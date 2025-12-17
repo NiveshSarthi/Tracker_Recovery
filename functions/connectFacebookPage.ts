@@ -9,20 +9,12 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    // Get Facebook access token from connector
-    let accessToken;
-    try {
-      accessToken = await base44.asServiceRole.connectors.getAccessToken('facebook');
-    } catch (error) {
-      return Response.json({ 
-        error: 'Facebook connector not authorized. Please authorize Facebook in dashboard settings first.',
-        needsAuth: true 
-      }, { status: 400 });
-    }
+    // Get Facebook access token from secrets
+    const accessToken = Deno.env.get('FACEBOOK_PAGE_ACCESS_TOKEN');
     
     if (!accessToken) {
       return Response.json({ 
-        error: 'Facebook not connected. Please authorize Facebook in dashboard settings.',
+        error: 'FACEBOOK_PAGE_ACCESS_TOKEN not set. Please add it in dashboard settings.',
         needsAuth: true 
       }, { status: 400 });
     }
