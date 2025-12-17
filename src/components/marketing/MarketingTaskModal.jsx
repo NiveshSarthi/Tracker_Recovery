@@ -881,6 +881,7 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
                         .marketing-quill-fix .ql-editor {
                           min-height: 100% !important;
                           padding: 16px !important;
+                          padding-bottom: 80px !important;
                           cursor: text !important;
                         }
                         .marketing-quill-fix .ql-toolbar button svg,
