@@ -718,58 +718,50 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
                     <TabsTrigger value="activity" className="flex-1 rounded-none border-b-2 border-transparent data-[state=active]:border-indigo-600 data-[state=active]:bg-transparent">Activity Log</TabsTrigger>
                  </TabsList>
 
-                 <TabsContent value="details" className="absolute inset-0 !mt-0 data-[state=active]:flex flex-col">
-                    <style>{`
-                      [data-state=active].absolute.inset-0 {
-                        position: absolute;
-                        top: 40px;
-                        left: 0;
-                        right: 0;
-                        bottom: 0;
-                      }
-                      .marketing-description-editor {
-                        position: absolute;
-                        top: 0;
-                        left: 0;
-                        right: 0;
-                        bottom: 0;
-                        display: flex;
-                        flex-direction: column;
-                      }
-                      .marketing-description-editor .quill {
-                        display: flex;
-                        flex-direction: column;
-                        height: 100%;
-                      }
-                      .marketing-description-editor .ql-toolbar {
-                        flex-shrink: 0;
-                        border-top: none;
-                        border-left: none;
-                        border-right: none;
-                      }
-                      .marketing-description-editor .ql-container {
-                        flex: 1;
-                        overflow-y: auto;
-                        font-size: 14px;
-                        border: none;
-                        height: 100%;
-                      }
-                      .marketing-description-editor .ql-editor {
-                        height: 100%;
-                        padding: 16px;
-                        cursor: text;
-                      }
-                      .marketing-description-editor .ql-toolbar button svg,
-                      .marketing-description-editor .ql-toolbar span svg {
-                         width: 18px;
-                         height: 18px;
-                      }
-                    `}</style>
-                    <div className="marketing-description-editor bg-white">
+                 <TabsContent value="details" className="flex-1 p-0 !mt-0 flex flex-col data-[state=active]:flex" style={{ height: '100%' }}>
+                    <div className="flex-1 bg-white relative marketing-quill-fix" style={{ display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+                      <style>{`
+                        .marketing-quill-fix {
+                          display: flex !important;
+                          flex-direction: column !important;
+                          flex: 1 !important;
+                          min-height: 0 !important;
+                        }
+                        .marketing-quill-fix .quill {
+                          display: flex !important;
+                          flex-direction: column !important;
+                          flex: 1 !important;
+                          min-height: 0 !important;
+                        }
+                        .marketing-quill-fix .ql-toolbar {
+                          flex-shrink: 0 !important;
+                          border-top: none !important;
+                          border-left: none !important;
+                          border-right: none !important;
+                        }
+                        .marketing-quill-fix .ql-container {
+                          flex: 1 !important;
+                          overflow-y: auto !important;
+                          font-size: 14px !important;
+                          border: none !important;
+                          min-height: 0 !important;
+                        }
+                        .marketing-quill-fix .ql-editor {
+                          min-height: 100% !important;
+                          padding: 16px !important;
+                          cursor: text !important;
+                        }
+                        .marketing-quill-fix .ql-toolbar button svg,
+                        .marketing-quill-fix .ql-toolbar span svg {
+                           width: 18px !important;
+                           height: 18px !important;
+                        }
+                      `}</style>
                       <ReactQuill 
                         theme="snow"
                         value={formData.description}
                         onChange={(content) => setFormData({...formData, description: content})}
+                        style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}
                         readOnly={!canAction}
                         modules={{
                           toolbar: canAction ? [
