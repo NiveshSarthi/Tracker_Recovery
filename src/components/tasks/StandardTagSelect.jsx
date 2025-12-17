@@ -17,6 +17,12 @@ export default function StandardTagSelect({ selectedTags = [], onChange }) {
     queryFn: () => base44.entities.Task.list('-created_date', 1000),
   });
 
+  // Fetch Tag entity to check/create tags
+  const { data: tagEntities = [] } = useQuery({
+    queryKey: ['tags'],
+    queryFn: () => base44.entities.Tag.list('name'),
+  });
+
   // Extract unique tags from all tasks
   const existingTags = React.useMemo(() => {
     const tagSet = new Set();
@@ -37,17 +43,43 @@ export default function StandardTagSelect({ selectedTags = [], onChange }) {
     );
   }, [tagInput, existingTags, selectedTags]);
 
-  const handleAddTag = () => {
+  const handleAddTag = async () => {
     const trimmedTag = tagInput.trim();
     if (trimmedTag && !selectedTags.includes(trimmedTag)) {
+      // Add to Tag entity if it doesn't exist
+      const tagExists = tagEntities.some(t => t.name.toLowerCase() === trimmedTag.toLowerCase());
+      if (!tagExists) {
+        try {
+          await base44.entities.Tag.create({
+            name: trimmedTag,
+            color: '#6366F1' // Default color
+          });
+        } catch (error) {
+          // Ignore duplicate errors, tag might have been created by another user
+        }
+      }
+      
       onChange([...selectedTags, trimmedTag]);
       setTagInput('');
       setShowSuggestions(false);
     }
   };
 
-  const handleSelectSuggestion = (tag) => {
+  const handleSelectSuggestion = async (tag) => {
     if (!selectedTags.includes(tag)) {
+      // Add to Tag entity if it doesn't exist
+      const tagExists = tagEntities.some(t => t.name.toLowerCase() === tag.toLowerCase());
+      if (!tagExists) {
+        try {
+          await base44.entities.Tag.create({
+            name: tag,
+            color: '#6366F1'
+          });
+        } catch (error) {
+          // Ignore duplicate errors
+        }
+      }
+      
       onChange([...selectedTags, tag]);
     }
     setTagInput('');

@@ -135,6 +135,12 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
     queryFn: () => base44.entities.MarketingTask.list('-created_date', 1000),
   });
 
+  // Fetch Tag entity to check/create tags
+  const { data: tagEntities = [] } = useQuery({
+    queryKey: ['tags'],
+    queryFn: () => base44.entities.Tag.list('name'),
+  });
+
   const existingTags = React.useMemo(() => {
     const tagSet = new Set();
     allTasks.forEach(t => {
@@ -809,11 +815,23 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
                            setTagInput(e.target.value);
                            setShowTagSuggestions(true);
                          }}
-                         onKeyDown={(e) => {
+                         onKeyDown={async (e) => {
                            if (e.key === 'Enter' && tagInput.trim()) {
                              e.preventDefault();
                              const newTag = tagInput.trim();
                              if (!formData.tags.includes(newTag)) {
+                               // Add to Tag entity if it doesn't exist
+                               const tagExists = tagEntities.some(t => t.name.toLowerCase() === newTag.toLowerCase());
+                               if (!tagExists) {
+                                 try {
+                                   await base44.entities.Tag.create({
+                                     name: newTag,
+                                     color: '#10B981' // Emerald for marketing
+                                   });
+                                 } catch (error) {
+                                   // Ignore duplicate errors
+                                 }
+                               }
                                setFormData({...formData, tags: [...formData.tags, newTag]});
                              }
                              setTagInput('');
@@ -830,8 +848,20 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
                            {filteredTagSuggestions.map((tag, idx) => (
                              <button
                                key={idx}
-                               onClick={() => {
+                               onClick={async () => {
                                  if (!formData.tags.includes(tag)) {
+                                   // Add to Tag entity if it doesn't exist
+                                   const tagExists = tagEntities.some(t => t.name.toLowerCase() === tag.toLowerCase());
+                                   if (!tagExists) {
+                                     try {
+                                       await base44.entities.Tag.create({
+                                         name: tag,
+                                         color: '#10B981'
+                                       });
+                                     } catch (error) {
+                                       // Ignore duplicate errors
+                                     }
+                                   }
                                    setFormData({...formData, tags: [...formData.tags, tag]});
                                  }
                                  setTagInput('');
