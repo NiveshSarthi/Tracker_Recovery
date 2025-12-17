@@ -21,7 +21,9 @@ import {
   Sparkles,
   Plus,
   Upload,
-  Download
+  Download,
+  Trash2,
+  Users
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { Button } from '@/components/ui/button';
@@ -49,9 +51,20 @@ import FacebookWebhookInfo from '@/components/leads/FacebookWebhookInfo';
 import FacebookConnectionManager from '@/components/leads/FacebookConnectionManager';
 import FacebookSetupGuide from '@/components/leads/FacebookSetupGuide';
 import ImportLeadsDialog from '@/components/leads/ImportLeadsDialog';
+import AssignLeadsDialog from '@/components/leads/AssignLeadsDialog';
 import AdvancedFilterPanel from '@/components/filters/AdvancedFilterPanel';
 import FilterChips from '@/components/filters/FilterChips';
 import { LEAD_FILTERS } from '@/components/filters/filterConfigs';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import {
   Table,
   TableBody,
@@ -83,6 +96,8 @@ export default function LeadManagement() {
   const [importDialogOpen, setImportDialogOpen] = useState(false);
   const [advancedFilters, setAdvancedFilters] = useState({});
   const [showAdvancedFilter, setShowAdvancedFilter] = useState(false);
+  const [showAssignDialog, setShowAssignDialog] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   
   const queryClient = useQueryClient();
 
@@ -128,6 +143,27 @@ export default function LeadManagement() {
     mutationFn: (data) => base44.entities.RELeadActivity.create(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['lead-activities'] });
+    },
+  });
+
+  const deleteLeadMutation = useMutation({
+    mutationFn: async (leadId) => {
+      await base44.entities.Lead.delete(leadId);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['leads-management'] });
+      toast.success('Lead deleted successfully');
+    },
+  });
+
+  const bulkDeleteMutation = useMutation({
+    mutationFn: async (leadIds) => {
+      await Promise.all(leadIds.map(id => base44.entities.Lead.delete(id)));
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['leads-management'] });
+      toast.success(`${selectedLeads.length} lead(s) deleted successfully`);
+      setSelectedLeads([]);
     },
   });
 
@@ -363,6 +399,22 @@ export default function LeadManagement() {
               <Button size="sm" variant="outline" onClick={() => handleBulkAction('mark_contacted')}>
                 Mark Contacted
               </Button>
+              <Button 
+                size="sm" 
+                onClick={() => setShowAssignDialog(true)}
+                className="bg-indigo-600 hover:bg-indigo-700 text-white"
+              >
+                <Users className="w-4 h-4 mr-1" />
+                Assign
+              </Button>
+              <Button 
+                size="sm" 
+                variant="destructive"
+                onClick={() => setDeleteDialogOpen(true)}
+              >
+                <Trash2 className="w-4 h-4 mr-1" />
+                Delete
+              </Button>
               <Button size="sm" variant="outline" onClick={() => setSelectedLeads([])}>
                 Clear
               </Button>
@@ -520,6 +572,44 @@ export default function LeadManagement() {
         onOpenChange={setImportDialogOpen}
         salesUsers={users}
       />
+      
+      <AssignLeadsDialog
+        open={showAssignDialog}
+        onOpenChange={setShowAssignDialog}
+        selectedLeads={selectedLeads}
+        leads={leads}
+        salesUsers={users}
+        onSuccess={() => {
+          setSelectedLeads([]);
+          setShowAssignDialog(false);
+        }}
+      />
+
+      {/* Bulk Delete Confirmation Dialog */}
+      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete {selectedLeads.length} Lead{selectedLeads.length > 1 ? 's' : ''}</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete {selectedLeads.length} lead{selectedLeads.length > 1 ? 's' : ''}? This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={bulkDeleteMutation.isPending}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => {
+                e.preventDefault();
+                bulkDeleteMutation.mutate(selectedLeads);
+                setDeleteDialogOpen(false);
+              }}
+              disabled={bulkDeleteMutation.isPending}
+              className="bg-red-600 hover:bg-red-700"
+            >
+              {bulkDeleteMutation.isPending ? 'Deleting...' : 'Delete'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Advanced Filter Panel */}
       <AdvancedFilterPanel
