@@ -44,6 +44,7 @@ export default function MarketingPage() {
   const [statusFilter, setStatusFilter] = useState('all');
   const [assigneeFilter, setAssigneeFilter] = useState('all');
   const [departmentFilter, setDepartmentFilter] = useState('all');
+  const [tagFilter, setTagFilter] = useState('all');
 
   // Auth Check
   useEffect(() => {
@@ -130,6 +131,17 @@ export default function MarketingPage() {
   const assignedUserEmails = [...new Set(tasks.map(t => t.assignee_email).filter(Boolean))];
   const assignedUsers = allUsers.filter(u => assignedUserEmails.includes(u.email));
 
+  // Get unique tags from all tasks
+  const allTags = React.useMemo(() => {
+    const tagSet = new Set();
+    tasks.forEach(task => {
+      if (task.tags && Array.isArray(task.tags)) {
+        task.tags.forEach(tag => tagSet.add(tag));
+      }
+    });
+    return Array.from(tagSet).sort();
+  }, [tasks]);
+
   const applyAdvancedFilters = (task) => {
     // Status filter
     if (advancedFilters.status?.length > 0 && !advancedFilters.status.includes(task.status)) {
@@ -153,6 +165,12 @@ export default function MarketingPage() {
         return false;
       }
     }
+    // Tags filter
+    if (advancedFilters.tags?.length > 0) {
+      if (!task.tags || !advancedFilters.tags.some(tag => task.tags.includes(tag))) {
+        return false;
+      }
+    }
     return true;
   };
 
@@ -170,6 +188,11 @@ export default function MarketingPage() {
     if (departmentFilter !== 'all') {
       const taskAssignee = allUsers.find(u => u.email === task.assignee_email);
       if (!taskAssignee || taskAssignee.department_id !== departmentFilter) return false;
+    }
+
+    // Tag filter
+    if (tagFilter !== 'all') {
+      if (!task.tags || !task.tags.includes(tagFilter)) return false;
     }
 
     // Search filter
@@ -395,6 +418,18 @@ export default function MarketingPage() {
                   <SelectItem key={u.email} value={u.email}>
                     {u.full_name || u.email}
                   </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            <Select value={tagFilter} onValueChange={setTagFilter}>
+              <SelectTrigger className="w-[180px] bg-white">
+                <SelectValue placeholder="Filter by Tag" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Tags</SelectItem>
+                {allTags.map(tag => (
+                  <SelectItem key={tag} value={tag}>{tag}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
