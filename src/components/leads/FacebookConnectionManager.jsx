@@ -46,9 +46,10 @@ export default function FacebookConnectionManager() {
     onError: (error) => {
       console.error('Facebook connection error:', error);
       const errorData = error.response?.data;
+      const hint = errorData?.hint || 'Check that your FACEBOOK_PAGE_ACCESS_TOKEN is valid and has required permissions';
       
       toast.error(errorData?.error || error.message || 'Failed to connect Facebook', {
-        description: errorData?.details ? JSON.stringify(errorData.details) : 'Check that your FACEBOOK_PAGE_ACCESS_TOKEN is valid and has pages_show_list, leads_retrieval permissions',
+        description: hint,
         duration: 8000,
       });
     }
