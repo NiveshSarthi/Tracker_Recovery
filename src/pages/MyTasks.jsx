@@ -634,20 +634,12 @@ export default function MyTasks() {
                               />
 
                               <Link to={createPageUrl(`TaskDetail?id=${task.id}`)} className="flex-1 min-w-0">
-                                <div className="flex items-center gap-3">
-                                  <div className="relative">
-                                    <StatusIcon className={cn("w-5 h-5 flex-shrink-0", statusConfig[task.status]?.color)} />
-                                    {task.status === 'in_progress' && (
-                                      <span className="absolute -top-1 -right-1 w-2 h-2 bg-amber-500 rounded-full animate-pulse" />
-                                    )}
-                                  </div>
-                                  <span className={cn(
-                                    "font-semibold text-slate-900 truncate group-hover:text-transparent group-hover:bg-gradient-to-r group-hover:from-indigo-600 group-hover:to-purple-600 group-hover:bg-clip-text transition-all",
-                                    task.status === 'done' && "line-through text-slate-500"
-                                  )}>
-                                    {task.title}
-                                  </span>
-                                </div>
+                                <span className={cn(
+                                  "font-semibold text-slate-900 truncate group-hover:text-transparent group-hover:bg-gradient-to-r group-hover:from-indigo-600 group-hover:to-purple-600 group-hover:bg-clip-text transition-all",
+                                  task.status === 'done' && "line-through text-slate-500"
+                                )}>
+                                  {task.title}
+                                </span>
                               </Link>
 
                               <div className="hidden md:flex items-center gap-3">
