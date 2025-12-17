@@ -84,10 +84,8 @@ export default function Sprints() {
   const visibleProjectIds = visibleProjects.map(p => p.id);
 
   const { data: allSprints = [], isLoading } = useQuery({
-    queryKey: ['sprints', projectId],
-    queryFn: () => projectId 
-      ? base44.entities.Sprint.filter({ project_id: projectId }, '-created_date', 2000)
-      : base44.entities.Sprint.list('-created_date', 2000),
+    queryKey: ['sprints'],
+    queryFn: () => base44.entities.Sprint.list('-created_date', 2000),
     enabled: !!user,
   });
 
@@ -99,8 +97,6 @@ export default function Sprints() {
 
   // Filter sprints to only show those from visible projects OR where user has assigned tasks
   const sprints = React.useMemo(() => {
-    if (user?.role === 'admin') return allSprints;
-    
     // Get sprint IDs where user has tasks
     const userTaskSprintIds = new Set(
       allTasks
@@ -112,11 +108,23 @@ export default function Sprints() {
         .filter(Boolean)
     );
     
-    // Show sprints from visible projects OR where user has tasks
-    return allSprints.filter(s => 
-      visibleProjectIds.includes(s.project_id) || userTaskSprintIds.has(s.id)
-    );
-  }, [allSprints, visibleProjectIds, user, allTasks]);
+    let filtered;
+    if (user?.role === 'admin') {
+      filtered = allSprints;
+    } else {
+      // Show sprints from visible projects OR where user has tasks
+      filtered = allSprints.filter(s => 
+        visibleProjectIds.includes(s.project_id) || userTaskSprintIds.has(s.id)
+      );
+    }
+    
+    // If projectId is specified in URL, filter to that project only
+    if (projectId) {
+      filtered = filtered.filter(s => s.project_id === projectId);
+    }
+    
+    return filtered;
+  }, [allSprints, visibleProjectIds, user, allTasks, projectId]);
 
   const createSprintMutation = useMutation({
     mutationFn: (data) => base44.entities.Sprint.create(data),
