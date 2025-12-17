@@ -472,234 +472,366 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
   return (
     <>
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-4xl h-[90vh] flex flex-col p-0 gap-0">
-        <div className="p-6 pb-2 flex justify-between items-start">
-           <div className="space-y-1">
-            <DialogTitle className="text-xl">{isEdit ? 'Edit Task' : 'New Marketing Task'}</DialogTitle>
-            <div className="flex items-center gap-2 flex-wrap">
-                  <Badge className={STATUS_CONFIG[formData.status]?.color}>
-                    {STATUS_CONFIG[formData.status]?.label || formData.status}
-                  </Badge>
-                  {isEdit && <Badge variant="outline">V{formData.version}</Badge>}
-                  
-                  {relatedTask && (
-                    <Link 
-                      to={createPageUrl(`TaskDetail?id=${relatedTask.id}`)}
-                      target="_blank"
-                      className="flex items-center gap-1 px-2 py-0.5 bg-slate-100 hover:bg-slate-200 rounded text-xs font-medium text-slate-600 transition-colors"
-                    >
-                      <LinkIcon className="w-3 h-3" />
-                      Parent Task: {relatedTask.title}
-                    </Link>
-                  )}
+      <DialogContent className="max-w-5xl h-[90vh] flex flex-col p-0 gap-0 overflow-hidden">
+        <div className="relative bg-gradient-to-br from-indigo-600 via-purple-600 to-pink-500 p-6 pb-4">
+          <div className="absolute inset-0 bg-black/10"></div>
+          <div className="relative z-10">
+            <DialogTitle className="text-2xl font-bold text-white mb-3 flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center">
+                <Film className="w-6 h-6 text-white" />
               </div>
-           </div>
+              {isEdit ? 'Marketing Campaign' : 'New Marketing Campaign'}
+            </DialogTitle>
+            <div className="flex items-center gap-3 flex-wrap">
+              <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-white/95 backdrop-blur-sm shadow-lg">
+                <div className={cn(
+                  "w-2 h-2 rounded-full animate-pulse",
+                  formData.status === 'editing' && "bg-slate-500",
+                  formData.status === 'review' && "bg-blue-500",
+                  formData.status === 'revision' && "bg-orange-500",
+                  formData.status === 'compliance' && "bg-purple-500",
+                  formData.status === 'compliance_revision' && "bg-red-500",
+                  formData.status === 'approved' && "bg-yellow-500",
+                  formData.status === 'published' && "bg-emerald-500",
+                  formData.status === 'tracking' && "bg-cyan-500",
+                  formData.status === 'closed' && "bg-slate-400"
+                )}></div>
+                <span className="text-sm font-semibold text-slate-900">
+                  {STATUS_CONFIG[formData.status]?.label || formData.status}
+                </span>
+              </div>
+              
+              {isEdit && (
+                <div className="px-3 py-1.5 rounded-lg bg-white/20 backdrop-blur-sm border border-white/30">
+                  <span className="text-xs font-bold text-white">VERSION {formData.version}</span>
+                </div>
+              )}
+              
+              {relatedTask && (
+                <Link 
+                  to={createPageUrl(`TaskDetail?id=${relatedTask.id}`)}
+                  target="_blank"
+                  className="flex items-center gap-2 px-3 py-1.5 bg-white/20 hover:bg-white/30 backdrop-blur-sm rounded-lg text-xs font-medium text-white transition-all border border-white/30 hover:border-white/50"
+                >
+                  <LinkIcon className="w-3.5 h-3.5" />
+                  Parent: {relatedTask.title}
+                </Link>
+              )}
+            </div>
+          </div>
         </div>
         
         <div className="flex-1 overflow-hidden flex flex-col md:flex-row">
            {/* LEFT PANEL: FORM */}
-           <ScrollArea className="flex-1 p-6 pt-2">
+           <ScrollArea className="flex-1 p-6 pt-4 bg-slate-50/50">
               <div className="space-y-6">
-                 <div className="grid grid-cols-3 gap-4">
-                    <div className="col-span-2 space-y-2">
-                        <Label>Campaign Name</Label>
-                        <Input 
-                            value={formData.campaign_name} 
-                            onChange={(e) => setFormData({...formData, campaign_name: e.target.value})}
-                            placeholder="e.g. Summer Launch"
-                            disabled={!canAction}
-                        />
-                    </div>
-                    <div className="space-y-2">
-                        <Label>Type</Label>
-                        <Select 
-                            value={formData.task_type} 
-                            onValueChange={(v) => setFormData({...formData, task_type: v})}
-                            disabled={!canAction}
-                        >
-                           <SelectTrigger><SelectValue placeholder="Type" /></SelectTrigger>
-                           <SelectContent>
-                              <SelectItem value="video">Video</SelectItem>
-                              <SelectItem value="flyer">Flyer</SelectItem>
-                              <SelectItem value="poster">Poster</SelectItem>
-                              <SelectItem value="social_post">Social Post</SelectItem>
-                              <SelectItem value="article">Article</SelectItem>
-                              <SelectItem value="other">Other</SelectItem>
-                           </SelectContent>
-                        </Select>
+                 {/* Campaign Info Card */}
+                 <div className="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+                   <div className="flex items-center gap-2 mb-4">
+                     <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center">
+                       <Film className="w-4 h-4 text-white" />
+                     </div>
+                     <h3 className="font-semibold text-slate-900">Campaign Details</h3>
+                   </div>
+                   <div className="grid grid-cols-3 gap-4">
+                      <div className="col-span-2 space-y-2">
+                          <Label className="text-xs font-medium text-slate-600">Campaign Name</Label>
+                          <Input 
+                              value={formData.campaign_name} 
+                              onChange={(e) => setFormData({...formData, campaign_name: e.target.value})}
+                              placeholder="e.g. Summer Product Launch Campaign"
+                              disabled={!canAction}
+                              className="border-slate-300 focus:border-indigo-500 focus:ring-indigo-500"
+                          />
+                      </div>
+                      <div className="space-y-2">
+                          <Label className="text-xs font-medium text-slate-600">Content Type</Label>
+                          <Select 
+                              value={formData.task_type} 
+                              onValueChange={(v) => setFormData({...formData, task_type: v})}
+                              disabled={!canAction}
+                          >
+                             <SelectTrigger className="border-slate-300"><SelectValue placeholder="Type" /></SelectTrigger>
+                             <SelectContent>
+                                <SelectItem value="video">🎥 Video</SelectItem>
+                                <SelectItem value="flyer">📄 Flyer</SelectItem>
+                                <SelectItem value="poster">🖼️ Poster</SelectItem>
+                                <SelectItem value="social_post">📱 Social Post</SelectItem>
+                                <SelectItem value="article">📝 Article</SelectItem>
+                                <SelectItem value="other">✨ Other</SelectItem>
+                             </SelectContent>
+                          </Select>
+                      </div>
+                   </div>
+                 </div>
+
+                 {/* Team Assignment Card */}
+                 <div className="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+                   <div className="flex items-center gap-2 mb-4">
+                     <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 to-cyan-600 flex items-center justify-center">
+                       <User className="w-4 h-4 text-white" />
+                     </div>
+                     <h3 className="font-semibold text-slate-900">Team & Workflow</h3>
+                   </div>
+                   <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                          <Label className="text-xs font-medium text-slate-600 flex items-center gap-1.5">
+                            ✏️ Assignee (Editor)
+                          </Label>
+                          <Select 
+                              value={formData.assignee_email} 
+                              onValueChange={(v) => setFormData({...formData, assignee_email: v})}
+                              disabled={!canAction}
+                          >
+                             <SelectTrigger className="border-slate-300"><SelectValue placeholder="Select Editor" /></SelectTrigger>
+                             <SelectContent>
+                                {filteredUsers.map(u => <SelectItem key={u.email} value={u.email}>{u.full_name || u.email}</SelectItem>)}
+                             </SelectContent>
+                          </Select>
+                      </div>
+                      <div className="space-y-2">
+                          <Label className="text-xs font-medium text-slate-600 flex items-center gap-1.5">
+                            👀 Reviewer (Lead)
+                          </Label>
+                          <Select 
+                              value={formData.reviewer_email} 
+                              onValueChange={(v) => setFormData({...formData, reviewer_email: v})}
+                              disabled={!canAction}
+                          >
+                             <SelectTrigger className="border-slate-300"><SelectValue placeholder="Select Reviewer" /></SelectTrigger>
+                             <SelectContent>
+                                {filteredUsers.map(u => <SelectItem key={u.email} value={u.email}>{u.full_name || u.email}</SelectItem>)}
+                             </SelectContent>
+                          </Select>
+                      </div>
+                      <div className="space-y-2">
+                         <Label className="text-xs font-medium text-slate-600 flex items-center gap-1.5">
+                           ⚖️ Compliance (Legal)
+                         </Label>
+                         <Select 
+                             value={formData.compliance_email} 
+                             onValueChange={(v) => setFormData({...formData, compliance_email: v})}
+                             disabled={!canAction}
+                         >
+                            <SelectTrigger className="border-slate-300"><SelectValue placeholder="Select Compliance" /></SelectTrigger>
+                            <SelectContent>
+                               {filteredUsers.map(u => <SelectItem key={u.email} value={u.email}>{u.full_name || u.email}</SelectItem>)}
+                            </SelectContent>
+                         </Select>
+                      </div>
+                      <div className="space-y-2">
+                         <Label className="text-xs font-medium text-slate-600 flex items-center gap-1.5">
+                           🚀 Publisher (Publishing)
+                         </Label>
+                         <Select 
+                             value={formData.publisher_email} 
+                             onValueChange={(v) => setFormData({...formData, publisher_email: v})}
+                             disabled={!canAction}
+                         >
+                            <SelectTrigger className="border-slate-300"><SelectValue placeholder="Select Publisher" /></SelectTrigger>
+                            <SelectContent>
+                               {filteredUsers.map(u => <SelectItem key={u.email} value={u.email}>{u.full_name || u.email}</SelectItem>)}
+                            </SelectContent>
+                         </Select>
+                      </div>
+                      <div className="space-y-2 col-span-2">
+                         <Label className="text-xs font-medium text-slate-600 flex items-center gap-1.5">
+                           📊 Analytics (Performance)
+                         </Label>
+                         <Select 
+                             value={formData.analytics_email} 
+                             onValueChange={(v) => setFormData({...formData, analytics_email: v})}
+                             disabled={!canAction}
+                         >
+                            <SelectTrigger className="border-slate-300"><SelectValue placeholder="Select Analyst" /></SelectTrigger>
+                            <SelectContent>
+                               {filteredUsers.map(u => <SelectItem key={u.email} value={u.email}>{u.full_name || u.email}</SelectItem>)}
+                            </SelectContent>
+                         </Select>
+                      </div>
                     </div>
                  </div>
 
-                 <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                        <Label>Assignee (Editor)</Label>
-                        <Select 
-                            value={formData.assignee_email} 
-                            onValueChange={(v) => setFormData({...formData, assignee_email: v})}
+                 {/* Platforms Card */}
+                 <div className="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+                   <div className="flex items-center gap-2 mb-4">
+                     <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-pink-500 to-rose-600 flex items-center justify-center">
+                       <Activity className="w-4 h-4 text-white" />
+                     </div>
+                     <h3 className="font-semibold text-slate-900">Publishing Platforms</h3>
+                   </div>
+                   <div className={`flex flex-wrap gap-2.5 ${!canAction ? 'opacity-50' : ''}`}>
+                      {PLATFORMS.map(p => {
+                        const isSelected = formData.platforms.includes(p);
+                        const platformEmojis = {
+                          'YouTube': '🎥',
+                          'Instagram': '📸',
+                          'TikTok': '🎵',
+                          'Facebook': '👥',
+                          'LinkedIn': '💼',
+                          'Twitter': '🐦'
+                        };
+                        return (
+                          <button 
+                            key={p} 
+                            onClick={() => {
+                                if (!canAction) return;
+                                const newPlatforms = isSelected
+                                  ? formData.platforms.filter(plat => plat !== p)
+                                  : [...formData.platforms, p];
+                                setFormData({...formData, platforms: newPlatforms});
+                            }}
                             disabled={!canAction}
-                        >
-                           <SelectTrigger><SelectValue placeholder="Select Editor" /></SelectTrigger>
-                           <SelectContent>
-                              {filteredUsers.map(u => <SelectItem key={u.email} value={u.email}>{u.full_name || u.email}</SelectItem>)}
-                           </SelectContent>
-                        </Select>
-                    </div>
-                    <div className="space-y-2">
-                        <Label>Reviewer (Lead)</Label>
-                        <Select 
-                            value={formData.reviewer_email} 
-                            onValueChange={(v) => setFormData({...formData, reviewer_email: v})}
-                            disabled={!canAction}
-                        >
-                           <SelectTrigger><SelectValue placeholder="Select Reviewer" /></SelectTrigger>
-                           <SelectContent>
-                              {filteredUsers.map(u => <SelectItem key={u.email} value={u.email}>{u.full_name || u.email}</SelectItem>)}
-                           </SelectContent>
-                        </Select>
-                    </div>
-                    <div className="space-y-2">
-                       <Label>Compliance (Legal)</Label>
-                       <Select 
-                           value={formData.compliance_email} 
-                           onValueChange={(v) => setFormData({...formData, compliance_email: v})}
-                           disabled={!canAction}
-                       >
-                          <SelectTrigger><SelectValue placeholder="Select Compliance" /></SelectTrigger>
-                          <SelectContent>
-                             {filteredUsers.map(u => <SelectItem key={u.email} value={u.email}>{u.full_name || u.email}</SelectItem>)}
-                          </SelectContent>
-                       </Select>
-                    </div>
-                    <div className="space-y-2">
-                       <Label>Publisher (Publishing)</Label>
-                       <Select 
-                           value={formData.publisher_email} 
-                           onValueChange={(v) => setFormData({...formData, publisher_email: v})}
-                           disabled={!canAction}
-                       >
-                          <SelectTrigger><SelectValue placeholder="Select Publisher" /></SelectTrigger>
-                          <SelectContent>
-                             {filteredUsers.map(u => <SelectItem key={u.email} value={u.email}>{u.full_name || u.email}</SelectItem>)}
-                          </SelectContent>
-                       </Select>
-                    </div>
-                    <div className="space-y-2">
-                       <Label>Analytics (Performance)</Label>
-                       <Select 
-                           value={formData.analytics_email} 
-                           onValueChange={(v) => setFormData({...formData, analytics_email: v})}
-                           disabled={!canAction}
-                       >
-                          <SelectTrigger><SelectValue placeholder="Select Analyst" /></SelectTrigger>
-                          <SelectContent>
-                             {filteredUsers.map(u => <SelectItem key={u.email} value={u.email}>{u.full_name || u.email}</SelectItem>)}
-                          </SelectContent>
-                       </Select>
-                    </div>
-                  <div className="space-y-2">
-                        <Label>Platforms</Label>
-                        <div className={`flex flex-wrap gap-2 border rounded-md p-2 min-h-[40px] ${!canAction ? 'bg-slate-50' : ''}`}>
-                           {PLATFORMS.map(p => (
-                              <Badge 
-                                key={p} 
-                                variant={formData.platforms.includes(p) ? 'default' : 'outline'}
-                                className={`cursor-pointer ${!canAction ? 'opacity-50 cursor-not-allowed hover:bg-transparent' : ''}`}
-                                onClick={() => {
-                                    if (!canAction) return;
-                                    const newPlatforms = formData.platforms.includes(p) 
-                                      ? formData.platforms.filter(plat => plat !== p)
-                                      : [...formData.platforms, p];
-                                    setFormData({...formData, platforms: newPlatforms});
-                                }}
-                              >
-                                {p}
-                              </Badge>
-                           ))}
-                        </div>
-                    </div>
-                  </div>
+                            className={cn(
+                              "px-4 py-2.5 rounded-xl font-medium text-sm transition-all duration-200",
+                              "border-2 flex items-center gap-2",
+                              isSelected 
+                                ? "bg-gradient-to-r from-indigo-500 to-purple-600 text-white border-transparent shadow-lg shadow-indigo-200 scale-105" 
+                                : "bg-white text-slate-700 border-slate-200 hover:border-indigo-300 hover:shadow-md",
+                              !canAction && "cursor-not-allowed"
+                            )}
+                          >
+                            <span>{platformEmojis[p]}</span>
+                            <span>{p}</span>
+                            {isSelected && <CheckCircle className="w-4 h-4" />}
+                          </button>
+                        );
+                      })}
+                   </div>
+                 </div>
                 
-                <Separator />
-
-                <div className="space-y-4">
-                    <Label className="text-base">Project Assets</Label>
-                    <div className="grid grid-cols-2 gap-4">
-                        <div className="border rounded-lg p-4 space-y-2 bg-slate-50">
-                            <div className="flex items-center gap-2 text-sm font-medium">
-                                <Film className="w-4 h-4" /> {formData.task_type === 'video' ? 'Video File' : 'Main Asset'}
-                            </div>
-                            <Input 
-                                placeholder={formData.task_type === 'video' ? 'Paste video URL or ID' : 'Main file URL'} 
-                                value={formData.files.video || ''} 
-                                onChange={(e) => handleFileChange('video', e.target.value)}
-                                disabled={!canAction}
-                            />
-                        </div>
-                        <div className="border rounded-lg p-4 space-y-2 bg-slate-50">
-                            <div className="flex items-center gap-2 text-sm font-medium">
-                                <ImageIcon className="w-4 h-4" /> {formData.task_type === 'video' ? 'Thumbnail' : 'Preview / Proof'}
-                            </div>
-                            <Input 
-                                placeholder="Image URL" 
-                                value={formData.files.thumbnail || ''} 
-                                onChange={(e) => handleFileChange('thumbnail', e.target.value)}
-                                disabled={!canAction}
-                            />
-                        </div>
-                        <div className="border rounded-lg p-4 space-y-2 bg-slate-50">
-                            <div className="flex items-center gap-2 text-sm font-medium">
-                                <FileText className="w-4 h-4" /> {formData.task_type === 'video' ? 'Script' : 'Content / Copy'}
-                            </div>
-                            <Input 
-                                placeholder="Doc URL" 
-                                value={formData.files.script || ''} 
-                                onChange={(e) => handleFileChange('script', e.target.value)}
-                                disabled={!canAction}
-                            />
-                        </div>
-                        <div className="border rounded-lg p-4 space-y-2 bg-slate-50">
-                            <div className="flex items-center gap-2 text-sm font-medium">
-                                <Music className="w-4 h-4" /> {formData.task_type === 'video' ? 'License / Assets' : 'Raw Assets'}
-                            </div>
-                            <Input 
-                                placeholder="Assets URL" 
-                                value={formData.files.license || ''} 
-                                onChange={(e) => handleFileChange('license', e.target.value)}
-                                disabled={!canAction}
-                            />
-                        </div>
+                {/* Project Assets Card */}
+                <div className="bg-gradient-to-br from-slate-50 to-slate-100 rounded-2xl p-5 border-2 border-dashed border-slate-300">
+                  <div className="flex items-center gap-2 mb-4">
+                    <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center">
+                      <Upload className="w-4 h-4 text-white" />
                     </div>
+                    <h3 className="font-semibold text-slate-900">Project Assets</h3>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                      <div className="group relative bg-white rounded-xl p-4 border-2 border-slate-200 hover:border-indigo-300 transition-all hover:shadow-md">
+                          <div className="flex items-center gap-2.5 mb-3">
+                              <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-red-100 to-pink-100 flex items-center justify-center">
+                                <Film className="w-5 h-5 text-red-600" />
+                              </div>
+                              <div className="flex-1">
+                                <p className="text-xs font-semibold text-slate-900">
+                                  {formData.task_type === 'video' ? 'Video File' : 'Main Asset'}
+                                </p>
+                                <p className="text-[10px] text-slate-500">Primary content</p>
+                              </div>
+                          </div>
+                          <Input 
+                              placeholder={formData.task_type === 'video' ? 'Paste video URL or ID' : 'Main file URL'} 
+                              value={formData.files.video || ''} 
+                              onChange={(e) => handleFileChange('video', e.target.value)}
+                              disabled={!canAction}
+                              className="text-sm border-slate-300"
+                          />
+                      </div>
+                      
+                      <div className="group relative bg-white rounded-xl p-4 border-2 border-slate-200 hover:border-indigo-300 transition-all hover:shadow-md">
+                          <div className="flex items-center gap-2.5 mb-3">
+                              <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-purple-100 to-indigo-100 flex items-center justify-center">
+                                <ImageIcon className="w-5 h-5 text-purple-600" />
+                              </div>
+                              <div className="flex-1">
+                                <p className="text-xs font-semibold text-slate-900">
+                                  {formData.task_type === 'video' ? 'Thumbnail' : 'Preview'}
+                                </p>
+                                <p className="text-[10px] text-slate-500">Visual preview</p>
+                              </div>
+                          </div>
+                          <Input 
+                              placeholder="Image URL" 
+                              value={formData.files.thumbnail || ''} 
+                              onChange={(e) => handleFileChange('thumbnail', e.target.value)}
+                              disabled={!canAction}
+                              className="text-sm border-slate-300"
+                          />
+                      </div>
+                      
+                      <div className="group relative bg-white rounded-xl p-4 border-2 border-slate-200 hover:border-indigo-300 transition-all hover:shadow-md">
+                          <div className="flex items-center gap-2.5 mb-3">
+                              <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-blue-100 to-cyan-100 flex items-center justify-center">
+                                <FileText className="w-5 h-5 text-blue-600" />
+                              </div>
+                              <div className="flex-1">
+                                <p className="text-xs font-semibold text-slate-900">
+                                  {formData.task_type === 'video' ? 'Script' : 'Content'}
+                                </p>
+                                <p className="text-[10px] text-slate-500">Text content</p>
+                              </div>
+                          </div>
+                          <Input 
+                              placeholder="Doc URL" 
+                              value={formData.files.script || ''} 
+                              onChange={(e) => handleFileChange('script', e.target.value)}
+                              disabled={!canAction}
+                              className="text-sm border-slate-300"
+                          />
+                      </div>
+                      
+                      <div className="group relative bg-white rounded-xl p-4 border-2 border-slate-200 hover:border-indigo-300 transition-all hover:shadow-md">
+                          <div className="flex items-center gap-2.5 mb-3">
+                              <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-amber-100 to-orange-100 flex items-center justify-center">
+                                <Music className="w-5 h-5 text-amber-600" />
+                              </div>
+                              <div className="flex-1">
+                                <p className="text-xs font-semibold text-slate-900">
+                                  {formData.task_type === 'video' ? 'License' : 'Raw Assets'}
+                                </p>
+                                <p className="text-[10px] text-slate-500">Additional files</p>
+                              </div>
+                          </div>
+                          <Input 
+                              placeholder="Assets URL" 
+                              value={formData.files.license || ''} 
+                              onChange={(e) => handleFileChange('license', e.target.value)}
+                              disabled={!canAction}
+                              className="text-sm border-slate-300"
+                          />
+                      </div>
+                  </div>
                 </div>
                 
                 {formData.status === 'tracking' && (
-                   <div className="bg-cyan-50 p-4 rounded-lg border border-cyan-100 space-y-3">
-                       <Label className="text-cyan-800">Performance Metrics</Label>
+                   <div className="bg-gradient-to-br from-cyan-500 to-blue-600 rounded-2xl p-6 shadow-xl border border-cyan-400">
+                       <div className="flex items-center gap-2 mb-4">
+                         <div className="w-8 h-8 rounded-lg bg-white/20 backdrop-blur-sm flex items-center justify-center">
+                           <Activity className="w-4 h-4 text-white" />
+                         </div>
+                         <h3 className="font-semibold text-white">Performance Analytics</h3>
+                       </div>
                        <div className="grid grid-cols-3 gap-4">
-                          <div>
-                              <Label className="text-xs">Views</Label>
+                          <div className="bg-white/10 backdrop-blur-sm rounded-xl p-4 border border-white/20">
+                              <Label className="text-xs text-white/80 mb-2 block">👁️ Views</Label>
                               <Input 
                                   type="number" 
                                   value={formData.metrics.views} 
                                   onChange={(e) => setFormData({...formData, metrics: {...formData.metrics, views: parseInt(e.target.value)}})}
                                   disabled={!canAction}
+                                  className="bg-white/95 border-white/30 text-slate-900 font-semibold"
                               />
                           </div>
-                          <div>
-                              <Label className="text-xs">Likes</Label>
+                          <div className="bg-white/10 backdrop-blur-sm rounded-xl p-4 border border-white/20">
+                              <Label className="text-xs text-white/80 mb-2 block">❤️ Likes</Label>
                               <Input 
                                   type="number" 
                                   value={formData.metrics.likes} 
                                   onChange={(e) => setFormData({...formData, metrics: {...formData.metrics, likes: parseInt(e.target.value)}})}
                                   disabled={!canAction}
+                                  className="bg-white/95 border-white/30 text-slate-900 font-semibold"
                               />
                           </div>
-                           <div>
-                              <Label className="text-xs">CTR (%)</Label>
+                           <div className="bg-white/10 backdrop-blur-sm rounded-xl p-4 border border-white/20">
+                              <Label className="text-xs text-white/80 mb-2 block">📊 CTR (%)</Label>
                               <Input 
                                   type="number" 
                                   value={formData.metrics.ctr} 
                                   onChange={(e) => setFormData({...formData, metrics: {...formData.metrics, ctr: parseFloat(e.target.value)}})}
                                   disabled={!canAction}
+                                  className="bg-white/95 border-white/30 text-slate-900 font-semibold"
                               />
                           </div>
                        </div>
@@ -1038,10 +1170,11 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
            </div>
         </div>
 
-        <DialogFooter className="p-4 border-t bg-slate-50">
+        <DialogFooter className="p-5 border-t bg-gradient-to-r from-slate-50 to-slate-100">
            <div className="flex justify-between w-full items-center">
-              <div className="text-xs text-slate-400">
-                 {isEdit ? `Last updated ${format(new Date(task.updated_date), 'MMM d')}` : 'New Draft'}
+              <div className="flex items-center gap-2 text-xs text-slate-500">
+                 <History className="w-3.5 h-3.5" />
+                 <span>{isEdit ? `Last updated ${format(new Date(task.updated_date), 'MMM d')}` : 'New Draft'}</span>
               </div>
               <div className="flex gap-2">
                  {renderActions()}
