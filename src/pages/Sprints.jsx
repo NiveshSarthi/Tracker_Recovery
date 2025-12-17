@@ -173,200 +173,324 @@ export default function Sprints() {
     );
   }
 
-  const SprintCard = ({ sprint }) => {
+  const SprintCard = ({ sprint, index }) => {
     const tasks = getSprintTasks(sprint.id);
     const progress = getSprintProgress(sprint.id);
     const totalPoints = tasks.reduce((sum, t) => sum + (t.story_points || 0), 0);
+    const completedPoints = tasks.filter(t => t.status === 'done').reduce((sum, t) => sum + (t.story_points || 0), 0);
     const daysRemaining = sprint.end_date 
       ? Math.max(0, differenceInDays(parseISO(sprint.end_date), new Date()))
       : null;
+    const totalDays = sprint.start_date && sprint.end_date 
+      ? differenceInDays(parseISO(sprint.end_date), parseISO(sprint.start_date))
+      : 0;
+
+    const statusStyles = {
+      active: {
+        gradient: 'from-emerald-500 to-teal-600',
+        bg: 'bg-gradient-to-br from-emerald-50 via-teal-50 to-cyan-50',
+        border: 'border-emerald-200',
+        icon: <Play className="w-5 h-5 text-emerald-600" />,
+        badge: 'bg-emerald-500 text-white'
+      },
+      planned: {
+        gradient: 'from-blue-500 to-indigo-600',
+        bg: 'bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50',
+        border: 'border-blue-200',
+        icon: <Calendar className="w-5 h-5 text-blue-600" />,
+        badge: 'bg-blue-500 text-white'
+      },
+      completed: {
+        gradient: 'from-violet-500 to-purple-600',
+        bg: 'bg-gradient-to-br from-violet-50 via-purple-50 to-fuchsia-50',
+        border: 'border-violet-200',
+        icon: <CheckCircle2 className="w-5 h-5 text-violet-600" />,
+        badge: 'bg-violet-500 text-white'
+      }
+    };
+
+    const style = statusStyles[sprint.status] || statusStyles.planned;
 
     return (
-      <div className="bg-white rounded-xl border border-slate-200 p-5 hover:shadow-md transition-shadow">
-        <div className="flex items-start justify-between mb-4">
-          <div>
-            <div className="flex items-center gap-2 mb-1">
-              <Link to={createPageUrl(`SprintBoard?id=${sprint.id}`)}>
-                <h3 className="font-semibold text-slate-900 hover:text-indigo-600">
-                  {sprint.name}
-                </h3>
-              </Link>
-              <Badge className={cn(
-                "text-xs",
-                sprint.status === 'planned' && "bg-slate-100 text-slate-600",
-                sprint.status === 'active' && "bg-emerald-100 text-emerald-700",
-                sprint.status === 'completed' && "bg-blue-100 text-blue-700"
+      <div className={cn(
+        "group relative overflow-hidden rounded-2xl border-2 transition-all duration-300 hover:shadow-2xl hover:-translate-y-1",
+        style.bg,
+        style.border
+      )}>
+        {/* Decorative gradient orb */}
+        <div className={cn(
+          "absolute -top-24 -right-24 w-48 h-48 rounded-full opacity-20 blur-3xl transition-all group-hover:opacity-30",
+          `bg-gradient-to-br ${style.gradient}`
+        )} />
+        
+        <div className="relative p-6">
+          {/* Header */}
+          <div className="flex items-start justify-between mb-5">
+            <div className="flex items-start gap-3 flex-1">
+              <div className={cn(
+                "p-2.5 rounded-xl shadow-lg",
+                `bg-gradient-to-br ${style.gradient}`
               )}>
-                {sprint.status}
-              </Badge>
+                {style.icon}
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2 mb-2">
+                  <Link to={createPageUrl(`SprintBoard?id=${sprint.id}`)}>
+                    <h3 className="font-bold text-lg text-slate-900 hover:text-indigo-600 transition-colors line-clamp-1">
+                      {sprint.name}
+                    </h3>
+                  </Link>
+                  <Badge className={cn("text-xs font-semibold px-2.5 py-0.5", style.badge)}>
+                    {sprint.status.toUpperCase()}
+                  </Badge>
+                </div>
+                {sprint.goal && (
+                  <p className="text-sm text-slate-600 line-clamp-2">{sprint.goal}</p>
+                )}
+              </div>
             </div>
-            {sprint.goal && (
-              <p className="text-sm text-slate-500">{sprint.goal}</p>
-            )}
+
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon" className="w-9 h-9 hover:bg-white/80 backdrop-blur-sm">
+                  <MoreHorizontal className="w-5 h-5" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={() => setEditingSprint(sprint)}>
+                  <Edit className="w-4 h-4 mr-2" />
+                  Edit Sprint
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem 
+                  className="text-red-600"
+                  onClick={() => setDeletingSprint(sprint)}
+                >
+                  <Trash2 className="w-4 h-4 mr-2" />
+                  Delete Sprint
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
 
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" className="w-8 h-8">
-                <MoreHorizontal className="w-4 h-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => setEditingSprint(sprint)}>
-                <Edit className="w-4 h-4 mr-2" />
-                Edit
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem 
-                className="text-red-600"
-                onClick={() => setDeletingSprint(sprint)}
+          {/* Stats Grid */}
+          <div className="grid grid-cols-4 gap-3 mb-5">
+            <div className="bg-white/60 backdrop-blur-sm rounded-xl p-3 border border-white/50 shadow-sm">
+              <div className="text-xs font-medium text-slate-500 mb-1">Tasks</div>
+              <div className="text-2xl font-bold bg-gradient-to-br from-slate-700 to-slate-900 bg-clip-text text-transparent">
+                {tasks.length}
+              </div>
+            </div>
+            <div className="bg-white/60 backdrop-blur-sm rounded-xl p-3 border border-white/50 shadow-sm">
+              <div className="text-xs font-medium text-slate-500 mb-1">Points</div>
+              <div className="text-2xl font-bold bg-gradient-to-br from-indigo-600 to-purple-600 bg-clip-text text-transparent">
+                {completedPoints}/{totalPoints}
+              </div>
+            </div>
+            <div className="bg-white/60 backdrop-blur-sm rounded-xl p-3 border border-white/50 shadow-sm">
+              <div className="text-xs font-medium text-slate-500 mb-1">Duration</div>
+              <div className="text-2xl font-bold bg-gradient-to-br from-blue-600 to-cyan-600 bg-clip-text text-transparent">
+                {totalDays}d
+              </div>
+            </div>
+            <div className="bg-white/60 backdrop-blur-sm rounded-xl p-3 border border-white/50 shadow-sm">
+              <div className="text-xs font-medium text-slate-500 mb-1">
+                {sprint.status === 'completed' ? 'Velocity' : 'Left'}
+              </div>
+              <div className={cn(
+                "text-2xl font-bold bg-gradient-to-br bg-clip-text text-transparent",
+                sprint.status === 'completed' ? "from-violet-600 to-purple-600" : 
+                daysRemaining <= 2 ? "from-red-600 to-orange-600" : "from-emerald-600 to-teal-600"
+              )}>
+                {sprint.status === 'completed' 
+                  ? sprint.velocity || 0
+                  : daysRemaining !== null ? `${daysRemaining}d` : '-'
+                }
+              </div>
+            </div>
+          </div>
+
+          {/* Progress Bar */}
+          <div className="bg-white/60 backdrop-blur-sm rounded-xl p-4 border border-white/50 shadow-sm mb-4">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs font-semibold text-slate-600">Progress</span>
+              <span className={cn(
+                "text-sm font-bold px-2 py-0.5 rounded-full",
+                progress === 100 ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"
+              )}>
+                {progress}%
+              </span>
+            </div>
+            <div className="relative h-3 bg-slate-200/50 rounded-full overflow-hidden">
+              <div 
+                className={cn(
+                  "absolute inset-y-0 left-0 rounded-full transition-all duration-500",
+                  `bg-gradient-to-r ${style.gradient}`,
+                  "shadow-lg"
+                )}
+                style={{ width: `${progress}%` }}
               >
-                <Trash2 className="w-4 h-4 mr-2" />
-                Delete
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
+                <div className="absolute inset-0 bg-white/20 animate-pulse" />
+              </div>
+            </div>
+          </div>
 
-        <div className="grid grid-cols-4 gap-4 mb-4 text-sm">
-          <div>
-            <span className="text-slate-500 block">Tasks</span>
-            <span className="font-semibold">{tasks.length}</span>
+          {/* Footer */}
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2 px-3 py-2 bg-white/60 backdrop-blur-sm rounded-lg border border-white/50">
+              <Calendar className="w-4 h-4 text-slate-500" />
+              <span className="text-sm font-medium text-slate-700">
+                {sprint.start_date ? format(parseISO(sprint.start_date), 'MMM d') : 'Not started'}
+                {sprint.end_date && ` - ${format(parseISO(sprint.end_date), 'MMM d, yyyy')}`}
+              </span>
+            </div>
+            <Link to={createPageUrl(`SprintBoard?id=${sprint.id}`)}>
+              <Button 
+                className={cn(
+                  "font-semibold shadow-lg hover:shadow-xl transition-all",
+                  `bg-gradient-to-r ${style.gradient} hover:opacity-90`
+                )}
+              >
+                <Target className="w-4 h-4 mr-2" />
+                Open Board
+              </Button>
+            </Link>
           </div>
-          <div>
-            <span className="text-slate-500 block">Points</span>
-            <span className="font-semibold">{totalPoints}</span>
-          </div>
-          <div>
-            <span className="text-slate-500 block">Duration</span>
-            <span className="font-semibold">
-              {sprint.start_date && sprint.end_date 
-                ? `${differenceInDays(parseISO(sprint.end_date), parseISO(sprint.start_date))} days`
-                : '-'
-              }
-            </span>
-          </div>
-          <div>
-            <span className="text-slate-500 block">
-              {sprint.status === 'completed' ? 'Velocity' : 'Remaining'}
-            </span>
-            <span className="font-semibold">
-              {sprint.status === 'completed' 
-                ? sprint.velocity || 0
-                : daysRemaining !== null ? `${daysRemaining} days` : '-'
-              }
-            </span>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <Progress value={progress} className="flex-1 h-2" />
-          <span className="text-sm font-medium text-slate-600">{progress}%</span>
-        </div>
-
-        <div className="flex items-center gap-2 mt-4 pt-4 border-t border-slate-100">
-          <div className="flex items-center gap-1 text-xs text-slate-500">
-            <Calendar className="w-3 h-3" />
-            {sprint.start_date ? format(parseISO(sprint.start_date), 'MMM d') : 'Not started'}
-            {sprint.end_date && ` - ${format(parseISO(sprint.end_date), 'MMM d')}`}
-          </div>
-          <div className="flex-1" />
-          <Link to={createPageUrl(`SprintBoard?id=${sprint.id}`)}>
-            <Button size="sm" variant="outline">
-              Open Board
-            </Button>
-          </Link>
         </div>
       </div>
     );
   };
 
   return (
-    <div className="p-6 lg:p-8 space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <Link to={project ? createPageUrl(`ProjectBoard?id=${project.id}`) : createPageUrl('Projects')}>
-            <Button variant="ghost" size="icon">
-              <ArrowLeft className="w-5 h-5" />
-            </Button>
-          </Link>
-          <div>
-            <h1 className="text-2xl font-bold text-slate-900">Sprints</h1>
-            {project && (
-              <p className="text-slate-500">{project.name}</p>
-            )}
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 p-6 lg:p-8">
+      <div className="max-w-7xl mx-auto space-y-8">
+        {/* Header */}
+        <div className="relative">
+          {/* Background decoration */}
+          <div className="absolute inset-0 bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 rounded-3xl opacity-10 blur-3xl" />
+          
+          <div className="relative bg-white/80 backdrop-blur-xl rounded-2xl border-2 border-white/50 shadow-xl p-6">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-4">
+                <Link to={project ? createPageUrl(`ProjectBoard?id=${project.id}`) : createPageUrl('Projects')}>
+                  <Button variant="ghost" size="icon" className="w-10 h-10 rounded-xl hover:bg-indigo-100">
+                    <ArrowLeft className="w-5 h-5" />
+                  </Button>
+                </Link>
+                <div>
+                  <h1 className="text-3xl font-bold bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 bg-clip-text text-transparent">
+                    Sprints
+                  </h1>
+                  {project && (
+                    <p className="text-slate-600 font-medium mt-1">{project.name}</p>
+                  )}
+                </div>
+              </div>
+
+              <Button 
+                onClick={() => setShowCreateDialog(true)}
+                className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 shadow-lg hover:shadow-xl transition-all"
+                disabled={visibleProjects.length === 0}
+              >
+                <Plus className="w-4 h-4 mr-2" />
+                Create Sprint
+              </Button>
+            </div>
           </div>
         </div>
 
-        <Button 
-          onClick={() => setShowCreateDialog(true)}
-          className="bg-indigo-600 hover:bg-indigo-700"
-          disabled={visibleProjects.length === 0}
-        >
-          <Plus className="w-4 h-4 mr-2" />
-          Create Sprint
-        </Button>
-      </div>
-
-      {/* Active Sprints */}
-      {activeSprints.length > 0 && (
-        <div>
-          <h2 className="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-3">
-            Active Sprint{activeSprints.length > 1 ? 's' : ''} ({activeSprints.length})
-          </h2>
+        {/* Active Sprints */}
+        {activeSprints.length > 0 && (
           <div className="space-y-4">
-            {activeSprints.map(sprint => (
-              <SprintCard key={sprint.id} sprint={sprint} />
-            ))}
+            <div className="flex items-center gap-3">
+              <div className="px-4 py-2 bg-gradient-to-r from-emerald-500 to-teal-600 rounded-xl shadow-lg">
+                <h2 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
+                  <Play className="w-4 h-4" />
+                  Active Sprint{activeSprints.length > 1 ? 's' : ''}
+                </h2>
+              </div>
+              <div className="px-3 py-1 bg-emerald-100 text-emerald-700 rounded-full text-sm font-bold">
+                {activeSprints.length}
+              </div>
+            </div>
+            <div className="grid gap-5">
+              {activeSprints.map((sprint, idx) => (
+                <SprintCard key={sprint.id} sprint={sprint} index={idx} />
+              ))}
+            </div>
           </div>
-        </div>
-      )}
+        )}
 
-      {/* Planned Sprints */}
-      {plannedSprints.length > 0 && (
-        <div>
-          <h2 className="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-3">
-            Planned ({plannedSprints.length})
-          </h2>
+        {/* Planned Sprints */}
+        {plannedSprints.length > 0 && (
           <div className="space-y-4">
-            {plannedSprints.map(sprint => (
-              <SprintCard key={sprint.id} sprint={sprint} />
-            ))}
+            <div className="flex items-center gap-3">
+              <div className="px-4 py-2 bg-gradient-to-r from-blue-500 to-indigo-600 rounded-xl shadow-lg">
+                <h2 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
+                  <Calendar className="w-4 h-4" />
+                  Planned Sprints
+                </h2>
+              </div>
+              <div className="px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-sm font-bold">
+                {plannedSprints.length}
+              </div>
+            </div>
+            <div className="grid gap-5">
+              {plannedSprints.map((sprint, idx) => (
+                <SprintCard key={sprint.id} sprint={sprint} index={idx} />
+              ))}
+            </div>
           </div>
-        </div>
-      )}
+        )}
 
-      {/* Completed Sprints */}
-      {completedSprints.length > 0 && (
-        <div>
-          <h2 className="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-3">
-            Completed ({completedSprints.length})
-          </h2>
+        {/* Completed Sprints */}
+        {completedSprints.length > 0 && (
           <div className="space-y-4">
-            {completedSprints.map(sprint => (
-              <SprintCard key={sprint.id} sprint={sprint} />
-            ))}
+            <div className="flex items-center gap-3">
+              <div className="px-4 py-2 bg-gradient-to-r from-violet-500 to-purple-600 rounded-xl shadow-lg">
+                <h2 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4" />
+                  Completed Sprints
+                </h2>
+              </div>
+              <div className="px-3 py-1 bg-violet-100 text-violet-700 rounded-full text-sm font-bold">
+                {completedSprints.length}
+              </div>
+            </div>
+            <div className="grid gap-5">
+              {completedSprints.map((sprint, idx) => (
+                <SprintCard key={sprint.id} sprint={sprint} index={idx} />
+              ))}
+            </div>
           </div>
-        </div>
-      )}
+        )}
 
-      {sprints.length === 0 && (
-        <div className="text-center py-16 bg-slate-50 rounded-2xl">
-          <Target className="w-12 h-12 text-slate-300 mx-auto mb-4" />
-          <h3 className="text-lg font-medium text-slate-900 mb-2">No sprints yet</h3>
-          <p className="text-slate-500 mb-6">Create your first sprint to start planning</p>
-          <Button onClick={() => setShowCreateDialog(true)} disabled={visibleProjects.length === 0}>
-            <Plus className="w-4 h-4 mr-2" />
-            Create Sprint
-          </Button>
-          {visibleProjects.length === 0 && (
-            <p className="text-sm text-slate-400 mt-2">
-              {user?.role === 'admin' ? 'Create a project first' : 'No accessible projects'}
-            </p>
-          )}
-        </div>
-      )}
+        {/* Empty State */}
+        {sprints.length === 0 && (
+          <div className="relative">
+            <div className="absolute inset-0 bg-gradient-to-r from-indigo-100 via-purple-100 to-pink-100 rounded-3xl opacity-50 blur-2xl" />
+            <div className="relative text-center py-20 bg-white/60 backdrop-blur-xl rounded-3xl border-2 border-white/50 shadow-xl">
+              <div className="w-20 h-20 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-xl">
+                <Target className="w-10 h-10 text-white" />
+              </div>
+              <h3 className="text-2xl font-bold text-slate-900 mb-3">No sprints yet</h3>
+              <p className="text-slate-600 mb-8 text-lg">Create your first sprint to start planning</p>
+              <Button 
+                onClick={() => setShowCreateDialog(true)} 
+                disabled={visibleProjects.length === 0}
+                className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 shadow-lg hover:shadow-xl transition-all px-6 py-6 text-base"
+              >
+                <Plus className="w-5 h-5 mr-2" />
+                Create Your First Sprint
+              </Button>
+              {visibleProjects.length === 0 && (
+                <p className="text-sm text-slate-500 mt-4 font-medium">
+                  {user?.role === 'admin' ? 'Create a project first' : 'No accessible projects'}
+                </p>
+              )}
+            </div>
+          </div>
+        )}
 
       {/* Create/Edit Dialog */}
       <CreateSprintDialog
@@ -389,26 +513,27 @@ export default function Sprints() {
         }}
       />
 
-      {/* Delete Confirmation */}
-      <AlertDialog open={!!deletingSprint} onOpenChange={() => setDeletingSprint(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete Sprint</AlertDialogTitle>
-            <AlertDialogDescription>
-              Are you sure you want to delete "{deletingSprint?.name}"? Tasks in this sprint will be moved back to backlog.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction 
-              onClick={() => deleteSprintMutation.mutate(deletingSprint.id)}
-              className="bg-red-600 hover:bg-red-700"
-            >
-              Delete
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        {/* Delete Confirmation */}
+        <AlertDialog open={!!deletingSprint} onOpenChange={() => setDeletingSprint(null)}>
+          <AlertDialogContent className="border-2 border-red-200">
+            <AlertDialogHeader>
+              <AlertDialogTitle className="text-xl">Delete Sprint</AlertDialogTitle>
+              <AlertDialogDescription className="text-base">
+                Are you sure you want to delete "{deletingSprint?.name}"? Tasks in this sprint will be moved back to backlog.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction 
+                onClick={() => deleteSprintMutation.mutate(deletingSprint.id)}
+                className="bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-700 hover:to-rose-700"
+              >
+                Delete Sprint
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      </div>
     </div>
   );
 }
