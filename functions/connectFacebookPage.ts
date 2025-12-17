@@ -56,6 +56,12 @@ Deno.serve(async (req) => {
       );
       
       const formsData = await formsResponse.json();
+      console.log(`Forms for page ${page.name}:`, JSON.stringify(formsData, null, 2));
+      
+      if (formsData.error) {
+        console.error(`Error fetching forms for page ${page.name}:`, formsData.error);
+      }
+      
       const leadForms = [];
       
       // Subscribe each form to webhook
