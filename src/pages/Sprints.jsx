@@ -91,11 +91,26 @@ export default function Sprints() {
     enabled: !!user,
   });
 
-  // Filter sprints to only show those from visible projects
+  // Filter sprints to only show those from visible projects OR where user has assigned tasks
   const sprints = React.useMemo(() => {
     if (user?.role === 'admin') return allSprints;
-    return allSprints.filter(s => visibleProjectIds.includes(s.project_id));
-  }, [allSprints, visibleProjectIds, user]);
+    
+    // Get sprint IDs where user has tasks
+    const userTaskSprintIds = new Set(
+      allTasks
+        .filter(t => 
+          t.assignee_email === user?.email || 
+          (t.assignees && t.assignees.includes(user?.email))
+        )
+        .map(t => t.sprint_id)
+        .filter(Boolean)
+    );
+    
+    // Show sprints from visible projects OR where user has tasks
+    return allSprints.filter(s => 
+      visibleProjectIds.includes(s.project_id) || userTaskSprintIds.has(s.id)
+    );
+  }, [allSprints, visibleProjectIds, user, allTasks]);
 
   const { data: allTasks = [] } = useQuery({
     queryKey: ['all-tasks-for-sprints', projectId],
