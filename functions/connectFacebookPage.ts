@@ -25,10 +25,23 @@ Deno.serve(async (req) => {
     );
     
     if (!pagesResponse.ok) {
-      throw new Error('Failed to fetch Facebook pages');
+      const errorData = await pagesResponse.json();
+      console.error('Facebook API error:', errorData);
+      return Response.json({ 
+        error: `Facebook API error: ${errorData.error?.message || 'Invalid access token or insufficient permissions'}`,
+        details: errorData,
+        needsAuth: true
+      }, { status: 400 });
     }
     
     const pagesData = await pagesResponse.json();
+    
+    if (!pagesData.data || pagesData.data.length === 0) {
+      return Response.json({ 
+        error: 'No Facebook pages found. Make sure your access token has access to your pages.',
+        needsAuth: true
+      }, { status: 400 });
+    }
     
     // For each page, fetch its lead forms and subscribe
     const connectedPages = [];
