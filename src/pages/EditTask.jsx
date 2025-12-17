@@ -34,6 +34,7 @@ import {
 import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
 import RecurringTaskForm from '@/components/tasks/RecurringTaskForm';
+import StandardTagSelect from '@/components/tasks/StandardTagSelect';
 
 export default function EditTask() {
   const urlParams = new URLSearchParams(window.location.search);
@@ -569,32 +570,10 @@ export default function EditTask() {
             {/* Tags */}
             <div className="space-y-2">
               <Label className="text-sm font-medium">Tags</Label>
-              <div className="flex gap-2">
-                <Input
-                  placeholder="Add a tag..."
-                  value={tagInput}
-                  onChange={(e) => setTagInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      handleAddTag();
-                    }
-                  }}
-                />
-                <Button type="button" variant="outline" onClick={handleAddTag}>
-                  <Plus className="w-4 h-4" />
-                </Button>
-              </div>
-              {formData.tags.length > 0 && (
-                <div className="flex flex-wrap gap-2 mt-2">
-                  {formData.tags.map((tag, i) => (
-                    <Badge key={i} variant="secondary" className="gap-1">
-                      {tag}
-                      <X className="w-3 h-3 cursor-pointer" onClick={() => handleRemoveTag(tag)} />
-                    </Badge>
-                  ))}
-                </div>
-              )}
+              <StandardTagSelect
+                selectedTags={formData.tags}
+                onChange={(tags) => setFormData(prev => ({ ...prev, tags }))}
+              />
             </div>
 
             {/* Recurring Task Options */}

@@ -135,6 +135,10 @@ export default function Settings() {
                 <Sliders className="w-4 h-4" />
                 Custom Fields
               </TabsTrigger>
+              <TabsTrigger value="tags" className="flex items-center gap-2">
+                <Sliders className="w-4 h-4" />
+                Tags
+              </TabsTrigger>
               <TabsTrigger value="sales-kpi" className="flex items-center gap-2">
                 <TrendingUp className="w-4 h-4" />
                 Sales KPI
@@ -441,6 +445,20 @@ export default function Settings() {
               </CardHeader>
               <CardContent>
                 <CustomFieldsManager />
+              </CardContent>
+            </Card>
+          </TabsContent>
+        )}
+
+        {isAdmin && (
+          <TabsContent value="tags">
+            <Card>
+              <CardHeader>
+                <CardTitle>Tag Management</CardTitle>
+                <CardDescription>Create standardized tags to keep your organization consistent</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <TagManager />
               </CardContent>
             </Card>
           </TabsContent>
