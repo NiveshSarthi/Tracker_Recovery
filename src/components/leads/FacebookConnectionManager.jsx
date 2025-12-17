@@ -124,11 +124,21 @@ export default function FacebookConnectionManager() {
             </div>
           </div>
 
-          {/* Info Banner */}
-          <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
-            <div className="text-xs text-blue-800">
-              ✓ Facebook Page Access Token configured. Click "Connect Facebook" to link your pages.
+          {/* Setup Instructions */}
+          <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 space-y-3">
+            <div className="font-semibold text-amber-900 flex items-center gap-2">
+              <AlertCircle className="w-4 h-4" />
+              How to Get Your Facebook Page Access Token
             </div>
+            <ol className="text-xs text-amber-800 space-y-1.5 list-decimal list-inside">
+              <li>Go to <a href="https://developers.facebook.com/tools/explorer" target="_blank" className="underline font-medium">Facebook Graph API Explorer</a></li>
+              <li>Select your App from dropdown (or create one)</li>
+              <li>Click "Generate Access Token"</li>
+              <li>Grant these permissions: <code className="bg-amber-100 px-1 py-0.5 rounded text-[10px]">pages_show_list, leads_retrieval, pages_manage_metadata</code></li>
+              <li>Select your Facebook Page</li>
+              <li>Copy the generated token</li>
+              <li>Add it as FACEBOOK_PAGE_ACCESS_TOKEN in Dashboard Settings</li>
+            </ol>
           </div>
 
           {/* Action Buttons */}

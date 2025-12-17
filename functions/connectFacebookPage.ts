@@ -28,17 +28,20 @@ Deno.serve(async (req) => {
       const errorData = await pagesResponse.json();
       console.error('Facebook API error:', errorData);
       return Response.json({ 
-        error: `Facebook API error: ${errorData.error?.message || 'Invalid access token or insufficient permissions'}`,
+        error: `Facebook API Error: ${errorData.error?.message || 'Invalid token'}`,
+        hint: 'Your token may be expired or missing permissions (pages_show_list, leads_retrieval, pages_manage_metadata)',
         details: errorData,
         needsAuth: true
       }, { status: 400 });
     }
     
     const pagesData = await pagesResponse.json();
+    console.log('Facebook pages response:', JSON.stringify(pagesData, null, 2));
     
     if (!pagesData.data || pagesData.data.length === 0) {
       return Response.json({ 
-        error: 'No Facebook pages found. Make sure your access token has access to your pages.',
+        error: 'No Facebook pages found',
+        hint: 'Make sure: 1) You are a page admin 2) Token has pages_show_list permission 3) Token is not expired',
         needsAuth: true
       }, { status: 400 });
     }
