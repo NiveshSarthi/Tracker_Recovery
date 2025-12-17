@@ -196,6 +196,8 @@ export default function MyTasks() {
     if (t.assignee_email === user?.email) return true;
     // Show if assignees array includes user
     if (t.assignees && Array.isArray(t.assignees) && t.assignees.includes(user?.email)) return true;
+    // Show if user created the task and it's unassigned
+    if (t.created_by === user?.email && !t.assignee_email && (!t.assignees || t.assignees.length === 0)) return true;
     return false;
   });
   
