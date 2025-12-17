@@ -92,10 +92,9 @@ export default function Sprints() {
   });
 
   const { data: allTasks = [] } = useQuery({
-    queryKey: ['all-tasks-for-sprints', projectId],
-    queryFn: () => projectId
-      ? base44.entities.Task.filter({ project_id: projectId }, '-created_date', 2000)
-      : base44.entities.Task.list('-created_date', 2000),
+    queryKey: ['all-tasks-for-sprints'],
+    queryFn: () => base44.entities.Task.list('-created_date', 2000),
+    enabled: !!user,
   });
 
   // Filter sprints to only show those from visible projects OR where user has assigned tasks
