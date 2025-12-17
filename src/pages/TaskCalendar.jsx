@@ -149,6 +149,13 @@ export default function TaskCalendar() {
 
   // Filter tasks
   const filteredTasks = tasks.filter(task => {
+    // Admin sees all tasks, regular users see only their assigned/created tasks
+    if (user?.role !== 'admin') {
+      const isAssigned = task.assignee_email === user?.email || task.assignees?.includes(user?.email);
+      const isCreator = task.created_by === user?.email;
+      if (!isAssigned && !isCreator) return false;
+    }
+    
     if (filters.project !== 'all' && task.project_id !== filters.project) return false;
     if (filters.status !== 'all' && task.status !== filters.status) return false;
     if (filters.priority !== 'all' && task.priority !== filters.priority) return false;
