@@ -116,6 +116,10 @@ export default function MarketingPage() {
 
   const marketingDeptIds = departments.filter(d => d.name?.toLowerCase().includes('marketing')).map(d => d.id);
   const marketingUsers = allUsers.filter(u => u.department_id && marketingDeptIds.includes(u.department_id));
+  
+  // Get unique assignees who have marketing tasks
+  const assignedUserEmails = [...new Set(tasks.map(t => t.assignee_email).filter(Boolean))];
+  const assignedUsers = allUsers.filter(u => assignedUserEmails.includes(u.email));
 
   const applyAdvancedFilters = (task) => {
     // Status filter
@@ -378,7 +382,7 @@ export default function MarketingPage() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Members</SelectItem>
-                {marketingUsers.map(u => (
+                {assignedUsers.map(u => (
                   <SelectItem key={u.email} value={u.email}>
                     {u.full_name || u.email}
                   </SelectItem>
