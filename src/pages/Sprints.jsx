@@ -156,7 +156,7 @@ export default function Sprints() {
     return Math.round((done / tasks.length) * 100);
   };
 
-  const activeSprint = sprints.find(s => s.status === 'active');
+  const activeSprints = sprints.filter(s => s.status === 'active');
   const plannedSprints = sprints.filter(s => s.status === 'planned');
   const completedSprints = sprints.filter(s => s.status === 'completed');
 
@@ -309,13 +309,17 @@ export default function Sprints() {
         </Button>
       </div>
 
-      {/* Active Sprint */}
-      {activeSprint && (
+      {/* Active Sprints */}
+      {activeSprints.length > 0 && (
         <div>
           <h2 className="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-3">
-            Active Sprint
+            Active Sprint{activeSprints.length > 1 ? 's' : ''} ({activeSprints.length})
           </h2>
-          <SprintCard sprint={activeSprint} />
+          <div className="space-y-4">
+            {activeSprints.map(sprint => (
+              <SprintCard key={sprint.id} sprint={sprint} />
+            ))}
+          </div>
         </div>
       )}
 
