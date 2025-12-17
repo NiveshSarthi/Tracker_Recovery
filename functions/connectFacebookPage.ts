@@ -48,60 +48,45 @@ Deno.serve(async (req) => {
     
     // For each page, fetch its lead forms and subscribe
     const connectedPages = [];
-    
+
     for (const page of pagesData.data || []) {
+      // Subscribe PAGE to leadgen webhook (not individual forms)
+      let pageSubscribed = false;
+      try {
+        const pageSubscribeResponse = await fetch(
+          `https://graph.facebook.com/v21.0/${page.id}/subscribed_apps?subscribed_fields=leadgen&access_token=${page.access_token}`,
+          { method: 'POST' }
+        );
+
+        const pageSubscribeResult = await pageSubscribeResponse.json();
+        console.log(`Page subscription for ${page.name}:`, pageSubscribeResult);
+        pageSubscribed = pageSubscribeResponse.ok && pageSubscribeResult.success;
+
+        if (!pageSubscribed) {
+          console.error(`Failed to subscribe page ${page.name}:`, pageSubscribeResult);
+        }
+      } catch (error) {
+        console.error(`Error subscribing page ${page.name}:`, error);
+      }
+
       // Fetch lead forms for this page
       const formsResponse = await fetch(
         `https://graph.facebook.com/v21.0/${page.id}/leadgen_forms?access_token=${page.access_token}`
       );
-      
+
       const formsData = await formsResponse.json();
       console.log(`Forms for page ${page.name}:`, JSON.stringify(formsData, null, 2));
-      
+
       if (formsData.error) {
         console.error(`Error fetching forms for page ${page.name}:`, formsData.error);
       }
-      
-      const leadForms = [];
-      
-      // Subscribe each form to webhook
-      for (const form of formsData.data || []) {
-        try {
-          // Subscribe form to webhook
-          const subscribeResponse = await fetch(
-            `https://graph.facebook.com/v21.0/${form.id}/subscribed_apps`,
-            {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ access_token: page.access_token })
-            }
-          );
-          
-          const subscribeResult = await subscribeResponse.json();
-          console.log(`Subscription for form ${form.name}:`, subscribeResult);
-          
-          const subscribed = subscribeResponse.ok && subscribeResult.success;
-          
-          if (!subscribed) {
-            console.error(`Failed to subscribe form ${form.name}:`, subscribeResult);
-          }
-          
-          leadForms.push({
-            form_id: form.id,
-            form_name: form.name,
-            subscribed: subscribed,
-            last_sync: new Date().toISOString()
-          });
-        } catch (error) {
-          console.error(`Failed to subscribe form ${form.id}:`, error);
-          leadForms.push({
-            form_id: form.id,
-            form_name: form.name,
-            subscribed: false,
-            last_sync: new Date().toISOString()
-          });
-        }
-      }
+
+      const leadForms = (formsData.data || []).map(form => ({
+        form_id: form.id,
+        form_name: form.name,
+        subscribed: pageSubscribed,
+        last_sync: new Date().toISOString()
+      }));
       
       // Check if page already exists
       const existing = await base44.asServiceRole.entities.FacebookPageConnection.filter({
