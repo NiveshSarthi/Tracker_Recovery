@@ -10,10 +10,21 @@ Deno.serve(async (req) => {
     }
 
     // Get Facebook access token from connector
-    const accessToken = await base44.asServiceRole.connectors.getAccessToken('facebook');
+    let accessToken;
+    try {
+      accessToken = await base44.asServiceRole.connectors.getAccessToken('facebook');
+    } catch (error) {
+      return Response.json({ 
+        error: 'Facebook connector not authorized. Please authorize Facebook in dashboard settings first.',
+        needsAuth: true 
+      }, { status: 400 });
+    }
     
     if (!accessToken) {
-      return Response.json({ error: 'Facebook not connected' }, { status: 400 });
+      return Response.json({ 
+        error: 'Facebook not connected. Please authorize Facebook in dashboard settings.',
+        needsAuth: true 
+      }, { status: 400 });
     }
 
     // Fetch user's Facebook pages

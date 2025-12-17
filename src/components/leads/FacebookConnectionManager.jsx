@@ -44,7 +44,14 @@ export default function FacebookConnectionManager() {
       toast.success(data.message || 'Facebook pages connected successfully');
     },
     onError: (error) => {
-      toast.error(error.message || 'Failed to connect Facebook');
+      const message = error.response?.data?.error || error.message || 'Failed to connect Facebook';
+      const needsAuth = error.response?.data?.needsAuth;
+      
+      if (needsAuth) {
+        toast.error('Please authorize Facebook in Dashboard Settings → Integrations first');
+      } else {
+        toast.error(message);
+      }
     }
   });
 
