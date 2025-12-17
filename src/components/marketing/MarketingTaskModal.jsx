@@ -718,35 +718,38 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
                     <TabsTrigger value="activity" className="flex-1 rounded-none border-b-2 border-transparent data-[state=active]:border-indigo-600 data-[state=active]:bg-transparent">Activity Log</TabsTrigger>
                  </TabsList>
 
-                 <TabsContent value="details" className="flex-1 p-0 !mt-0 overflow-hidden flex flex-col data-[state=active]:flex">
-                    <div className="flex-1 bg-white relative marketing-quill-fix h-full">
+                 <TabsContent value="details" className="flex-1 p-0 !mt-0 flex flex-col data-[state=active]:flex" style={{ height: '100%' }}>
+                    <div className="flex-1 bg-white relative marketing-quill-fix" style={{ display: 'flex', flexDirection: 'column', minHeight: 0 }}>
                       <style>{`
                         .marketing-quill-fix {
-                          display: flex;
-                          flex-direction: column;
-                          height: 100%;
+                          display: flex !important;
+                          flex-direction: column !important;
+                          flex: 1 !important;
+                          min-height: 0 !important;
                         }
                         .marketing-quill-fix .quill {
-                          display: flex;
-                          flex-direction: column;
-                          height: 100%;
-                          flex: 1;
+                          display: flex !important;
+                          flex-direction: column !important;
+                          flex: 1 !important;
+                          min-height: 0 !important;
                         }
                         .marketing-quill-fix .ql-toolbar {
-                          flex-shrink: 0;
+                          flex-shrink: 0 !important;
                           border-top: none !important;
                           border-left: none !important;
                           border-right: none !important;
                         }
                         .marketing-quill-fix .ql-container {
-                          flex: 1;
-                          overflow-y: auto;
-                          font-size: 14px;
+                          flex: 1 !important;
+                          overflow-y: auto !important;
+                          font-size: 14px !important;
                           border: none !important;
+                          min-height: 0 !important;
                         }
                         .marketing-quill-fix .ql-editor {
-                          min-height: 100%;
-                          padding: 16px;
+                          min-height: 100% !important;
+                          padding: 16px !important;
+                          cursor: text !important;
                         }
                         .marketing-quill-fix .ql-toolbar button svg,
                         .marketing-quill-fix .ql-toolbar span svg {
@@ -758,7 +761,7 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
                         theme="snow"
                         value={formData.description}
                         onChange={(content) => setFormData({...formData, description: content})}
-                        className="h-full"
+                        style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}
                         readOnly={!canAction}
                         modules={{
                           toolbar: canAction ? [
