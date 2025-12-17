@@ -416,7 +416,7 @@ export default function UserManagement() {
     if (roleFilter !== 'all' && user.role_id !== roleFilter) return false;
     // Status filter
     if (statusFilter === 'active' && user.status !== 'active' && user.active !== true) return false;
-    if (statusFilter === 'inactive' && (user.status === 'inactive' || user.active === false)) return false;
+    if (statusFilter === 'inactive' && user.status !== 'inactive' && user.active !== false) return false;
     return true;
   });
 
