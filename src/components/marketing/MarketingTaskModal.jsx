@@ -721,13 +721,31 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
                  <TabsContent value="details" className="flex-1 p-0 !mt-0 h-full overflow-hidden flex flex-col data-[state=active]:flex">
                     <div className="flex-1 bg-white relative marketing-quill-fix">
                       <style>{`
+                        .marketing-quill-fix {
+                          display: flex;
+                          flex-direction: column;
+                          height: 100%;
+                        }
+                        .marketing-quill-fix .quill {
+                          display: flex;
+                          flex-direction: column;
+                          height: 100%;
+                        }
+                        .marketing-quill-fix .ql-toolbar {
+                          flex-shrink: 0;
+                        }
+                        .marketing-quill-fix .ql-container {
+                          flex: 1;
+                          overflow-y: auto;
+                          font-size: 14px;
+                        }
+                        .marketing-quill-fix .ql-editor {
+                          min-height: 100%;
+                        }
                         .marketing-quill-fix .ql-toolbar button svg,
                         .marketing-quill-fix .ql-toolbar span svg {
                            width: 18px !important;
                            height: 18px !important;
-                        }
-                        .marketing-quill-fix .ql-container {
-                           font-size: 14px;
                         }
                       `}</style>
                       <ReactQuill 
