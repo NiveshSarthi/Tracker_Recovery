@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Switch } from '@/components/ui/switch';
 import {
   Dialog,
   DialogContent,
@@ -88,6 +89,24 @@ export default function FacebookConnectionManager() {
       toast.error(error.response?.data?.error || error.message || 'Failed to fetch leads');
     }
   });
+
+  const togglePageMutation = useMutation({
+    mutationFn: async ({ pageId, newStatus }) => {
+      await base44.entities.FacebookPageConnection.update(pageId, { status: newStatus });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['facebook-pages'] });
+      toast.success('Page status updated');
+    },
+    onError: (error) => {
+      toast.error('Failed to update page status');
+    }
+  });
+
+  const handleTogglePage = (page) => {
+    const newStatus = page.status === 'active' ? 'inactive' : 'active';
+    togglePageMutation.mutate({ pageId: page.id, newStatus });
+  };
 
   const handleConnect = async () => {
     setConnectLoading(true);
@@ -240,7 +259,7 @@ export default function FacebookConnectionManager() {
               {pages.map((page) => (
                 <Card key={page.id} className="border-l-4 border-l-blue-500">
                   <CardHeader className="pb-3">
-                    <div className="flex items-start justify-between">
+                    <div className="flex items-center justify-between">
                       <div className="flex-1">
                         <CardTitle className="text-base flex items-center gap-2">
                           {page.page_name}
@@ -250,9 +269,9 @@ export default function FacebookConnectionManager() {
                               Active
                             </Badge>
                           ) : (
-                            <Badge variant="destructive">
+                            <Badge variant="secondary" className="bg-gray-100 text-gray-700">
                               <XCircle className="w-3 h-3 mr-1" />
-                              {page.status}
+                              Inactive
                             </Badge>
                           )}
                         </CardTitle>
@@ -260,6 +279,11 @@ export default function FacebookConnectionManager() {
                           Page ID: {page.page_id}
                         </CardDescription>
                       </div>
+                      <Switch
+                        checked={page.status === 'active'}
+                        onCheckedChange={() => handleTogglePage(page)}
+                        disabled={togglePageMutation.isPending}
+                      />
                     </div>
                   </CardHeader>
                   <CardContent className="pt-0 space-y-3">
