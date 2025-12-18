@@ -85,36 +85,10 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
     queryFn: () => base44.entities.Department.list(),
   });
 
-  const { data: usersFromEntity = [] } = useQuery({
+  const { data: users = [] } = useQuery({
     queryKey: ['users'],
     queryFn: () => base44.entities.User.list(),
   });
-
-  const { data: invitations = [] } = useQuery({
-    queryKey: ['user-invitations'],
-    queryFn: () => base44.entities.UserInvitation.filter({ status: 'accepted' }),
-  });
-
-  const { data: roles = [] } = useQuery({
-    queryKey: ['roles'],
-    queryFn: () => base44.entities.Role.list(),
-  });
-
-  // Find admin role IDs
-  const adminRoleIds = roles.filter(r => r.name?.toLowerCase() === 'admin' || r.is_system).map(r => r.id);
-
-  const users = [
-    ...usersFromEntity,
-    ...invitations
-      .filter(inv => !usersFromEntity.some(u => u.email?.toLowerCase() === inv.email?.toLowerCase()))
-      .map(inv => ({
-        id: inv.id,
-        email: inv.email,
-        full_name: inv.full_name || inv.email?.split('@')[0],
-        department_id: inv.department_id,
-        role: adminRoleIds.includes(inv.role_id) ? 'admin' : 'user'
-      }))
-  ];
 
   const filteredUsers = users.filter(u => {
     // Always include admins
