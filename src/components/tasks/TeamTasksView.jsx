@@ -30,7 +30,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { jsPDF } from 'jspdf';
 import AdvancedFilterPanel from '@/components/filters/AdvancedFilterPanel';
 import FilterChips from '@/components/filters/FilterChips';
-import { TASK_FILTERS } from '@/components/filters/filterConfigs';
+import { TEAM_TASKS_FILTERS } from '@/components/filters/filterConfigs';
 
 const statusConfig = {
   backlog: { label: 'Backlog', color: 'text-slate-400', bg: 'bg-slate-100' },
@@ -772,7 +772,13 @@ export default function TeamTasksView() {
           filters={advancedFilters}
           onRemoveFilter={handleRemoveFilter}
           onClearAll={handleClearAllFilters}
-          moduleConfig={TASK_FILTERS}
+          moduleConfig={{
+            title: 'Team Tasks Filters',
+            filters: Object.entries(TEAM_TASKS_FILTERS).map(([field, config]) => ({
+              field,
+              ...config
+            }))
+          }}
         />
       )}
 
@@ -1158,7 +1164,7 @@ export default function TeamTasksView() {
         onClose={() => setShowAdvancedFilter(false)}
         filters={advancedFilters}
         onApplyFilters={setAdvancedFilters}
-        moduleConfig={TASK_FILTERS}
+        moduleConfig={TEAM_TASKS_FILTERS}
         savedFilters={savedFilters}
         onSaveFilter={handleSaveFilter}
         onLoadFilter={handleLoadFilter}
