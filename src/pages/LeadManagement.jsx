@@ -359,10 +359,12 @@ export default function LeadManagement() {
             <Badge variant="outline" className="text-xs">
               {filteredLeads.length} leads
             </Badge>
-            <Button size="sm" variant="outline" onClick={() => setShowAdvancedFilter(true)}>
-              <Filter className="w-4 h-4 mr-1" />
-              Advanced Filters
-            </Button>
+            {user?.role === 'admin' && (
+              <Button size="sm" variant="outline" onClick={() => setShowAdvancedFilter(true)}>
+                <Filter className="w-4 h-4 mr-1" />
+                Advanced Filters
+              </Button>
+            )}
             <Button size="sm" variant="outline" onClick={handleExportCSV}>
               <Download className="w-4 h-4 mr-1" />
               Export CSV
