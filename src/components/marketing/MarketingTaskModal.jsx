@@ -652,7 +652,11 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
                           >
                              <SelectTrigger className="border-slate-300"><SelectValue placeholder="Select Editor" /></SelectTrigger>
                              <SelectContent>
-                                {filteredUsers.map(u => <SelectItem key={u.email} value={u.email}>{u.full_name || u.email}</SelectItem>)}
+                                {filteredUsers.length === 0 ? (
+                                  <div className="px-2 py-1.5 text-xs text-slate-500">No marketing users found</div>
+                                ) : (
+                                  filteredUsers.map(u => <SelectItem key={u.email} value={u.email}>{u.full_name || u.email}</SelectItem>)
+                                )}
                              </SelectContent>
                           </Select>
                       </div>
