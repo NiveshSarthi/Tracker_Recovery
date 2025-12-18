@@ -14,10 +14,13 @@ Deno.serve(async (req) => {
     
     if (!accessToken) {
       return Response.json({ 
-        error: 'FACEBOOK_PAGE_ACCESS_TOKEN not set. Please add it in dashboard settings.',
+        error: 'FACEBOOK_PAGE_ACCESS_TOKEN not set',
+        hint: 'Please add your Facebook Page Access Token in Dashboard Settings → Environment Variables',
         needsAuth: true 
       }, { status: 400 });
     }
+    
+    console.log('Using Facebook token, length:', accessToken.length);
 
     // First try to fetch as user token (me/accounts)
     const pagesResponse = await fetch(
@@ -37,9 +40,12 @@ Deno.serve(async (req) => {
       );
       
       if (!pageInfoResponse.ok) {
+        const errorText = await pageInfoResponse.text();
+        console.error('Facebook token validation failed:', errorText);
         return Response.json({ 
-          error: 'Invalid Facebook token',
-          hint: 'The token must be either a User Access Token with page permissions, or a Page Access Token. Please generate a new token from Facebook Business Settings.',
+          error: 'Invalid or expired Facebook token',
+          hint: 'Generate a new token from Facebook Graph API Explorer with these permissions: pages_show_list, leads_retrieval, pages_manage_ads, pages_manage_metadata',
+          details: errorText,
           needsAuth: true
         }, { status: 400 });
       }
