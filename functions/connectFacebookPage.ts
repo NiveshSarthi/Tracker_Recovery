@@ -38,6 +38,9 @@ Deno.serve(async (req) => {
     const pagesData = await pagesResponse.json();
     console.log('Facebook pages response:', JSON.stringify(pagesData, null, 2));
     
+    // For each page, fetch its lead forms and subscribe
+    const connectedPages = [];
+    
     if (!pagesData.data || pagesData.data.length === 0) {
       return Response.json({ 
         error: 'No Facebook pages found',
@@ -45,11 +48,8 @@ Deno.serve(async (req) => {
         needsAuth: true
       }, { status: 400 });
     }
-    
-    // For each page, fetch its lead forms and subscribe
-    const connectedPages = [];
 
-    for (const page of pagesData.data || []) {
+    for (const page of pagesData.data) {
       // Subscribe PAGE to leadgen webhook (not individual forms)
       let pageSubscribed = false;
       try {
