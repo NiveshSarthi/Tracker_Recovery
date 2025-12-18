@@ -167,7 +167,7 @@ export default function SprintBoard() {
   const completedPoints = sprintTasks
     .filter(t => t.status === 'done')
     .reduce((sum, t) => sum + (t.story_points || 0), 0);
-  const progress = totalPoints > 0 ? Math.round((completedPoints / totalPoints) * 100) : 0;
+  const progress = sprintTasks.length > 0 ? Math.round((sprintTasks.filter(t => t.status === 'done').length / sprintTasks.length) * 100) : 0;
   const blockedTasks = sprintTasks.filter(t => t.status === 'blocked').length;
 
   return (
