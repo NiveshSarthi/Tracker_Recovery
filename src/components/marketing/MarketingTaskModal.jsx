@@ -85,10 +85,28 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
     queryFn: () => base44.entities.Department.list(),
   });
 
-  const { data: users = [] } = useQuery({
+  const { data: usersFromEntity = [] } = useQuery({
     queryKey: ['users'],
     queryFn: () => base44.entities.User.list(),
   });
+
+  const { data: invitations = [] } = useQuery({
+    queryKey: ['user-invitations'],
+    queryFn: () => base44.entities.UserInvitation.filter({ status: 'accepted' }),
+  });
+
+  const users = [
+    ...usersFromEntity,
+    ...invitations
+      .filter(inv => !usersFromEntity.some(u => u.email?.toLowerCase() === inv.email?.toLowerCase()))
+      .map(inv => ({
+        id: inv.id,
+        email: inv.email,
+        full_name: inv.full_name || inv.email?.split('@')[0],
+        department_id: inv.department_id,
+        role: 'user'
+      }))
+  ];
 
   const filteredUsers = users.filter(u => {
     // Always include admins
