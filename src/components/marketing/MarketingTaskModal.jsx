@@ -95,6 +95,14 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
     queryFn: () => base44.entities.UserInvitation.filter({ status: 'accepted' }),
   });
 
+  const { data: roles = [] } = useQuery({
+    queryKey: ['roles'],
+    queryFn: () => base44.entities.Role.list(),
+  });
+
+  // Find admin role IDs
+  const adminRoleIds = roles.filter(r => r.name?.toLowerCase() === 'admin' || r.is_system).map(r => r.id);
+
   const users = [
     ...usersFromEntity,
     ...invitations
@@ -104,7 +112,7 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
         email: inv.email,
         full_name: inv.full_name || inv.email?.split('@')[0],
         department_id: inv.department_id,
-        role: 'user'
+        role: adminRoleIds.includes(inv.role_id) ? 'admin' : 'user'
       }))
   ];
 
