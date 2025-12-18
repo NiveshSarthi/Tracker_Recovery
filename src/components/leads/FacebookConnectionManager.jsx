@@ -50,14 +50,25 @@ export default function FacebookConnectionManager() {
     },
     onError: (error) => {
       console.error('Facebook connection error:', error);
-      console.error('Error response:', error.response);
+      console.error('Error response data:', error.response?.data);
       const errorData = error.response?.data;
-      const hint = errorData?.hint || 'Check that your FACEBOOK_PAGE_ACCESS_TOKEN is valid and has required permissions';
-      const details = errorData?.details || '';
+      
+      // Show detailed error in a dialog
+      setDiagnosticResults({
+        success: false,
+        message: 'Connection Failed',
+        results: {
+          error: errorData?.error || error.message,
+          hint: errorData?.hint,
+          details: errorData?.details,
+          fullResponse: errorData
+        }
+      });
+      setShowDiagnostic(true);
       
       toast.error(errorData?.error || error.message || 'Failed to connect Facebook', {
-        description: `${hint}${details ? '\n\nDetails: ' + details : ''}`,
-        duration: 10000,
+        description: errorData?.hint || 'Click to view full error details',
+        duration: 8000,
       });
     }
   });
@@ -405,11 +416,50 @@ export default function FacebookConnectionManager() {
 
         {diagnosticResults && (
           <div className="space-y-4">
-            <div className="bg-slate-50 rounded p-3">
-              <div className="text-sm font-medium text-slate-700">Token Length: {diagnosticResults.results.tokenLength} characters</div>
-            </div>
+            {/* Error from connectFacebookPage */}
+            {diagnosticResults.success === false && (
+              <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+                <h4 className="font-semibold text-red-900 mb-2 flex items-center gap-2">
+                  <XCircle className="w-5 h-5" />
+                  {diagnosticResults.message}
+                </h4>
+                <div className="space-y-2 text-sm">
+                  <div>
+                    <strong className="text-red-800">Error:</strong>
+                    <p className="text-red-700 mt-1">{diagnosticResults.results.error}</p>
+                  </div>
+                  {diagnosticResults.results.hint && (
+                    <div>
+                      <strong className="text-red-800">Hint:</strong>
+                      <p className="text-red-700 mt-1">{diagnosticResults.results.hint}</p>
+                    </div>
+                  )}
+                  {diagnosticResults.results.details && (
+                    <div>
+                      <strong className="text-red-800">Details:</strong>
+                      <p className="text-red-700 mt-1">{diagnosticResults.results.details}</p>
+                    </div>
+                  )}
+                  {diagnosticResults.results.fullResponse && (
+                    <div className="mt-3">
+                      <strong className="text-red-800">Full Response:</strong>
+                      <pre className="mt-1 bg-red-100 p-2 rounded text-xs overflow-auto">
+                        {JSON.stringify(diagnosticResults.results.fullResponse, null, 2)}
+                      </pre>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
 
-            {diagnosticResults.results.tests.map((test, idx) => (
+            {/* Diagnostic test results */}
+            {diagnosticResults.results?.tokenLength && (
+              <div className="bg-slate-50 rounded p-3">
+                <div className="text-sm font-medium text-slate-700">Token Length: {diagnosticResults.results.tokenLength} characters</div>
+              </div>
+            )}
+
+            {diagnosticResults.results?.tests?.map((test, idx) => (
               <Card key={idx} className={test.success ? "border-green-200" : "border-red-200"}>
                 <CardHeader className="pb-3">
                   <CardTitle className="text-sm flex items-center gap-2">
@@ -439,18 +489,20 @@ export default function FacebookConnectionManager() {
                   )}
                 </CardContent>
               </Card>
-            ))}
+              )) || null}
 
-            <div className="bg-blue-50 border border-blue-200 rounded p-4 text-sm">
+              {diagnosticResults.results?.tests && (
+              <div className="bg-blue-50 border border-blue-200 rounded p-4 text-sm">
               <strong className="text-blue-900">What to look for:</strong>
               <ul className="list-disc list-inside text-blue-800 mt-2 space-y-1">
                 <li>If you see "Invalid OAuth access token" - Your token is expired or invalid</li>
                 <li>If you see "OAuthException" - Missing required permissions</li>
                 <li>If all tests pass - Your token is valid and the issue is elsewhere</li>
-              </ul>
-            </div>
-          </div>
-        )}
+                </ul>
+                </div>
+                )}
+                </div>
+                )}
         </DialogContent>
         </Dialog>
         </>
