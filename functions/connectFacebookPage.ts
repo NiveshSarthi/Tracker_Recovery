@@ -26,23 +26,31 @@ Deno.serve(async (req) => {
     const pagesResponse = await fetch(
       `https://graph.facebook.com/v21.0/me/accounts?access_token=${accessToken}&fields=id,name,access_token,tasks,category,category_list`
     );
-    
+
     const pagesData = await pagesResponse.json();
     console.log('Facebook pages response:', JSON.stringify(pagesData, null, 2));
-    
-    // Check for Facebook API error
+
+    // Check for Facebook API error - if it's a Page token error, try direct page access
     if (pagesData.error) {
-      console.error('Facebook API error:', pagesData.error);
-      return Response.json({ 
-        error: pagesData.error.message || 'Facebook API error',
-        hint: 'Your token may be expired or missing permissions. Generate a fresh token with: pages_show_list, leads_retrieval, pages_manage_ads, pages_manage_metadata',
-        details: `Error type: ${pagesData.error.type || 'N/A'}, Code: ${pagesData.error.code || 'N/A'}`,
-        needsAuth: true
-      }, { status: 400 });
+      console.log('Error fetching via me/accounts, trying as page token...', pagesData.error);
+
+      // Special handling for "nonexisting field (accounts)" error - means it's a Page token
+      if (pagesData.error.message?.includes('accounts') && pagesData.error.message?.includes('Page')) {
+        console.log('Detected Page Access Token, fetching page info directly...');
+      } else {
+        // For other errors (expired token, etc), return error immediately
+        console.error('Facebook API error:', pagesData.error);
+        return Response.json({ 
+          error: pagesData.error.message || 'Facebook API error',
+          hint: 'Your token may be expired or missing permissions. Generate a fresh token with: pages_show_list, leads_retrieval, pages_manage_ads, pages_manage_metadata',
+          details: `Error type: ${pagesData.error.type || 'N/A'}, Code: ${pagesData.error.code || 'N/A'}`,
+          needsAuth: true
+        }, { status: 400 });
+      }
     }
-    
-    // If no pages found, the token might be a Page Access Token (not User token)
-    if (!pagesData.data || pagesData.data.length === 0) {
+
+    // If no pages found or error indicates Page token, try as Page Access Token
+    if (pagesData.error || !pagesData.data || pagesData.data.length === 0) {
       console.log('No pages found with user token, trying as page token...');
       
       // Try fetching the page directly using the token
