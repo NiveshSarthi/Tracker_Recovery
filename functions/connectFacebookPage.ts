@@ -30,8 +30,19 @@ Deno.serve(async (req) => {
     const pagesData = await pagesResponse.json();
     console.log('Facebook pages response:', JSON.stringify(pagesData, null, 2));
     
-    // If no pages found or error, the token might be a Page Access Token (not User token)
-    if (!pagesData.data || pagesData.data.length === 0 || pagesData.error) {
+    // Check for Facebook API error
+    if (pagesData.error) {
+      console.error('Facebook API error:', pagesData.error);
+      return Response.json({ 
+        error: pagesData.error.message || 'Facebook API error',
+        hint: 'Your token may be expired or missing permissions. Generate a fresh token with: pages_show_list, leads_retrieval, pages_manage_ads, pages_manage_metadata',
+        details: `Error type: ${pagesData.error.type || 'N/A'}, Code: ${pagesData.error.code || 'N/A'}`,
+        needsAuth: true
+      }, { status: 400 });
+    }
+    
+    // If no pages found, the token might be a Page Access Token (not User token)
+    if (!pagesData.data || pagesData.data.length === 0) {
       console.log('No pages found with user token, trying as page token...');
       
       // Try fetching the page directly using the token
@@ -39,19 +50,19 @@ Deno.serve(async (req) => {
         `https://graph.facebook.com/v21.0/me?access_token=${accessToken}&fields=id,name,tasks,category,category_list`
       );
       
-      if (!pageInfoResponse.ok) {
-        const errorText = await pageInfoResponse.text();
-        console.error('Facebook token validation failed:', errorText);
+      const pageInfo = await pageInfoResponse.json();
+      console.log('Direct page info:', JSON.stringify(pageInfo, null, 2));
+      
+      // Check for error in page info response
+      if (pageInfo.error) {
+        console.error('Facebook token validation failed:', pageInfo.error);
         return Response.json({ 
-          error: 'Invalid or expired Facebook token',
-          hint: 'Generate a new token from Facebook Graph API Explorer with these permissions: pages_show_list, leads_retrieval, pages_manage_ads, pages_manage_metadata',
-          details: errorText,
+          error: pageInfo.error.message || 'Invalid or expired Facebook token',
+          hint: 'Generate a new token from Facebook Graph API Explorer with: pages_show_list, leads_retrieval, pages_manage_ads, pages_manage_metadata',
+          details: `Error type: ${pageInfo.error.type || 'N/A'}, Code: ${pageInfo.error.code || 'N/A'}`,
           needsAuth: true
         }, { status: 400 });
       }
-      
-      const pageInfo = await pageInfoResponse.json();
-      console.log('Direct page info:', JSON.stringify(pageInfo, null, 2));
       
       // Use this page directly
       const pageData = {
