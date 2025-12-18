@@ -78,7 +78,6 @@ Deno.serve(async (req) => {
           id: pageInfo.id,
           name: pageInfo.name,
           access_token: accessToken,
-          tasks: pageInfo.tasks || [],
           category: pageInfo.category || '',
           category_list: pageInfo.category_list || []
         }]
