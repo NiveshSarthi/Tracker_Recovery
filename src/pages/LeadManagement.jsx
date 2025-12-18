@@ -531,17 +531,24 @@ export default function LeadManagement() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredLeads.map(lead => (
+                {filteredLeads.map(lead => {
+                  const canViewLead = user?.role === 'admin' || lead.assigned_to === user?.email;
+                  
+                  return (
                   <TableRow
                     key={lead.id}
                     className={cn(
-                      "cursor-pointer hover:bg-slate-50",
+                      canViewLead ? "cursor-pointer hover:bg-slate-50" : "cursor-not-allowed opacity-60",
                       lead.is_cold && "bg-blue-50/30",
                       lead.status === 'lost' && "bg-red-50/30 opacity-60",
                       overdueLeads.some(l => l.id === lead.id) && "bg-red-50"
                     )}
                     onClick={() => {
-                      window.location.href = createPageUrl(`LeadDetail?id=${lead.id}`);
+                      if (canViewLead) {
+                        window.location.href = createPageUrl(`LeadDetail?id=${lead.id}`);
+                      } else {
+                        toast.error('Only assigned members or admins can view this lead');
+                      }
                     }}
                   >
                     <TableCell onClick={(e) => e.stopPropagation()}>
@@ -621,7 +628,8 @@ export default function LeadManagement() {
                         : '-'}
                     </TableCell>
                   </TableRow>
-                ))}
+                  );
+                })}
               </TableBody>
             </Table>
           </div>
