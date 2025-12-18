@@ -228,8 +228,22 @@ Deno.serve(async (req) => {
                   }
                 }
                 
-                // Extract phone for duplicate check
-                const phoneNumber = fieldData.phone_number || fieldData.phone || '';
+                console.log('Extracted field data:', JSON.stringify(fieldData, null, 2));
+                
+                // Extract phone with flexible field name matching
+                const phoneNumber = fieldData.phone_number || fieldData.phone || fieldData['phone number'] || '';
+                
+                // Extract name with flexible field name matching
+                const leadName = fieldData.full_name || fieldData['full name'] || fieldData.name || 'Unknown';
+                
+                // Extract email
+                const leadEmail = fieldData.email || '';
+                
+                // Extract location with flexible field name matching
+                const location = fieldData.preferred_location_ || fieldData['preferred_location_?'] || fieldData.location || fieldData['preferred location'] || '';
+                
+                // Extract property interest
+                const propertyInterest = fieldData.what_are_you_looking_for_ || fieldData['what_are_you_looking_for_?'] || fieldData.property_type || '';
                 
                 // Check for duplicate by phone
                 const existingLeads = await base44.asServiceRole.entities.Lead.filter({
@@ -242,7 +256,6 @@ Deno.serve(async (req) => {
                 }
                 
                 // Determine lead source
-                const leadName = fieldData.full_name || fieldData.name || 'Unknown';
                 const leadSource = leadData.ad_id ? (leadData.ad_id.includes('ig_') ? 'instagram' : 'facebook') : 'facebook';
                 
                 // Create lead in database
@@ -250,12 +263,12 @@ Deno.serve(async (req) => {
                   title: `${leadSource === 'facebook' ? 'FB' : 'IG'} Lead - ${leadName}`,
                   lead_name: leadName,
                   phone: phoneNumber,
-                  email: fieldData.email || '',
+                  email: leadEmail,
                   status: 'new',
                   lead_source: leadSource,
                   priority: 'medium',
-                  property_interest: fieldData.property_type || '',
-                  location: fieldData.location || '',
+                  property_interest: propertyInterest,
+                  location: location,
                   notes: `Lead ID: ${leadData.leadgen_id}\nCampaign: ${leadData.campaign_id || 'N/A'}\nAd Set: ${leadData.adset_id || 'N/A'}\nAd: ${leadData.ad_id || 'N/A'}\nForm: ${leadData.form_id || 'N/A'}`,
                   import_date: new Date().toISOString(),
                   last_activity_date: new Date().toISOString(),
