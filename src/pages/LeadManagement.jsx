@@ -23,7 +23,8 @@ import {
   Upload,
   Download,
   Trash2,
-  Users
+  Users,
+  Facebook
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { Button } from '@/components/ui/button';
@@ -33,6 +34,13 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { toast } from 'sonner';
 import LeadPipelineStages from '@/components/leads/LeadPipelineStages';
 import StageChangeDialog from '@/components/leads/StageChangeDialog';
@@ -98,6 +106,8 @@ export default function LeadManagement() {
   const [showAdvancedFilter, setShowAdvancedFilter] = useState(false);
   const [showAssignDialog, setShowAssignDialog] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [selectedPage, setSelectedPage] = useState('all');
+  const [selectedForm, setSelectedForm] = useState('all');
   
   const queryClient = useQueryClient();
 
@@ -128,6 +138,12 @@ export default function LeadManagement() {
   const { data: savedFilters = [] } = useQuery({
     queryKey: ['saved-filters', 'leads'],
     queryFn: () => base44.entities.SavedFilter.filter({ module: 'leads' }),
+    enabled: !!user,
+  });
+
+  const { data: fbPages = [] } = useQuery({
+    queryKey: ['facebook-pages-filter'],
+    queryFn: () => base44.entities.FacebookPageConnection.list('-created_date'),
     enabled: !!user,
   });
 
@@ -205,7 +221,14 @@ export default function LeadManagement() {
       (filterStatus === 'unassigned' && !lead.assigned_to) ||
       lead.status === filterStatus;
 
-    return matchesSearch && matchesFilter;
+    // Filter by Facebook page/form
+    const matchesPageFilter = selectedPage === 'all' || 
+      (lead.lead_source === 'facebook' && lead.notes?.includes(`Page ID: ${selectedPage}`));
+    
+    const matchesFormFilter = selectedForm === 'all' || 
+      (lead.lead_source === 'facebook' && lead.notes?.includes(`Form: ${selectedForm}`));
+
+    return matchesSearch && matchesFilter && matchesPageFilter && matchesFormFilter;
   });
 
   const handleSaveFilter = async (filterData) => {
@@ -361,31 +384,75 @@ export default function LeadManagement() {
           />
         )}
 
-        <div className="flex items-center gap-3">
-          {/* Search */}
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-            <Input
-              placeholder="Search leads..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-9"
-            />
-          </div>
+        <div className="space-y-3">
+          {/* Facebook Page/Form Filters */}
+          {fbPages.length > 0 && (
+            <div className="flex items-center gap-3 bg-blue-50 border border-blue-200 rounded-lg p-3">
+              <Facebook className="w-4 h-4 text-blue-600" />
+              <span className="text-sm font-medium text-blue-900">Facebook Leads:</span>
+              <Select value={selectedPage} onValueChange={(val) => {
+                setSelectedPage(val);
+                setSelectedForm('all');
+              }}>
+                <SelectTrigger className="w-48 bg-white">
+                  <SelectValue placeholder="All Pages" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Pages ({leads.filter(l => l.lead_source === 'facebook').length})</SelectItem>
+                  {fbPages.map(page => (
+                    <SelectItem key={page.id} value={page.page_id}>
+                      {page.page_name} ({leads.filter(l => l.notes?.includes(`Page ID: ${page.page_id}`)).length})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              
+              {selectedPage !== 'all' && (
+                <Select value={selectedForm} onValueChange={setSelectedForm}>
+                  <SelectTrigger className="w-64 bg-white">
+                    <SelectValue placeholder="All Forms" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Forms</SelectItem>
+                    {fbPages
+                      .find(p => p.page_id === selectedPage)
+                      ?.lead_forms?.map((form, idx) => (
+                        <SelectItem key={idx} value={form.form_id}>
+                          {form.form_name} ({leads.filter(l => l.notes?.includes(`Form: ${form.form_id}`)).length})
+                        </SelectItem>
+                      ))}
+                  </SelectContent>
+                </Select>
+              )}
+            </div>
+          )}
 
-          {/* Filters */}
-          <div className="flex gap-2">
-            {['all', 'manual', 'automatic', 'my_leads', 'unassigned', 'new', 'contacted', 'qualified'].map(filter => (
-              <Button
-                key={filter}
-                size="sm"
-                variant={filterStatus === filter ? 'default' : 'outline'}
-                onClick={() => setFilterStatus(filter)}
-                className="text-xs"
-              >
-                {filter.replace('_', ' ')}
-              </Button>
-            ))}
+          <div className="flex items-center gap-3">
+            {/* Search */}
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+              <Input
+                placeholder="Search leads..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-9"
+              />
+            </div>
+
+            {/* Filters */}
+            <div className="flex gap-2">
+              {['all', 'manual', 'automatic', 'my_leads', 'unassigned', 'new', 'contacted', 'qualified'].map(filter => (
+                <Button
+                  key={filter}
+                  size="sm"
+                  variant={filterStatus === filter ? 'default' : 'outline'}
+                  onClick={() => setFilterStatus(filter)}
+                  className="text-xs"
+                >
+                  {filter.replace('_', ' ')}
+                </Button>
+              ))}
+            </div>
           </div>
         </div>
 
