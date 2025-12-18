@@ -38,6 +38,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import AdvancedFilterPanel from '@/components/filters/AdvancedFilterPanel';
 import FilterChips from '@/components/filters/FilterChips';
+import { PROJECT_FILTERS } from '@/components/filters/filterConfigs';
 
 const domainIcons = {
   it: Code2,
@@ -238,9 +239,11 @@ export default function Projects() {
           onRemoveFilter={handleRemoveFilter}
           onClearAll={handleClearAllFilters}
           moduleConfig={{
-            status: { label: 'Status', type: 'multi-select' },
-            domain: { label: 'Domain', type: 'multi-select' },
-            owner_email: { label: 'Owner', type: 'user-select' }
+            title: 'Project Filters',
+            filters: Object.entries(PROJECT_FILTERS).map(([field, config]) => ({
+              field,
+              ...config
+            }))
           }}
         />
       )}
