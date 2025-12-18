@@ -1,0 +1,99 @@
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.4';
+
+Deno.serve(async (req) => {
+  try {
+    const base44 = createClientFromRequest(req);
+    const user = await base44.auth.me();
+    
+    if (!user) {
+      return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const accessToken = Deno.env.get('FACEBOOK_PAGE_ACCESS_TOKEN');
+    
+    if (!accessToken) {
+      return Response.json({ 
+        error: 'FACEBOOK_PAGE_ACCESS_TOKEN not set',
+        hint: 'Please add your Facebook Page Access Token in Dashboard Settings'
+      }, { status: 400 });
+    }
+
+    const results = {
+      tokenLength: accessToken.length,
+      tests: []
+    };
+
+    // Test 1: Try to fetch user pages
+    try {
+      const pagesResponse = await fetch(
+        `https://graph.facebook.com/v21.0/me/accounts?access_token=${accessToken}`
+      );
+      const pagesData = await pagesResponse.json();
+      
+      results.tests.push({
+        test: 'Fetch pages as user token',
+        success: !pagesData.error,
+        response: pagesData,
+        status: pagesResponse.status
+      });
+    } catch (e) {
+      results.tests.push({
+        test: 'Fetch pages as user token',
+        success: false,
+        error: e.message
+      });
+    }
+
+    // Test 2: Try to fetch page info directly
+    try {
+      const pageResponse = await fetch(
+        `https://graph.facebook.com/v21.0/me?access_token=${accessToken}&fields=id,name,category`
+      );
+      const pageData = await pageResponse.json();
+      
+      results.tests.push({
+        test: 'Fetch page info directly',
+        success: !pageData.error,
+        response: pageData,
+        status: pageResponse.status
+      });
+    } catch (e) {
+      results.tests.push({
+        test: 'Fetch page info directly',
+        success: false,
+        error: e.message
+      });
+    }
+
+    // Test 3: Token debug info
+    try {
+      const debugResponse = await fetch(
+        `https://graph.facebook.com/v21.0/debug_token?input_token=${accessToken}&access_token=${accessToken}`
+      );
+      const debugData = await debugResponse.json();
+      
+      results.tests.push({
+        test: 'Token debug info',
+        success: !debugData.error,
+        response: debugData,
+        status: debugResponse.status
+      });
+    } catch (e) {
+      results.tests.push({
+        test: 'Token debug info',
+        success: false,
+        error: e.message
+      });
+    }
+
+    return Response.json({
+      success: true,
+      message: 'Facebook token diagnostic complete',
+      results
+    });
+
+  } catch (error) {
+    console.error('Test Facebook Token error:', error);
+    return Response.json({ error: error.message, stack: error.stack }, { status: 500 });
+  }
+});

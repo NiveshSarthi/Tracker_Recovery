@@ -195,6 +195,24 @@ export default function FacebookConnectionManager() {
               <li>Copy the generated token</li>
               <li>Add it as FACEBOOK_PAGE_ACCESS_TOKEN in Dashboard Settings</li>
             </ol>
+
+            <Button
+              variant="outline"
+              size="sm"
+              className="w-full mt-3"
+              onClick={async () => {
+                try {
+                  const response = await base44.functions.invoke('testFacebookToken', {});
+                  console.log('Token test results:', response.data);
+                  toast.info('Check browser console for detailed token test results');
+                } catch (error) {
+                  console.error('Token test failed:', error);
+                  toast.error('Token test failed - check console for details');
+                }
+              }}
+            >
+              🔍 Test Token
+            </Button>
           </div>
 
           {/* Action Buttons */}
