@@ -4,9 +4,7 @@ Deno.serve(async (req) => {
   try {
     console.log('Webhook received - Method:', req.method, 'URL:', req.url);
     
-    const base44 = createClientFromRequest(req);
-    
-    // Handle GET requests (could be verification or LeadsBridge data)
+    // Handle GET requests (verification) BEFORE initializing Base44 client
     if (req.method === 'GET') {
       const url = new URL(req.url);
       const mode = url.searchParams.get('hub.mode');
@@ -17,13 +15,21 @@ Deno.serve(async (req) => {
       if (mode === 'subscribe') {
         const VERIFY_TOKEN = Deno.env.get('META_VERIFY_TOKEN') || 'base44_meta_verify_token';
         if (token === VERIFY_TOKEN) {
-          console.log('Webhook verified');
+          console.log('Webhook verified successfully');
           return new Response(challenge, { status: 200 });
         } else {
           console.log('GET verification failed - token mismatch');
           return new Response('Verification failed', { status: 403 });
         }
       }
+    }
+    
+    // Initialize Base44 client for POST requests
+    const base44 = createClientFromRequest(req);
+    
+    // Handle GET requests with lead data
+    if (req.method === 'GET') {
+      const url = new URL(req.url);
       
       // Check if this is LeadsBridge sending data via GET
       const email = url.searchParams.get('email');
