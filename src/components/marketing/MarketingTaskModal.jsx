@@ -122,11 +122,11 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
       return [];
     }
     
-    const marketingDeptIds = departments
-      .filter(d => d.name?.toLowerCase().includes('marketing'))
+    const targetDeptIds = departments
+      .filter(d => d.name?.toLowerCase().includes('marketing') || d.name?.toLowerCase().includes('it'))
       .map(d => d.id);
     
-    console.log('Marketing department IDs:', marketingDeptIds);
+    console.log('Target department IDs (Marketing + IT):', targetDeptIds);
     
     const filtered = users.filter(u => {
       // Always include admins
@@ -135,10 +135,10 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
         return true;
       }
       
-      // Include users in marketing departments
-      if (u.department_id && marketingDeptIds.includes(u.department_id)) {
+      // Include users in marketing or IT departments
+      if (u.department_id && targetDeptIds.includes(u.department_id)) {
         const dept = departments.find(d => d.id === u.department_id);
-        console.log('✅ Marketing member included:', u.email, 'dept:', dept?.name);
+        console.log('✅ Member included:', u.email, 'dept:', dept?.name);
         return true;
       }
       
