@@ -19,54 +19,48 @@ Deno.serve(async (req) => {
       }, { status: 400 });
     }
 
-    // Fetch user's Facebook pages using the long-lived token directly
-    // The token is a long-lived page access token, not a user token
-    // So we need to fetch pages differently
+    // First try to fetch as user token (me/accounts)
     const pagesResponse = await fetch(
       `https://graph.facebook.com/v21.0/me/accounts?access_token=${accessToken}&fields=id,name,access_token,tasks,category,category_list`
     );
     
-    if (!pagesResponse.ok) {
-      const errorData = await pagesResponse.json();
-      console.error('Facebook API error:', errorData);
-      
-      // If the token is a page token (not user token), fetch page info directly
-      if (errorData.error?.code === 190 || errorData.error?.code === 102) {
-        console.log('Token appears to be a page token, fetching page info directly...');
-        const pageInfoResponse = await fetch(
-          `https://graph.facebook.com/v21.0/me?access_token=${accessToken}&fields=id,name,tasks,category,category_list`
-        );
-        
-        if (pageInfoResponse.ok) {
-          const pageInfo = await pageInfoResponse.json();
-          console.log('Direct page info:', JSON.stringify(pageInfo, null, 2));
-          
-          // Use this page directly
-          const pagesData = {
-            data: [{
-              id: pageInfo.id,
-              name: pageInfo.name,
-              access_token: accessToken,
-              tasks: pageInfo.tasks || [],
-              category: pageInfo.category || '',
-              category_list: pageInfo.category_list || []
-            }]
-          };
-          
-          return await processPages(base44, user, pagesData);
-        }
-      }
-      
-      return Response.json({ 
-        error: `Facebook API Error: ${errorData.error?.message || 'Invalid token'}`,
-        hint: 'Your token may be expired or missing permissions (pages_show_list, leads_retrieval, pages_manage_metadata)',
-        details: errorData,
-        needsAuth: true
-      }, { status: 400 });
-    }
-    
     const pagesData = await pagesResponse.json();
     console.log('Facebook pages response:', JSON.stringify(pagesData, null, 2));
+    
+    // If no pages found or error, the token might be a Page Access Token (not User token)
+    if (!pagesData.data || pagesData.data.length === 0 || pagesData.error) {
+      console.log('No pages found with user token, trying as page token...');
+      
+      // Try fetching the page directly using the token
+      const pageInfoResponse = await fetch(
+        `https://graph.facebook.com/v21.0/me?access_token=${accessToken}&fields=id,name,tasks,category,category_list`
+      );
+      
+      if (!pageInfoResponse.ok) {
+        return Response.json({ 
+          error: 'Invalid Facebook token',
+          hint: 'The token must be either a User Access Token with page permissions, or a Page Access Token. Please generate a new token from Facebook Business Settings.',
+          needsAuth: true
+        }, { status: 400 });
+      }
+      
+      const pageInfo = await pageInfoResponse.json();
+      console.log('Direct page info:', JSON.stringify(pageInfo, null, 2));
+      
+      // Use this page directly
+      const pageData = {
+        data: [{
+          id: pageInfo.id,
+          name: pageInfo.name,
+          access_token: accessToken,
+          tasks: pageInfo.tasks || [],
+          category: pageInfo.category || '',
+          category_list: pageInfo.category_list || []
+        }]
+      };
+      
+      return await processPages(base44, user, pageData);
+    }
     
     return await processPages(base44, user, pagesData);
   } catch (error) {
