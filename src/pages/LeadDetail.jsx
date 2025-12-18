@@ -229,6 +229,25 @@ export default function LeadDetail() {
     );
   }
 
+  // Check access permission: only admin or assigned user can view lead details
+  const canViewLead = currentUser?.role === 'admin' || lead.assigned_to === currentUser?.email;
+  
+  if (!canViewLead) {
+    return (
+      <div className="flex flex-col items-center justify-center h-screen">
+        <XCircle className="w-16 h-16 text-red-500 mb-4" />
+        <h2 className="text-xl font-semibold text-slate-900 mb-2">Access Denied</h2>
+        <p className="text-slate-600 mb-4">You don't have permission to view this lead.</p>
+        <Link to={createPageUrl('LeadManagement')}>
+          <Button>
+            <ArrowLeft className="w-4 h-4 mr-2" />
+            Back to Leads
+          </Button>
+        </Link>
+      </div>
+    );
+  }
+
   const getInitials = (name) => {
     if (!name) return '?';
     return name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
