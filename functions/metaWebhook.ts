@@ -16,15 +16,26 @@ Deno.serve(async (req) => {
         const VERIFY_TOKEN = Deno.env.get('META_VERIFY_TOKEN') || 'base44_meta_verify_token';
         if (token === VERIFY_TOKEN) {
           console.log('Webhook verified successfully');
-          return new Response(challenge, { status: 200 });
+          return new Response(challenge, { status: 200, headers: { 'Content-Type': 'text/plain' } });
         } else {
           console.log('GET verification failed - token mismatch');
           return new Response('Verification failed', { status: 403 });
         }
       }
+      
+      // For other GET requests with lead data, initialize Base44
+      const email = url.searchParams.get('email');
+      const full_name = url.searchParams.get('full_name');
+      const phone_number = url.searchParams.get('phone_number');
+      
+      if (!email && !full_name && !phone_number) {
+        // Health check
+        console.log('GET request with no recognizable parameters - treating as health check');
+        return Response.json({ status: 'ok', message: 'Webhook endpoint is active' }, { status: 200 });
+      }
     }
     
-    // Initialize Base44 client for POST requests
+    // Initialize Base44 client for POST requests and GET with lead data
     const base44 = createClientFromRequest(req);
     
     // Handle GET requests with lead data
