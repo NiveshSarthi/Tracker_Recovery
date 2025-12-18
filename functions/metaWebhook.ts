@@ -236,15 +236,23 @@ Deno.serve(async (req) => {
                 // Extract lead information
                 const fieldData = {};
                 if (leadData.field_data && Array.isArray(leadData.field_data)) {
+                  console.log('=== RAW FIELD_DATA FROM FACEBOOK ===');
+                  console.log(JSON.stringify(leadData.field_data, null, 2));
+
                   for (const field of leadData.field_data) {
                     // Store both original and lowercase key
                     const normalizedKey = field.name.toLowerCase().replace(/[^a-z0-9]/g, '_');
                     fieldData[field.name] = field.values[0];
                     fieldData[normalizedKey] = field.values[0];
+
+                    console.log(`Field: "${field.name}" -> Normalized: "${normalizedKey}" -> Value: "${field.values[0]}"`);
                   }
+                } else {
+                  console.log('=== NO FIELD_DATA OR NOT AN ARRAY ===');
+                  console.log('field_data:', leadData.field_data);
                 }
-                
-                console.log('=== EXTRACTED FIELD DATA ===');
+
+                console.log('=== EXTRACTED FIELD DATA (ALL KEYS) ===');
                 console.log(JSON.stringify(fieldData, null, 2));
                 
                 // Extract phone with flexible field name matching
@@ -272,6 +280,23 @@ Deno.serve(async (req) => {
                 console.log('Email:', leadEmail);
                 console.log('Location:', location);
                 console.log('Property Interest:', propertyInterest);
+
+                console.log('=== ALL AVAILABLE FIELD KEYS ===');
+                console.log('Keys:', Object.keys(fieldData));
+
+                // Log if critical fields are missing
+                if (!leadName || leadName === 'Unknown') {
+                  console.log('⚠️ WARNING: Lead name not found. Available name-related fields:', 
+                    Object.keys(fieldData).filter(k => k.toLowerCase().includes('name')));
+                }
+                if (!phoneNumber) {
+                  console.log('⚠️ WARNING: Phone not found. Available phone-related fields:', 
+                    Object.keys(fieldData).filter(k => k.toLowerCase().includes('phone')));
+                }
+                if (!leadEmail) {
+                  console.log('⚠️ WARNING: Email not found. Available email-related fields:', 
+                    Object.keys(fieldData).filter(k => k.toLowerCase().includes('email')));
+                }
                 
                 // Check for duplicate by phone
                 const existingLeads = await base44.asServiceRole.entities.Lead.filter({
