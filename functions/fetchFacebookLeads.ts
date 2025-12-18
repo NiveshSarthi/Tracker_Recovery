@@ -51,9 +51,10 @@ Deno.serve(async (req) => {
           const leadsData = await leadsResponse.json();
 
           if (leadsData.error) {
+            console.error(`Facebook API error for form ${form.form_name}:`, leadsData.error);
             errors.push({
               form: form.form_name,
-              error: leadsData.error.message
+              error: `${leadsData.error.message} (Code: ${leadsData.error.code || 'N/A'})`
             });
             continue;
           }

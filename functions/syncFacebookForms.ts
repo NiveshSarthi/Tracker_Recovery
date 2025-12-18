@@ -27,11 +27,13 @@ Deno.serve(async (req) => {
           `https://graph.facebook.com/v21.0/${page.page_id}/leadgen_forms?access_token=${page.access_token}`
         );
         
-        if (!formsResponse.ok) {
-          throw new Error('Failed to fetch forms');
-        }
-        
         const formsData = await formsResponse.json();
+        
+        // Check for Facebook API error
+        if (formsData.error) {
+          console.error(`Facebook API error for page ${page.page_name}:`, formsData.error);
+          throw new Error(`${formsData.error.message} (Code: ${formsData.error.code || 'N/A'})`);
+        }
         const existingFormIds = (page.lead_forms || []).map(f => f.form_id);
         const newForms = [];
         
