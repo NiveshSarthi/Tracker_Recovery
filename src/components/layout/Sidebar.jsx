@@ -64,6 +64,11 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
     .map(d => d.id);
   const isMarketingUser = user?.department_id && marketingDeptIds.includes(user.department_id);
 
+  const itDeptIds = departments
+    .filter(d => d.name?.toLowerCase().includes('it'))
+    .map(d => d.id);
+  const isITUser = user?.department_id && itDeptIds.includes(user.department_id);
+
   const isSalesExec = isSalesExecutive(user);
   const isSalesMgr = isSalesManager(user);
   const canAccessReportsProjects = canAccessReportsAndProjects(user, departments);
@@ -284,8 +289,8 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
             {navItems.slice(1).map((item) => {
               // Skip sales-only items for non-sales users (unless admin), except Inventory Bucket (accessible to all)
               if (item.salesOnly && !isSalesUser && !isAdmin && item.name !== 'Inventory Bucket') return null;
-              // Skip marketing-only items for non-marketing users (unless admin)
-              if (item.marketingOnly && !isMarketingUser && !isAdmin) return null;
+              // Skip marketing-only items for non-marketing/IT users (unless admin)
+              if (item.marketingOnly && !isMarketingUser && !isITUser && !isAdmin) return null;
               // Skip admin-only items for non-admins
               if (item.adminOnly && !isAdmin) return null;
               // Hide items from Sales Executives
