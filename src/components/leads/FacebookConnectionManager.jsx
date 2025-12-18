@@ -142,6 +142,7 @@ export default function FacebookConnectionManager() {
   );
 
   return (
+    <>
     <Dialog>
       <DialogTrigger asChild>
         <Button variant="outline" size="sm" className="gap-2">
@@ -452,5 +453,6 @@ export default function FacebookConnectionManager() {
         )}
         </DialogContent>
         </Dialog>
+        </>
         );
         }
