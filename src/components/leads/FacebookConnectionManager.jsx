@@ -29,6 +29,8 @@ import { formatDistanceToNow } from 'date-fns';
 
 export default function FacebookConnectionManager() {
   const [connectLoading, setConnectLoading] = useState(false);
+  const [diagnosticResults, setDiagnosticResults] = useState(null);
+  const [showDiagnostic, setShowDiagnostic] = useState(false);
   const queryClient = useQueryClient();
 
   const { data: pages = [], isLoading } = useQuery({
@@ -203,11 +205,11 @@ export default function FacebookConnectionManager() {
               onClick={async () => {
                 try {
                   const response = await base44.functions.invoke('testFacebookToken', {});
-                  console.log('Token test results:', response.data);
-                  toast.info('Check browser console for detailed token test results');
+                  setDiagnosticResults(response.data);
+                  setShowDiagnostic(true);
                 } catch (error) {
                   console.error('Token test failed:', error);
-                  toast.error('Token test failed - check console for details');
+                  toast.error('Token test failed: ' + error.message);
                 }
               }}
             >
@@ -387,7 +389,68 @@ export default function FacebookConnectionManager() {
             </ul>
           </div>
         </div>
-      </DialogContent>
-    </Dialog>
-  );
-}
+        </DialogContent>
+        </Dialog>
+
+        {/* Diagnostic Results Dialog */}
+        <Dialog open={showDiagnostic} onOpenChange={setShowDiagnostic}>
+        <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>Facebook Token Diagnostic Results</DialogTitle>
+          <DialogDescription>
+            Detailed test results for your Facebook token
+          </DialogDescription>
+        </DialogHeader>
+
+        {diagnosticResults && (
+          <div className="space-y-4">
+            <div className="bg-slate-50 rounded p-3">
+              <div className="text-sm font-medium text-slate-700">Token Length: {diagnosticResults.results.tokenLength} characters</div>
+            </div>
+
+            {diagnosticResults.results.tests.map((test, idx) => (
+              <Card key={idx} className={test.success ? "border-green-200" : "border-red-200"}>
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-sm flex items-center gap-2">
+                    {test.success ? (
+                      <CheckCircle2 className="w-4 h-4 text-green-600" />
+                    ) : (
+                      <XCircle className="w-4 h-4 text-red-600" />
+                    )}
+                    {test.test}
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {test.status && (
+                    <div className="text-xs text-slate-500 mb-2">HTTP Status: {test.status}</div>
+                  )}
+                  {test.error && (
+                    <div className="bg-red-50 text-red-700 p-2 rounded text-xs mb-2">
+                      <strong>Error:</strong> {test.error}
+                    </div>
+                  )}
+                  {test.response && (
+                    <div className="bg-slate-100 p-3 rounded">
+                      <div className="text-xs font-mono text-slate-800 whitespace-pre-wrap overflow-x-auto">
+                        {JSON.stringify(test.response, null, 2)}
+                      </div>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            ))}
+
+            <div className="bg-blue-50 border border-blue-200 rounded p-4 text-sm">
+              <strong className="text-blue-900">What to look for:</strong>
+              <ul className="list-disc list-inside text-blue-800 mt-2 space-y-1">
+                <li>If you see "Invalid OAuth access token" - Your token is expired or invalid</li>
+                <li>If you see "OAuthException" - Missing required permissions</li>
+                <li>If all tests pass - Your token is valid and the issue is elsewhere</li>
+              </ul>
+            </div>
+          </div>
+        )}
+        </DialogContent>
+        </Dialog>
+        );
+        }
