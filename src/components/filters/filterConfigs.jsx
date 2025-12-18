@@ -1,18 +1,103 @@
-// Task Filters
-export const TASK_FILTERS = {
+// My Tasks Page - Focus on personal productivity
+export const MY_TASKS_FILTERS = {
   date_range: { 
-    label: 'Date Range', 
+    label: 'Due Date', 
     type: 'date_preset',
     options: [
       { value: 'today', label: 'Today' },
-      { value: 'yesterday', label: 'Yesterday' },
       { value: 'tomorrow', label: 'Tomorrow' },
       { value: 'this_week', label: 'This Week' },
-      { value: 'this_month', label: 'This Month' },
-      { value: 'last_7_days', label: 'Last 7 Days' },
-      { value: 'last_30_days', label: 'Last 30 Days' }
+      { value: 'next_week', label: 'Next Week' },
+      { value: 'overdue', label: 'Overdue' }
     ]
   },
+  priority: { 
+    label: 'Priority', 
+    type: 'multi_select',
+    options: [
+      { value: 'critical', label: '🔴 Critical' },
+      { value: 'high', label: '🟠 High' },
+      { value: 'medium', label: '🔵 Medium' },
+      { value: 'low', label: '⚪ Low' }
+    ]
+  },
+  status: { 
+    label: 'Status', 
+    type: 'multi_select',
+    options: [
+      { value: 'todo', label: 'To Do' },
+      { value: 'in_progress', label: 'In Progress' },
+      { value: 'review', label: 'Review' },
+      { value: 'blocked', label: 'Blocked' }
+    ]
+  },
+  project_id: {
+    label: 'Project',
+    type: 'project_select'
+  },
+  is_recurring: {
+    label: 'Task Type',
+    type: 'single_select',
+    options: [
+      { value: 'false', label: 'Regular Tasks' },
+      { value: 'true', label: 'Recurring Tasks' }
+    ]
+  }
+};
+
+// Backlog Page - Focus on prioritization and grooming
+export const BACKLOG_FILTERS = {
+  priority: { 
+    label: 'Priority', 
+    type: 'multi_select',
+    options: [
+      { value: 'critical', label: 'Critical' },
+      { value: 'high', label: 'High' },
+      { value: 'medium', label: 'Medium' },
+      { value: 'low', label: 'Low' }
+    ]
+  },
+  task_type: { 
+    label: 'Type', 
+    type: 'multi_select',
+    options: [
+      { value: 'epic', label: 'Epic' },
+      { value: 'story', label: 'Story' },
+      { value: 'task', label: 'Task' },
+      { value: 'bug', label: 'Bug' },
+      { value: 'feature', label: 'Feature' },
+      { value: 'improvement', label: 'Improvement' }
+    ]
+  },
+  project_id: {
+    label: 'Project',
+    type: 'project_select'
+  },
+  has_story_points: {
+    label: 'Estimation',
+    type: 'single_select',
+    options: [
+      { value: 'estimated', label: 'Estimated' },
+      { value: 'unestimated', label: 'Unestimated' }
+    ]
+  },
+  created_by: { 
+    label: 'Created By', 
+    type: 'user_multi_select'
+  },
+  age_days: {
+    label: 'Age',
+    type: 'single_select',
+    options: [
+      { value: 'new', label: 'New (< 7 days)' },
+      { value: 'recent', label: 'Recent (< 30 days)' },
+      { value: 'stale', label: 'Stale (30+ days)' }
+    ]
+  }
+};
+
+// Project Board - Focus on workflow and team collaboration
+export const PROJECT_BOARD_FILTERS = {
   status: { 
     label: 'Status', 
     type: 'multi_select',
@@ -24,6 +109,10 @@ export const TASK_FILTERS = {
       { value: 'done', label: 'Done' },
       { value: 'blocked', label: 'Blocked' }
     ]
+  },
+  assignees: { 
+    label: 'Assigned To', 
+    type: 'user_multi_select'
   },
   priority: { 
     label: 'Priority', 
@@ -47,24 +136,56 @@ export const TASK_FILTERS = {
       { value: 'improvement', label: 'Improvement' }
     ]
   },
+  group_id: {
+    label: 'Task Group',
+    type: 'group_select'
+  },
+  due_date_range: { 
+    label: 'Due Date', 
+    type: 'date_preset',
+    options: [
+      { value: 'overdue', label: 'Overdue' },
+      { value: 'today', label: 'Today' },
+      { value: 'this_week', label: 'This Week' },
+      { value: 'this_month', label: 'This Month' }
+    ]
+  }
+};
+
+// Sprint Board - Focus on sprint execution
+export const SPRINT_BOARD_FILTERS = {
+  status: { 
+    label: 'Status', 
+    type: 'multi_select',
+    options: [
+      { value: 'todo', label: 'To Do' },
+      { value: 'in_progress', label: 'In Progress' },
+      { value: 'review', label: 'Review' },
+      { value: 'done', label: 'Done' },
+      { value: 'blocked', label: 'Blocked' }
+    ]
+  },
   assignees: { 
-    label: 'Assignees', 
+    label: 'Team Member', 
     type: 'user_multi_select'
   },
-  created_by: { 
-    label: 'Created By', 
-    type: 'user_multi_select'
+  priority: { 
+    label: 'Priority', 
+    type: 'multi_select',
+    options: [
+      { value: 'critical', label: 'Critical' },
+      { value: 'high', label: 'High' },
+      { value: 'medium', label: 'Medium' },
+      { value: 'low', label: 'Low' }
+    ]
   },
-  project_id: {
-    label: 'Project',
-    type: 'project_select'
-  },
-  is_recurring: {
-    label: 'Recurring',
+  story_points: {
+    label: 'Story Points',
     type: 'single_select',
     options: [
-      { value: 'true', label: 'Recurring Tasks' },
-      { value: 'false', label: 'Non-recurring Tasks' }
+      { value: 'small', label: 'Small (1-3)' },
+      { value: 'medium', label: 'Medium (5-8)' },
+      { value: 'large', label: 'Large (13+)' }
     ]
   }
 };
