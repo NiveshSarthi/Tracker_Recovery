@@ -565,7 +565,7 @@ export default function LeadManagement() {
                             LOST
                           </Badge>
                         )}
-                        {!lead.assigned_to && user?.role !== 'admin' && (
+                        {!lead.assigned_to && user?.role === 'admin' && (
                           <Button
                             size="sm"
                             variant="outline"
