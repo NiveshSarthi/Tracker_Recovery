@@ -90,13 +90,38 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
     queryFn: () => base44.entities.User.list(),
   });
 
-  // Show all users instead of filtering by department
-  const filteredUsers = users;
-  
-  console.log('Marketing Users:', {
-    totalUsers: users.length,
-    allUsers: users.map(u => ({ email: u.email, name: u.full_name, dept: u.department_id, role: u.role }))
+  const filteredUsers = users.filter(u => {
+    // Always include admins
+    if (u.role === 'admin') return true;
+    
+    // If no department assigned, exclude
+    if (!u.department_id) {
+      console.log('User excluded (no dept):', u.email);
+      return false;
+    }
+    
+    // Find user's department
+    const userDept = departments.find(d => d.id === u.department_id);
+    if (!userDept) {
+      console.log('User excluded (dept not found):', u.email, 'dept_id:', u.department_id);
+      return false;
+    }
+    
+    // Check if department name includes "marketing" (case insensitive)
+    const deptName = userDept.name.toLowerCase();
+    const isMarketing = deptName.includes('marketing');
+    
+    console.log('User filter check:', {
+      email: u.email,
+      deptId: u.department_id,
+      deptName: userDept.name,
+      isMarketing
+    });
+    
+    return isMarketing;
   });
+  
+  console.log('Filtered Marketing Users:', filteredUsers.length, 'of', users.length);
   
   // Get task-related users for mentions
   const taskRelatedUsers = [
