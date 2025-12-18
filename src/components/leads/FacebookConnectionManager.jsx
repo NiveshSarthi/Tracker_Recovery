@@ -20,7 +20,8 @@ import {
   AlertCircle,
   XCircle,
   FileText,
-  Zap
+  Zap,
+  Download
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { formatDistanceToNow } from 'date-fns';
@@ -67,6 +68,24 @@ export default function FacebookConnectionManager() {
     },
     onError: (error) => {
       toast.error(error.message || 'Sync failed');
+    }
+  });
+
+  const fetchLeadsMutation = useMutation({
+    mutationFn: async () => {
+      const response = await base44.functions.invoke('fetchFacebookLeads', {});
+      return response.data;
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ['leads-management'] });
+      queryClient.invalidateQueries({ queryKey: ['facebook-pages'] });
+      toast.success(
+        `${data.newLeadsCreated} new lead(s) imported from today's Facebook forms`,
+        { description: data.duplicatesSkipped > 0 ? `${data.duplicatesSkipped} duplicates skipped` : undefined }
+      );
+    },
+    onError: (error) => {
+      toast.error(error.response?.data?.error || error.message || 'Failed to fetch leads');
     }
   });
 
@@ -143,36 +162,59 @@ export default function FacebookConnectionManager() {
           </div>
 
           {/* Action Buttons */}
-          <div className="flex gap-2">
-            <Button
-              onClick={handleConnect}
-              disabled={connectLoading || connectMutation.isPending}
-              className="flex-1"
-            >
-              {connectLoading || connectMutation.isPending ? (
-                <>
-                  <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
-                  Connecting...
-                </>
-              ) : (
-                <>
-                  <Facebook className="w-4 h-4 mr-2" />
-                  {pages.length > 0 ? 'Re-Connect Pages' : 'Connect Facebook'}
-                </>
-              )}
-            </Button>
-            {pages.length > 0 && (
+          <div className="flex flex-col gap-2">
+            <div className="flex gap-2">
               <Button
-                variant="outline"
-                onClick={() => syncMutation.mutate()}
-                disabled={syncMutation.isPending}
+                onClick={handleConnect}
+                disabled={connectLoading || connectMutation.isPending}
+                className="flex-1"
               >
-                {syncMutation.isPending ? (
-                  <RefreshCw className="w-4 h-4 animate-spin" />
+                {connectLoading || connectMutation.isPending ? (
+                  <>
+                    <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
+                    Connecting...
+                  </>
                 ) : (
                   <>
-                    <RefreshCw className="w-4 h-4 mr-2" />
-                    Sync Forms
+                    <Facebook className="w-4 h-4 mr-2" />
+                    {pages.length > 0 ? 'Re-Connect Pages' : 'Connect Facebook'}
+                  </>
+                )}
+              </Button>
+              {pages.length > 0 && (
+                <Button
+                  variant="outline"
+                  onClick={() => syncMutation.mutate()}
+                  disabled={syncMutation.isPending}
+                >
+                  {syncMutation.isPending ? (
+                    <RefreshCw className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <>
+                      <RefreshCw className="w-4 h-4 mr-2" />
+                      Sync Forms
+                    </>
+                  )}
+                </Button>
+              )}
+            </div>
+            
+            {pages.length > 0 && (
+              <Button
+                variant="default"
+                onClick={() => fetchLeadsMutation.mutate()}
+                disabled={fetchLeadsMutation.isPending}
+                className="w-full bg-green-600 hover:bg-green-700"
+              >
+                {fetchLeadsMutation.isPending ? (
+                  <>
+                    <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
+                    Fetching Leads...
+                  </>
+                ) : (
+                  <>
+                    <Download className="w-4 h-4 mr-2" />
+                    Fetch Today's Leads
                   </>
                 )}
               </Button>

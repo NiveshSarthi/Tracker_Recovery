@@ -1,0 +1,159 @@
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.4';
+
+Deno.serve(async (req) => {
+  try {
+    const base44 = createClientFromRequest(req);
+    
+    // Authenticate user
+    const user = await base44.auth.me();
+    if (!user) {
+      return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const pageAccessToken = Deno.env.get('FACEBOOK_PAGE_ACCESS_TOKEN');
+    if (!pageAccessToken) {
+      return Response.json({ 
+        error: 'FACEBOOK_PAGE_ACCESS_TOKEN not configured',
+        hint: 'Add your Facebook Page Access Token in Dashboard Settings'
+      }, { status: 400 });
+    }
+
+    // Get all connected pages
+    const pages = await base44.asServiceRole.entities.FacebookPageConnection.list();
+    
+    if (pages.length === 0) {
+      return Response.json({ 
+        error: 'No Facebook pages connected',
+        hint: 'Connect your Facebook pages first'
+      }, { status: 400 });
+    }
+
+    let totalLeadsFetched = 0;
+    let newLeadsCreated = 0;
+    const errors = [];
+    
+    // Get today's date range (start and end of day in UTC)
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const todayStart = Math.floor(today.getTime() / 1000);
+    const todayEnd = todayStart + 86400; // 24 hours later
+
+    // Fetch leads from each page's forms
+    for (const page of pages) {
+      if (!page.lead_forms || page.lead_forms.length === 0) continue;
+
+      for (const form of page.lead_forms) {
+        try {
+          // Fetch leads from this form created today
+          const leadsUrl = `https://graph.facebook.com/v21.0/${form.form_id}/leads?access_token=${pageAccessToken}&filtering=[{"field":"time_created","operator":"GREATER_THAN","value":${todayStart}},{"field":"time_created","operator":"LESS_THAN","value":${todayEnd}}]`;
+          
+          const leadsResponse = await fetch(leadsUrl);
+          const leadsData = await leadsResponse.json();
+
+          if (leadsData.error) {
+            errors.push({
+              form: form.form_name,
+              error: leadsData.error.message
+            });
+            continue;
+          }
+
+          const leads = leadsData.data || [];
+          totalLeadsFetched += leads.length;
+
+          // Process each lead
+          for (const lead of leads) {
+            // Extract field data
+            const fieldData = {};
+            if (lead.field_data && Array.isArray(lead.field_data)) {
+              for (const field of lead.field_data) {
+                const normalizedKey = field.name.toLowerCase().replace(/[^a-z0-9]/g, '_');
+                fieldData[field.name] = field.values[0];
+                fieldData[normalizedKey] = field.values[0];
+              }
+            }
+
+            // Extract lead details with flexible field matching
+            const phoneNumber = fieldData.phone_number || fieldData.phone || fieldData['phone number'] || 
+                               fieldData.phonenumber || '';
+            const leadName = fieldData['full name'] || fieldData.full_name || fieldData.fullname || 
+                            fieldData.name || 'Unknown';
+            const leadEmail = fieldData.email || '';
+            const location = fieldData['preferred_location_?'] || fieldData.preferred_location_ || 
+                            fieldData.preferred_location || fieldData.location || fieldData['preferred location'] || '';
+            const propertyInterest = fieldData['what_are_you_looking_for_?'] || fieldData.what_are_you_looking_for_ || 
+                                    fieldData.what_are_you_looking_for || fieldData.property_type || '';
+
+            // Check for duplicate by phone or email
+            let isDuplicate = false;
+            if (phoneNumber) {
+              const existingByPhone = await base44.asServiceRole.entities.Lead.filter({ phone: phoneNumber });
+              if (existingByPhone.length > 0) isDuplicate = true;
+            }
+            if (!isDuplicate && leadEmail) {
+              const existingByEmail = await base44.asServiceRole.entities.Lead.filter({ email: leadEmail });
+              if (existingByEmail.length > 0) isDuplicate = true;
+            }
+
+            if (isDuplicate) {
+              console.log('Duplicate lead skipped:', leadName);
+              continue;
+            }
+
+            // Create lead in database
+            const newLead = await base44.asServiceRole.entities.Lead.create({
+              title: `FB Lead - ${leadName}`,
+              lead_name: leadName,
+              phone: phoneNumber,
+              email: leadEmail,
+              status: 'new',
+              lead_source: 'facebook',
+              priority: 'medium',
+              property_interest: propertyInterest,
+              location: location,
+              notes: `Page ID: ${page.page_id}\nForm: ${form.form_id}\n\nLead ID: ${lead.id}\nForm Name: ${form.form_name}\nPage: ${page.page_name}\nCreated: ${new Date(lead.created_time).toLocaleString()}`,
+              import_date: new Date().toISOString(),
+              last_activity_date: new Date().toISOString(),
+              tags: ['facebook-ads', 'manual-fetch']
+            });
+
+            // Log activity
+            await base44.asServiceRole.entities.Lead.update(newLead.id, {
+              activity_log: [
+                {
+                  action: 'Lead imported from Facebook',
+                  actor_email: 'system',
+                  timestamp: new Date().toISOString(),
+                  note: `Page: ${page.page_name}, Form: ${form.form_name}`
+                }
+              ]
+            });
+
+            newLeadsCreated++;
+          }
+        } catch (error) {
+          errors.push({
+            form: form.form_name,
+            error: error.message
+          });
+        }
+      }
+    }
+
+    return Response.json({
+      success: true,
+      message: `Fetched ${totalLeadsFetched} leads from Facebook, created ${newLeadsCreated} new leads`,
+      totalLeadsFetched,
+      newLeadsCreated,
+      duplicatesSkipped: totalLeadsFetched - newLeadsCreated,
+      errors: errors.length > 0 ? errors : undefined
+    });
+
+  } catch (error) {
+    console.error('Fetch Facebook leads error:', error);
+    return Response.json({ 
+      error: error.message,
+      stack: error.stack 
+    }, { status: 500 });
+  }
+});
