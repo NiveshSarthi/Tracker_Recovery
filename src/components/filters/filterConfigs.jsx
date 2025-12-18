@@ -69,7 +69,52 @@ export const TASK_FILTERS = {
   }
 };
 
-// Lead Filters
+// Projects Page Filters
+export const PROJECT_FILTERS = {
+  status: {
+    label: 'Status',
+    type: 'multi_select',
+    options: [
+      { value: 'active', label: 'Active' },
+      { value: 'on_hold', label: 'On Hold' },
+      { value: 'completed', label: 'Completed' },
+      { value: 'archived', label: 'Archived' }
+    ]
+  },
+  domain: {
+    label: 'Domain',
+    type: 'multi_select',
+    options: [
+      { value: 'it', label: 'IT' },
+      { value: 'real_estate', label: 'Real Estate' },
+      { value: 'generic', label: 'Generic' }
+    ]
+  },
+  owner_email: {
+    label: 'Project Owner',
+    type: 'user_multi_select'
+  },
+  has_end_date: {
+    label: 'Timeline',
+    type: 'single_select',
+    options: [
+      { value: 'upcoming_deadline', label: 'Deadline This Month' },
+      { value: 'no_deadline', label: 'No Deadline' },
+      { value: 'overdue', label: 'Past Deadline' }
+    ]
+  },
+  progress: {
+    label: 'Progress',
+    type: 'single_select',
+    options: [
+      { value: 'not_started', label: 'Not Started (0%)' },
+      { value: 'in_progress', label: 'In Progress (1-99%)' },
+      { value: 'completed', label: 'Completed (100%)' }
+    ]
+  }
+};
+
+// Lead Management Page Filters
 export const LEAD_FILTERS = {
   date_range: { 
     label: 'Date Range', 
@@ -300,7 +345,67 @@ export const ACTIVITY_LOG_FILTERS = {
   }
 };
 
-// Marketing Filters
+// Team Tasks Page Filters
+export const TEAM_TASKS_FILTERS = {
+  date_range: { 
+    label: 'Due Date', 
+    type: 'date_preset',
+    options: [
+      { value: 'overdue', label: 'Overdue' },
+      { value: 'today', label: 'Today' },
+      { value: 'this_week', label: 'This Week' },
+      { value: 'this_month', label: 'This Month' },
+      { value: 'next_month', label: 'Next Month' }
+    ]
+  },
+  status: { 
+    label: 'Status', 
+    type: 'multi_select',
+    options: [
+      { value: 'backlog', label: 'Backlog' },
+      { value: 'todo', label: 'To Do' },
+      { value: 'in_progress', label: 'In Progress' },
+      { value: 'review', label: 'Review' },
+      { value: 'done', label: 'Done' },
+      { value: 'blocked', label: 'Blocked' }
+    ]
+  },
+  assignees: { 
+    label: 'Assigned To', 
+    type: 'user_multi_select'
+  },
+  department_id: {
+    label: 'Department',
+    type: 'department_select'
+  },
+  priority: { 
+    label: 'Priority', 
+    type: 'multi_select',
+    options: [
+      { value: 'critical', label: 'Critical' },
+      { value: 'high', label: 'High' },
+      { value: 'medium', label: 'Medium' },
+      { value: 'low', label: 'Low' }
+    ]
+  },
+  project_id: {
+    label: 'Project',
+    type: 'project_select'
+  },
+  task_type: { 
+    label: 'Type', 
+    type: 'multi_select',
+    options: [
+      { value: 'epic', label: 'Epic' },
+      { value: 'story', label: 'Story' },
+      { value: 'task', label: 'Task' },
+      { value: 'bug', label: 'Bug' },
+      { value: 'feature', label: 'Feature' }
+    ]
+  }
+};
+
+// Marketing Campaigns Page Filters
 export const MARKETING_FILTERS = {
   date_range: { 
     label: 'Date Range', 

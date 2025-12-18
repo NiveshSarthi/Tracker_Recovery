@@ -45,7 +45,7 @@ import TaskFilters from '@/components/tasks/TaskFilters';
 import TaskCard from '@/components/tasks/TaskCard';
 import AdvancedFilterPanel from '@/components/filters/AdvancedFilterPanel';
 import FilterChips from '@/components/filters/FilterChips';
-import { TASK_FILTERS } from '@/components/filters/filterConfigs';
+import { MY_TASKS_FILTERS } from '@/components/filters/filterConfigs';
 
 const priorityConfig = {
   critical: { label: 'Critical', color: 'bg-red-100 text-red-700 border-red-200' },
@@ -564,7 +564,7 @@ export default function MyTasks() {
                 filters={advancedFilters}
                 onRemoveFilter={handleRemoveFilter}
                 onClearAll={handleClearAllFilters}
-                moduleConfig={TASK_FILTERS}
+                moduleConfig={MY_TASKS_FILTERS}
               />
             </div>
           )}
