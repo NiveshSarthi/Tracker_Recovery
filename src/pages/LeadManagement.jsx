@@ -349,9 +349,13 @@ export default function LeadManagement() {
         <div className="flex items-center justify-between">
           <h1 className="text-xl font-bold text-slate-900">Lead Pilot</h1>
           <div className="flex items-center gap-2">
-            <FacebookSetupGuide />
-            <FacebookConnectionManager />
-            <FacebookWebhookInfo />
+            {user?.role === 'admin' && (
+              <>
+                <FacebookSetupGuide />
+                <FacebookConnectionManager />
+                <FacebookWebhookInfo />
+              </>
+            )}
             <Badge variant="outline" className="text-xs">
               {filteredLeads.length} leads
             </Badge>
