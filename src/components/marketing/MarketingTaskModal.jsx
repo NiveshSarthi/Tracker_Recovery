@@ -92,10 +92,17 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
 
   const filteredUsers = users.filter(u => {
     if (u.role === 'admin') return true;
+    if (!u.department_id) return false;
     const userDept = departments.find(d => d.id === u.department_id);
     if (!userDept) return false;
     const deptName = userDept.name.toLowerCase();
     return deptName.includes('marketing') || deptName.includes('admin');
+  });
+  
+  console.log('Marketing Users Debug:', {
+    totalUsers: users.length,
+    departments: departments.map(d => ({ id: d.id, name: d.name })),
+    filteredUsers: filteredUsers.map(u => ({ email: u.email, name: u.full_name, dept: u.department_id }))
   });
   
   // Get task-related users for mentions
