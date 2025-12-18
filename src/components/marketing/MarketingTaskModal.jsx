@@ -90,38 +90,45 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
     queryFn: () => base44.entities.User.list(),
   });
 
-  const filteredUsers = users.filter(u => {
-    // Always include admins
-    if (u.role === 'admin') return true;
+  // Memoize filtered users to ensure proper computation after both queries load
+  const filteredUsers = React.useMemo(() => {
+    console.log('=== FILTERING USERS ===');
+    console.log('Total users:', users.length);
+    console.log('Total departments:', departments.length);
     
-    // If no department assigned, exclude
-    if (!u.department_id) {
-      console.log('User excluded (no dept):', u.email);
-      return false;
+    // Wait for departments to load
+    if (departments.length === 0) {
+      console.log('Departments not loaded yet, returning empty array');
+      return [];
     }
     
-    // Find user's department
-    const userDept = departments.find(d => d.id === u.department_id);
-    if (!userDept) {
-      console.log('User excluded (dept not found):', u.email, 'dept_id:', u.department_id);
+    const marketingDeptIds = departments
+      .filter(d => d.name?.toLowerCase().includes('marketing'))
+      .map(d => d.id);
+    
+    console.log('Marketing department IDs:', marketingDeptIds);
+    
+    const filtered = users.filter(u => {
+      // Always include admins
+      if (u.role === 'admin') {
+        console.log('✅ Admin included:', u.email);
+        return true;
+      }
+      
+      // Include users in marketing departments
+      if (u.department_id && marketingDeptIds.includes(u.department_id)) {
+        const dept = departments.find(d => d.id === u.department_id);
+        console.log('✅ Marketing member included:', u.email, 'dept:', dept?.name);
+        return true;
+      }
+      
+      console.log('❌ User excluded:', u.email, 'dept_id:', u.department_id);
       return false;
-    }
-    
-    // Check if department name includes "marketing" (case insensitive)
-    const deptName = userDept.name.toLowerCase();
-    const isMarketing = deptName.includes('marketing');
-    
-    console.log('User filter check:', {
-      email: u.email,
-      deptId: u.department_id,
-      deptName: userDept.name,
-      isMarketing
     });
     
-    return isMarketing;
-  });
-  
-  console.log('Filtered Marketing Users:', filteredUsers.length, 'of', users.length);
+    console.log('=== FILTER RESULT: ', filtered.length, 'users ===');
+    return filtered;
+  }, [users, departments]);
   
   // Get task-related users for mentions
   const taskRelatedUsers = [
