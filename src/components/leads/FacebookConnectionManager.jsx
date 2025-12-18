@@ -48,12 +48,14 @@ export default function FacebookConnectionManager() {
     },
     onError: (error) => {
       console.error('Facebook connection error:', error);
+      console.error('Error response:', error.response);
       const errorData = error.response?.data;
       const hint = errorData?.hint || 'Check that your FACEBOOK_PAGE_ACCESS_TOKEN is valid and has required permissions';
+      const details = errorData?.details || '';
       
       toast.error(errorData?.error || error.message || 'Failed to connect Facebook', {
-        description: hint,
-        duration: 8000,
+        description: `${hint}${details ? '\n\nDetails: ' + details : ''}`,
+        duration: 10000,
       });
     }
   });
@@ -70,7 +72,13 @@ export default function FacebookConnectionManager() {
       toast.success(newForms > 0 ? `Found ${newForms} new form(s)` : 'All forms are up to date');
     },
     onError: (error) => {
-      toast.error(error.message || 'Sync failed');
+      console.error('Sync error:', error);
+      console.error('Error response:', error.response);
+      const errorData = error.response?.data;
+      toast.error(errorData?.error || error.message || 'Sync failed', {
+        description: errorData?.hint || errorData?.details,
+        duration: 8000,
+      });
     }
   });
 
@@ -89,7 +97,13 @@ export default function FacebookConnectionManager() {
       );
     },
     onError: (error) => {
-      toast.error(error.response?.data?.error || error.message || 'Failed to fetch leads');
+      console.error('Fetch leads error:', error);
+      console.error('Error response:', error.response);
+      const errorData = error.response?.data;
+      toast.error(errorData?.error || error.message || 'Failed to fetch leads', {
+        description: errorData?.hint || errorData?.details,
+        duration: 8000,
+      });
     }
   });
 
