@@ -220,30 +220,48 @@ Deno.serve(async (req) => {
               if (change.value && change.value.leadgen_id) {
                 const leadData = change.value;
                 
+                console.log('=== RAW LEAD DATA FROM META ===');
+                console.log(JSON.stringify(leadData, null, 2));
+                
                 // Extract lead information
                 const fieldData = {};
                 if (leadData.field_data && Array.isArray(leadData.field_data)) {
                   for (const field of leadData.field_data) {
+                    // Store both original and lowercase key
+                    const normalizedKey = field.name.toLowerCase().replace(/[^a-z0-9]/g, '_');
                     fieldData[field.name] = field.values[0];
+                    fieldData[normalizedKey] = field.values[0];
                   }
                 }
                 
-                console.log('Extracted field data:', JSON.stringify(fieldData, null, 2));
+                console.log('=== EXTRACTED FIELD DATA ===');
+                console.log(JSON.stringify(fieldData, null, 2));
                 
                 // Extract phone with flexible field name matching
-                const phoneNumber = fieldData.phone_number || fieldData.phone || fieldData['phone number'] || '';
+                const phoneNumber = fieldData.phone_number || fieldData.phone || fieldData['phone number'] || 
+                                   fieldData.phone_number || fieldData.phonenumber || '';
                 
                 // Extract name with flexible field name matching
-                const leadName = fieldData.full_name || fieldData['full name'] || fieldData.name || 'Unknown';
+                const leadName = fieldData['full name'] || fieldData.full_name || fieldData.fullname || 
+                                fieldData.name || fieldData.full_name || 'Unknown';
                 
                 // Extract email
                 const leadEmail = fieldData.email || '';
                 
                 // Extract location with flexible field name matching
-                const location = fieldData.preferred_location_ || fieldData['preferred_location_?'] || fieldData.location || fieldData['preferred location'] || '';
+                const location = fieldData['preferred_location_?'] || fieldData.preferred_location_ || 
+                                fieldData.preferred_location || fieldData.location || fieldData['preferred location'] || '';
                 
                 // Extract property interest
-                const propertyInterest = fieldData.what_are_you_looking_for_ || fieldData['what_are_you_looking_for_?'] || fieldData.property_type || '';
+                const propertyInterest = fieldData['what_are_you_looking_for_?'] || fieldData.what_are_you_looking_for_ || 
+                                        fieldData.what_are_you_looking_for || fieldData.property_type || '';
+                
+                console.log('=== MAPPED VALUES ===');
+                console.log('Name:', leadName);
+                console.log('Phone:', phoneNumber);
+                console.log('Email:', leadEmail);
+                console.log('Location:', location);
+                console.log('Property Interest:', propertyInterest);
                 
                 // Check for duplicate by phone
                 const existingLeads = await base44.asServiceRole.entities.Lead.filter({
