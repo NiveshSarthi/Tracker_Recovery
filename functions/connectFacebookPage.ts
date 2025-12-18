@@ -19,14 +19,44 @@ Deno.serve(async (req) => {
       }, { status: 400 });
     }
 
-    // Fetch user's Facebook pages
+    // Fetch user's Facebook pages using the long-lived token directly
+    // The token is a long-lived page access token, not a user token
+    // So we need to fetch pages differently
     const pagesResponse = await fetch(
-      `https://graph.facebook.com/v21.0/me/accounts?access_token=${accessToken}`
+      `https://graph.facebook.com/v21.0/me/accounts?access_token=${accessToken}&fields=id,name,access_token,tasks,category,category_list`
     );
     
     if (!pagesResponse.ok) {
       const errorData = await pagesResponse.json();
       console.error('Facebook API error:', errorData);
+      
+      // If the token is a page token (not user token), fetch page info directly
+      if (errorData.error?.code === 190 || errorData.error?.code === 102) {
+        console.log('Token appears to be a page token, fetching page info directly...');
+        const pageInfoResponse = await fetch(
+          `https://graph.facebook.com/v21.0/me?access_token=${accessToken}&fields=id,name,tasks,category,category_list`
+        );
+        
+        if (pageInfoResponse.ok) {
+          const pageInfo = await pageInfoResponse.json();
+          console.log('Direct page info:', JSON.stringify(pageInfo, null, 2));
+          
+          // Use this page directly
+          const pagesData = {
+            data: [{
+              id: pageInfo.id,
+              name: pageInfo.name,
+              access_token: accessToken,
+              tasks: pageInfo.tasks || [],
+              category: pageInfo.category || '',
+              category_list: pageInfo.category_list || []
+            }]
+          };
+          
+          return await processPages(base44, user, pagesData);
+        }
+      }
+      
       return Response.json({ 
         error: `Facebook API Error: ${errorData.error?.message || 'Invalid token'}`,
         hint: 'Your token may be expired or missing permissions (pages_show_list, leads_retrieval, pages_manage_metadata)',
@@ -38,18 +68,28 @@ Deno.serve(async (req) => {
     const pagesData = await pagesResponse.json();
     console.log('Facebook pages response:', JSON.stringify(pagesData, null, 2));
     
-    // For each page, fetch its lead forms and subscribe
-    const connectedPages = [];
-    
-    if (!pagesData.data || pagesData.data.length === 0) {
-      return Response.json({ 
-        error: 'No Facebook pages found',
-        hint: 'Make sure: 1) You are a page admin 2) Token has pages_show_list permission 3) Token is not expired',
-        needsAuth: true
-      }, { status: 400 });
-    }
+    return await processPages(base44, user, pagesData);
+  } catch (error) {
+    console.error('Connect Facebook Page error:', error);
+    return Response.json({ error: error.message }, { status: 500 });
+  }
+});
 
-    for (const page of pagesData.data) {
+async function processPages(base44, user, pagesData) {
+  try {
+    
+  // For each page, fetch its lead forms and subscribe
+  const connectedPages = [];
+  
+  if (!pagesData.data || pagesData.data.length === 0) {
+    return Response.json({ 
+      error: 'No Facebook pages found',
+      hint: 'Make sure: 1) You are a page admin 2) Token has pages_show_list permission 3) Token is not expired',
+      needsAuth: true
+    }, { status: 400 });
+  }
+
+  for (const page of pagesData.data) {
       // Subscribe PAGE to leadgen webhook (not individual forms)
       let pageSubscribed = false;
       try {
@@ -115,17 +155,16 @@ Deno.serve(async (req) => {
           last_sync_date: new Date().toISOString()
         });
         connectedPages.push(newPage);
-      }
     }
-    
-    return Response.json({ 
-      success: true, 
-      pages: connectedPages,
-      message: `Connected ${connectedPages.length} page(s) with ${connectedPages.reduce((sum, p) => sum + p.lead_forms.length, 0)} total forms`
-    });
-    
+  }
+  
+  return Response.json({ 
+    success: true, 
+    pages: connectedPages,
+    message: `Connected ${connectedPages.length} page(s) with ${connectedPages.reduce((sum, p) => sum + p.lead_forms.length, 0)} total forms`
+  });
   } catch (error) {
-    console.error('Connect Facebook Page error:', error);
+    console.error('Process pages error:', error);
     return Response.json({ error: error.message }, { status: 500 });
   }
-});
+}
