@@ -3,6 +3,11 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.4';
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
+    const user = await base44.auth.me();
+    
+    if (!user) {
+      return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    }
     
     // Get all active page connections
     const pages = await base44.asServiceRole.entities.FacebookPageConnection.filter({
@@ -33,16 +38,9 @@ Deno.serve(async (req) => {
         // Check for new forms
         for (const form of formsData.data || []) {
           if (!existingFormIds.includes(form.id)) {
-            // New form detected - subscribe it
+            // New form detected - note: forms inherit page subscription
             try {
-              await fetch(
-                `https://graph.facebook.com/v21.0/${form.id}/subscribed_apps`,
-                {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({ access_token: page.access_token })
-                }
-              );
+              // No individual form subscription needed when page is subscribed
               
               newForms.push({
                 form_id: form.id,
