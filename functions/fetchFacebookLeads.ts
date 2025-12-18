@@ -84,7 +84,16 @@ Deno.serve(async (req) => {
             const propertyInterest = fieldData['what_are_you_looking_for_?'] || fieldData.what_are_you_looking_for_ || 
                                     fieldData.what_are_you_looking_for || fieldData.property_type || '';
 
-            // Check for duplicate by phone or email
+            // Check for duplicate by Facebook lead ID first (most reliable)
+            const allLeads = await base44.asServiceRole.entities.Lead.list('-created_date', 500);
+            const isDuplicateById = allLeads.some(l => l.notes?.includes(`Lead ID: ${lead.id}`));
+            
+            if (isDuplicateById) {
+              console.log('Duplicate Facebook lead ID skipped:', lead.id);
+              continue;
+            }
+
+            // Check for duplicate by phone or email as secondary check
             let isDuplicate = false;
             if (phoneNumber) {
               const existingByPhone = await base44.asServiceRole.entities.Lead.filter({ phone: phoneNumber });
@@ -96,7 +105,7 @@ Deno.serve(async (req) => {
             }
 
             if (isDuplicate) {
-              console.log('Duplicate lead skipped:', leadName);
+              console.log('Duplicate lead (phone/email) skipped:', leadName);
               continue;
             }
 
