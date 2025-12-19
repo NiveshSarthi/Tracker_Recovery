@@ -47,9 +47,12 @@ Deno.serve(async (req) => {
 
       for (const form of page.lead_forms) {
         try {
+          // Add delay between requests to avoid rate limits
+          await new Promise(resolve => setTimeout(resolve, 1000));
+
           // Fetch leads from this form created today
           const leadsUrl = `https://graph.facebook.com/v21.0/${form.form_id}/leads?access_token=${pageAccessToken}&filtering=[{"field":"time_created","operator":"GREATER_THAN","value":${todayStart}},{"field":"time_created","operator":"LESS_THAN","value":${todayEnd}}]`;
-          
+
           const leadsResponse = await fetch(leadsUrl);
           const leadsData = await leadsResponse.json();
 
