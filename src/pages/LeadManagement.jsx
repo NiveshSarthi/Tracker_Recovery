@@ -127,8 +127,9 @@ export default function LeadManagement() {
     queryKey: ['leads-management'],
     queryFn: () => base44.entities.Lead.list('-created_date', 500),
     enabled: !!user,
-    staleTime: 2 * 60 * 1000, // 2 minutes
+    staleTime: 5 * 60 * 1000, // 5 minutes
     retry: false,
+    refetchOnWindowFocus: false,
   });
 
   const { data: users = [] } = useQuery({
@@ -137,8 +138,9 @@ export default function LeadManagement() {
       const response = await base44.functions.invoke('getDashboardUsers');
       return response.data?.users || [];
     },
-    staleTime: 5 * 60 * 1000, // 5 minutes
+    staleTime: 10 * 60 * 1000, // 10 minutes
     retry: false,
+    refetchOnWindowFocus: false,
   });
 
   const { data: savedFilters = [] } = useQuery({
@@ -153,9 +155,12 @@ export default function LeadManagement() {
     queryKey: ['facebook-pages-filter'],
     queryFn: () => base44.entities.FacebookPageConnection.list('-created_date'),
     enabled: !!user,
-    staleTime: 5 * 60 * 1000, // 5 minutes
-    cacheTime: 10 * 60 * 1000, // 10 minutes
+    staleTime: 10 * 60 * 1000, // 10 minutes
+    cacheTime: 30 * 60 * 1000, // 30 minutes
     retry: false,
+    refetchOnWindowFocus: false,
+    refetchOnMount: false,
+    refetchOnReconnect: false,
   });
 
   const updateLeadMutation = useMutation({

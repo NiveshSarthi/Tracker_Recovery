@@ -36,6 +36,12 @@ export default function FacebookConnectionManager() {
   const { data: pages = [], isLoading } = useQuery({
     queryKey: ['facebook-pages'],
     queryFn: () => base44.entities.FacebookPageConnection.list('-created_date'),
+    staleTime: 10 * 60 * 1000, // 10 minutes
+    cacheTime: 30 * 60 * 1000, // 30 minutes
+    retry: false,
+    refetchOnWindowFocus: false,
+    refetchOnMount: false,
+    refetchOnReconnect: false,
   });
 
   const connectMutation = useMutation({
