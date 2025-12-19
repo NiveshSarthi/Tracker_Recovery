@@ -96,7 +96,7 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
   const bottomItems = [
     { name: 'Task List', icon: List, page: 'TaskList' },
     { name: 'Team', icon: Users, page: 'Team' },
-    { name: 'Analytics', icon: BarChart3, page: 'Analytics', roleRestricted: true },
+    { name: 'Analytics', icon: BarChart3, page: 'Analytics', salesOrAdmin: true },
     { name: 'Settings', icon: Settings, page: 'Settings' },
   ];
 
@@ -409,8 +409,8 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
             const Icon = item.icon;
             const isActive = currentPage === item.page;
             if (item.adminOnly && !isAdmin) return null;
-            // Role-based access for Analytics
-            if (item.roleRestricted && !(isAdmin || user?.job_title?.toLowerCase().includes('head') || user?.job_title?.toLowerCase().includes('manager'))) return null;
+            // Analytics visible to sales users and admins
+            if (item.salesOrAdmin && !isSalesUser && !isAdmin) return null;
             return (
               <Link 
                 key={item.name} 
