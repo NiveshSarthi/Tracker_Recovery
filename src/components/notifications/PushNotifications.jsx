@@ -16,6 +16,7 @@ import { formatDistanceToNow } from 'date-fns';
 export default function PushNotifications({ userEmail }) {
   const [hasPermission, setHasPermission] = useState(false);
   const [lastNotificationCount, setLastNotificationCount] = useState(0);
+  const [showBanner, setShowBanner] = useState(false);
 
   const { data: notifications = [] } = useQuery({
     queryKey: ['push-notifications', userEmail],
@@ -33,6 +34,9 @@ export default function PushNotifications({ userEmail }) {
     if ('Notification' in window) {
       if (Notification.permission === 'granted') {
         setHasPermission(true);
+        setShowBanner(false);
+      } else if (Notification.permission === 'default') {
+        setShowBanner(true);
       }
     }
   }, []);
@@ -46,7 +50,14 @@ export default function PushNotifications({ userEmail }) {
           body: newNotification.message,
           icon: '/favicon.ico',
           tag: newNotification.id,
+          requireInteraction: true,
+          vibrate: [200, 100, 200],
         });
+        
+        // Play notification sound
+        const audio = new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBTGH0fPTgjMGHm7A7+OZUQ0PVKzo8K1gGgU4k9nyyHkqBSh+zPHajzsKFGO56+ifUBALTKXh8LdjHQU2jdXwzn4tBSZ8zfHej0IKE2K26+mjURALSqPg77RiHgU0i9Twzn8uBSR6zPDdkEIJEmK26+mjUBELSKHe8LNhHgUzitHvzX4tBSN5y+/dj0IJEmG26Oii');
+        audio.volume = 0.5;
+        audio.play().catch(() => {});
       }
     }
     setLastNotificationCount(notifications.length);
@@ -56,6 +67,17 @@ export default function PushNotifications({ userEmail }) {
     if ('Notification' in window) {
       const permission = await Notification.requestPermission();
       setHasPermission(permission === 'granted');
+      if (permission === 'granted') {
+        setShowBanner(false);
+        // Test notification
+        new Notification('Notifications Enabled! 🎉', {
+          body: 'You will now receive push notifications for new leads and updates.',
+          icon: '/favicon.ico',
+          vibrate: [200, 100, 200],
+        });
+      } else {
+        setShowBanner(false);
+      }
     }
   };
 
@@ -77,7 +99,39 @@ export default function PushNotifications({ userEmail }) {
   };
 
   return (
-    <Popover>
+    <>
+      {showBanner && (
+        <div className="fixed top-4 right-4 z-50 max-w-md bg-white border-2 border-indigo-500 rounded-lg shadow-2xl p-4 animate-in slide-in-from-right">
+          <div className="flex gap-3">
+            <div className="flex-shrink-0">
+              <BellRing className="w-6 h-6 text-indigo-600 animate-pulse" />
+            </div>
+            <div className="flex-1">
+              <h3 className="font-semibold text-slate-900 mb-1">Enable Push Notifications</h3>
+              <p className="text-sm text-slate-600 mb-3">
+                Get instant alerts for new leads, assignments, and updates - even when the app is in the background!
+              </p>
+              <div className="flex gap-2">
+                <Button size="sm" onClick={requestPermission} className="bg-indigo-600 hover:bg-indigo-700">
+                  <BellRing className="w-4 h-4 mr-1" />
+                  Enable Notifications
+                </Button>
+                <Button size="sm" variant="ghost" onClick={() => setShowBanner(false)}>
+                  Maybe Later
+                </Button>
+              </div>
+            </div>
+            <button 
+              onClick={() => setShowBanner(false)}
+              className="flex-shrink-0 text-slate-400 hover:text-slate-600"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
+      
+      <Popover>
       <PopoverTrigger asChild>
         <Button variant="ghost" size="icon" className="relative">
           {notifications.length > 0 ? (
@@ -155,5 +209,6 @@ export default function PushNotifications({ userEmail }) {
         </div>
       </PopoverContent>
     </Popover>
+    </>
   );
 }
