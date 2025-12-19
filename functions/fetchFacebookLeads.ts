@@ -76,14 +76,29 @@ Deno.serve(async (req) => {
 
             // Extract lead details with flexible field matching
             const phoneNumber = fieldData.phone_number || fieldData.phone || fieldData['phone number'] || 
-                               fieldData.phonenumber || '';
-            const leadName = fieldData['full name'] || fieldData.full_name || fieldData.fullname || 
-                            fieldData.name || 'Unknown';
-            const leadEmail = fieldData.email || '';
+                               fieldData.phonenumber || fieldData.mobile || fieldData['mobile number'] || '';
+            
+            // Try multiple name field variations
+            let leadName = fieldData['full name'] || fieldData.full_name || fieldData.fullname || 
+                          fieldData.name || fieldData['full_name'] || fieldData.your_name || fieldData['your name'];
+            
+            // If still not found, search for any field containing 'name'
+            if (!leadName) {
+              const nameField = Object.keys(fieldData).find(key => 
+                key.toLowerCase().includes('name') && !key.toLowerCase().includes('page') && !key.toLowerCase().includes('form')
+              );
+              if (nameField) leadName = fieldData[nameField];
+            }
+            
+            leadName = leadName || 'Unknown';
+            
+            const leadEmail = fieldData.email || fieldData['email address'] || fieldData.email_address || '';
             const location = fieldData['preferred_location_?'] || fieldData.preferred_location_ || 
-                            fieldData.preferred_location || fieldData.location || fieldData['preferred location'] || '';
+                            fieldData.preferred_location || fieldData.location || fieldData['preferred location'] || 
+                            fieldData.city || '';
             const propertyInterest = fieldData['what_are_you_looking_for_?'] || fieldData.what_are_you_looking_for_ || 
-                                    fieldData.what_are_you_looking_for || fieldData.property_type || '';
+                                    fieldData.what_are_you_looking_for || fieldData.property_type || 
+                                    fieldData.interest || '';
 
             // Check for duplicate by Facebook lead ID first (most reliable)
             const allLeads = await base44.asServiceRole.entities.Lead.list('-created_date', 500);
