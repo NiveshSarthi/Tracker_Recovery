@@ -503,8 +503,8 @@ export default function LeadManagement() {
           </div>
         </div>
 
-        {/* Bulk Actions Bar */}
-        {selectedLeads.length > 0 && (
+        {/* Bulk Actions Bar - Admin Only */}
+        {selectedLeads.length > 0 && user?.role === 'admin' && (
           <div className="flex items-center justify-between bg-indigo-50 px-4 py-2 rounded-lg">
             <span className="text-sm font-medium text-indigo-900">
               {selectedLeads.length} selected
@@ -554,18 +554,20 @@ export default function LeadManagement() {
             <Table>
               <TableHeader className="sticky top-0 bg-white z-20 shadow-sm">
                 <TableRow className="border-b-2">
-                  <TableHead className="w-12 min-w-[3rem]">
-                    <Checkbox
-                      checked={selectedLeads.length === filteredLeads.length}
-                      onCheckedChange={(checked) => {
-                        if (checked) {
-                          setSelectedLeads(filteredLeads.map(l => l.id));
-                        } else {
-                          setSelectedLeads([]);
-                        }
-                      }}
-                    />
-                  </TableHead>
+                  {user?.role === 'admin' && (
+                    <TableHead className="w-12 min-w-[3rem]">
+                      <Checkbox
+                        checked={selectedLeads.length === filteredLeads.length}
+                        onCheckedChange={(checked) => {
+                          if (checked) {
+                            setSelectedLeads(filteredLeads.map(l => l.id));
+                          } else {
+                            setSelectedLeads([]);
+                          }
+                        }}
+                      />
+                    </TableHead>
+                  )}
                   <TableHead className="min-w-[150px]">Name</TableHead>
                   <TableHead className="min-w-[120px]">Phone</TableHead>
                   <TableHead className="min-w-[180px]">Email</TableHead>
@@ -599,18 +601,20 @@ export default function LeadManagement() {
                       }
                     }}
                   >
-                    <TableCell onClick={(e) => e.stopPropagation()}>
-                      <Checkbox
-                        checked={selectedLeads.includes(lead.id)}
-                        onCheckedChange={(checked) => {
-                          if (checked) {
-                            setSelectedLeads([...selectedLeads, lead.id]);
-                          } else {
-                            setSelectedLeads(selectedLeads.filter(id => id !== lead.id));
-                          }
-                        }}
-                      />
-                    </TableCell>
+                    {user?.role === 'admin' && (
+                      <TableCell onClick={(e) => e.stopPropagation()}>
+                        <Checkbox
+                          checked={selectedLeads.includes(lead.id)}
+                          onCheckedChange={(checked) => {
+                            if (checked) {
+                              setSelectedLeads([...selectedLeads, lead.id]);
+                            } else {
+                              setSelectedLeads(selectedLeads.filter(id => id !== lead.id));
+                            }
+                          }}
+                        />
+                      </TableCell>
+                    )}
                     <TableCell className="font-medium">
                       <div className="flex items-center gap-2">
                         {lead.lead_name || lead.name}
