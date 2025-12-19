@@ -25,6 +25,7 @@ import { Loader2, UserPlus } from 'lucide-react';
 export default function AssignLeadDialog({ open, onOpenChange, lead, users, currentUser, onSuccess }) {
   const [assignee, setAssignee] = useState(lead?.assigned_to || currentUser?.email || '');
   const [note, setNote] = useState('');
+  const [progress, setProgress] = useState({ step: 0, message: '' });
 
   const queryClient = useQueryClient();
   
@@ -32,11 +33,12 @@ export default function AssignLeadDialog({ open, onOpenChange, lead, users, curr
 
   const assignMutation = useMutation({
     mutationFn: async () => {
+      setProgress({ step: 1, message: 'Assigning lead...' });
       await base44.entities.Lead.update(lead.id, {
         assigned_to: assignee,
       });
 
-      // Log activity
+      setProgress({ step: 2, message: 'Logging activity...' });
       await base44.entities.RELeadActivity.create({
         lead_id: lead.id,
         activity_type: 'Assignment',
@@ -44,7 +46,7 @@ export default function AssignLeadDialog({ open, onOpenChange, lead, users, curr
         actor_email: currentUser?.email,
       });
 
-      // Create notification for assigned user
+      setProgress({ step: 3, message: 'Sending notification...' });
       await base44.entities.Notification.create({
         user_email: assignee,
         type: 'task_assigned',
@@ -54,6 +56,7 @@ export default function AssignLeadDialog({ open, onOpenChange, lead, users, curr
         read: false
       });
 
+      setProgress({ step: 4, message: 'Complete!' });
       return { ...lead, assigned_to: assignee };
     },
     onSuccess: (updatedLead) => {
@@ -61,6 +64,7 @@ export default function AssignLeadDialog({ open, onOpenChange, lead, users, curr
       queryClient.invalidateQueries({ queryKey: ['lead-activities'] });
       onSuccess?.(updatedLead);
       setNote('');
+      setProgress({ step: 0, message: '' });
     },
   });
 
@@ -113,6 +117,29 @@ export default function AssignLeadDialog({ open, onOpenChange, lead, users, curr
               rows={3}
             />
           </div>
+
+          {assignMutation.isPending && (
+            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 space-y-3">
+              <div className="flex items-center gap-2 text-blue-900">
+                <Loader2 className="w-4 h-4 animate-spin" />
+                <span className="font-medium">{progress.message}</span>
+              </div>
+              <div className="space-y-2">
+                <div className="flex items-center gap-2">
+                  <div className={`w-2 h-2 rounded-full ${progress.step >= 1 ? 'bg-green-500' : 'bg-slate-300'}`} />
+                  <span className="text-sm text-slate-600">Updating lead assignment</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className={`w-2 h-2 rounded-full ${progress.step >= 2 ? 'bg-green-500' : 'bg-slate-300'}`} />
+                  <span className="text-sm text-slate-600">Creating activity log</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className={`w-2 h-2 rounded-full ${progress.step >= 3 ? 'bg-green-500' : 'bg-slate-300'}`} />
+                  <span className="text-sm text-slate-600">Sending mobile notification</span>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
 
         <DialogFooter>

@@ -30,6 +30,7 @@ export default function AssignLeadsDialog({
   onSuccess 
 }) {
   const [selectedUser, setSelectedUser] = useState('');
+  const [progress, setProgress] = useState({ current: 0, total: 0, step: '' });
   const queryClient = useQueryClient();
 
   const assignMutation = useMutation({
@@ -37,7 +38,12 @@ export default function AssignLeadsDialog({
       const leadsToAssign = leads.filter(l => selectedLeads.includes(l.id));
       const currentUser = await base44.auth.me();
       
-      for (const lead of leadsToAssign) {
+      setProgress({ current: 0, total: leadsToAssign.length, step: 'starting' });
+      
+      for (let i = 0; i < leadsToAssign.length; i++) {
+        const lead = leadsToAssign[i];
+        
+        setProgress({ current: i + 1, total: leadsToAssign.length, step: 'assigning' });
         await base44.entities.Lead.update(lead.id, {
           assigned_to: userEmail,
           activity_log: [
@@ -51,7 +57,7 @@ export default function AssignLeadsDialog({
           ]
         });
 
-        // Create notification
+        setProgress({ current: i + 1, total: leadsToAssign.length, step: 'notifying' });
         await base44.entities.Notification.create({
           user_email: userEmail,
           type: 'task_assigned',
@@ -60,15 +66,19 @@ export default function AssignLeadsDialog({
           read: false
         });
       }
+      
+      setProgress({ current: leadsToAssign.length, total: leadsToAssign.length, step: 'complete' });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['leads'] });
-      toast.success(`${selectedLeads.length} lead(s) assigned successfully`);
+      toast.success(`${selectedLeads.length} lead(s) assigned and notifications sent`);
       setSelectedUser('');
+      setProgress({ current: 0, total: 0, step: '' });
       onSuccess();
     },
     onError: () => {
       toast.error('Failed to assign leads');
+      setProgress({ current: 0, total: 0, step: '' });
     }
   });
 
@@ -106,6 +116,30 @@ export default function AssignLeadsDialog({
               </SelectContent>
             </Select>
           </div>
+
+          {assignMutation.isPending && (
+            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2 text-blue-900">
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span className="font-medium">
+                    {progress.step === 'assigning' && 'Assigning lead...'}
+                    {progress.step === 'notifying' && 'Sending notification...'}
+                    {progress.step === 'complete' && 'Complete!'}
+                  </span>
+                </div>
+                <span className="text-sm text-blue-700 font-medium">
+                  {progress.current} / {progress.total}
+                </span>
+              </div>
+              <div className="w-full bg-blue-200 rounded-full h-2">
+                <div 
+                  className="bg-blue-600 h-2 rounded-full transition-all duration-300"
+                  style={{ width: `${(progress.current / progress.total) * 100}%` }}
+                />
+              </div>
+            </div>
+          )}
         </div>
 
         <DialogFooter>
