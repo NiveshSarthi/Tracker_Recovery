@@ -22,6 +22,9 @@ Deno.serve(async (req) => {
     
     for (const page of pages) {
       try {
+        // Add delay to avoid rate limits
+        await new Promise(resolve => setTimeout(resolve, 2000));
+        
         // Fetch latest forms from Facebook
         const formsResponse = await fetch(
           `https://graph.facebook.com/v21.0/${page.page_id}/leadgen_forms?access_token=${page.access_token}`

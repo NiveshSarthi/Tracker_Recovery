@@ -127,6 +127,9 @@ async function processPages(base44, user, pagesData) {
   }
 
   for (const page of pagesData.data) {
+      // Add delay to avoid rate limits
+      await new Promise(resolve => setTimeout(resolve, 2000));
+      
       // Subscribe PAGE to leadgen webhook (not individual forms)
       let pageSubscribed = false;
       try {
@@ -145,6 +148,9 @@ async function processPages(base44, user, pagesData) {
       } catch (error) {
         console.error(`Error subscribing page ${page.name}:`, error);
       }
+
+      // Add delay before fetching forms
+      await new Promise(resolve => setTimeout(resolve, 1500));
 
       // Fetch lead forms for this page
       const formsResponse = await fetch(
