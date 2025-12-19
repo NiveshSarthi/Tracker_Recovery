@@ -110,6 +110,14 @@ Deno.serve(async (req) => {
               continue;
             }
 
+            // Extract campaign/ad metadata if available
+            const campaign_id = lead.campaign_id || 'N/A';
+            const adset_id = lead.adset_id || 'N/A';
+            const ad_id = lead.ad_id || 'N/A';
+            const campaign_name = lead.campaign_name || 'N/A';
+            const adset_name = lead.adset_name || 'N/A';
+            const ad_name = lead.ad_name || 'N/A';
+
             // Create lead in database
             const newLead = await base44.asServiceRole.entities.Lead.create({
               title: `FB Lead - ${leadName}`,
@@ -121,7 +129,7 @@ Deno.serve(async (req) => {
               priority: 'medium',
               property_interest: propertyInterest,
               location: location,
-              notes: `Page ID: ${page.page_id}\nForm: ${form.form_id}\n\nLead ID: ${lead.id}\nForm Name: ${form.form_name}\nPage: ${page.page_name}\nCreated: ${new Date(lead.created_time).toLocaleString()}`,
+              notes: `Page ID: ${page.page_id}\nForm: ${form.form_id}\nLead ID: ${lead.id}\n\nCampaign: ${campaign_name} (${campaign_id})\nAd Set: ${adset_name} (${adset_id})\nAd: ${ad_name} (${ad_id})\n\nForm Name: ${form.form_name}\nPage: ${page.page_name}\nCreated: ${new Date(lead.created_time).toLocaleString()}`,
               import_date: new Date().toISOString(),
               last_activity_date: new Date().toISOString(),
               tags: ['facebook-ads', 'manual-fetch']
