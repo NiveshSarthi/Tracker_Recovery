@@ -45,7 +45,6 @@ export default function FacebookConnectionManager() {
     },
     onSuccess: async (data) => {
       await queryClient.invalidateQueries({ queryKey: ['facebook-pages'] });
-      await queryClient.refetchQueries({ queryKey: ['facebook-pages'] });
       toast.success(data.message || 'Facebook pages connected successfully');
     },
     onError: (error) => {
@@ -89,7 +88,6 @@ export default function FacebookConnectionManager() {
     },
     onSuccess: async (data) => {
       await queryClient.invalidateQueries({ queryKey: ['facebook-pages'] });
-      await queryClient.refetchQueries({ queryKey: ['facebook-pages'] });
       const newForms = data.results?.reduce((sum, r) => sum + (r.new_forms || 0), 0) || 0;
       toast.success(newForms > 0 ? `Found ${newForms} new form(s)` : 'All forms are up to date');
     },
@@ -121,11 +119,15 @@ export default function FacebookConnectionManager() {
     onSuccess: async (data) => {
       await queryClient.invalidateQueries({ queryKey: ['leads-management'] });
       await queryClient.invalidateQueries({ queryKey: ['facebook-pages'] });
-      await queryClient.refetchQueries({ queryKey: ['facebook-pages'] });
-      toast.success(
-        `${data.newLeadsCreated} new lead(s) imported from today's Facebook forms`,
-        { description: data.duplicatesSkipped > 0 ? `${data.duplicatesSkipped} duplicates skipped` : undefined }
-      );
+      
+      if (data.errors?.some(e => e.isRateLimit)) {
+        toast.warning(`Imported ${data.newLeadsCreated} leads. Some forms hit rate limits - try again later.`);
+      } else {
+        toast.success(
+          `${data.newLeadsCreated} new lead(s) imported from today's Facebook forms`,
+          { description: data.duplicatesSkipped > 0 ? `${data.duplicatesSkipped} duplicates skipped` : undefined }
+        );
+      }
     },
     onError: (error) => {
       console.error('Fetch leads error:', error);
