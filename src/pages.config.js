@@ -1,3 +1,4 @@
+import Analytics from './pages/Analytics';
 import AuditLogs from './pages/AuditLogs';
 import Backlog from './pages/Backlog';
 import BuilderManagement from './pages/BuilderManagement';
@@ -43,11 +44,11 @@ import TaskList from './pages/TaskList';
 import Team from './pages/Team';
 import TeamTasks from './pages/TeamTasks';
 import UserManagement from './pages/UserManagement';
-import Analytics from './pages/Analytics';
 import __Layout from './Layout.jsx';
 
 
 export const PAGES = {
+    "Analytics": Analytics,
     "AuditLogs": AuditLogs,
     "Backlog": Backlog,
     "BuilderManagement": BuilderManagement,
@@ -93,7 +94,6 @@ export const PAGES = {
     "Team": Team,
     "TeamTasks": TeamTasks,
     "UserManagement": UserManagement,
-    "Analytics": Analytics,
 }
 
 export const pagesConfig = {

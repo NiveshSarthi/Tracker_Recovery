@@ -574,13 +574,14 @@ export default function LeadManagement() {
               </TableHeader>
               <TableBody>
                 {filteredLeads.map(lead => {
-                  const canViewLead = user?.role === 'admin' || lead.assigned_to === user?.email;
-                  
+                  const canViewLead = lead.assigned_to === user?.email;
+                  const isAdmin = user?.role === 'admin';
+
                   return (
                   <TableRow
                     key={lead.id}
                     className={cn(
-                      canViewLead ? "cursor-pointer hover:bg-slate-50" : "cursor-not-allowed opacity-60",
+                      canViewLead ? "cursor-pointer hover:bg-slate-50" : isAdmin ? "hover:bg-slate-50" : "cursor-not-allowed opacity-60",
                       lead.is_cold && "bg-blue-50/30",
                       lead.status === 'lost' && "bg-red-50/30 opacity-60",
                       overdueLeads.some(l => l.id === lead.id) && "bg-red-50"
@@ -588,8 +589,8 @@ export default function LeadManagement() {
                     onClick={() => {
                       if (canViewLead) {
                         window.location.href = createPageUrl(`LeadDetail?id=${lead.id}`);
-                      } else {
-                        toast.error('Only assigned members or admins can view this lead');
+                      } else if (!isAdmin) {
+                        toast.error('Only assigned members can view this lead');
                       }
                     }}
                   >
@@ -614,36 +615,10 @@ export default function LeadManagement() {
                             LOST
                           </Badge>
                         )}
-                        {!lead.assigned_to && user?.role === 'admin' && (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={async (e) => {
-                              e.stopPropagation();
-                              await updateLeadMutation.mutateAsync({
-                                id: lead.id,
-                                data: { assigned_to: user.email }
-                              });
-                              await createActivityMutation.mutateAsync({
-                                lead_id: lead.id,
-                                activity_type: 'Assignment',
-                                description: `Self-assigned`,
-                                actor_email: user.email,
-                              });
-                              await base44.entities.Notification.create({
-                                user_email: user.email,
-                                type: 'task_assigned',
-                                title: 'New Lead Assigned',
-                                message: `You have been assigned a new lead: ${lead.lead_name || lead.name}`,
-                                link: `/LeadDetail?id=${lead.id}`,
-                                read: false
-                              });
-                              toast.success('Lead assigned to you');
-                            }}
-                            className="text-xs h-6"
-                          >
-                            Assign to Me
-                          </Button>
+                        {!lead.assigned_to && (
+                          <Badge variant="outline" className="text-xs bg-amber-50 text-amber-700 border-amber-200">
+                            UNASSIGNED
+                          </Badge>
                         )}
                       </div>
                     </TableCell>
