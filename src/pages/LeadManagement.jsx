@@ -215,11 +215,9 @@ export default function LeadManagement() {
 
     const matchesFilter = 
       filterStatus === 'all' ||
-      (filterStatus === 'manual' && isManualLead) ||
-      (filterStatus === 'automatic' && isAutomaticLead) ||
       (filterStatus === 'my_leads' && lead.assigned_to === user?.email) ||
       (filterStatus === 'unassigned' && !lead.assigned_to) ||
-      lead.status === filterStatus;
+      lead.lead_source === filterStatus;
 
     // Filter by Facebook page/form
     const matchesPageFilter = selectedPage === 'all' || 
@@ -446,16 +444,28 @@ export default function LeadManagement() {
             </div>
 
             {/* Filters */}
-            <div className="flex gap-2">
-              {['all', 'manual', 'automatic', 'my_leads', 'unassigned', 'new', 'contacted', 'qualified'].map(filter => (
+            <div className="flex gap-2 overflow-x-auto">
+              {['all', 'my_leads', 'unassigned'].map(filter => (
                 <Button
                   key={filter}
                   size="sm"
                   variant={filterStatus === filter ? 'default' : 'outline'}
                   onClick={() => setFilterStatus(filter)}
-                  className="text-xs"
+                  className="text-xs whitespace-nowrap"
                 >
                   {filter.replace('_', ' ')}
+                </Button>
+              ))}
+              <Separator orientation="vertical" className="h-6" />
+              {['walkin', 'call', 'referral', 'website', 'facebook', 'instagram'].map(source => (
+                <Button
+                  key={source}
+                  size="sm"
+                  variant={filterStatus === source ? 'default' : 'outline'}
+                  onClick={() => setFilterStatus(source)}
+                  className="text-xs whitespace-nowrap capitalize"
+                >
+                  {source}
                 </Button>
               ))}
             </div>
