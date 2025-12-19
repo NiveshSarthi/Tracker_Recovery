@@ -127,6 +127,10 @@ export default function LeadManagement() {
     queryKey: ['leads-management'],
     queryFn: () => base44.entities.Lead.list('-created_date', 500),
     enabled: !!user,
+    retry: (failureCount, error) => {
+      if (error?.response?.status === 429) return false;
+      return failureCount < 2;
+    },
   });
 
   const { data: users = [] } = useQuery({
@@ -135,18 +139,35 @@ export default function LeadManagement() {
       const response = await base44.functions.invoke('getDashboardUsers');
       return response.data?.users || [];
     },
+    retry: (failureCount, error) => {
+      if (error?.response?.status === 429) return false;
+      return failureCount < 2;
+    },
   });
 
   const { data: savedFilters = [] } = useQuery({
     queryKey: ['saved-filters', 'leads'],
     queryFn: () => base44.entities.SavedFilter.filter({ module: 'leads' }),
     enabled: !!user,
+    retry: (failureCount, error) => {
+      if (error?.response?.status === 429) return false;
+      return failureCount < 2;
+    },
   });
 
   const { data: fbPages = [] } = useQuery({
     queryKey: ['facebook-pages-filter'],
     queryFn: () => base44.entities.FacebookPageConnection.list('-created_date'),
     enabled: !!user,
+    retry: (failureCount, error) => {
+      if (error?.response?.status === 429) return false;
+      return failureCount < 2;
+    },
+    onError: (error) => {
+      if (error?.response?.status === 429) {
+        console.log('Rate limit reached, will retry later');
+      }
+    },
   });
 
   const updateLeadMutation = useMutation({
