@@ -37,6 +37,7 @@ import CampaignAnalyticsTab from '@/components/analytics/CampaignAnalyticsTab';
 import SalesTeamAnalyticsTab from '@/components/analytics/SalesTeamAnalyticsTab';
 import AIRecommendationsTab from '@/components/analytics/AIRecommendationsTab';
 import AskAI from '@/components/analytics/AskAI';
+import ExportDialog from '@/components/analytics/ExportDialog';
 
 export default function Analytics() {
   const [user, setUser] = useState(null);
@@ -188,10 +189,13 @@ export default function Analytics() {
             <p className="text-slate-600 mt-1">AI-powered insights from your CRM and Facebook data</p>
           </div>
           <div className="flex gap-2">
-            <Button variant="outline" size="sm" className="gap-2">
-              <Download className="w-4 h-4" />
-              Export
-            </Button>
+            <ExportDialog
+              leads={filteredLeads}
+              activities={filteredActivities}
+              fbPages={fbPages}
+              users={users}
+              dateRange={{ start, end }}
+            />
           </div>
         </div>
 
