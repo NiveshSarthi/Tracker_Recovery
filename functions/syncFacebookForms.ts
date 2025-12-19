@@ -32,6 +32,11 @@ Deno.serve(async (req) => {
         // Check for Facebook API error
         if (formsData.error) {
           console.error(`Facebook API error for page ${page.page_name}:`, formsData.error);
+          
+          // Check for rate limit error
+          if (formsData.error.code === 4 || formsData.error.code === 17) {
+            throw new Error(`Rate limit reached. Please wait a few minutes and try again.`);
+          }
           throw new Error(`${formsData.error.message} (Code: ${formsData.error.code || 'N/A'})`);
         }
         const existingFormIds = (page.lead_forms || []).map(f => f.form_id);

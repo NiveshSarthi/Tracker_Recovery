@@ -34,7 +34,8 @@ Deno.serve(async (req) => {
         test: 'Fetch pages as user token',
         success: !pagesData.error,
         response: pagesData,
-        status: pagesResponse.status
+        status: pagesResponse.status,
+        isRateLimit: pagesData.error?.code === 4 || pagesData.error?.code === 17
       });
     } catch (e) {
       results.tests.push({
@@ -55,7 +56,8 @@ Deno.serve(async (req) => {
         test: 'Fetch page info directly',
         success: !pageData.error,
         response: pageData,
-        status: pageResponse.status
+        status: pageResponse.status,
+        isRateLimit: pageData.error?.code === 4 || pageData.error?.code === 17
       });
     } catch (e) {
       results.tests.push({

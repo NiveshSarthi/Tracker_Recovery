@@ -52,10 +52,20 @@ Deno.serve(async (req) => {
 
           if (leadsData.error) {
             console.error(`Facebook API error for form ${form.form_name}:`, leadsData.error);
-            errors.push({
-              form: form.form_name,
-              error: `${leadsData.error.message} (Code: ${leadsData.error.code || 'N/A'})`
-            });
+            
+            // Check for rate limit error
+            if (leadsData.error.code === 4 || leadsData.error.code === 17) {
+              errors.push({
+                form: form.form_name,
+                error: `Rate limit reached. Please try again in a few minutes.`,
+                isRateLimit: true
+              });
+            } else {
+              errors.push({
+                form: form.form_name,
+                error: `${leadsData.error.message} (Code: ${leadsData.error.code || 'N/A'})`
+              });
+            }
             continue;
           }
 

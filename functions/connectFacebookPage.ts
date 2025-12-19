@@ -37,6 +37,14 @@ Deno.serve(async (req) => {
       // Special handling for "nonexisting field (accounts)" error - means it's a Page token
       if (pagesData.error.message?.includes('accounts') && pagesData.error.message?.includes('Page')) {
         console.log('Detected Page Access Token, fetching page info directly...');
+      } else if (pagesData.error.code === 4 || pagesData.error.code === 17) {
+        // Rate limit error
+        return Response.json({ 
+          error: 'Facebook API rate limit reached',
+          hint: 'Please wait a few minutes before trying again. Facebook has temporarily limited your requests.',
+          details: `Error type: ${pagesData.error.type || 'N/A'}, Code: ${pagesData.error.code}`,
+          isRateLimit: true
+        }, { status: 429 });
       } else {
         // For other errors (expired token, etc), return error immediately
         console.error('Facebook API error:', pagesData.error);
@@ -64,6 +72,17 @@ Deno.serve(async (req) => {
       // Check for error in page info response
       if (pageInfo.error) {
         console.error('Facebook token validation failed:', pageInfo.error);
+        
+        // Check for rate limit
+        if (pageInfo.error.code === 4 || pageInfo.error.code === 17) {
+          return Response.json({ 
+            error: 'Facebook API rate limit reached',
+            hint: 'Please wait a few minutes before trying again. Facebook has temporarily limited your requests.',
+            details: `Error type: ${pageInfo.error.type || 'N/A'}, Code: ${pageInfo.error.code}`,
+            isRateLimit: true
+          }, { status: 429 });
+        }
+        
         return Response.json({ 
           error: pageInfo.error.message || 'Invalid or expired Facebook token',
           hint: 'Generate a new token from Facebook Graph API Explorer with: pages_show_list, leads_retrieval, pages_manage_ads, pages_manage_metadata',
