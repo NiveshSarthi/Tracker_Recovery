@@ -165,8 +165,8 @@ export default function LeadManagement() {
     queryKey: ['facebook-pages-filter'],
     queryFn: () => base44.entities.FacebookPageConnection.list('-created_date'),
     enabled: !!user,
-    staleTime: 10 * 60 * 1000, // 10 minutes
-    cacheTime: 30 * 60 * 1000, // 30 minutes
+    staleTime: 30 * 60 * 1000, // 30 minutes
+    cacheTime: 60 * 60 * 1000, // 1 hour
     retry: false,
     refetchOnWindowFocus: false,
     refetchOnMount: false,
