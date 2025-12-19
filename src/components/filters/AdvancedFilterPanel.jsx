@@ -81,25 +81,37 @@ export default function AdvancedFilterPanel({
   const { data: users = [] } = useQuery({
     queryKey: ['users'],
     queryFn: () => base44.entities.User.list(),
-    enabled: moduleConfig?.filters?.some(f => f.type === 'user_select' || f.type === 'assignee')
+    enabled: moduleConfig?.filters?.some(f => f.type === 'user_select' || f.type === 'assignee'),
+    staleTime: 15 * 60 * 1000, // 15 minutes
+    retry: false,
+    refetchOnWindowFocus: false,
   });
 
   const { data: departments = [] } = useQuery({
     queryKey: ['departments'],
     queryFn: () => base44.entities.Department.list(),
-    enabled: moduleConfig?.filters?.some(f => f.field === 'department_id')
+    enabled: moduleConfig?.filters?.some(f => f.field === 'department_id'),
+    staleTime: 15 * 60 * 1000, // 15 minutes
+    retry: false,
+    refetchOnWindowFocus: false,
   });
 
   const { data: projects = [] } = useQuery({
     queryKey: ['projects'],
     queryFn: () => base44.entities.Project.list(),
-    enabled: moduleConfig?.filters?.some(f => f.field === 'project_id')
+    enabled: moduleConfig?.filters?.some(f => f.field === 'project_id'),
+    staleTime: 15 * 60 * 1000, // 15 minutes
+    retry: false,
+    refetchOnWindowFocus: false,
   });
 
   const { data: builders = [] } = useQuery({
     queryKey: ['builders'],
     queryFn: () => base44.entities.Builder.list(),
-    enabled: moduleConfig?.filters?.some(f => f.field === 'builder_id')
+    enabled: moduleConfig?.filters?.some(f => f.field === 'builder_id'),
+    staleTime: 15 * 60 * 1000, // 15 minutes
+    retry: false,
+    refetchOnWindowFocus: false,
   });
 
   const handleFilterChange = (field, value) => {
