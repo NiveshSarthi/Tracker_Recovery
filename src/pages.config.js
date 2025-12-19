@@ -43,6 +43,7 @@ import TaskList from './pages/TaskList';
 import Team from './pages/Team';
 import TeamTasks from './pages/TeamTasks';
 import UserManagement from './pages/UserManagement';
+import Analytics from './pages/Analytics';
 import __Layout from './Layout.jsx';
 
 
@@ -92,6 +93,7 @@ export const PAGES = {
     "Team": Team,
     "TeamTasks": TeamTasks,
     "UserManagement": UserManagement,
+    "Analytics": Analytics,
 }
 
 export const pagesConfig = {
