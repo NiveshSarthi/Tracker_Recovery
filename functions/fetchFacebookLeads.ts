@@ -38,6 +38,9 @@ Deno.serve(async (req) => {
     const todayStart = Math.floor(today.getTime() / 1000);
     const todayEnd = todayStart + 86400; // 24 hours later
 
+    // Fetch all existing leads once at the beginning to avoid rate limits
+    const allExistingLeads = await base44.asServiceRole.entities.Lead.list('-created_date', 1000);
+
     // Fetch leads from each page's forms
     for (const page of pages) {
       if (!page.lead_forms || page.lead_forms.length === 0) continue;
@@ -111,23 +114,20 @@ Deno.serve(async (req) => {
                                     fieldData.interest || '';
 
             // Check for duplicate by Facebook lead ID first (most reliable)
-            const allLeads = await base44.asServiceRole.entities.Lead.list('-created_date', 500);
-            const isDuplicateById = allLeads.some(l => l.notes?.includes(`Lead ID: ${lead.id}`));
+            const isDuplicateById = allExistingLeads.some(l => l.notes?.includes(`Lead ID: ${lead.id}`));
             
             if (isDuplicateById) {
               console.log('Duplicate Facebook lead ID skipped:', lead.id);
               continue;
             }
 
-            // Check for duplicate by phone or email as secondary check
+            // Check for duplicate by phone or email as secondary check (using cached leads)
             let isDuplicate = false;
             if (phoneNumber) {
-              const existingByPhone = await base44.asServiceRole.entities.Lead.filter({ phone: phoneNumber });
-              if (existingByPhone.length > 0) isDuplicate = true;
+              isDuplicate = allExistingLeads.some(l => l.phone === phoneNumber);
             }
             if (!isDuplicate && leadEmail) {
-              const existingByEmail = await base44.asServiceRole.entities.Lead.filter({ email: leadEmail });
-              if (existingByEmail.length > 0) isDuplicate = true;
+              isDuplicate = allExistingLeads.some(l => l.email === leadEmail);
             }
 
             if (isDuplicate) {
