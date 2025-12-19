@@ -44,6 +44,16 @@ export default function AssignLeadDialog({ open, onOpenChange, lead, users, curr
         actor_email: currentUser?.email,
       });
 
+      // Create notification for assigned user
+      await base44.entities.Notification.create({
+        user_email: assignee,
+        type: 'task_assigned',
+        title: 'New Lead Assigned',
+        message: `You have been assigned a new lead: ${lead.lead_name || lead.name}`,
+        link: `/LeadDetail?id=${lead.id}`,
+        read: false
+      });
+
       return { ...lead, assigned_to: assignee };
     },
     onSuccess: (updatedLead) => {

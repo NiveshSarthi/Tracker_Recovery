@@ -594,6 +594,14 @@ export default function LeadManagement() {
                                 description: `Self-assigned`,
                                 actor_email: user.email,
                               });
+                              await base44.entities.Notification.create({
+                                user_email: user.email,
+                                type: 'task_assigned',
+                                title: 'New Lead Assigned',
+                                message: `You have been assigned a new lead: ${lead.lead_name || lead.name}`,
+                                link: `/LeadDetail?id=${lead.id}`,
+                                read: false
+                              });
                               toast.success('Lead assigned to you');
                             }}
                             className="text-xs h-6"
