@@ -207,6 +207,11 @@ export default function LeadManagement() {
     // Apply advanced filters first
     if (!applyAdvancedFilters(lead)) return false;
 
+    // Role-based visibility: Non-admins only see their assigned leads
+    if (user?.role !== 'admin' && lead.assigned_to !== user?.email) {
+      return false;
+    }
+
     const matchesSearch = 
       lead.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       lead.phone?.includes(searchQuery) ||
@@ -581,7 +586,7 @@ export default function LeadManagement() {
                   <TableRow
                     key={lead.id}
                     className={cn(
-                      canViewLead ? "cursor-pointer hover:bg-slate-50" : isAdmin ? "hover:bg-slate-50" : "cursor-not-allowed opacity-60",
+                      canViewLead ? "cursor-pointer hover:bg-slate-50" : "cursor-default",
                       lead.is_cold && "bg-blue-50/30",
                       lead.status === 'lost' && "bg-red-50/30 opacity-60",
                       overdueLeads.some(l => l.id === lead.id) && "bg-red-50"
@@ -589,8 +594,8 @@ export default function LeadManagement() {
                     onClick={() => {
                       if (canViewLead) {
                         window.location.href = createPageUrl(`LeadDetail?id=${lead.id}`);
-                      } else if (!isAdmin) {
-                        toast.error('Only assigned members can view this lead');
+                      } else if (isAdmin) {
+                        toast.info('Assign this lead to view details');
                       }
                     }}
                   >
