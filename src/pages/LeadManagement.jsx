@@ -98,6 +98,8 @@ const STAGES = [
 export default function LeadManagement() {
   const [user, setUser] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [filterSource, setFilterSource] = useState('all');
+  const [filterAssignment, setFilterAssignment] = useState('all');
   const [filterStatus, setFilterStatus] = useState('all');
   const [selectedLeads, setSelectedLeads] = useState([]);
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
@@ -210,14 +212,15 @@ export default function LeadManagement() {
       lead.phone?.includes(searchQuery) ||
       lead.email?.toLowerCase().includes(searchQuery.toLowerCase());
 
-    const isManualLead = !lead.lead_source || ['walkin', 'call', 'referral'].includes(lead.lead_source);
-    const isAutomaticLead = ['website', 'facebook', 'instagram'].includes(lead.lead_source);
+    const matchesSource = filterSource === 'all' || lead.lead_source === filterSource;
 
-    const matchesFilter = 
-      filterStatus === 'all' ||
-      (filterStatus === 'my_leads' && lead.assigned_to === user?.email) ||
-      (filterStatus === 'unassigned' && !lead.assigned_to) ||
-      lead.lead_source === filterStatus;
+    const matchesAssignment = 
+      filterAssignment === 'all' ||
+      (filterAssignment === 'my_leads' && lead.assigned_to === user?.email) ||
+      (filterAssignment === 'assigned' && lead.assigned_to) ||
+      (filterAssignment === 'unassigned' && !lead.assigned_to);
+
+    const matchesStatus = filterStatus === 'all' || lead.status === filterStatus;
 
     // Filter by Facebook page/form
     const matchesPageFilter = selectedPage === 'all' || 
@@ -226,7 +229,7 @@ export default function LeadManagement() {
     const matchesFormFilter = selectedForm === 'all' || 
       (lead.lead_source === 'facebook' && lead.notes?.includes(`Form: ${selectedForm}`));
 
-    return matchesSearch && matchesFilter && matchesPageFilter && matchesFormFilter;
+    return matchesSearch && matchesSource && matchesAssignment && matchesStatus && matchesPageFilter && matchesFormFilter;
   });
 
   const handleSaveFilter = async (filterData) => {
@@ -444,30 +447,53 @@ export default function LeadManagement() {
             </div>
 
             {/* Filters */}
-            <div className="flex gap-2 overflow-x-auto">
-              {['all', 'my_leads', 'unassigned'].map(filter => (
-                <Button
-                  key={filter}
-                  size="sm"
-                  variant={filterStatus === filter ? 'default' : 'outline'}
-                  onClick={() => setFilterStatus(filter)}
-                  className="text-xs whitespace-nowrap"
-                >
-                  {filter.replace('_', ' ')}
-                </Button>
-              ))}
-              <Separator orientation="vertical" className="h-6" />
-              {['walkin', 'call', 'referral', 'website', 'facebook', 'instagram'].map(source => (
-                <Button
-                  key={source}
-                  size="sm"
-                  variant={filterStatus === source ? 'default' : 'outline'}
-                  onClick={() => setFilterStatus(source)}
-                  className="text-xs whitespace-nowrap capitalize"
-                >
-                  {source}
-                </Button>
-              ))}
+            <div className="flex gap-2">
+              <Select value={filterSource} onValueChange={setFilterSource}>
+                <SelectTrigger className="w-40">
+                  <SelectValue placeholder="Source" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Sources</SelectItem>
+                  <SelectItem value="walkin">Walk-in</SelectItem>
+                  <SelectItem value="call">Call</SelectItem>
+                  <SelectItem value="referral">Referral</SelectItem>
+                  <SelectItem value="website">Website</SelectItem>
+                  <SelectItem value="facebook">Facebook</SelectItem>
+                  <SelectItem value="instagram">Instagram</SelectItem>
+                </SelectContent>
+              </Select>
+
+              <Select value={filterAssignment} onValueChange={setFilterAssignment}>
+                <SelectTrigger className="w-40">
+                  <SelectValue placeholder="Assignment" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Leads</SelectItem>
+                  <SelectItem value="my_leads">My Leads</SelectItem>
+                  <SelectItem value="assigned">Assigned</SelectItem>
+                  <SelectItem value="unassigned">Unassigned</SelectItem>
+                </SelectContent>
+              </Select>
+
+              <Select value={filterStatus} onValueChange={setFilterStatus}>
+                <SelectTrigger className="w-40">
+                  <SelectValue placeholder="Status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Status</SelectItem>
+                  <SelectItem value="new">New</SelectItem>
+                  <SelectItem value="contacted">Contacted</SelectItem>
+                  <SelectItem value="screening">Screening</SelectItem>
+                  <SelectItem value="qualified">Qualified</SelectItem>
+                  <SelectItem value="proposal">Proposal</SelectItem>
+                  <SelectItem value="negotiation">Negotiation</SelectItem>
+                  <SelectItem value="site_visit">Site Visit</SelectItem>
+                  <SelectItem value="agreement">Agreement</SelectItem>
+                  <SelectItem value="payment">Payment</SelectItem>
+                  <SelectItem value="closed_won">Closed Won</SelectItem>
+                  <SelectItem value="lost">Lost</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
           </div>
         </div>
