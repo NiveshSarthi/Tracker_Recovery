@@ -53,6 +53,15 @@ export default function FacebookConnectionManager() {
       console.error('Error response data:', error.response?.data);
       const errorData = error.response?.data;
       
+      // Check for rate limit
+      if (error.response?.status === 429 || errorData?.isRateLimit) {
+        toast.error('Facebook API rate limit reached', {
+          description: 'Please wait a few minutes before trying again',
+          duration: 8000,
+        });
+        return;
+      }
+      
       // Show detailed error in a dialog
       setDiagnosticResults({
         success: false,
@@ -88,6 +97,15 @@ export default function FacebookConnectionManager() {
       console.error('Sync error:', error);
       console.error('Error response:', error.response);
       const errorData = error.response?.data;
+      
+      if (error.response?.status === 429 || errorData?.isRateLimit) {
+        toast.error('Facebook API rate limit reached', {
+          description: 'Please wait a few minutes before trying again',
+          duration: 8000,
+        });
+        return;
+      }
+      
       toast.error(errorData?.error || error.message || 'Sync failed', {
         description: errorData?.hint || errorData?.details,
         duration: 8000,
@@ -113,6 +131,15 @@ export default function FacebookConnectionManager() {
       console.error('Fetch leads error:', error);
       console.error('Error response:', error.response);
       const errorData = error.response?.data;
+      
+      if (error.response?.status === 429 || errorData?.isRateLimit) {
+        toast.error('Facebook API rate limit reached', {
+          description: 'Please wait a few minutes before trying again',
+          duration: 8000,
+        });
+        return;
+      }
+      
       toast.error(errorData?.error || error.message || 'Failed to fetch leads', {
         description: errorData?.hint || errorData?.details,
         duration: 8000,
@@ -219,9 +246,19 @@ export default function FacebookConnectionManager() {
                   const response = await base44.functions.invoke('testFacebookToken', {});
                   setDiagnosticResults(response.data);
                   setShowDiagnostic(true);
+                  
+                  if (response.data.results?.tests?.some(t => t.isRateLimit)) {
+                    toast.warning('Some tests were rate limited. Please wait a few minutes.');
+                  }
                 } catch (error) {
                   console.error('Token test failed:', error);
-                  toast.error('Token test failed: ' + error.message);
+                  const errorData = error.response?.data;
+                  
+                  if (error.response?.status === 429 || errorData?.isRateLimit) {
+                    toast.error('Facebook API rate limit reached. Please wait a few minutes.');
+                  } else {
+                    toast.error('Token test failed: ' + error.message);
+                  }
                 }
               }}
             >
