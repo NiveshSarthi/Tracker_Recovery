@@ -175,31 +175,17 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
                 </div>
                 <CollapsibleContent className="space-y-1">
                   <Link 
-                    to={createPageUrl('MyTasks')}
+                    to={createPageUrl('TeamTasks')}
                     className={cn(
                       "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200",
-                      currentPage === 'MyTasks'
+                      currentPage === 'TeamTasks'
                         ? "bg-indigo-600 text-white shadow-lg shadow-indigo-500/25" 
                         : "text-slate-400 hover:text-white hover:bg-slate-800"
                     )}
                   >
                     <CheckSquare className="w-5 h-5 flex-shrink-0" />
-                    <span className="font-medium">My Tasks</span>
+                    <span className="font-medium">Tasks</span>
                   </Link>
-                  {isAdmin && (
-                    <Link 
-                      to={createPageUrl('TeamTasks')}
-                      className={cn(
-                        "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200",
-                        currentPage === 'TeamTasks'
-                          ? "bg-indigo-600 text-white shadow-lg shadow-indigo-500/25" 
-                          : "text-slate-400 hover:text-white hover:bg-slate-800"
-                      )}
-                    >
-                      <Users className="w-5 h-5 flex-shrink-0" />
-                      <span className="font-medium">Team Tasks</span>
-                    </Link>
-                  )}
                 </CollapsibleContent>
               </Collapsible>
             </div>
