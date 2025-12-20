@@ -730,8 +730,8 @@ export default function LeadManagement() {
             </p>
           </div>
         ) : (
-          <div className="h-[calc(100vh-380px)] overflow-auto relative">
-            <Table>
+          <div className="h-[calc(100vh-380px)] overflow-x-auto overflow-y-auto relative">
+            <Table className="min-w-max">
               <TableHeader className="sticky top-0 bg-white z-20 shadow-sm">
                 <TableRow className="border-b-2">
                   {user?.role === 'admin' && (
