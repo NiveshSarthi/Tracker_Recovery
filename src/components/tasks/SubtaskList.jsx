@@ -99,6 +99,8 @@ export default function SubtaskList({ parentTaskId, projectId, subtasks = [], us
   const [trackingId, setTrackingId] = useState(null);
   const [trackingStart, setTrackingStart] = useState(null);
   const [showTemplates, setShowTemplates] = useState(false);
+  const [startDateOpen, setStartDateOpen] = useState(false);
+  const [endDateOpen, setEndDateOpen] = useState(false);
   const timerInterval = useRef(null);
   const queryClient = useQueryClient();
 
@@ -814,7 +816,7 @@ export default function SubtaskList({ parentTaskId, projectId, subtasks = [], us
             </div>
           </div>
           <div className="flex gap-2">
-            <Popover>
+            <Popover open={startDateOpen} onOpenChange={setStartDateOpen}>
               <PopoverTrigger asChild>
                 <Button variant="outline" size="sm" className="flex-1">
                   <Calendar className="w-3 h-3 mr-1" />
@@ -825,11 +827,14 @@ export default function SubtaskList({ parentTaskId, projectId, subtasks = [], us
                 <CalendarUI
                   mode="single"
                   selected={newStartDate}
-                  onSelect={setNewStartDate}
+                  onSelect={(date) => {
+                    setNewStartDate(date);
+                    setStartDateOpen(false);
+                  }}
                 />
               </PopoverContent>
             </Popover>
-            <Popover>
+            <Popover open={endDateOpen} onOpenChange={setEndDateOpen}>
               <PopoverTrigger asChild>
                 <Button variant="outline" size="sm" className="flex-1">
                   <Calendar className="w-3 h-3 mr-1" />
@@ -840,7 +845,10 @@ export default function SubtaskList({ parentTaskId, projectId, subtasks = [], us
                 <CalendarUI
                   mode="single"
                   selected={newEndDate}
-                  onSelect={setNewEndDate}
+                  onSelect={(date) => {
+                    setNewEndDate(date);
+                    setEndDateOpen(false);
+                  }}
                 />
               </PopoverContent>
             </Popover>
