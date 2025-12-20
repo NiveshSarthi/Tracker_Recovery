@@ -411,21 +411,20 @@ export default function MyTasks() {
   const completionRate = myTasks.length > 0 ? Math.round((completedTasks.length / myTasks.length) * 100) : 0;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-purple-50/30 p-6 lg:p-8 space-y-6">
+    <div className="min-h-screen bg-slate-50 p-6 lg:p-8 space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-4xl font-bold bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 bg-clip-text text-transparent flex items-center gap-3">
-            <Sparkles className="w-10 h-10 text-indigo-600" />
+          <h1 className="text-3xl font-bold text-slate-900 flex items-center gap-3">
+            <Circle className="w-6 h-6 text-indigo-600" />
             My Tasks
           </h1>
-          <p className="text-slate-600 mt-2 flex items-center gap-2">
-            <Target className="w-4 h-4 text-purple-500" />
-            {myTasks.length} tasks assigned • {completionRate}% complete
+          <p className="text-slate-500 mt-1 text-sm">
+            Comprehensive overview of all tasks and workload distribution
           </p>
         </div>
         <Link to={createPageUrl('NewTask')}>
-          <Button className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 shadow-lg hover:shadow-xl transition-all">
+          <Button className="bg-indigo-600 hover:bg-indigo-700">
             <Plus className="w-4 h-4 mr-2" />
             New Task
           </Button>
@@ -433,53 +432,54 @@ export default function MyTasks() {
       </div>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="relative overflow-hidden bg-gradient-to-br from-blue-500 to-blue-600 rounded-2xl p-5 shadow-lg hover:shadow-xl transition-all group">
-          <div className="absolute top-0 right-0 w-24 h-24 bg-white/10 rounded-full -mr-12 -mt-12 group-hover:scale-110 transition-transform" />
-          <div className="relative">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-blue-100 text-sm font-medium">Today</span>
-              <CalendarIcon className="w-5 h-5 text-blue-200" />
-            </div>
-            <p className="text-3xl font-bold text-white">{todayTasks.length}</p>
-            <p className="text-xs text-blue-100 mt-1">Due today</p>
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+        <div className="bg-indigo-600 rounded-xl p-4 shadow-sm">
+          <div className="flex items-center justify-between mb-3">
+            <span className="text-indigo-100 text-sm font-medium">Total Tasks</span>
+            <Circle className="w-5 h-5 text-indigo-200" />
           </div>
+          <p className="text-3xl font-bold text-white">{myTasks.length}</p>
         </div>
 
-        <div className="relative overflow-hidden bg-gradient-to-br from-amber-500 to-orange-600 rounded-2xl p-5 shadow-lg hover:shadow-xl transition-all group">
-          <div className="absolute top-0 right-0 w-24 h-24 bg-white/10 rounded-full -mr-12 -mt-12 group-hover:scale-110 transition-transform" />
-          <div className="relative">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-orange-100 text-sm font-medium">In Progress</span>
-              <ArrowUpCircle className="w-5 h-5 text-orange-200" />
-            </div>
-            <p className="text-3xl font-bold text-white">{inProgressTasks.length}</p>
-            <p className="text-xs text-orange-100 mt-1">Active tasks</p>
+        <div className="bg-orange-500 rounded-xl p-4 shadow-sm">
+          <div className="flex items-center justify-between mb-3">
+            <span className="text-orange-100 text-sm font-medium">In Progress</span>
+            <ArrowUpCircle className="w-5 h-5 text-orange-200" />
           </div>
+          <p className="text-3xl font-bold text-white">{inProgressTasks.length}</p>
         </div>
 
-        <div className="relative overflow-hidden bg-gradient-to-br from-emerald-500 to-green-600 rounded-2xl p-5 shadow-lg hover:shadow-xl transition-all group">
-          <div className="absolute top-0 right-0 w-24 h-24 bg-white/10 rounded-full -mr-12 -mt-12 group-hover:scale-110 transition-transform" />
-          <div className="relative">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-green-100 text-sm font-medium">Completed</span>
-              <CheckCircle2 className="w-5 h-5 text-green-200" />
-            </div>
-            <p className="text-3xl font-bold text-white">{completedTasks.length}</p>
-            <p className="text-xs text-green-100 mt-1">{completionRate}% done</p>
+        <div className="bg-emerald-500 rounded-xl p-4 shadow-sm">
+          <div className="flex items-center justify-between mb-3">
+            <span className="text-emerald-100 text-sm font-medium">Completed</span>
+            <CheckCircle2 className="w-5 h-5 text-emerald-200" />
           </div>
+          <p className="text-3xl font-bold text-white">{completedTasks.length}</p>
+          <p className="text-xs text-emerald-100 mt-1">{completionRate}%</p>
         </div>
 
-        <div className="relative overflow-hidden bg-gradient-to-br from-red-500 to-rose-600 rounded-2xl p-5 shadow-lg hover:shadow-xl transition-all group">
-          <div className="absolute top-0 right-0 w-24 h-24 bg-white/10 rounded-full -mr-12 -mt-12 group-hover:scale-110 transition-transform" />
-          <div className="relative">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-red-100 text-sm font-medium">Overdue</span>
-              <Flame className="w-5 h-5 text-red-200" />
-            </div>
-            <p className="text-3xl font-bold text-white">{overdueTasks.length}</p>
-            <p className="text-xs text-red-100 mt-1">Needs attention</p>
+        <div className="bg-red-500 rounded-xl p-4 shadow-sm">
+          <div className="flex items-center justify-between mb-3">
+            <span className="text-red-100 text-sm font-medium">Overdue</span>
+            <Flame className="w-5 h-5 text-red-200" />
           </div>
+          <p className="text-3xl font-bold text-white">{overdueTasks.length}</p>
+        </div>
+
+        <div className="bg-blue-500 rounded-xl p-4 shadow-sm">
+          <div className="flex items-center justify-between mb-3">
+            <span className="text-blue-100 text-sm font-medium">Due Today</span>
+            <CalendarIcon className="w-5 h-5 text-blue-200" />
+          </div>
+          <p className="text-3xl font-bold text-white">{todayTasks.length}</p>
+        </div>
+
+        <div className="bg-purple-500 rounded-xl p-4 shadow-sm">
+          <div className="flex items-center justify-between mb-3">
+            <span className="text-purple-100 text-sm font-medium">Assigned</span>
+            <Target className="w-5 h-5 text-purple-200" />
+          </div>
+          <p className="text-3xl font-bold text-white">{myTasks.length}</p>
         </div>
       </div>
 
