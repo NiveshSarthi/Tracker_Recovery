@@ -483,76 +483,60 @@ export default function MyTasks() {
         </div>
       </div>
 
+      {/* Filters Bar */}
+      <div className="bg-slate-100 rounded-xl p-4 flex flex-col lg:flex-row gap-4">
+        <div className="flex items-center gap-2">
+          <TaskFilters filters={filters} onFilterChange={setFilters} users={users} />
+        </div>
+        <div className="flex items-center gap-2 lg:ml-auto">
+          <Button
+            variant="outline"
+            onClick={() => setShowAdvancedFilter(true)}
+            className="gap-2"
+          >
+            <Filter className="w-4 h-4" />
+            Advanced Filters
+          </Button>
+          <Button
+            variant={viewMode === 'list' ? 'default' : 'outline'}
+            size="icon"
+            onClick={() => setViewMode('list')}
+          >
+            <List className="w-4 h-4" />
+          </Button>
+          <Button
+            variant={viewMode === 'grid' ? 'default' : 'outline'}
+            size="icon"
+            onClick={() => setViewMode('grid')}
+          >
+            <LayoutGrid className="w-4 h-4" />
+          </Button>
+        </div>
+      </div>
+
       {/* Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <div className="flex flex-col sm:flex-row justify-between gap-4">
-          <TabsList className="bg-white/80 backdrop-blur-sm border-2 border-slate-200/50 shadow-lg p-1.5">
-            <TabsTrigger 
-              value="all" 
-              className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-indigo-500 data-[state=active]:to-purple-500 data-[state=active]:text-white data-[state=active]:shadow-md transition-all"
-            >
+          <TabsList className="bg-white border border-slate-200 shadow-sm">
+            <TabsTrigger value="all">
               All ({activeTasks.length})
             </TabsTrigger>
-            <TabsTrigger 
-              value="today" 
-              className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-500 data-[state=active]:to-cyan-500 data-[state=active]:text-white data-[state=active]:shadow-md transition-all"
-            >
+            <TabsTrigger value="today">
               Today ({todayTasks.length})
             </TabsTrigger>
-            <TabsTrigger 
-              value="tomorrow" 
-              className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-emerald-500 data-[state=active]:to-teal-500 data-[state=active]:text-white data-[state=active]:shadow-md transition-all"
-            >
+            <TabsTrigger value="tomorrow">
               Tomorrow ({tomorrowTasks.length})
             </TabsTrigger>
-            <TabsTrigger 
-              value="upcoming" 
-              className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-amber-500 data-[state=active]:to-orange-500 data-[state=active]:text-white data-[state=active]:shadow-md transition-all"
-            >
+            <TabsTrigger value="upcoming">
               Upcoming ({upcomingTasks.length})
             </TabsTrigger>
-            <TabsTrigger 
-              value="overdue" 
-              className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-red-500 data-[state=active]:to-rose-600 data-[state=active]:text-white data-[state=active]:shadow-md transition-all"
-            >
-              <Flame className="w-3 h-3 mr-1" />
+            <TabsTrigger value="overdue">
               Overdue ({overdueTasks.length})
             </TabsTrigger>
-            <TabsTrigger 
-              value="closed" 
-              className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-slate-500 data-[state=active]:to-gray-600 data-[state=active]:text-white data-[state=active]:shadow-md transition-all"
-            >
-              <CheckCircle2 className="w-3 h-3 mr-1" />
+            <TabsTrigger value="closed">
               Closed ({completedTasks.length})
             </TabsTrigger>
           </TabsList>
-
-          <div className="flex gap-2">
-            <Button
-              variant="outline"
-              onClick={() => setShowAdvancedFilter(true)}
-              className="gap-2"
-            >
-              <Filter className="w-4 h-4" />
-              Advanced Filters
-            </Button>
-            <Button
-              variant={viewMode === 'list' ? 'default' : 'outline'}
-              size="icon"
-              onClick={() => setViewMode('list')}
-              className={viewMode === 'list' ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-lg' : ''}
-            >
-              <List className="w-4 h-4" />
-            </Button>
-            <Button
-              variant={viewMode === 'grid' ? 'default' : 'outline'}
-              size="icon"
-              onClick={() => setViewMode('grid')}
-              className={viewMode === 'grid' ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-lg' : ''}
-            >
-              <LayoutGrid className="w-4 h-4" />
-            </Button>
-          </div>
         </div>
 
         {/* Content */}
