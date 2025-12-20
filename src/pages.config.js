@@ -19,6 +19,7 @@ import MasterData from './pages/MasterData';
 import MeetingRoom from './pages/MeetingRoom';
 import Meetings from './pages/Meetings';
 import MyActivity from './pages/MyActivity';
+import MyTasks from './pages/MyTasks';
 import NewProject from './pages/NewProject';
 import NewTask from './pages/NewTask';
 import Notifications from './pages/Notifications';
@@ -43,7 +44,6 @@ import TaskList from './pages/TaskList';
 import Team from './pages/Team';
 import TeamTasks from './pages/TeamTasks';
 import UserManagement from './pages/UserManagement';
-import MyTasks from './pages/MyTasks';
 import __Layout from './Layout.jsx';
 
 
@@ -69,6 +69,7 @@ export const PAGES = {
     "MeetingRoom": MeetingRoom,
     "Meetings": Meetings,
     "MyActivity": MyActivity,
+    "MyTasks": MyTasks,
     "NewProject": NewProject,
     "NewTask": NewTask,
     "Notifications": Notifications,
@@ -93,7 +94,6 @@ export const PAGES = {
     "Team": Team,
     "TeamTasks": TeamTasks,
     "UserManagement": UserManagement,
-    "MyTasks": MyTasks,
 }
 
 export const pagesConfig = {

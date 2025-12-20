@@ -26,8 +26,7 @@ import {
   TrendingUp,
   Target,
   Flame,
-  Filter,
-  Users
+  Filter
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -35,13 +34,6 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent } from '@/components/ui/card';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -75,7 +67,6 @@ export default function MyTasks() {
   const [user, setUser] = useState(null);
   const [viewMode, setViewMode] = useState('list');
   const [activeTab, setActiveTab] = useState('all');
-  const [taskView, setTaskView] = useState('my'); // 'my' or 'all'
   const [filters, setFilters] = useState({
     search: '',
     status: 'all',
@@ -199,13 +190,13 @@ export default function MyTasks() {
     }
   };
 
-  // Filter tasks based on view
+  // Filter tasks
   const myTasks = tasks.filter(t => {
-    if (taskView === 'all') return true; // Show all tasks if in "All Tasks" view
-    
-    // In "My Tasks" view, only show assigned or created tasks
+    // Show if directly assigned
     if (t.assignee_email === user?.email) return true;
+    // Show if assignees array includes user
     if (t.assignees && Array.isArray(t.assignees) && t.assignees.includes(user?.email)) return true;
+    // Show if user created the task and it's unassigned
     if (t.created_by === user?.email && !t.assignee_email && (!t.assignees || t.assignees.length === 0)) return true;
     return false;
   });
@@ -417,14 +408,6 @@ export default function MyTasks() {
   const completedTasks = myTasks.filter(t => t.status === 'done');
   const inProgressTasks = myTasks.filter(t => t.status === 'in_progress');
   const activeTasks = myTasks.filter(t => t.status !== 'done');
-  
-  // Calculate assigned tasks (only for my tasks view)
-  const assignedToMeTasks = tasks.filter(t => {
-    if (t.assignee_email === user?.email) return true;
-    if (t.assignees && Array.isArray(t.assignees) && t.assignees.includes(user?.email)) return true;
-    return false;
-  });
-  
   const completionRate = myTasks.length > 0 ? Math.round((completedTasks.length / myTasks.length) * 100) : 0;
 
   return (
@@ -496,22 +479,14 @@ export default function MyTasks() {
             <span className="text-purple-100 text-sm font-medium">Assigned</span>
             <Target className="w-5 h-5 text-purple-200" />
           </div>
-          <p className="text-3xl font-bold text-white">{assignedToMeTasks.length}</p>
+          <p className="text-3xl font-bold text-white">{myTasks.length}</p>
         </div>
       </div>
 
       {/* Filters Bar */}
       <div className="bg-slate-100 rounded-xl p-4 flex flex-col lg:flex-row gap-4">
         <div className="flex items-center gap-2">
-          <Select value={taskView} onValueChange={setTaskView}>
-            <SelectTrigger className="w-40 bg-white">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="my">My Tasks</SelectItem>
-              <SelectItem value="all">All Tasks</SelectItem>
-            </SelectContent>
-          </Select>
+          <TaskFilters filters={filters} onFilterChange={setFilters} users={users} />
         </div>
         <div className="flex items-center gap-2 lg:ml-auto">
           <Button
@@ -607,7 +582,7 @@ export default function MyTasks() {
                 <div 
                   ref={provided.innerRef}
                   {...provided.droppableProps}
-                  className="bg-white/80 backdrop-blur-sm rounded-2xl border-2 border-slate-200/50 divide-y divide-slate-100/50 shadow-lg overflow-hidden"
+                  className="bg-white rounded-xl border border-slate-200 divide-y divide-slate-100 overflow-hidden"
                 >
                     {filteredTasks.map((task, index) => {
                       const StatusIcon = statusConfig[task.status]?.icon || Circle;
@@ -622,8 +597,8 @@ export default function MyTasks() {
                               ref={provided.innerRef}
                               {...provided.draggableProps}
                               className={cn(
-                                "flex items-center gap-4 p-4 hover:bg-gradient-to-r hover:from-indigo-50/50 hover:to-purple-50/50 transition-all group bg-white/50",
-                                snapshot.isDragging && "shadow-2xl rounded-xl border-2 border-indigo-300 bg-white scale-105"
+                                "flex items-center gap-4 p-4 hover:bg-slate-50 transition-all group",
+                                snapshot.isDragging && "shadow-xl rounded-lg border-2 border-indigo-300 bg-white"
                               )}
                             >
                               <div 
@@ -641,7 +616,7 @@ export default function MyTasks() {
 
                               <Link to={createPageUrl(`TaskDetail?id=${task.id}`)} className="flex-1 min-w-0">
                                 <span className={cn(
-                                  "font-semibold text-slate-900 truncate group-hover:text-transparent group-hover:bg-gradient-to-r group-hover:from-indigo-600 group-hover:to-purple-600 group-hover:bg-clip-text transition-all",
+                                  "font-medium text-slate-900 truncate group-hover:text-indigo-600 transition-colors",
                                   task.status === 'done' && "line-through text-slate-500"
                                 )}>
                                   {task.title}
