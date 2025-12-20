@@ -50,6 +50,7 @@ const priorityConfig = {
 
 export default function TeamTasksView() {
   const [filters, setFilters] = useState({
+    view: 'all', // 'all' or 'my_tasks'
     member: 'all',
     department: 'all',
     status: 'all',
@@ -298,6 +299,14 @@ export default function TeamTasksView() {
       // Apply advanced filters first
       if (!applyAdvancedFilters(task)) return false;
 
+      // View filter - My Tasks
+      if (filters.view === 'my_tasks' && user) {
+        const isMyTask = task.assignee_email === user.email || 
+                         (task.assignees && task.assignees.includes(user.email)) ||
+                         (task.created_by === user.email && !task.assignee_email && (!task.assignees || task.assignees.length === 0));
+        if (!isMyTask) return false;
+      }
+
       // Search
       if (filters.search) {
         const searchLower = filters.search.toLowerCase();
@@ -395,7 +404,7 @@ export default function TeamTasksView() {
     }
 
     return result;
-  }, [flattenedTasks, filters, users, sortField, sortDirection, advancedFilters]);
+  }, [flattenedTasks, filters, users, sortField, sortDirection, advancedFilters, user]);
 
   // Calculate statistics
   const totalTasks = tasks.length;
@@ -784,6 +793,16 @@ export default function TeamTasksView() {
 
       {/* Filters */}
       <div className="flex flex-col lg:flex-row gap-4 p-5 bg-white/80 backdrop-blur-sm rounded-2xl border-2 border-slate-200/50 shadow-lg">
+        <Select value={filters.view} onValueChange={(v) => setFilters(prev => ({ ...prev, view: v }))}>
+          <SelectTrigger className="w-full lg:w-48 bg-white border-2 border-indigo-200">
+            <SelectValue placeholder="View" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Tasks</SelectItem>
+            <SelectItem value="my_tasks">My Tasks</SelectItem>
+          </SelectContent>
+        </Select>
+
         <div className="flex-1 relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
           <Input 
