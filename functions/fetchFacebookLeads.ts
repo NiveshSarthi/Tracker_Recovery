@@ -28,18 +28,13 @@ Deno.serve(async (req) => {
       }, { status: 400 });
     }
 
-    // Get active sales department users for auto-assignment
-    const departments = await base44.asServiceRole.entities.Department.list();
-    const salesDeptIds = departments
-      .filter(d => d.name?.toLowerCase().includes('sales'))
-      .map(d => d.id);
-    
-    const allUsers = await base44.asServiceRole.entities.User.list();
-    const activeSalesUsers = allUsers.filter(u => 
-      u.department_id && 
-      salesDeptIds.includes(u.department_id) &&
-      u.status === 'active'
-    );
+    // Auto-assignment to specific sales members in alphabetical order
+    const activeSalesUsers = [
+      'amkumarit9706@gmail.com',
+      'awasthiananya96@gmail.com',
+      'chawlaheena1991@gmail.com',
+      'harenderrawat23@gmail.com'
+    ];
 
     let totalLeadsFetched = 0;
     let newLeadsCreated = 0;
@@ -181,7 +176,7 @@ Deno.serve(async (req) => {
             // Auto-assign to active sales users in round-robin fashion
             let assignedTo = null;
             if (activeSalesUsers.length > 0) {
-              assignedTo = activeSalesUsers[currentUserIndex % activeSalesUsers.length].email;
+              assignedTo = activeSalesUsers[currentUserIndex % activeSalesUsers.length];
               currentUserIndex++;
             }
 
