@@ -28,6 +28,10 @@ Deno.serve(async (req) => {
       }, { status: 400 });
     }
 
+    // Check if auto-assign is paused
+    const organizations = await base44.asServiceRole.entities.Organization.list();
+    const autoAssignPaused = organizations[0]?.settings?.autoAssignPaused || false;
+
     // Auto-assignment to specific sales members in alphabetical order
     const activeSalesUsers = [
       'amkumarit9706@gmail.com',
@@ -173,9 +177,9 @@ Deno.serve(async (req) => {
               }
             }
 
-            // Auto-assign to active sales users in round-robin fashion
+            // Auto-assign to active sales users in round-robin fashion (only if not paused)
             let assignedTo = null;
-            if (activeSalesUsers.length > 0) {
+            if (!autoAssignPaused && activeSalesUsers.length > 0) {
               assignedTo = activeSalesUsers[currentUserIndex % activeSalesUsers.length];
               currentUserIndex++;
             }

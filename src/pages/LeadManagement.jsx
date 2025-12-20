@@ -118,6 +118,7 @@ export default function LeadManagement() {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [selectedPage, setSelectedPage] = useState('all');
   const [selectedForm, setSelectedForm] = useState('all');
+  const [autoAssignPaused, setAutoAssignPaused] = useState(false);
   
   const queryClient = useQueryClient();
 
@@ -181,6 +182,21 @@ export default function LeadManagement() {
     refetchOnReconnect: false,
   });
 
+  const { data: organization } = useQuery({
+    queryKey: ['organization-settings'],
+    queryFn: async () => {
+      const orgs = await base44.entities.Organization.list();
+      return orgs[0];
+    },
+    enabled: !!user?.role && user.role === 'admin',
+  });
+
+  useEffect(() => {
+    if (organization?.settings?.autoAssignPaused !== undefined) {
+      setAutoAssignPaused(organization.settings.autoAssignPaused);
+    }
+  }, [organization]);
+
   const updateLeadMutation = useMutation({
     mutationFn: ({ id, data }) => base44.entities.Lead.update(id, data),
     onSuccess: () => {
@@ -213,6 +229,35 @@ export default function LeadManagement() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['leads-management'] });
       toast.success(`${selectedLeads.length} lead(s) deleted successfully`);
+      setSelectedLeads([]);
+    },
+  });
+
+  const toggleAutoAssignMutation = useMutation({
+    mutationFn: async (paused) => {
+      if (!organization) return;
+      await base44.entities.Organization.update(organization.id, {
+        settings: {
+          ...organization.settings,
+          autoAssignPaused: paused
+        }
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['organization-settings'] });
+      toast.success(autoAssignPaused ? 'Auto-assign resumed' : 'Auto-assign paused');
+    },
+  });
+
+  const bulkUnassignMutation = useMutation({
+    mutationFn: async (leadIds) => {
+      await Promise.all(leadIds.map(id => 
+        base44.entities.Lead.update(id, { assigned_to: null })
+      ));
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['leads-management'] });
+      toast.success(`${selectedLeads.length} lead(s) unassigned successfully`);
       setSelectedLeads([]);
     },
   });
@@ -490,6 +535,28 @@ export default function LeadManagement() {
                 <FacebookSetupGuide />
                 <FacebookConnectionManager />
                 <FacebookWebhookInfo />
+                <Button
+                  size="sm"
+                  variant={autoAssignPaused ? "destructive" : "default"}
+                  onClick={() => {
+                    const newPausedState = !autoAssignPaused;
+                    setAutoAssignPaused(newPausedState);
+                    toggleAutoAssignMutation.mutate(newPausedState);
+                  }}
+                  disabled={toggleAutoAssignMutation.isPending}
+                >
+                  {autoAssignPaused ? (
+                    <>
+                      <XCircle className="w-4 h-4 mr-1" />
+                      Auto-Assign Paused
+                    </>
+                  ) : (
+                    <>
+                      <CheckCircle2 className="w-4 h-4 mr-1" />
+                      Auto-Assign Active
+                    </>
+                  )}
+                </Button>
               </>
             )}
             <Badge variant="outline" className="text-xs">
@@ -700,6 +767,15 @@ export default function LeadManagement() {
               >
                 <Users className="w-4 h-4 mr-1" />
                 Assign
+              </Button>
+              <Button 
+                size="sm" 
+                variant="outline"
+                onClick={() => bulkUnassignMutation.mutate(selectedLeads)}
+                disabled={bulkUnassignMutation.isPending}
+              >
+                <XCircle className="w-4 h-4 mr-1" />
+                Unassign
               </Button>
               <Button 
                 size="sm" 
