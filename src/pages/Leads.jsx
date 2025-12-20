@@ -701,14 +701,14 @@ export default function Leads() {
                           />
                         </TableCell>
                         <TableCell>
-                          <div className="flex items-center gap-3">
+                          <Link to={createPageUrl(`LeadDetail?id=${lead.id}`)} className="flex items-center gap-3 hover:opacity-70 transition-opacity">
                             <Avatar className="w-10 h-10 border-2 border-slate-100">
                               <AvatarFallback className="bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 text-white font-bold text-sm">
                                 {getInitials(lead.lead_name)}
                               </AvatarFallback>
                             </Avatar>
                             <div>
-                              <div className="font-semibold text-slate-900">{lead.lead_name}</div>
+                              <div className="font-semibold text-slate-900 hover:text-indigo-600">{lead.lead_name}</div>
                               {lead.company && (
                                 <div className="text-xs text-slate-500 flex items-center gap-1">
                                   <Building className="w-3 h-3" />
@@ -716,7 +716,7 @@ export default function Leads() {
                                 </div>
                               )}
                             </div>
-                          </div>
+                          </Link>
                         </TableCell>
                         <TableCell>
                           <div className="space-y-1">
@@ -900,7 +900,7 @@ export default function Leads() {
                 )}
                 
                   <CardHeader className="pb-4 bg-gradient-to-r from-slate-50 to-blue-50 border-b border-slate-100">
-                    <div className={`flex items-center gap-4 ${!isSalesMember ? 'ml-8' : ''}`}>
+                    <Link to={createPageUrl(`LeadDetail?id=${lead.id}`)} className={`flex items-center gap-4 ${!isSalesMember ? 'ml-8' : ''} hover:opacity-80 transition-opacity`}>
                       <Avatar className="w-14 h-14 border-3 border-white shadow-lg ring-2 ring-indigo-100">
                         <AvatarFallback className="bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 text-white font-bold text-lg">
                           {getInitials(lead.lead_name)}
@@ -910,7 +910,7 @@ export default function Leads() {
                         {lead.title && (
                           <div className="text-xs font-semibold text-indigo-600 mb-1 truncate">{lead.title}</div>
                         )}
-                        <CardTitle className="text-lg font-bold text-slate-900 truncate">{lead.lead_name}</CardTitle>
+                        <CardTitle className="text-lg font-bold text-slate-900 truncate hover:text-indigo-600">{lead.lead_name}</CardTitle>
                         {lead.company && (
                           <p className="text-sm text-slate-600 truncate flex items-center gap-1 mt-0.5">
                             <Building className="w-3 h-3" />
@@ -918,7 +918,7 @@ export default function Leads() {
                           </p>
                         )}
                       </div>
-                    </div>
+                    </Link>
                   </CardHeader>
                 
                   <CardContent className="space-y-4 p-5">
