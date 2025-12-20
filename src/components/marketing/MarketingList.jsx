@@ -46,6 +46,12 @@ export default function MarketingList({ tasks, onEditTask }) {
                     <span className="text-xs text-slate-400 capitalize flex items-center gap-1 mt-0.5">
                        {task.task_type || 'video'}
                     </span>
+                    {task.description && (
+                      <div 
+                        className="text-xs text-slate-500 line-clamp-1 mt-1" 
+                        dangerouslySetInnerHTML={{ __html: task.description }} 
+                      />
+                    )}
                 </div>
               </TableCell>
               <TableCell>
