@@ -46,16 +46,16 @@ Deno.serve(async (req) => {
       });
     }
 
-    // Test 2: Try to fetch page info directly
+    // Test 2: Try to fetch token owner info (works for System User, Page, and User tokens)
     try {
       await new Promise(resolve => setTimeout(resolve, 2000));
       const pageResponse = await fetch(
-        `https://graph.facebook.com/v21.0/me?access_token=${accessToken}&fields=id,name,category`
+        `https://graph.facebook.com/v21.0/me?access_token=${accessToken}&fields=id,name`
       );
       const pageData = await pageResponse.json();
       
       results.tests.push({
-        test: 'Fetch page info directly',
+        test: 'Fetch token owner info',
         success: !pageData.error,
         response: pageData,
         status: pageResponse.status,
@@ -63,7 +63,7 @@ Deno.serve(async (req) => {
       });
     } catch (e) {
       results.tests.push({
-        test: 'Fetch page info directly',
+        test: 'Fetch token owner info',
         success: false,
         error: e.message
       });

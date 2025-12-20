@@ -61,9 +61,9 @@ Deno.serve(async (req) => {
     if (pagesData.error || !pagesData.data || pagesData.data.length === 0) {
       console.log('No pages found with user token, trying as page token...');
       
-      // Try fetching the page directly using the token (without 'tasks' field which doesn't exist)
+      // Try fetching the page directly using the token (only id,name work for all token types)
       const pageInfoResponse = await fetch(
-        `https://graph.facebook.com/v21.0/me?access_token=${accessToken}&fields=id,name,category,category_list`
+        `https://graph.facebook.com/v21.0/me?access_token=${accessToken}&fields=id,name`
       );
 
       const pageInfo = await pageInfoResponse.json();
@@ -91,14 +91,12 @@ Deno.serve(async (req) => {
         }, { status: 400 });
       }
       
-      // Use this page directly
+      // Use this page directly (for Page tokens)
       const pageData = {
         data: [{
           id: pageInfo.id,
           name: pageInfo.name,
-          access_token: accessToken,
-          category: pageInfo.category || '',
-          category_list: pageInfo.category_list || []
+          access_token: accessToken
         }]
       };
       
