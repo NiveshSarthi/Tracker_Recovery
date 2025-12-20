@@ -278,15 +278,15 @@ export default function ProjectBoard() {
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuItem>
+                <DropdownMenuItem onClick={() => window.location.href = createPageUrl(`Settings?tab=projects&project=${projectId}`)}>
                   <Settings className="w-4 h-4 mr-2" />
                   Project Settings
                 </DropdownMenuItem>
-                <DropdownMenuItem>
+                <DropdownMenuItem onClick={() => window.location.href = createPageUrl(`Team?project=${projectId}`)}>
                   <Users className="w-4 h-4 mr-2" />
                   Manage Team
                 </DropdownMenuItem>
-                <DropdownMenuItem>
+                <DropdownMenuItem onClick={() => window.location.href = createPageUrl(`Reports?project=${projectId}`)}>
                   <BarChart3 className="w-4 h-4 mr-2" />
                   View Reports
                 </DropdownMenuItem>
