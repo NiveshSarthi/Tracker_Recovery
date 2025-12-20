@@ -101,6 +101,8 @@ export default function LeadManagement() {
   const [filterSource, setFilterSource] = useState('all');
   const [filterAssignment, setFilterAssignment] = useState('all');
   const [filterStatus, setFilterStatus] = useState('all');
+  const [dateFilter, setDateFilter] = useState('all');
+  const [customDateRange, setCustomDateRange] = useState({ start: null, end: null });
   const [selectedLeads, setSelectedLeads] = useState([]);
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [importDialogOpen, setImportDialogOpen] = useState(false);
@@ -227,6 +229,32 @@ export default function LeadManagement() {
     return true;
   };
 
+  const getDateFilterRange = () => {
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    
+    switch (dateFilter) {
+      case 'today':
+        return { start: today, end: new Date(today.getTime() + 86400000) };
+      case 'yesterday':
+        const yesterday = new Date(today.getTime() - 86400000);
+        return { start: yesterday, end: today };
+      case 'last_7_days':
+        return { start: new Date(today.getTime() - 7 * 86400000), end: new Date() };
+      case 'last_30_days':
+        return { start: new Date(today.getTime() - 30 * 86400000), end: new Date() };
+      case 'this_month':
+        return { start: new Date(now.getFullYear(), now.getMonth(), 1), end: new Date() };
+      case 'custom':
+        if (customDateRange.start && customDateRange.end) {
+          return { start: new Date(customDateRange.start), end: new Date(customDateRange.end) };
+        }
+        return null;
+      default:
+        return null;
+    }
+  };
+
   const filteredLeads = leads.filter(lead => {
     // Apply advanced filters first
     if (!applyAdvancedFilters(lead)) return false;
@@ -251,6 +279,14 @@ export default function LeadManagement() {
 
     const matchesStatus = filterStatus === 'all' || lead.status === filterStatus;
 
+    // Date filter
+    const dateRange = getDateFilterRange();
+    let matchesDate = true;
+    if (dateRange && lead.created_date) {
+      const leadDate = new Date(lead.created_date);
+      matchesDate = leadDate >= dateRange.start && leadDate <= dateRange.end;
+    }
+
     // Filter by Facebook page/form
     const matchesPageFilter = selectedPage === 'all' || 
       (lead.lead_source === 'facebook' && lead.notes?.includes(`Page ID: ${selectedPage}`));
@@ -258,7 +294,7 @@ export default function LeadManagement() {
     const matchesFormFilter = selectedForm === 'all' || 
       (lead.lead_source === 'facebook' && lead.notes?.includes(`Form: ${selectedForm}`));
 
-    return matchesSearch && matchesSource && matchesAssignment && matchesStatus && matchesPageFilter && matchesFormFilter;
+    return matchesSearch && matchesSource && matchesAssignment && matchesStatus && matchesDate && matchesPageFilter && matchesFormFilter;
   });
 
   const handleSaveFilter = async (filterData) => {
@@ -523,9 +559,45 @@ export default function LeadManagement() {
                   <SelectItem value="lost">Lost</SelectItem>
                 </SelectContent>
               </Select>
-            </div>
-          </div>
-        </div>
+
+              <Select value={dateFilter} onValueChange={setDateFilter}>
+                <SelectTrigger className="w-40">
+                  <SelectValue placeholder="Date Range" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Time</SelectItem>
+                  <SelectItem value="today">Today</SelectItem>
+                  <SelectItem value="yesterday">Yesterday</SelectItem>
+                  <SelectItem value="last_7_days">Last 7 Days</SelectItem>
+                  <SelectItem value="last_30_days">Last 30 Days</SelectItem>
+                  <SelectItem value="this_month">This Month</SelectItem>
+                  <SelectItem value="custom">Custom Range</SelectItem>
+                </SelectContent>
+              </Select>
+              </div>
+              </div>
+
+              {/* Custom Date Range Picker */}
+              {dateFilter === 'custom' && (
+              <div className="flex items-center gap-2 mt-2">
+              <Input
+                type="date"
+                value={customDateRange.start || ''}
+                onChange={(e) => setCustomDateRange(prev => ({ ...prev, start: e.target.value }))}
+                className="w-40"
+                placeholder="Start date"
+              />
+              <span className="text-slate-500">to</span>
+              <Input
+                type="date"
+                value={customDateRange.end || ''}
+                onChange={(e) => setCustomDateRange(prev => ({ ...prev, end: e.target.value }))}
+                className="w-40"
+                placeholder="End date"
+              />
+              </div>
+              )}
+              </div>
 
         {/* Bulk Actions Bar - Admin Only */}
         {selectedLeads.length > 0 && user?.role === 'admin' && (
@@ -600,9 +672,10 @@ export default function LeadManagement() {
                   <TableHead className="min-w-[80px]">Score</TableHead>
                   <TableHead className="min-w-[120px]">Location</TableHead>
                   <TableHead className="min-w-[100px]">Assigned To</TableHead>
+                  <TableHead className="min-w-[120px]">Created Date</TableHead>
                   <TableHead className="min-w-[120px]">Last Activity</TableHead>
-                </TableRow>
-              </TableHeader>
+                  </TableRow>
+                  </TableHeader>
               <TableBody>
                 {filteredLeads.map(lead => {
                   const canViewLead = lead.assigned_to === user?.email;
@@ -681,11 +754,16 @@ export default function LeadManagement() {
                       )}
                     </TableCell>
                     <TableCell className="text-xs text-slate-500">
+                      {lead.created_date 
+                        ? new Date(lead.created_date).toLocaleDateString()
+                        : '-'}
+                    </TableCell>
+                    <TableCell className="text-xs text-slate-500">
                       {lead.last_activity 
                         ? new Date(lead.last_activity).toLocaleDateString()
                         : '-'}
                     </TableCell>
-                  </TableRow>
+                    </TableRow>
                   );
                 })}
               </TableBody>
