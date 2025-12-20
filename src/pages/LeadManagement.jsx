@@ -696,6 +696,7 @@ export default function LeadManagement() {
                   <TableHead className="min-w-[180px]">Email</TableHead>
                   <TableHead className="min-w-[100px]">Status</TableHead>
                   <TableHead className="min-w-[100px]">Source</TableHead>
+                  <TableHead className="min-w-[150px]">Form Name</TableHead>
                   <TableHead className="min-w-[80px]">Score</TableHead>
                   <TableHead className="min-w-[120px]">Location</TableHead>
                   <TableHead className="min-w-[100px]">Assigned To</TableHead>
@@ -762,6 +763,9 @@ export default function LeadManagement() {
                     </TableCell>
                     <TableCell>
                       {lead.lead_source && <LeadSourceBadge source={lead.lead_source} />}
+                    </TableCell>
+                    <TableCell className="text-xs text-slate-600">
+                      {extractFormName(lead.notes)}
                     </TableCell>
                     <TableCell>
                       <LeadScoreBadge lead={lead} compact />
