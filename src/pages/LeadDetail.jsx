@@ -590,11 +590,33 @@ export default function LeadDetail() {
             {/* Facebook Lead Details */}
             {facebookData && (
               <Card className="border-0 shadow-md">
-                <CardHeader>
+                <CardHeader className="flex flex-row items-center justify-between">
                   <CardTitle className="text-lg font-semibold flex items-center gap-2">
                     <Facebook className="w-5 h-5 text-blue-600" />
                     Facebook Lead Information
                   </CardTitle>
+                  {currentUser?.role === 'admin' && facebookData.leadId && facebookData.questions.length === 0 && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={async () => {
+                        toast.promise(
+                          base44.functions.invoke('refetchFacebookLeadDetails', { leadId: lead.id }),
+                          {
+                            loading: 'Fetching complete data from Facebook...',
+                            success: (response) => {
+                              queryClient.invalidateQueries({ queryKey: ['lead-detail', leadId] });
+                              return `Found ${response.data.fieldsFound} form fields`;
+                            },
+                            error: (err) => `Failed: ${err.message || 'Unknown error'}`
+                          }
+                        );
+                      }}
+                      className="text-xs"
+                    >
+                      Fetch Complete Data
+                    </Button>
+                  )}
                 </CardHeader>
                 <CardContent className="space-y-4">
                   {/* Form & Page Info */}
