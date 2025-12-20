@@ -61,6 +61,7 @@ export default function Sprints() {
   const [selectedProjectId, setSelectedProjectId] = useState(projectId || null);
   const [filterUser, setFilterUser] = useState('all');
   const [filterProject, setFilterProject] = useState('all');
+  const [filterTags, setFilterTags] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
 
   const [user, setUser] = React.useState(null);
@@ -115,6 +116,12 @@ export default function Sprints() {
     enabled: !!user,
   });
 
+  const { data: allTags = [] } = useQuery({
+    queryKey: ['tags'],
+    queryFn: () => base44.entities.Tag.list('name'),
+    enabled: !!user,
+  });
+
   // Filter sprints to only show those from visible projects OR where ANY user has assigned tasks
   const sprints = React.useMemo(() => {
     // Get sprint IDs that have ANY tasks assigned
@@ -155,6 +162,16 @@ export default function Sprints() {
       filtered = filtered.filter(sprint => sprint.project_id === filterProject);
     }
 
+    // Apply tags filter
+    if (filterTags.length > 0) {
+      filtered = filtered.filter(sprint => {
+        const sprintTasks = allTasks.filter(t => t.sprint_id === sprint.id);
+        return sprintTasks.some(t => 
+          t.tags && t.tags.some(tag => filterTags.includes(tag))
+        );
+      });
+    }
+
     // Apply search filter
     if (searchQuery.trim()) {
       const query = searchQuery.toLowerCase();
@@ -165,7 +182,7 @@ export default function Sprints() {
     }
     
     return filtered;
-  }, [allSprints, visibleProjectIds, user, allTasks, projectId, filterUser, filterProject, searchQuery]);
+  }, [allSprints, visibleProjectIds, user, allTasks, projectId, filterUser, filterProject, filterTags, searchQuery]);
 
   const createSprintMutation = useMutation({
     mutationFn: (data) => base44.entities.Sprint.create(data),
@@ -489,13 +506,48 @@ export default function Sprints() {
                 </SelectContent>
               </Select>
 
-              {(filterUser !== 'all' || filterProject !== 'all' || searchQuery) && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" className="w-48 justify-between">
+                    <span className="truncate">
+                      {filterTags.length === 0 ? 'All Tags' : `${filterTags.length} tag${filterTags.length > 1 ? 's' : ''}`}
+                    </span>
+                    <Filter className="w-4 h-4 ml-2" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent className="w-56">
+                  {allTags.map(tag => (
+                    <DropdownMenuItem
+                      key={tag.id}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        setFilterTags(prev =>
+                          prev.includes(tag.name)
+                            ? prev.filter(t => t !== tag.name)
+                            : [...prev, tag.name]
+                        );
+                      }}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={filterTags.includes(tag.name)}
+                        className="mr-2"
+                        readOnly
+                      />
+                      {tag.name}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+
+              {(filterUser !== 'all' || filterProject !== 'all' || filterTags.length > 0 || searchQuery) && (
                 <Button
                   variant="ghost"
                   size="sm"
                   onClick={() => {
                     setFilterUser('all');
                     setFilterProject('all');
+                    setFilterTags([]);
                     setSearchQuery('');
                   }}
                   className="text-slate-600 hover:text-slate-900"

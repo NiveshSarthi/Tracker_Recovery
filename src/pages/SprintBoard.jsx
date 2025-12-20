@@ -16,7 +16,9 @@ import {
   Users,
   TrendingDown,
   AlertCircle,
-  LayoutDashboard
+  LayoutDashboard,
+  Filter,
+  X
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -28,6 +30,13 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import SprintKanban from '@/components/sprints/SprintKanban';
 import SprintSummary from '@/components/sprints/SprintSummary';
 import BurndownChart from '@/components/sprints/BurndownChart';
@@ -39,6 +48,8 @@ export default function SprintBoard() {
   const queryClient = useQueryClient();
 
   const [showAddTask, setShowAddTask] = useState(false);
+  const [filterUser, setFilterUser] = useState('all');
+  const [filterTags, setFilterTags] = useState([]);
 
   const { data: sprint, isLoading: sprintLoading } = useQuery({
     queryKey: ['sprint', sprintId],
@@ -58,11 +69,33 @@ export default function SprintBoard() {
     enabled: !!sprint?.project_id,
   });
 
-  const { data: sprintTasks = [], isLoading: tasksLoading } = useQuery({
+  const { data: allSprintTasks = [], isLoading: tasksLoading } = useQuery({
     queryKey: ['sprint-tasks', sprintId],
     queryFn: () => base44.entities.Task.filter({ sprint_id: sprintId }),
     enabled: !!sprintId,
   });
+
+  // Apply filters
+  const sprintTasks = React.useMemo(() => {
+    let filtered = allSprintTasks;
+
+    // Apply user filter
+    if (filterUser !== 'all') {
+      filtered = filtered.filter(t =>
+        t.assignee_email === filterUser ||
+        (t.assignees && t.assignees.includes(filterUser))
+      );
+    }
+
+    // Apply tags filter
+    if (filterTags.length > 0) {
+      filtered = filtered.filter(t =>
+        t.tags && t.tags.some(tag => filterTags.includes(tag))
+      );
+    }
+
+    return filtered;
+  }, [allSprintTasks, filterUser, filterTags]);
 
   const { data: backlogTasks = [] } = useQuery({
     queryKey: ['backlog-tasks', sprint?.project_id],
@@ -81,6 +114,11 @@ export default function SprintBoard() {
   const { data: departments = [] } = useQuery({
     queryKey: ['departments'],
     queryFn: () => base44.entities.Department.list('name'),
+  });
+
+  const { data: allTags = [] } = useQuery({
+    queryKey: ['tags'],
+    queryFn: () => base44.entities.Tag.list('name'),
   });
 
   const updateSprintMutation = useMutation({
@@ -226,6 +264,77 @@ export default function SprintBoard() {
               Add Tasks
             </Button>
           </div>
+        </div>
+
+        {/* Filters */}
+        <div className="flex items-center gap-3 flex-wrap">
+          <div className="flex items-center gap-2 text-sm font-medium text-slate-700">
+            <Filter className="w-4 h-4" />
+            Filters:
+          </div>
+          
+          <Select value={filterUser} onValueChange={setFilterUser}>
+            <SelectTrigger className="w-48">
+              <SelectValue placeholder="All Users" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Users</SelectItem>
+              {users.map(u => (
+                <SelectItem key={u.email} value={u.email}>
+                  {u.full_name || u.email}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" className="w-48 justify-between">
+                <span className="truncate">
+                  {filterTags.length === 0 ? 'All Tags' : `${filterTags.length} tag${filterTags.length > 1 ? 's' : ''}`}
+                </span>
+                <Filter className="w-4 h-4 ml-2" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent className="w-56">
+              {allTags.map(tag => (
+                <DropdownMenuItem
+                  key={tag.id}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    setFilterTags(prev =>
+                      prev.includes(tag.name)
+                        ? prev.filter(t => t !== tag.name)
+                        : [...prev, tag.name]
+                    );
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={filterTags.includes(tag.name)}
+                    className="mr-2"
+                    readOnly
+                  />
+                  {tag.name}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          {(filterUser !== 'all' || filterTags.length > 0) && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setFilterUser('all');
+                setFilterTags([]);
+              }}
+              className="text-slate-600 hover:text-slate-900"
+            >
+              <X className="w-4 h-4 mr-1" />
+              Clear
+            </Button>
+          )}
         </div>
 
         {/* Sprint Stats */}
