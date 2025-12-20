@@ -597,8 +597,8 @@ export default function MyTasks() {
                               ref={provided.innerRef}
                               {...provided.draggableProps}
                               className={cn(
-                                "flex items-center gap-4 p-4 hover:bg-gradient-to-r hover:from-indigo-50/50 hover:to-purple-50/50 transition-all group bg-white/50",
-                                snapshot.isDragging && "shadow-2xl rounded-xl border-2 border-indigo-300 bg-white scale-105"
+                                "flex items-center gap-4 p-4 hover:bg-slate-50 transition-all group",
+                                snapshot.isDragging && "shadow-xl rounded-lg border-2 border-indigo-300 bg-white"
                               )}
                             >
                               <div 
