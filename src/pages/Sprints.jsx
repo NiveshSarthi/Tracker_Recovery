@@ -246,6 +246,11 @@ export default function Sprints() {
     const totalDays = sprint.start_date && sprint.end_date 
       ? differenceInDays(parseISO(sprint.end_date), parseISO(sprint.start_date))
       : 0;
+    
+    // Count subtasks
+    const subtasksCount = allTasks.filter(t => 
+      t.parent_task_id && tasks.some(parentTask => parentTask.id === t.parent_task_id)
+    ).length;
 
     const statusStyles = {
       active: {
@@ -342,6 +347,11 @@ export default function Sprints() {
               <div className="text-2xl font-bold bg-gradient-to-br from-slate-700 to-slate-900 bg-clip-text text-transparent">
                 {tasks.length}
               </div>
+              {subtasksCount > 0 && (
+                <div className="text-xs text-slate-500 mt-0.5">
+                  +{subtasksCount} subtasks
+                </div>
+              )}
             </div>
             <div className="bg-white/60 backdrop-blur-sm rounded-xl p-3 border border-white/50 shadow-sm">
               <div className="text-xs font-medium text-slate-500 mb-1">Points</div>
