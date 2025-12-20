@@ -553,11 +553,6 @@ export default function MyTasks() {
             </div>
           )}
 
-          {/* Filters */}
-          <div className="mt-4">
-            <TaskFilters filters={filters} onFilterChange={setFilters} users={users} />
-          </div>
-
           {/* Task List */}
           <div className="mt-6">
             {filteredTasks.length === 0 ? (
