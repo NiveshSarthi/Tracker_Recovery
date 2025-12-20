@@ -68,7 +68,7 @@ export default function SprintKanban({ tasks, onTaskMove, onRemoveTask }) {
   };
 
   return (
-    <div className="flex gap-4 overflow-x-auto pb-4 items-start">
+    <div className="flex gap-4 overflow-x-auto pb-4 items-start min-h-0">
       {columns.map(column => {
         const columnTasks = getTasksByStatus(column.id);
         const totalPoints = columnTasks.reduce((sum, t) => sum + (t.story_points || 0), 0);
@@ -77,7 +77,7 @@ export default function SprintKanban({ tasks, onTaskMove, onRemoveTask }) {
           <div 
             key={column.id}
             className={cn(
-              "flex-1 min-w-[280px] max-w-[350px] flex flex-col bg-slate-50 rounded-xl",
+              "flex-shrink-0 w-[280px] flex flex-col bg-slate-50 rounded-xl max-h-full",
               dragOverColumn === column.id && "ring-2 ring-indigo-400 bg-indigo-50"
             )}
             onDragOver={(e) => handleDragOver(e, column.id)}
@@ -85,7 +85,7 @@ export default function SprintKanban({ tasks, onTaskMove, onRemoveTask }) {
             onDrop={(e) => handleDrop(e, column.id)}
           >
             {/* Column Header */}
-            <div className="p-3 flex items-center gap-2">
+            <div className="p-3 flex items-center gap-2 flex-shrink-0">
               <div className={cn("w-2 h-2 rounded-full", column.color)} />
               <h3 className="font-medium text-slate-700">{column.title}</h3>
               <Badge variant="secondary" className="ml-auto text-xs">
@@ -97,7 +97,7 @@ export default function SprintKanban({ tasks, onTaskMove, onRemoveTask }) {
             </div>
 
             {/* Tasks */}
-            <div className="p-2 space-y-2">
+            <div className="p-2 space-y-2 overflow-y-auto flex-1 min-h-0">
               {columnTasks.map(task => (
                 <div
                   key={task.id}
