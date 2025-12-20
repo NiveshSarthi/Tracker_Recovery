@@ -28,9 +28,23 @@ Deno.serve(async (req) => {
       }, { status: 400 });
     }
 
+    // Get active sales department users for auto-assignment
+    const departments = await base44.asServiceRole.entities.Department.list();
+    const salesDeptIds = departments
+      .filter(d => d.name?.toLowerCase().includes('sales'))
+      .map(d => d.id);
+    
+    const allUsers = await base44.asServiceRole.entities.User.list();
+    const activeSalesUsers = allUsers.filter(u => 
+      u.department_id && 
+      salesDeptIds.includes(u.department_id) &&
+      u.status === 'active'
+    );
+
     let totalLeadsFetched = 0;
     let newLeadsCreated = 0;
     const errors = [];
+    let currentUserIndex = 0;
 
     // Fetch all existing leads once at the beginning to avoid rate limits
     const allExistingLeads = await base44.asServiceRole.entities.Lead.list('-created_date', 1000);
@@ -164,6 +178,13 @@ Deno.serve(async (req) => {
               }
             }
 
+            // Auto-assign to active sales users in round-robin fashion
+            let assignedTo = null;
+            if (activeSalesUsers.length > 0) {
+              assignedTo = activeSalesUsers[currentUserIndex % activeSalesUsers.length].email;
+              currentUserIndex++;
+            }
+
             // Create lead in database
             const newLead = await base44.asServiceRole.entities.Lead.create({
               title: `FB Lead - ${leadName}`,
@@ -179,19 +200,40 @@ Deno.serve(async (req) => {
               import_date: new Date().toISOString(),
               last_activity_date: new Date().toISOString(),
               fb_created_time: lead.created_time,
-              tags: ['facebook-ads', 'manual-fetch']
+              tags: ['facebook-ads', 'manual-fetch'],
+              assigned_to: assignedTo
             });
 
             // Log activity
+            const activityLog = [{
+              action: 'Lead imported from Facebook',
+              actor_email: 'system',
+              timestamp: new Date().toISOString(),
+              note: `Page: ${page.page_name}, Form: ${form.form_name}`
+            }];
+
+            if (assignedTo) {
+              activityLog.push({
+                action: 'Auto-assigned',
+                actor_email: 'system',
+                timestamp: new Date().toISOString(),
+                note: `Auto-assigned to ${assignedTo}`
+              });
+
+              // Send notification to assigned user
+              await base44.asServiceRole.entities.Notification.create({
+                user_email: assignedTo,
+                type: 'lead_assigned',
+                title: 'New Facebook Lead Assigned',
+                message: `System auto-assigned you a new Facebook lead: ${leadName}`,
+                actor_email: 'system',
+                link: `LeadDetail?id=${newLead.id}`,
+                read: false
+              });
+            }
+
             await base44.asServiceRole.entities.Lead.update(newLead.id, {
-              activity_log: [
-                {
-                  action: 'Lead imported from Facebook',
-                  actor_email: 'system',
-                  timestamp: new Date().toISOString(),
-                  note: `Page: ${page.page_name}, Form: ${form.form_name}`
-                }
-              ]
+              activity_log: activityLog
             });
 
             newLeadsCreated++;
