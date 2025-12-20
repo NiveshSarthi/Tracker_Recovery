@@ -14,12 +14,21 @@ import {
   Target,
   MoreHorizontal,
   Edit,
-  Trash2
+  Trash2,
+  Filter,
+  X
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { Skeleton } from '@/components/ui/skeleton';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -48,6 +57,8 @@ export default function Sprints() {
   const [editingSprint, setEditingSprint] = useState(null);
   const [deletingSprint, setDeletingSprint] = useState(null);
   const [selectedProjectId, setSelectedProjectId] = useState(projectId || null);
+  const [filterUser, setFilterUser] = useState('all');
+  const [filterDepartment, setFilterDepartment] = useState('all');
 
   const [user, setUser] = React.useState(null);
 
@@ -95,6 +106,18 @@ export default function Sprints() {
     enabled: !!user,
   });
 
+  const { data: users = [] } = useQuery({
+    queryKey: ['users-for-filter'],
+    queryFn: () => base44.entities.User.list(),
+    enabled: !!user,
+  });
+
+  const { data: departments = [] } = useQuery({
+    queryKey: ['departments-for-filter'],
+    queryFn: () => base44.entities.Department.list(),
+    enabled: !!user,
+  });
+
   // Filter sprints to only show those from visible projects OR where ANY user has assigned tasks
   const sprints = React.useMemo(() => {
     // Get sprint IDs that have ANY tasks assigned
@@ -118,9 +141,28 @@ export default function Sprints() {
     if (projectId) {
       filtered = filtered.filter(s => s.project_id === projectId);
     }
+
+    // Apply user filter
+    if (filterUser !== 'all') {
+      filtered = filtered.filter(sprint => {
+        const sprintTasks = allTasks.filter(t => t.sprint_id === sprint.id);
+        return sprintTasks.some(t => 
+          t.assignee_email === filterUser || 
+          (t.assignees && t.assignees.includes(filterUser))
+        );
+      });
+    }
+
+    // Apply department filter
+    if (filterDepartment !== 'all') {
+      filtered = filtered.filter(sprint => {
+        const sprintTasks = allTasks.filter(t => t.sprint_id === sprint.id);
+        return sprintTasks.some(t => t.assigned_department === filterDepartment);
+      });
+    }
     
     return filtered;
-  }, [allSprints, visibleProjectIds, user, allTasks, projectId]);
+  }, [allSprints, visibleProjectIds, user, allTasks, projectId, filterUser, filterDepartment]);
 
   const createSprintMutation = useMutation({
     mutationFn: (data) => base44.entities.Sprint.create(data),
@@ -370,7 +412,7 @@ export default function Sprints() {
           <div className="absolute inset-0 bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 rounded-3xl opacity-10 blur-3xl" />
           
           <div className="relative bg-white/80 backdrop-blur-xl rounded-2xl border-2 border-white/50 shadow-xl p-6">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-4">
                 <Link to={project ? createPageUrl(`ProjectBoard?id=${project.id}`) : createPageUrl('Projects')}>
                   <Button variant="ghost" size="icon" className="w-10 h-10 rounded-xl hover:bg-indigo-100">
@@ -395,6 +437,57 @@ export default function Sprints() {
                 <Plus className="w-4 h-4 mr-2" />
                 Create Sprint
               </Button>
+            </div>
+
+            {/* Filters */}
+            <div className="flex items-center gap-3 pt-4 border-t border-slate-200">
+              <div className="flex items-center gap-2 text-sm font-medium text-slate-700">
+                <Filter className="w-4 h-4" />
+                Filters:
+              </div>
+              
+              <Select value={filterUser} onValueChange={setFilterUser}>
+                <SelectTrigger className="w-48">
+                  <SelectValue placeholder="All Users" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Users</SelectItem>
+                  {users.map(u => (
+                    <SelectItem key={u.email} value={u.email}>
+                      {u.full_name || u.email}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
+              <Select value={filterDepartment} onValueChange={setFilterDepartment}>
+                <SelectTrigger className="w-48">
+                  <SelectValue placeholder="All Departments" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Departments</SelectItem>
+                  {departments.map(d => (
+                    <SelectItem key={d.id} value={d.id}>
+                      {d.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
+              {(filterUser !== 'all' || filterDepartment !== 'all') && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setFilterUser('all');
+                    setFilterDepartment('all');
+                  }}
+                  className="text-slate-600 hover:text-slate-900"
+                >
+                  <X className="w-4 h-4 mr-1" />
+                  Clear
+                </Button>
+              )}
             </div>
           </div>
         </div>
