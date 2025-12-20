@@ -273,18 +273,29 @@ export default function LeadDetail() {
       formId: null,
       adId: null,
       adName: null,
+      adSetId: null,
+      adSetName: null,
       campaignId: null,
       campaignName: null,
       createdTime: null,
+      leadId: null,
       questions: [],
       rawNotes: lead.notes
     };
     
     const lines = lead.notes.split('\n');
-    const metaFields = ['Form Name', 'Page ID', 'Page Name', 'Form', 'Ad ID', 'Ad Name', 'Campaign ID', 'Campaign Name', 'Created Time'];
+    let inFormFields = false;
     
     for (const line of lines) {
-      if (!line.trim() || !line.includes(':')) continue;
+      if (!line.trim()) continue;
+      
+      // Check if we're entering form fields section
+      if (line.includes('--- Form Fields ---')) {
+        inFormFields = true;
+        continue;
+      }
+      
+      if (!line.includes(':')) continue;
       
       const colonIndex = line.indexOf(':');
       const key = line.substring(0, colonIndex).trim();
@@ -299,20 +310,26 @@ export default function LeadDetail() {
         data.pageId = value;
       } else if (key === 'Page Name') {
         data.pageName = value;
-      } else if (key === 'Form' && !key.includes('Name')) {
+      } else if (key === 'Form') {
         data.formId = value;
+      } else if (key === 'Lead ID') {
+        data.leadId = value;
       } else if (key === 'Ad ID') {
         data.adId = value;
       } else if (key === 'Ad Name') {
         data.adName = value;
+      } else if (key === 'Ad Set ID') {
+        data.adSetId = value;
+      } else if (key === 'Ad Set Name') {
+        data.adSetName = value;
       } else if (key === 'Campaign ID') {
         data.campaignId = value;
       } else if (key === 'Campaign Name') {
         data.campaignName = value;
       } else if (key === 'Created Time') {
         data.createdTime = value;
-      } else if (!metaFields.some(mf => key.includes(mf))) {
-        // This is a form field - add all of them
+      } else if (inFormFields) {
+        // These are form questions and answers
         data.questions.push({ question: key, answer: value });
       }
     }
@@ -605,19 +622,25 @@ export default function LeadDetail() {
                   </div>
 
                   {/* Campaign Info */}
-                  {(facebookData.campaignName || facebookData.adName) && (
+                  {(facebookData.campaignName || facebookData.adSetName || facebookData.adName) && (
                     <div className="space-y-2 p-3 bg-slate-50 rounded-lg border border-slate-200">
                       <div className="text-xs text-slate-600 font-medium mb-2">Campaign Details</div>
-                      {facebookData.campaignName && (
-                        <div className="flex justify-between">
-                          <span className="text-xs text-slate-500">Campaign:</span>
-                          <span className="text-sm text-slate-900">{facebookData.campaignName}</span>
+                      {facebookData.campaignName && facebookData.campaignName !== 'N/A' && (
+                        <div className="flex justify-between items-start gap-2">
+                          <span className="text-xs text-slate-500 flex-shrink-0">Campaign:</span>
+                          <span className="text-xs text-slate-900 text-right">{facebookData.campaignName}</span>
                         </div>
                       )}
-                      {facebookData.adName && (
-                        <div className="flex justify-between">
-                          <span className="text-xs text-slate-500">Ad:</span>
-                          <span className="text-sm text-slate-900">{facebookData.adName}</span>
+                      {facebookData.adSetName && facebookData.adSetName !== 'N/A' && (
+                        <div className="flex justify-between items-start gap-2">
+                          <span className="text-xs text-slate-500 flex-shrink-0">Ad Set:</span>
+                          <span className="text-xs text-slate-900 text-right">{facebookData.adSetName}</span>
+                        </div>
+                      )}
+                      {facebookData.adName && facebookData.adName !== 'N/A' && (
+                        <div className="flex justify-between items-start gap-2">
+                          <span className="text-xs text-slate-500 flex-shrink-0">Ad:</span>
+                          <span className="text-xs text-slate-900 text-right">{facebookData.adName}</span>
                         </div>
                       )}
                     </div>
@@ -656,17 +679,19 @@ export default function LeadDetail() {
                   )}
 
                   {/* Technical IDs (collapsible) */}
-                  {(facebookData.formId || facebookData.pageId || facebookData.adId || facebookData.campaignId) && (
+                  {(facebookData.leadId || facebookData.formId || facebookData.pageId || facebookData.adId || facebookData.adSetId || facebookData.campaignId) && (
                     <details className="group">
                       <summary className="cursor-pointer text-xs text-slate-500 hover:text-slate-700 flex items-center gap-1">
                         <span>Technical Details</span>
                         <span className="text-[10px]">▼</span>
                       </summary>
-                      <div className="mt-2 space-y-1.5 text-xs text-slate-600 bg-slate-50 p-2 rounded border border-slate-200">
+                      <div className="mt-2 space-y-1 text-[11px] text-slate-600 bg-slate-50 p-2 rounded border border-slate-200 font-mono">
+                        {facebookData.leadId && <div>Lead ID: {facebookData.leadId}</div>}
                         {facebookData.formId && <div>Form ID: {facebookData.formId}</div>}
                         {facebookData.pageId && <div>Page ID: {facebookData.pageId}</div>}
-                        {facebookData.adId && <div>Ad ID: {facebookData.adId}</div>}
-                        {facebookData.campaignId && <div>Campaign ID: {facebookData.campaignId}</div>}
+                        {facebookData.campaignId && facebookData.campaignId !== 'N/A' && <div>Campaign ID: {facebookData.campaignId}</div>}
+                        {facebookData.adSetId && facebookData.adSetId !== 'N/A' && <div>Ad Set ID: {facebookData.adSetId}</div>}
+                        {facebookData.adId && facebookData.adId !== 'N/A' && <div>Ad ID: {facebookData.adId}</div>}
                       </div>
                     </details>
                   )}

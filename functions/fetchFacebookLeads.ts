@@ -140,6 +140,30 @@ Deno.serve(async (req) => {
             const adset_name = lead.adset_name || 'N/A';
             const ad_name = lead.ad_name || 'N/A';
 
+            // Build complete notes with ALL form fields
+            let notesContent = `Page Name: ${page.page_name}\nPage ID: ${page.page_id}\nForm Name: ${form.form_name}\nForm: ${form.form_id}\nLead ID: ${lead.id}\nCreated Time: ${lead.created_time}\n\n`;
+            
+            // Add campaign data if available
+            if (campaign_name && campaign_name !== 'N/A') {
+              notesContent += `Campaign Name: ${campaign_name}\nCampaign ID: ${campaign_id}\n`;
+            }
+            if (adset_name && adset_name !== 'N/A') {
+              notesContent += `Ad Set Name: ${adset_name}\nAd Set ID: ${adset_id}\n`;
+            }
+            if (ad_name && ad_name !== 'N/A') {
+              notesContent += `Ad Name: ${ad_name}\nAd ID: ${ad_id}\n`;
+            }
+            
+            // Add ALL form fields
+            if (lead.field_data && Array.isArray(lead.field_data)) {
+              notesContent += `\n--- Form Fields ---\n`;
+              for (const field of lead.field_data) {
+                const fieldName = field.name || 'Unknown Field';
+                const fieldValue = field.values && field.values.length > 0 ? field.values.join(', ') : '';
+                notesContent += `${fieldName}: ${fieldValue}\n`;
+              }
+            }
+
             // Create lead in database
             const newLead = await base44.asServiceRole.entities.Lead.create({
               title: `FB Lead - ${leadName}`,
@@ -151,7 +175,7 @@ Deno.serve(async (req) => {
               priority: 'medium',
               property_interest: propertyInterest,
               location: location,
-              notes: `Page ID: ${page.page_id}\nForm: ${form.form_id}\nLead ID: ${lead.id}\n\nCampaign: ${campaign_name} (${campaign_id})\nAd Set: ${adset_name} (${adset_id})\nAd: ${ad_name} (${ad_id})\n\nForm Name: ${form.form_name}\nPage: ${page.page_name}\nCreated: ${new Date(lead.created_time).toLocaleString()}`,
+              notes: notesContent,
               import_date: new Date().toISOString(),
               last_activity_date: new Date().toISOString(),
               fb_created_time: lead.created_time,
