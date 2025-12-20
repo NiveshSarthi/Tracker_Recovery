@@ -70,7 +70,7 @@ import AssignLeadsDialog from '@/components/leads/AssignLeadsDialog';
 import LeadDetailDialog from '@/components/leads/LeadDetailDialog';
 import { getUserDisplayByEmail } from '@/components/utils/userDisplay';
 import { createPageUrl } from '@/utils';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { getVisibleLeads, getVisibleSalesUsers } from '@/components/utils/salesPermissions';
 import AdvancedFilterPanel from '@/components/filters/AdvancedFilterPanel';
 import FilterChips from '@/components/filters/FilterChips';
@@ -88,6 +88,7 @@ const statusConfig = {
 };
 
 export default function Leads() {
+  const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
   const [contactStatusFilter, setContactStatusFilter] = useState('all');
   const [dateFilter, setDateFilter] = useState('all');
