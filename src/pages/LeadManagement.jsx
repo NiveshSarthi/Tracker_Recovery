@@ -678,8 +678,8 @@ export default function LeadManagement() {
                   </TableHeader>
               <TableBody>
                 {filteredLeads.map(lead => {
-                  const canViewLead = lead.assigned_to === user?.email;
                   const isAdmin = user?.role === 'admin';
+                  const canViewLead = isAdmin || lead.assigned_to === user?.email;
 
                   return (
                   <TableRow
@@ -693,8 +693,6 @@ export default function LeadManagement() {
                     onClick={() => {
                       if (canViewLead) {
                         window.location.href = createPageUrl(`LeadDetail?id=${lead.id}`);
-                      } else if (isAdmin) {
-                        toast.info('Assign this lead to view details');
                       }
                     }}
                   >
