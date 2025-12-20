@@ -275,9 +275,13 @@ export default function LeadManagement() {
     // Apply advanced filters first
     if (!applyAdvancedFilters(lead)) return false;
 
-    // Role-based visibility: Non-admins only see their assigned leads
-    if (user?.role !== 'admin' && lead.assigned_to !== user?.email) {
-      return false;
+    // Role-based visibility: Non-admins only see their assigned leads (case-insensitive comparison)
+    if (user?.role !== 'admin') {
+      const userEmail = user?.email?.toLowerCase();
+      const assignedEmail = lead.assigned_to?.toLowerCase();
+      if (!assignedEmail || assignedEmail !== userEmail) {
+        return false;
+      }
     }
 
     const matchesSearch = 
