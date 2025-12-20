@@ -1028,7 +1028,7 @@ export default function Leads() {
                             <Button 
                               variant="ghost" 
                               size="icon"
-                              onClick={() => setViewingLead(lead)}
+                              onClick={() => navigate(createPageUrl(`LeadDetail?id=${lead.id}`))}
                               className="h-9 w-9 hover:bg-indigo-100"
                             >
                               <Eye className="w-4 h-4 text-indigo-600" />
@@ -1061,7 +1061,7 @@ export default function Leads() {
                               </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
-                              <DropdownMenuItem onClick={() => setViewingLead(lead)}>
+                              <DropdownMenuItem onClick={() => navigate(createPageUrl(`LeadDetail?id=${lead.id}`))}>
                                 <Eye className="w-4 h-4 mr-2" />
                                 View Details
                               </DropdownMenuItem>
