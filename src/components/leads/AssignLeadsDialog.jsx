@@ -60,9 +60,11 @@ export default function AssignLeadsDialog({
         setProgress({ current: i + 1, total: leadsToAssign.length, step: 'notifying' });
         await base44.entities.Notification.create({
           user_email: userEmail,
-          type: 'task_assigned',
+          type: 'lead_assigned',
           title: 'New Lead Assigned',
-          message: `New lead assigned: ${lead.lead_name}. Please contact and update status.`,
+          message: `${currentUser.full_name || currentUser.email} assigned you a lead: ${lead.lead_name}`,
+          actor_email: currentUser.email,
+          link: `LeadDetail?id=${lead.id}`,
           read: false
         });
       }
