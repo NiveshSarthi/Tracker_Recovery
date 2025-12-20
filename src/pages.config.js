@@ -9,7 +9,6 @@ import EditTask from './pages/EditTask';
 import GroupManagement from './pages/GroupManagement';
 import Home from './pages/Home';
 import LeadDetail from './pages/LeadDetail';
-import LeadManagement from './pages/LeadManagement';
 import Leads from './pages/Leads';
 import LogSalesActivity from './pages/LogSalesActivity';
 import Marketing from './pages/Marketing';
@@ -44,6 +43,7 @@ import TaskList from './pages/TaskList';
 import Team from './pages/Team';
 import TeamTasks from './pages/TeamTasks';
 import UserManagement from './pages/UserManagement';
+import LeadManagement from './pages/LeadManagement';
 import __Layout from './Layout.jsx';
 
 
@@ -59,7 +59,6 @@ export const PAGES = {
     "GroupManagement": GroupManagement,
     "Home": Home,
     "LeadDetail": LeadDetail,
-    "LeadManagement": LeadManagement,
     "Leads": Leads,
     "LogSalesActivity": LogSalesActivity,
     "Marketing": Marketing,
@@ -94,6 +93,7 @@ export const PAGES = {
     "Team": Team,
     "TeamTasks": TeamTasks,
     "UserManagement": UserManagement,
+    "LeadManagement": LeadManagement,
 }
 
 export const pagesConfig = {

@@ -299,12 +299,15 @@ export default function LeadManagement() {
 
     const matchesStatus = filterStatus === 'all' || lead.status === filterStatus;
 
-    // Date filter
+    // Date filter - Use Facebook created_time if available, otherwise created_date
     const dateRange = getDateFilterRange();
     let matchesDate = true;
-    if (dateRange && lead.created_date) {
-      const leadDate = new Date(lead.created_date);
-      matchesDate = leadDate >= dateRange.start && leadDate <= dateRange.end;
+    if (dateRange) {
+      const leadDateStr = lead.fb_created_time || lead.created_date;
+      if (leadDateStr) {
+        const leadDate = new Date(leadDateStr);
+        matchesDate = leadDate >= dateRange.start && leadDate <= dateRange.end;
+      }
     }
 
     // Filter by Facebook page/form
@@ -887,8 +890,8 @@ export default function LeadManagement() {
                       )}
                     </TableCell>
                     <TableCell className="text-xs text-slate-500">
-                      {lead.created_date 
-                        ? new Date(lead.created_date).toLocaleDateString()
+                      {(lead.fb_created_time || lead.created_date)
+                        ? new Date(lead.fb_created_time || lead.created_date).toLocaleDateString()
                         : '-'}
                     </TableCell>
                     <TableCell className="text-xs text-slate-500">
