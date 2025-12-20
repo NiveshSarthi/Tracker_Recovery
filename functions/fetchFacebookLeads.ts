@@ -154,6 +154,7 @@ Deno.serve(async (req) => {
               notes: `Page ID: ${page.page_id}\nForm: ${form.form_id}\nLead ID: ${lead.id}\n\nCampaign: ${campaign_name} (${campaign_id})\nAd Set: ${adset_name} (${adset_id})\nAd: ${ad_name} (${ad_id})\n\nForm Name: ${form.form_name}\nPage: ${page.page_name}\nCreated: ${new Date(lead.created_time).toLocaleString()}`,
               import_date: new Date().toISOString(),
               last_activity_date: new Date().toISOString(),
+              fb_created_time: lead.created_time,
               tags: ['facebook-ads', 'manual-fetch']
             });
 
