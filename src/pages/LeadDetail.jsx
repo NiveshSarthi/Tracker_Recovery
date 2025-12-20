@@ -276,36 +276,44 @@ export default function LeadDetail() {
       campaignId: null,
       campaignName: null,
       createdTime: null,
-      questions: []
+      questions: [],
+      rawNotes: lead.notes
     };
     
     const lines = lead.notes.split('\n');
+    const metaFields = ['Form Name', 'Page ID', 'Page Name', 'Form', 'Ad ID', 'Ad Name', 'Campaign ID', 'Campaign Name', 'Created Time'];
     
     for (const line of lines) {
-      if (line.includes('Form Name:')) {
-        data.formName = line.split('Form Name:')[1]?.trim();
-      } else if (line.includes('Page ID:')) {
-        data.pageId = line.split('Page ID:')[1]?.trim();
-      } else if (line.includes('Page Name:')) {
-        data.pageName = line.split('Page Name:')[1]?.trim();
-      } else if (line.includes('Form:') && !line.includes('Form Name')) {
-        data.formId = line.split('Form:')[1]?.trim();
-      } else if (line.includes('Ad ID:')) {
-        data.adId = line.split('Ad ID:')[1]?.trim();
-      } else if (line.includes('Ad Name:')) {
-        data.adName = line.split('Ad Name:')[1]?.trim();
-      } else if (line.includes('Campaign ID:')) {
-        data.campaignId = line.split('Campaign ID:')[1]?.trim();
-      } else if (line.includes('Campaign Name:')) {
-        data.campaignName = line.split('Campaign Name:')[1]?.trim();
-      } else if (line.includes('Created Time:')) {
-        data.createdTime = line.split('Created Time:')[1]?.trim();
-      } else if (line.includes(':') && !line.startsWith('Form') && !line.startsWith('Page') && !line.startsWith('Ad') && !line.startsWith('Campaign') && !line.startsWith('Created') && line.trim()) {
-        const [question, answer] = line.split(':').map(s => s.trim());
-        if (question && answer && 
-            !['full_name', 'email', 'phone_number'].includes(question.toLowerCase().replace(/\s+/g, '_'))) {
-          data.questions.push({ question, answer });
-        }
+      if (!line.trim() || !line.includes(':')) continue;
+      
+      const colonIndex = line.indexOf(':');
+      const key = line.substring(0, colonIndex).trim();
+      const value = line.substring(colonIndex + 1).trim();
+      
+      if (!value) continue;
+      
+      // Parse meta fields
+      if (key === 'Form Name') {
+        data.formName = value;
+      } else if (key === 'Page ID') {
+        data.pageId = value;
+      } else if (key === 'Page Name') {
+        data.pageName = value;
+      } else if (key === 'Form' && !key.includes('Name')) {
+        data.formId = value;
+      } else if (key === 'Ad ID') {
+        data.adId = value;
+      } else if (key === 'Ad Name') {
+        data.adName = value;
+      } else if (key === 'Campaign ID') {
+        data.campaignId = value;
+      } else if (key === 'Campaign Name') {
+        data.campaignName = value;
+      } else if (key === 'Created Time') {
+        data.createdTime = value;
+      } else if (!metaFields.some(mf => key.includes(mf))) {
+        // This is a form field - add all of them
+        data.questions.push({ question: key, answer: value });
       }
     }
     
@@ -620,17 +628,31 @@ export default function LeadDetail() {
                     <div className="space-y-3">
                       <div className="flex items-center gap-2 text-xs text-slate-600 font-medium">
                         <FileText className="w-3.5 h-3.5" />
-                        Form Responses
+                        Form Responses ({facebookData.questions.length})
                       </div>
                       <div className="space-y-3">
                         {facebookData.questions.map((qa, idx) => (
                           <div key={idx} className="p-3 bg-white border border-slate-200 rounded-lg">
                             <div className="text-xs text-slate-500 mb-1.5 font-medium">{qa.question}</div>
-                            <div className="text-sm text-slate-900">{qa.answer}</div>
+                            <div className="text-sm text-slate-900 whitespace-pre-wrap">{qa.answer}</div>
                           </div>
                         ))}
                       </div>
                     </div>
+                  )}
+
+                  {/* Raw Data View */}
+                  {facebookData.rawNotes && (
+                    <details className="group">
+                      <summary className="cursor-pointer text-xs text-slate-500 hover:text-slate-700 flex items-center gap-1 font-medium">
+                        <FileText className="w-3.5 h-3.5" />
+                        <span>View Raw Data</span>
+                        <span className="text-[10px]">▼</span>
+                      </summary>
+                      <div className="mt-2 text-xs text-slate-700 bg-slate-50 p-3 rounded border border-slate-200 font-mono whitespace-pre-wrap max-h-64 overflow-y-auto">
+                        {facebookData.rawNotes}
+                      </div>
+                    </details>
                   )}
 
                   {/* Technical IDs (collapsible) */}
