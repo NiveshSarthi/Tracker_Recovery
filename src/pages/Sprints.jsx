@@ -295,27 +295,29 @@ export default function Sprints() {
               </div>
             </div>
 
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" className="w-9 h-9 hover:bg-white/80 backdrop-blur-sm">
-                  <MoreHorizontal className="w-5 h-5" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onClick={() => setEditingSprint(sprint)}>
-                  <Edit className="w-4 h-4 mr-2" />
-                  Edit Sprint
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem 
-                  className="text-red-600"
-                  onClick={() => setDeletingSprint(sprint)}
-                >
-                  <Trash2 className="w-4 h-4 mr-2" />
-                  Delete Sprint
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            {user?.role === 'admin' && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon" className="w-9 h-9 hover:bg-white/80 backdrop-blur-sm">
+                    <MoreHorizontal className="w-5 h-5" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onClick={() => setEditingSprint(sprint)}>
+                    <Edit className="w-4 h-4 mr-2" />
+                    Edit Sprint
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem 
+                    className="text-red-600"
+                    onClick={() => setDeletingSprint(sprint)}
+                  >
+                    <Trash2 className="w-4 h-4 mr-2" />
+                    Delete Sprint
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
           </div>
 
           {/* Stats Grid */}
@@ -432,14 +434,16 @@ export default function Sprints() {
                 </div>
               </div>
 
-              <Button 
-                onClick={() => setShowCreateDialog(true)}
-                className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 shadow-lg hover:shadow-xl transition-all"
-                disabled={visibleProjects.length === 0}
-              >
-                <Plus className="w-4 h-4 mr-2" />
-                Create Sprint
-              </Button>
+              {user?.role === 'admin' && (
+                <Button 
+                  onClick={() => setShowCreateDialog(true)}
+                  className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 shadow-lg hover:shadow-xl transition-all"
+                  disabled={visibleProjects.length === 0}
+                >
+                  <Plus className="w-4 h-4 mr-2" />
+                  Create Sprint
+                </Button>
+              )}
             </div>
 
             {/* Filters */}
@@ -583,15 +587,17 @@ export default function Sprints() {
                 <Target className="w-10 h-10 text-white" />
               </div>
               <h3 className="text-2xl font-bold text-slate-900 mb-3">No sprints yet</h3>
-              <p className="text-slate-600 mb-8 text-lg">Create your first sprint to start planning</p>
-              <Button 
-                onClick={() => setShowCreateDialog(true)} 
-                disabled={visibleProjects.length === 0}
-                className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 shadow-lg hover:shadow-xl transition-all px-6 py-6 text-base"
-              >
-                <Plus className="w-5 h-5 mr-2" />
-                Create Your First Sprint
-              </Button>
+              <p className="text-slate-600 mb-8 text-lg">{user?.role === 'admin' ? 'Create your first sprint to start planning' : 'No sprints available'}</p>
+              {user?.role === 'admin' && (
+                <Button 
+                  onClick={() => setShowCreateDialog(true)} 
+                  disabled={visibleProjects.length === 0}
+                  className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 shadow-lg hover:shadow-xl transition-all px-6 py-6 text-base"
+                >
+                  <Plus className="w-5 h-5 mr-2" />
+                  Create Your First Sprint
+                </Button>
+              )}
               {visibleProjects.length === 0 && (
                 <p className="text-sm text-slate-500 mt-4 font-medium">
                   {user?.role === 'admin' ? 'Create a project first' : 'No accessible projects'}
