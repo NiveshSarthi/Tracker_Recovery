@@ -15,7 +15,8 @@ import {
   MoreHorizontal,
   Calendar,
   Tag,
-  Flag
+  Flag,
+  X
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -36,6 +37,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import AdvancedFilterPanel from '@/components/filters/AdvancedFilterPanel';
+import FilterChips from '@/components/filters/FilterChips';
+import { BACKLOG_FILTERS } from '@/components/filters/filterConfigs';
 
 const priorityConfig = {
   critical: { color: 'bg-red-100 text-red-700', icon: 'text-red-500' },
@@ -51,6 +55,8 @@ export default function Backlog() {
   const [selectedTasks, setSelectedTasks] = useState([]);
   const [filterTag, setFilterTag] = useState('all');
   const [selectedProject, setSelectedProject] = useState('all');
+  const [advancedFilters, setAdvancedFilters] = useState({});
+  const [showAdvancedFilter, setShowAdvancedFilter] = useState(false);
   const queryClient = useQueryClient();
 
   const [user, setUser] = useState(null);
@@ -89,6 +95,12 @@ export default function Backlog() {
     queryFn: () => base44.entities.Sprint.filter({ status: 'active' }),
   });
 
+  const { data: savedFilters = [] } = useQuery({
+    queryKey: ['saved-filters', 'backlog'],
+    queryFn: () => base44.entities.SavedFilter.filter({ module: 'backlog' }),
+    enabled: !!user,
+  });
+
   const updateTaskMutation = useMutation({
     mutationFn: ({ id, data }) => base44.entities.Task.update(id, data),
     onSuccess: () => {
@@ -96,7 +108,55 @@ export default function Backlog() {
     },
   });
 
+  const applyAdvancedFilters = (task) => {
+    // Priority filter
+    if (advancedFilters.priority?.length > 0 && !advancedFilters.priority.includes(task.priority)) {
+      return false;
+    }
+    // Task type filter
+    if (advancedFilters.task_type?.length > 0 && !advancedFilters.task_type.includes(task.task_type)) {
+      return false;
+    }
+    // Project filter (from advanced)
+    if (advancedFilters.project_id && task.project_id !== advancedFilters.project_id) {
+      return false;
+    }
+    // Estimation status
+    if (advancedFilters.estimation_status === 'estimated' && !task.story_points && !task.estimated_hours) {
+      return false;
+    }
+    if (advancedFilters.estimation_status === 'unestimated' && (task.story_points || task.estimated_hours)) {
+      return false;
+    }
+    // Created by
+    if (advancedFilters.created_by?.length > 0 && !advancedFilters.created_by.includes(task.created_by)) {
+      return false;
+    }
+    // Age filter
+    if (advancedFilters.age) {
+      const daysSinceCreated = task.created_date 
+        ? (Date.now() - new Date(task.created_date).getTime()) / (1000 * 60 * 60 * 24)
+        : 0;
+      
+      switch (advancedFilters.age) {
+        case 'new_7':
+          if (daysSinceCreated > 7) return false;
+          break;
+        case 'recent_30':
+          if (daysSinceCreated > 30) return false;
+          break;
+        case 'stale_30':
+          if (daysSinceCreated <= 30) return false;
+          break;
+      }
+    }
+    return true;
+  };
+
   const filteredTasks = tasks.filter(task => {
+    // Apply advanced filters first
+    if (!applyAdvancedFilters(task)) return false;
+    
     if (searchQuery && !task.title.toLowerCase().includes(searchQuery.toLowerCase())) {
       return false;
     }
@@ -151,6 +211,36 @@ export default function Backlog() {
     } else {
       setSelectedTasks(filteredTasks.map(t => t.id));
     }
+  };
+
+  const handleSaveFilter = async (filterData) => {
+    await base44.entities.SavedFilter.create({
+      ...filterData,
+      created_by: user?.email,
+      is_global: user?.role === 'admin'
+    });
+    queryClient.invalidateQueries({ queryKey: ['saved-filters'] });
+  };
+
+  const handleLoadFilter = (savedFilter) => {
+    setAdvancedFilters(savedFilter.filters);
+  };
+
+  const handleDeleteFilter = async (filterId) => {
+    await base44.entities.SavedFilter.delete(filterId);
+    queryClient.invalidateQueries({ queryKey: ['saved-filters'] });
+  };
+
+  const handleRemoveFilter = (field) => {
+    setAdvancedFilters(prev => {
+      const newFilters = { ...prev };
+      delete newFilters[field];
+      return newFilters;
+    });
+  };
+
+  const handleClearAllFilters = () => {
+    setAdvancedFilters({});
   };
 
   // Backlog metrics
@@ -214,6 +304,16 @@ export default function Backlog() {
         </div>
       </div>
 
+      {/* Filter Chips */}
+      {Object.keys(advancedFilters).length > 0 && (
+        <FilterChips
+          filters={advancedFilters}
+          onRemoveFilter={handleRemoveFilter}
+          onClearAll={handleClearAllFilters}
+          moduleConfig={BACKLOG_FILTERS}
+        />
+      )}
+
       {/* Filters & Bulk Actions */}
       <div className="flex flex-col sm:flex-row gap-4">
         <div className="relative flex-1">
@@ -250,6 +350,11 @@ export default function Backlog() {
             ))}
           </SelectContent>
         </Select>
+
+        <Button variant="outline" onClick={() => setShowAdvancedFilter(true)}>
+          <Filter className="w-4 h-4 mr-2" />
+          Advanced
+        </Button>
       </div>
 
       {/* Bulk Actions */}
@@ -385,6 +490,19 @@ export default function Backlog() {
           </div>
         )}
       </div>
+
+      {/* Advanced Filter Panel */}
+      <AdvancedFilterPanel
+        isOpen={showAdvancedFilter}
+        onClose={() => setShowAdvancedFilter(false)}
+        filters={advancedFilters}
+        onApplyFilters={setAdvancedFilters}
+        moduleConfig={BACKLOG_FILTERS}
+        savedFilters={savedFilters}
+        onSaveFilter={handleSaveFilter}
+        onLoadFilter={handleLoadFilter}
+        onDeleteFilter={handleDeleteFilter}
+      />
     </div>
   );
 }
