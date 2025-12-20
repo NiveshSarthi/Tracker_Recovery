@@ -18,7 +18,8 @@ import {
   Home,
   CheckSquare,
   LayoutDashboard,
-  FileText
+  FileText,
+  CheckCircle
 } from 'lucide-react';
 import {
   Command,
@@ -49,12 +50,38 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover';
+import { ScrollArea } from '@/components/ui/scroll-area';
 import DarkModeToggle from '@/components/common/DarkModeToggle';
+import moment from 'moment';
 
 export default function Header({ user, onToggleSidebar }) {
   const navigate = useNavigate();
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+
+  // Fetch notifications
+  const { data: notifications = [] } = useQuery({
+    queryKey: ['user-notifications', user?.email],
+    queryFn: () => base44.entities.Notification.filter(
+      { user_email: user?.email },
+      '-created_date',
+      20
+    ),
+    enabled: !!user?.email,
+    refetchInterval: 30000, // Poll every 30 seconds
+  });
+
+  const unreadCount = notifications.filter(n => !n.read).length;
+
+  const markAsRead = async (notificationId) => {
+    await base44.entities.Notification.update(notificationId, { read: true });
+  };
 
   useEffect(() => {
     const down = (e) => {
@@ -194,6 +221,88 @@ export default function Header({ user, onToggleSidebar }) {
 
           {/* Dark Mode Toggle */}
           <DarkModeToggle />
+
+          {/* Notifications */}
+          <Popover open={notificationsOpen} onOpenChange={setNotificationsOpen}>
+            <PopoverTrigger asChild>
+              <Button variant="ghost" size="icon" className="relative">
+                <Bell className="w-5 h-5" />
+                {unreadCount > 0 && (
+                  <span className="absolute top-1 right-1 w-5 h-5 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
+                    {unreadCount}
+                  </span>
+                )}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-80 p-0" align="end">
+              <div className="flex items-center justify-between p-4 border-b">
+                <h3 className="font-semibold">Notifications</h3>
+                {unreadCount > 0 && (
+                  <Badge variant="secondary">{unreadCount} new</Badge>
+                )}
+              </div>
+              <ScrollArea className="h-96">
+                {notifications.length === 0 ? (
+                  <div className="p-8 text-center text-slate-500">
+                    <Bell className="w-12 h-12 mx-auto mb-2 text-slate-300" />
+                    <p className="text-sm">No notifications</p>
+                  </div>
+                ) : (
+                  <div className="divide-y">
+                    {notifications.map((notif) => (
+                      <div
+                        key={notif.id}
+                        className={`p-3 hover:bg-slate-50 cursor-pointer transition-colors ${
+                          !notif.read ? 'bg-blue-50' : ''
+                        }`}
+                        onClick={() => {
+                          markAsRead(notif.id);
+                          if (notif.link) {
+                            navigate(createPageUrl(notif.link));
+                            setNotificationsOpen(false);
+                          }
+                        }}
+                      >
+                        <div className="flex gap-2">
+                          <div className="flex-shrink-0 mt-1">
+                            {notif.type === 'task_assigned' && <CheckSquare className="w-4 h-4 text-blue-600" />}
+                            {notif.type === 'status_changed' && <CheckCircle className="w-4 h-4 text-green-600" />}
+                            {notif.type === 'comment_added' && <FileText className="w-4 h-4 text-slate-600" />}
+                            {notif.type === 'mentioned' && <User className="w-4 h-4 text-indigo-600" />}
+                            {!['task_assigned', 'status_changed', 'comment_added', 'mentioned'].includes(notif.type) && (
+                              <Bell className="w-4 h-4 text-slate-600" />
+                            )}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p className="text-sm font-medium text-slate-900">{notif.title}</p>
+                            <p className="text-xs text-slate-600 mt-0.5 line-clamp-2">{notif.message}</p>
+                            <p className="text-xs text-slate-400 mt-1">{moment(notif.created_date).fromNow()}</p>
+                          </div>
+                          {!notif.read && (
+                            <div className="w-2 h-2 rounded-full bg-blue-500 flex-shrink-0 mt-2" />
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </ScrollArea>
+              {notifications.length > 0 && (
+                <div className="p-2 border-t">
+                  <Button
+                    variant="ghost"
+                    className="w-full text-xs"
+                    onClick={() => {
+                      navigate(createPageUrl('Notifications'));
+                      setNotificationsOpen(false);
+                    }}
+                  >
+                    View all notifications
+                  </Button>
+                </div>
+              )}
+            </PopoverContent>
+          </Popover>
 
           {/* User Menu */}
           <DropdownMenu>
