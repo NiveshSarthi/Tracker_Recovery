@@ -24,7 +24,10 @@ import {
   Download,
   Trash2,
   Users,
-  Facebook
+  Facebook,
+  ArrowUpDown,
+  ArrowUp,
+  ArrowDown
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { Button } from '@/components/ui/button';
@@ -105,6 +108,8 @@ export default function LeadManagement() {
   const [customDateRange, setCustomDateRange] = useState({ start: null, end: null });
   const [filterFormName, setFilterFormName] = useState('all');
   const [selectedLeads, setSelectedLeads] = useState([]);
+  const [sortField, setSortField] = useState('created_date');
+  const [sortDirection, setSortDirection] = useState('desc');
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [importDialogOpen, setImportDialogOpen] = useState(false);
   const [advancedFilters, setAdvancedFilters] = useState({});
@@ -310,6 +315,51 @@ export default function LeadManagement() {
     return matchesSearch && matchesSource && matchesAssignment && matchesStatus && matchesDate && matchesPageFilter && matchesFormFilter && matchesFormNameFilter;
   });
 
+  // Sort filtered leads
+  const sortedLeads = [...filteredLeads].sort((a, b) => {
+    let aValue = a[sortField];
+    let bValue = b[sortField];
+
+    // Handle special cases
+    if (sortField === 'name') {
+      aValue = a.lead_name || a.name || '';
+      bValue = b.lead_name || b.name || '';
+    } else if (sortField === 'form_name') {
+      aValue = extractFormName(a.notes);
+      bValue = extractFormName(b.notes);
+    }
+
+    // Handle null/undefined values
+    if (aValue === null || aValue === undefined) aValue = '';
+    if (bValue === null || bValue === undefined) bValue = '';
+
+    // Compare values
+    if (typeof aValue === 'string' && typeof bValue === 'string') {
+      const comparison = aValue.toLowerCase().localeCompare(bValue.toLowerCase());
+      return sortDirection === 'asc' ? comparison : -comparison;
+    }
+
+    if (aValue < bValue) return sortDirection === 'asc' ? -1 : 1;
+    if (aValue > bValue) return sortDirection === 'asc' ? 1 : -1;
+    return 0;
+  });
+
+  const handleSort = (field) => {
+    if (sortField === field) {
+      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSortField(field);
+      setSortDirection('asc');
+    }
+  };
+
+  const SortIcon = ({ field }) => {
+    if (sortField !== field) return <ArrowUpDown className="w-3 h-3 ml-1 text-slate-400" />;
+    return sortDirection === 'asc' 
+      ? <ArrowUp className="w-3 h-3 ml-1 text-indigo-600" />
+      : <ArrowDown className="w-3 h-3 ml-1 text-indigo-600" />;
+  };
+
   const handleSaveFilter = async (filterData) => {
     await base44.entities.SavedFilter.create({
       ...filterData,
@@ -346,13 +396,13 @@ export default function LeadManagement() {
   };
 
   const handleExportCSV = () => {
-    if (filteredLeads.length === 0) {
+    if (sortedLeads.length === 0) {
       toast.error('No leads to export');
       return;
     }
 
     const headers = ['Name', 'Phone', 'Email', 'Status', 'Source', 'Location', 'Budget', 'Requirements', 'Timeline', 'Assigned To', 'Created Date'];
-    const csvData = filteredLeads.map(lead => [
+    const csvData = sortedLeads.map(lead => [
       lead.lead_name || lead.name || '',
       lead.phone || '',
       lead.email || '',
@@ -376,7 +426,7 @@ export default function LeadManagement() {
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
-    toast.success(`Exported ${filteredLeads.length} leads`);
+    toast.success(`Exported ${sortedLeads.length} leads`);
   };
 
   const handleBulkAction = async (action) => {
@@ -436,7 +486,7 @@ export default function LeadManagement() {
               </>
             )}
             <Badge variant="outline" className="text-xs">
-              {filteredLeads.length} leads
+              {sortedLeads.length} leads
             </Badge>
             {user?.role === 'admin' && (
               <Button size="sm" variant="outline" onClick={() => setShowAdvancedFilter(true)}>
@@ -680,10 +730,10 @@ export default function LeadManagement() {
                   {user?.role === 'admin' && (
                     <TableHead className="w-12 min-w-[3rem]">
                       <Checkbox
-                        checked={selectedLeads.length === filteredLeads.length}
+                        checked={selectedLeads.length === sortedLeads.length}
                         onCheckedChange={(checked) => {
                           if (checked) {
-                            setSelectedLeads(filteredLeads.map(l => l.id));
+                            setSelectedLeads(sortedLeads.map(l => l.id));
                           } else {
                             setSelectedLeads([]);
                           }
@@ -691,21 +741,71 @@ export default function LeadManagement() {
                       />
                     </TableHead>
                   )}
-                  <TableHead className="min-w-[150px]">Name</TableHead>
-                  <TableHead className="min-w-[120px]">Phone</TableHead>
-                  <TableHead className="min-w-[180px]">Email</TableHead>
-                  <TableHead className="min-w-[100px]">Status</TableHead>
-                  <TableHead className="min-w-[100px]">Source</TableHead>
-                  <TableHead className="min-w-[150px]">Form Name</TableHead>
+                  <TableHead className="min-w-[150px] cursor-pointer hover:bg-slate-100" onClick={() => handleSort('name')}>
+                    <div className="flex items-center">
+                      Name
+                      <SortIcon field="name" />
+                    </div>
+                  </TableHead>
+                  <TableHead className="min-w-[120px] cursor-pointer hover:bg-slate-100" onClick={() => handleSort('phone')}>
+                    <div className="flex items-center">
+                      Phone
+                      <SortIcon field="phone" />
+                    </div>
+                  </TableHead>
+                  <TableHead className="min-w-[180px] cursor-pointer hover:bg-slate-100" onClick={() => handleSort('email')}>
+                    <div className="flex items-center">
+                      Email
+                      <SortIcon field="email" />
+                    </div>
+                  </TableHead>
+                  <TableHead className="min-w-[100px] cursor-pointer hover:bg-slate-100" onClick={() => handleSort('status')}>
+                    <div className="flex items-center">
+                      Status
+                      <SortIcon field="status" />
+                    </div>
+                  </TableHead>
+                  <TableHead className="min-w-[100px] cursor-pointer hover:bg-slate-100" onClick={() => handleSort('lead_source')}>
+                    <div className="flex items-center">
+                      Source
+                      <SortIcon field="lead_source" />
+                    </div>
+                  </TableHead>
+                  <TableHead className="min-w-[150px] cursor-pointer hover:bg-slate-100" onClick={() => handleSort('form_name')}>
+                    <div className="flex items-center">
+                      Form Name
+                      <SortIcon field="form_name" />
+                    </div>
+                  </TableHead>
                   <TableHead className="min-w-[80px]">Score</TableHead>
-                  <TableHead className="min-w-[120px]">Location</TableHead>
-                  <TableHead className="min-w-[100px]">Assigned To</TableHead>
-                  <TableHead className="min-w-[120px]">Created Date</TableHead>
-                  <TableHead className="min-w-[120px]">Last Activity</TableHead>
+                  <TableHead className="min-w-[120px] cursor-pointer hover:bg-slate-100" onClick={() => handleSort('location')}>
+                    <div className="flex items-center">
+                      Location
+                      <SortIcon field="location" />
+                    </div>
+                  </TableHead>
+                  <TableHead className="min-w-[100px] cursor-pointer hover:bg-slate-100" onClick={() => handleSort('assigned_to')}>
+                    <div className="flex items-center">
+                      Assigned To
+                      <SortIcon field="assigned_to" />
+                    </div>
+                  </TableHead>
+                  <TableHead className="min-w-[120px] cursor-pointer hover:bg-slate-100" onClick={() => handleSort('created_date')}>
+                    <div className="flex items-center">
+                      Created Date
+                      <SortIcon field="created_date" />
+                    </div>
+                  </TableHead>
+                  <TableHead className="min-w-[120px] cursor-pointer hover:bg-slate-100" onClick={() => handleSort('last_activity')}>
+                    <div className="flex items-center">
+                      Last Activity
+                      <SortIcon field="last_activity" />
+                    </div>
+                  </TableHead>
                   </TableRow>
                   </TableHeader>
               <TableBody>
-                {filteredLeads.map(lead => {
+                {sortedLeads.map(lead => {
                   const isAdmin = user?.role === 'admin';
                   const canViewLead = isAdmin || lead.assigned_to === user?.email;
 
