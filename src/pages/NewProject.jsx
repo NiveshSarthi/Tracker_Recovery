@@ -61,6 +61,8 @@ export default function NewProject() {
   });
   const [memberInput, setMemberInput] = useState('');
   const [user, setUser] = useState(null);
+  const [startDateOpen, setStartDateOpen] = useState(false);
+  const [endDateOpen, setEndDateOpen] = useState(false);
 
   useEffect(() => {
     const fetchUser = async () => {
@@ -223,7 +225,7 @@ export default function NewProject() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
                 <Label className="text-sm font-medium">Start Date</Label>
-                <Popover>
+                <Popover open={startDateOpen} onOpenChange={setStartDateOpen}>
                   <PopoverTrigger asChild>
                     <Button
                       variant="outline"
@@ -240,10 +242,13 @@ export default function NewProject() {
                     <Calendar
                       mode="single"
                       selected={formData.start_date ? new Date(formData.start_date) : undefined}
-                      onSelect={(date) => setFormData(prev => ({ 
-                        ...prev, 
-                        start_date: date ? format(date, 'yyyy-MM-dd') : '' 
-                      }))}
+                      onSelect={(date) => {
+                        setFormData(prev => ({ 
+                          ...prev, 
+                          start_date: date ? format(date, 'yyyy-MM-dd') : '' 
+                        }));
+                        setStartDateOpen(false);
+                      }}
                     />
                   </PopoverContent>
                 </Popover>
@@ -251,7 +256,7 @@ export default function NewProject() {
 
               <div className="space-y-2">
                 <Label className="text-sm font-medium">End Date</Label>
-                <Popover>
+                <Popover open={endDateOpen} onOpenChange={setEndDateOpen}>
                   <PopoverTrigger asChild>
                     <Button
                       variant="outline"
@@ -268,10 +273,13 @@ export default function NewProject() {
                     <Calendar
                       mode="single"
                       selected={formData.end_date ? new Date(formData.end_date) : undefined}
-                      onSelect={(date) => setFormData(prev => ({ 
-                        ...prev, 
-                        end_date: date ? format(date, 'yyyy-MM-dd') : '' 
-                      }))}
+                      onSelect={(date) => {
+                        setFormData(prev => ({ 
+                          ...prev, 
+                          end_date: date ? format(date, 'yyyy-MM-dd') : '' 
+                        }));
+                        setEndDateOpen(false);
+                      }}
                     />
                   </PopoverContent>
                 </Popover>

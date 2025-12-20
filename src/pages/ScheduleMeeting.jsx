@@ -63,6 +63,7 @@ export default function ScheduleMeeting() {
   });
   const [participantSearch, setParticipantSearch] = useState('');
   const [showParticipantPicker, setShowParticipantPicker] = useState(false);
+  const [dateOpen, setDateOpen] = useState(false);
 
   useEffect(() => {
     const fetchUser = async () => {
@@ -270,7 +271,7 @@ export default function ScheduleMeeting() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="space-y-2">
                 <Label>Date <span className="text-red-500">*</span></Label>
-                <Popover>
+                <Popover open={dateOpen} onOpenChange={setDateOpen}>
                   <PopoverTrigger asChild>
                     <Button
                       variant="outline"
@@ -287,7 +288,10 @@ export default function ScheduleMeeting() {
                     <Calendar
                       mode="single"
                       selected={formData.date}
-                      onSelect={(date) => setFormData(prev => ({ ...prev, date }))}
+                      onSelect={(date) => {
+                        setFormData(prev => ({ ...prev, date }));
+                        setDateOpen(false);
+                      }}
                       disabled={(date) => date < new Date(new Date().setHours(0,0,0,0))}
                     />
                   </PopoverContent>

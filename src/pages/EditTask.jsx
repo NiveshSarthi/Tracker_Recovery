@@ -42,6 +42,8 @@ export default function EditTask() {
 
   const [formData, setFormData] = useState(null);
   const [tagInput, setTagInput] = useState('');
+  const [startDateOpen, setStartDateOpen] = useState(false);
+  const [dueDateOpen, setDueDateOpen] = useState(false);
 
   const { data: task, isLoading: taskLoading } = useQuery({
     queryKey: ['edit-task', taskId],
@@ -468,7 +470,7 @@ export default function EditTask() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
                 <Label className="text-sm font-medium">Start Date</Label>
-                <Popover>
+                <Popover open={startDateOpen} onOpenChange={setStartDateOpen}>
                   <PopoverTrigger asChild>
                     <Button
                       variant="outline"
@@ -485,10 +487,13 @@ export default function EditTask() {
                     <Calendar
                       mode="single"
                       selected={formData.start_date ? new Date(formData.start_date) : undefined}
-                      onSelect={(date) => setFormData(prev => ({ 
-                        ...prev, 
-                        start_date: date ? format(date, 'yyyy-MM-dd') : '' 
-                      }))}
+                      onSelect={(date) => {
+                        setFormData(prev => ({ 
+                          ...prev, 
+                          start_date: date ? format(date, 'yyyy-MM-dd') : '' 
+                        }));
+                        setStartDateOpen(false);
+                      }}
                     />
                   </PopoverContent>
                 </Popover>
@@ -496,7 +501,7 @@ export default function EditTask() {
 
               <div className="space-y-2">
                 <Label className="text-sm font-medium">Due Date</Label>
-                <Popover>
+                <Popover open={dueDateOpen} onOpenChange={setDueDateOpen}>
                   <PopoverTrigger asChild>
                     <Button
                       variant="outline"
@@ -513,10 +518,13 @@ export default function EditTask() {
                     <Calendar
                       mode="single"
                       selected={formData.due_date ? new Date(formData.due_date) : undefined}
-                      onSelect={(date) => setFormData(prev => ({ 
-                        ...prev, 
-                        due_date: date ? format(date, 'yyyy-MM-dd') : '' 
-                      }))}
+                      onSelect={(date) => {
+                        setFormData(prev => ({ 
+                          ...prev, 
+                          due_date: date ? format(date, 'yyyy-MM-dd') : '' 
+                        }));
+                        setDueDateOpen(false);
+                      }}
                     />
                   </PopoverContent>
                 </Popover>

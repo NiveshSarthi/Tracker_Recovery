@@ -34,6 +34,8 @@ export default function CreateSprintDialog({ open, onClose, sprint, projectId, p
     start_date: '',
     end_date: '',
   });
+  const [startDateOpen, setStartDateOpen] = useState(false);
+  const [endDateOpen, setEndDateOpen] = useState(false);
 
   const showProjectSelect = !projectId && projects.length > 0;
 
@@ -112,7 +114,7 @@ export default function CreateSprintDialog({ open, onClose, sprint, projectId, p
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>Start Date</Label>
-              <Popover>
+              <Popover open={startDateOpen} onOpenChange={setStartDateOpen}>
                 <PopoverTrigger asChild>
                   <Button
                     variant="outline"
@@ -132,10 +134,13 @@ export default function CreateSprintDialog({ open, onClose, sprint, projectId, p
                   <Calendar
                     mode="single"
                     selected={formData.start_date ? new Date(formData.start_date) : undefined}
-                    onSelect={(date) => setFormData(prev => ({ 
-                      ...prev, 
-                      start_date: date ? format(date, 'yyyy-MM-dd') : '' 
-                    }))}
+                    onSelect={(date) => {
+                      setFormData(prev => ({ 
+                        ...prev, 
+                        start_date: date ? format(date, 'yyyy-MM-dd') : '' 
+                      }));
+                      setStartDateOpen(false);
+                    }}
                   />
                 </PopoverContent>
               </Popover>
@@ -143,7 +148,7 @@ export default function CreateSprintDialog({ open, onClose, sprint, projectId, p
 
             <div className="space-y-2">
               <Label>End Date</Label>
-              <Popover>
+              <Popover open={endDateOpen} onOpenChange={setEndDateOpen}>
                 <PopoverTrigger asChild>
                   <Button
                     variant="outline"
@@ -163,10 +168,13 @@ export default function CreateSprintDialog({ open, onClose, sprint, projectId, p
                   <Calendar
                     mode="single"
                     selected={formData.end_date ? new Date(formData.end_date) : undefined}
-                    onSelect={(date) => setFormData(prev => ({ 
-                      ...prev, 
-                      end_date: date ? format(date, 'yyyy-MM-dd') : '' 
-                    }))}
+                    onSelect={(date) => {
+                      setFormData(prev => ({ 
+                        ...prev, 
+                        end_date: date ? format(date, 'yyyy-MM-dd') : '' 
+                      }));
+                      setEndDateOpen(false);
+                    }}
                   />
                 </PopoverContent>
               </Popover>
