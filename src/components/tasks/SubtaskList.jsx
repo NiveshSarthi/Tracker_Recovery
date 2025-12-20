@@ -82,7 +82,7 @@ const statusConfig = {
   done: { label: 'Done', color: 'bg-emerald-100 text-emerald-700', icon: CheckCircle2 },
 };
 
-export default function SubtaskList({ parentTaskId, projectId, subtasks = [], users = [] }) {
+export default function SubtaskList({ parentTaskId, projectId, subtasks = [], users = [], parentSprintId = null }) {
   const [isAdding, setIsAdding] = useState(false);
   const [newTitle, setNewTitle] = useState('');
   const [newPriority, setNewPriority] = useState('medium');
@@ -252,6 +252,7 @@ export default function SubtaskList({ parentTaskId, projectId, subtasks = [], us
           priority: subtaskData.priority || 'medium',
           estimated_hours: subtaskData.estimated_hours,
           order: createdSubtasks.length,
+          sprint_id: parentSprintId || null,
         });
         createdSubtasks.push(created);
       }
@@ -291,6 +292,7 @@ export default function SubtaskList({ parentTaskId, projectId, subtasks = [], us
       start_date: newStartDate ? format(newStartDate, 'yyyy-MM-dd') : null,
       due_date: newEndDate ? format(newEndDate, 'yyyy-MM-dd') : null,
       order: subtasks.length,
+      sprint_id: parentSprintId || null,
     });
   };
 

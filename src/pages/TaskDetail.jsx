@@ -577,6 +577,7 @@ export default function TaskDetail() {
               projectId={task.project_id}
               subtasks={subtasks}
               users={users}
+              parentSprintId={task.sprint_id}
             />
           </div>
 
@@ -665,7 +666,21 @@ export default function TaskDetail() {
               <label className="text-sm font-medium text-slate-500 block mb-2">Sprint</label>
               <Select 
                 value={task.sprint_id || "none"} 
-                onValueChange={(val) => updateTaskMutation.mutate({ sprint_id: val === "none" ? null : val })}
+                onValueChange={async (val) => {
+                  const newSprintId = val === "none" ? null : val;
+                  await updateTaskMutation.mutateAsync({ sprint_id: newSprintId });
+                  
+                  // Update all subtasks to the same sprint
+                  if (subtasks.length > 0) {
+                    await Promise.all(
+                      subtasks.map(subtask => 
+                        base44.entities.Task.update(subtask.id, { sprint_id: newSprintId })
+                      )
+                    );
+                    queryClient.invalidateQueries({ queryKey: ['subtasks', taskId] });
+                    toast.success(`Updated ${subtasks.length} subtask(s) to ${val === "none" ? 'no sprint' : 'sprint'}`);
+                  }
+                }}
               >
                 <SelectTrigger>
                   <SelectValue placeholder="No Sprint" />
