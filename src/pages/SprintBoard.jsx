@@ -296,11 +296,11 @@ export default function SprintBoard() {
                 <Filter className="w-4 h-4 ml-2" />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent className="w-56">
+            <DropdownMenuContent className="w-56" onCloseAutoFocus={(e) => e.preventDefault()}>
               {allTags.map(tag => (
                 <DropdownMenuItem
                   key={tag.id}
-                  onClick={(e) => {
+                  onSelect={(e) => {
                     e.preventDefault();
                     setFilterTags(prev =>
                       prev.includes(tag.name)
