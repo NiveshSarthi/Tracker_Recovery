@@ -797,9 +797,15 @@ export default function LeadManagement() {
                       <SortIcon field="assigned_to" />
                     </div>
                   </TableHead>
+                  <TableHead className="min-w-[120px] cursor-pointer hover:bg-slate-100" onClick={() => handleSort('fb_created_time')}>
+                    <div className="flex items-center">
+                      FB Created
+                      <SortIcon field="fb_created_time" />
+                    </div>
+                  </TableHead>
                   <TableHead className="min-w-[120px] cursor-pointer hover:bg-slate-100" onClick={() => handleSort('created_date')}>
                     <div className="flex items-center">
-                      Created Date
+                      Imported Date
                       <SortIcon field="created_date" />
                     </div>
                   </TableHead>
@@ -890,8 +896,13 @@ export default function LeadManagement() {
                       )}
                     </TableCell>
                     <TableCell className="text-xs text-slate-500">
-                      {(lead.fb_created_time || lead.created_date)
-                        ? new Date(lead.fb_created_time || lead.created_date).toLocaleDateString()
+                      {lead.fb_created_time
+                        ? new Date(lead.fb_created_time).toLocaleDateString()
+                        : '-'}
+                    </TableCell>
+                    <TableCell className="text-xs text-slate-500">
+                      {lead.created_date
+                        ? new Date(lead.created_date).toLocaleDateString()
                         : '-'}
                     </TableCell>
                     <TableCell className="text-xs text-slate-500">
