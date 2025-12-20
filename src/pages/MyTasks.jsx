@@ -556,20 +556,20 @@ export default function MyTasks() {
           {/* Task List */}
           <div className="mt-6">
             {filteredTasks.length === 0 ? (
-            <div className="text-center py-16 bg-gradient-to-br from-white to-slate-50 rounded-2xl border-2 border-slate-200/50 shadow-lg">
-              <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-gradient-to-br from-emerald-100 to-green-100 mb-4">
-                <CheckCircle2 className="w-10 h-10 text-emerald-600" />
+            <div className="text-center py-16 bg-white rounded-xl border border-slate-200">
+              <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-slate-100 mb-4">
+                <CheckCircle2 className="w-8 h-8 text-slate-400" />
               </div>
-              <h3 className="text-xl font-bold text-slate-900 mb-2">
-                {activeTab === 'overdue' ? '🎉 All Caught Up!' : 'No tasks found'}
+              <h3 className="text-lg font-semibold text-slate-900 mb-2">
+                {activeTab === 'overdue' ? 'All Caught Up!' : 'No tasks found'}
               </h3>
-              <p className="text-slate-600 mb-6 max-w-md mx-auto">
+              <p className="text-slate-500 mb-6 max-w-md mx-auto text-sm">
                 {activeTab === 'overdue' 
-                  ? "Excellent work! You have no overdue tasks. Keep up the great momentum!" 
-                  : "Create a new task to get started on your goals"}
+                  ? "You have no overdue tasks." 
+                  : "Create a new task to get started"}
               </p>
               <Link to={createPageUrl('NewTask')}>
-                <Button className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 shadow-lg">
+                <Button className="bg-indigo-600 hover:bg-indigo-700">
                   <Plus className="w-4 h-4 mr-2" />
                   Create Task
                 </Button>
@@ -582,7 +582,7 @@ export default function MyTasks() {
                 <div 
                   ref={provided.innerRef}
                   {...provided.droppableProps}
-                  className="bg-white/80 backdrop-blur-sm rounded-2xl border-2 border-slate-200/50 divide-y divide-slate-100/50 shadow-lg overflow-hidden"
+                  className="bg-white rounded-xl border border-slate-200 divide-y divide-slate-100 overflow-hidden"
                 >
                     {filteredTasks.map((task, index) => {
                       const StatusIcon = statusConfig[task.status]?.icon || Circle;
@@ -597,8 +597,8 @@ export default function MyTasks() {
                               ref={provided.innerRef}
                               {...provided.draggableProps}
                               className={cn(
-                                "flex items-center gap-4 p-4 hover:bg-gradient-to-r hover:from-indigo-50/50 hover:to-purple-50/50 transition-all group bg-white/50",
-                                snapshot.isDragging && "shadow-2xl rounded-xl border-2 border-indigo-300 bg-white scale-105"
+                                "flex items-center gap-4 p-4 hover:bg-slate-50 transition-all group",
+                                snapshot.isDragging && "shadow-xl rounded-lg border-2 border-indigo-300 bg-white"
                               )}
                             >
                               <div 
@@ -616,29 +616,29 @@ export default function MyTasks() {
 
                               <Link to={createPageUrl(`TaskDetail?id=${task.id}`)} className="flex-1 min-w-0">
                                 <span className={cn(
-                                  "font-semibold text-slate-900 truncate group-hover:text-transparent group-hover:bg-gradient-to-r group-hover:from-indigo-600 group-hover:to-purple-600 group-hover:bg-clip-text transition-all",
+                                  "font-medium text-slate-900 truncate group-hover:text-indigo-600 transition-colors",
                                   task.status === 'done' && "line-through text-slate-500"
                                 )}>
                                   {task.title}
                                 </span>
                               </Link>
 
-                              <div className="hidden md:flex items-center gap-3">
+                              <div className="hidden md:flex items-center gap-2">
                                 <Badge 
                                   variant="outline" 
                                   className={cn(
-                                    "text-xs font-semibold shadow-sm",
-                                    task.priority === 'critical' && "border-red-300 bg-gradient-to-r from-red-50 to-rose-50 text-red-700",
-                                    task.priority === 'high' && "border-orange-300 bg-gradient-to-r from-orange-50 to-amber-50 text-orange-700",
-                                    task.priority === 'medium' && "border-blue-300 bg-gradient-to-r from-blue-50 to-cyan-50 text-blue-700",
-                                    task.priority === 'low' && "border-slate-300 bg-gradient-to-r from-slate-50 to-gray-50 text-slate-700"
+                                    "text-xs",
+                                    task.priority === 'critical' && "border-red-200 bg-red-50 text-red-700",
+                                    task.priority === 'high' && "border-orange-200 bg-orange-50 text-orange-700",
+                                    task.priority === 'medium' && "border-blue-200 bg-blue-50 text-blue-700",
+                                    task.priority === 'low' && "border-slate-200 bg-slate-50 text-slate-700"
                                   )}
                                 >
                                   {task.priority}
                                 </Badge>
 
                                 {taskSprint && (
-                                  <Badge variant="outline" className="text-xs border-purple-200 bg-gradient-to-r from-purple-50 to-pink-50 text-purple-700 font-medium shadow-sm">
+                                  <Badge variant="outline" className="text-xs border-purple-200 bg-purple-50 text-purple-700">
                                     <Zap className="w-3 h-3 mr-1" />
                                     {taskSprint.name}
                                   </Badge>
@@ -646,12 +646,12 @@ export default function MyTasks() {
 
                                 {dueLabel && (
                                   <div className={cn(
-                                    "text-xs flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-medium shadow-sm",
-                                    isOverdue ? "bg-gradient-to-r from-red-100 to-rose-100 text-red-700 border border-red-200" : 
-                                    dueLabel === 'Today' ? "bg-gradient-to-r from-blue-100 to-cyan-100 text-blue-700 border border-blue-200" :
-                                    "bg-slate-100 text-slate-600 border border-slate-200"
+                                    "text-xs flex items-center gap-1 px-2 py-1 rounded font-medium",
+                                    isOverdue ? "bg-red-50 text-red-700" : 
+                                    dueLabel === 'Today' ? "bg-blue-50 text-blue-700" :
+                                    "bg-slate-100 text-slate-600"
                                   )}>
-                                    {isOverdue ? <Flame className="w-3.5 h-3.5" /> : <CalendarIcon className="w-3.5 h-3.5" />}
+                                    {isOverdue ? <Flame className="w-3 h-3" /> : <CalendarIcon className="w-3 h-3" />}
                                     {dueLabel}
                                   </div>
                                 )}
