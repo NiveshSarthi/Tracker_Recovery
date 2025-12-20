@@ -80,7 +80,10 @@ export default function AdvancedFilterPanel({
 
   const { data: users = [] } = useQuery({
     queryKey: ['users'],
-    queryFn: () => base44.entities.User.list(),
+    queryFn: async () => {
+      const allUsers = await base44.entities.User.list();
+      return allUsers.filter(u => u.active !== false && u.status !== 'inactive');
+    },
     enabled: moduleConfig?.filters?.some(f => f.type === 'user_select' || f.type === 'assignee'),
     staleTime: 15 * 60 * 1000, // 15 minutes
     retry: false,
