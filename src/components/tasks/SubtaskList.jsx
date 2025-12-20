@@ -85,6 +85,7 @@ const statusConfig = {
 export default function SubtaskList({ parentTaskId, projectId, subtasks = [], users = [], parentSprintId = null }) {
   const [isAdding, setIsAdding] = useState(false);
   const [newTitle, setNewTitle] = useState('');
+  const [newDescription, setNewDescription] = useState('');
   const [newPriority, setNewPriority] = useState('medium');
   const [newAssignees, setNewAssignees] = useState([]);
   const [newAttachments, setNewAttachments] = useState([]);
@@ -149,6 +150,7 @@ export default function SubtaskList({ parentTaskId, projectId, subtasks = [], us
       queryClient.invalidateQueries({ queryKey: ['my-tasks'] });
       queryClient.invalidateQueries({ queryKey: ['all-tasks-admin'] });
       setNewTitle('');
+      setNewDescription('');
       setNewPriority('medium');
       setNewAssignees([]);
       setNewAttachments([]);
@@ -281,6 +283,7 @@ export default function SubtaskList({ parentTaskId, projectId, subtasks = [], us
     if (!newTitle.trim()) return;
     createSubtaskMutation.mutate({
       title: newTitle.trim(),
+      description: newDescription.trim(),
       parent_task_id: parentTaskId,
       project_id: projectId,
       task_type: 'subtask',
@@ -777,9 +780,16 @@ export default function SubtaskList({ parentTaskId, projectId, subtasks = [], us
             onChange={(e) => setNewTitle(e.target.value)}
             autoFocus
             onKeyDown={(e) => {
-              if (e.key === 'Enter') handleAddSubtask();
+              if (e.key === 'Enter' && e.ctrlKey) handleAddSubtask();
               if (e.key === 'Escape') setIsAdding(false);
             }}
+          />
+          <Textarea
+            placeholder="Description (optional)..."
+            value={newDescription}
+            onChange={(e) => setNewDescription(e.target.value)}
+            rows={2}
+            className="text-sm"
           />
           <div className="flex gap-2">
             <Select value={newPriority} onValueChange={setNewPriority}>
