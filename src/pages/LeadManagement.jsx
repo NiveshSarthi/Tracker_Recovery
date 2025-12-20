@@ -103,6 +103,7 @@ export default function LeadManagement() {
   const [filterStatus, setFilterStatus] = useState('all');
   const [dateFilter, setDateFilter] = useState('all');
   const [customDateRange, setCustomDateRange] = useState({ start: null, end: null });
+  const [filterFormName, setFilterFormName] = useState('all');
   const [selectedLeads, setSelectedLeads] = useState([]);
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [importDialogOpen, setImportDialogOpen] = useState(false);
@@ -229,6 +230,16 @@ export default function LeadManagement() {
     return true;
   };
 
+  // Extract form name from notes
+  const extractFormName = (notes) => {
+    if (!notes) return '-';
+    const match = notes.match(/Form Name: ([^\n]+)/);
+    return match ? match[1] : '-';
+  };
+
+  // Get unique form names for filter
+  const uniqueFormNames = [...new Set(leads.map(lead => extractFormName(lead.notes)))].filter(name => name !== '-');
+
   const getDateFilterRange = () => {
     const now = new Date();
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -294,7 +305,9 @@ export default function LeadManagement() {
     const matchesFormFilter = selectedForm === 'all' || 
       (lead.lead_source === 'facebook' && lead.notes?.includes(`Form: ${selectedForm}`));
 
-    return matchesSearch && matchesSource && matchesAssignment && matchesStatus && matchesDate && matchesPageFilter && matchesFormFilter;
+    const matchesFormNameFilter = filterFormName === 'all' || extractFormName(lead.notes) === filterFormName;
+
+    return matchesSearch && matchesSource && matchesAssignment && matchesStatus && matchesDate && matchesPageFilter && matchesFormFilter && matchesFormNameFilter;
   });
 
   const handleSaveFilter = async (filterData) => {
@@ -572,6 +585,20 @@ export default function LeadManagement() {
                   <SelectItem value="last_30_days">Last 30 Days</SelectItem>
                   <SelectItem value="this_month">This Month</SelectItem>
                   <SelectItem value="custom">Custom Range</SelectItem>
+                </SelectContent>
+              </Select>
+
+              <Select value={filterFormName} onValueChange={setFilterFormName}>
+                <SelectTrigger className="w-40">
+                  <SelectValue placeholder="Form Name" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Forms</SelectItem>
+                  {uniqueFormNames.map(formName => (
+                    <SelectItem key={formName} value={formName}>
+                      {formName}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
               </div>
