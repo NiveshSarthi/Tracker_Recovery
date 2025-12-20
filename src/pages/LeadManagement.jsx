@@ -271,14 +271,6 @@ export default function LeadManagement() {
     }
   };
 
-  // Get the appropriate date field for filtering (prefer source date for Facebook leads)
-  const getLeadFilterDate = (lead) => {
-    if (lead.lead_source === 'facebook' && lead.source_created_date) {
-      return lead.source_created_date;
-    }
-    return lead.import_date || lead.created_date;
-  };
-
   const filteredLeads = leads.filter(lead => {
     // Apply advanced filters first
     if (!applyAdvancedFilters(lead)) return false;
@@ -307,15 +299,12 @@ export default function LeadManagement() {
 
     const matchesStatus = filterStatus === 'all' || lead.status === filterStatus;
 
-    // Date filter - use source date for Facebook leads
+    // Date filter
     const dateRange = getDateFilterRange();
     let matchesDate = true;
-    if (dateRange) {
-      const dateToFilter = getLeadFilterDate(lead);
-      if (dateToFilter) {
-        const leadDate = new Date(dateToFilter);
-        matchesDate = leadDate >= dateRange.start && leadDate <= dateRange.end;
-      }
+    if (dateRange && lead.created_date) {
+      const leadDate = new Date(lead.created_date);
+      matchesDate = leadDate >= dateRange.start && leadDate <= dateRange.end;
     }
 
     // Filter by Facebook page/form
@@ -342,9 +331,6 @@ export default function LeadManagement() {
     } else if (sortField === 'form_name') {
       aValue = extractFormName(a.notes);
       bValue = extractFormName(b.notes);
-    } else if (sortField === 'created_date') {
-      aValue = getLeadFilterDate(a);
-      bValue = getLeadFilterDate(b);
     }
 
     // Handle null/undefined values
@@ -901,10 +887,9 @@ export default function LeadManagement() {
                       )}
                     </TableCell>
                     <TableCell className="text-xs text-slate-500">
-                      {(() => {
-                        const displayDate = getLeadFilterDate(lead);
-                        return displayDate ? new Date(displayDate).toLocaleDateString() : '-';
-                      })()}
+                      {lead.created_date 
+                        ? new Date(lead.created_date).toLocaleDateString()
+                        : '-'}
                     </TableCell>
                     <TableCell className="text-xs text-slate-500">
                       {lead.last_activity 
