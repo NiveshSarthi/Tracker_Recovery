@@ -580,9 +580,15 @@ export default function SubtaskList({ parentTaskId, projectId, subtasks = [], us
                           >
                             {subtask.title}
                           </div>
-                        )}
+                          )}
 
-                        {/* Metadata Row */}
+                          {subtask.description && (
+                          <div className="text-xs text-slate-500 line-clamp-2 mt-1">
+                            {subtask.description}
+                          </div>
+                          )}
+
+                          {/* Metadata Row */}
                         <div className="flex items-center gap-2 flex-wrap">
                           <Badge className={cn("text-xs", statusConfig[subtask.status]?.color || 'bg-slate-100')}>
                             {statusConfig[subtask.status]?.label || 'Todo'}
