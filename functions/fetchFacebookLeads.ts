@@ -31,12 +31,6 @@ Deno.serve(async (req) => {
     let totalLeadsFetched = 0;
     let newLeadsCreated = 0;
     const errors = [];
-    
-    // Get today's date range (start and end of day in UTC)
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const todayStart = Math.floor(today.getTime() / 1000);
-    const todayEnd = todayStart + 86400; // 24 hours later
 
     // Fetch all existing leads once at the beginning to avoid rate limits
     const allExistingLeads = await base44.asServiceRole.entities.Lead.list('-created_date', 1000);
@@ -50,8 +44,8 @@ Deno.serve(async (req) => {
           // Add delay between requests to avoid rate limits
           await new Promise(resolve => setTimeout(resolve, 1000));
 
-          // Fetch leads from this form created today
-          const leadsUrl = `https://graph.facebook.com/v21.0/${form.form_id}/leads?access_token=${pageAccessToken}&filtering=[{"field":"time_created","operator":"GREATER_THAN","value":${todayStart}},{"field":"time_created","operator":"LESS_THAN","value":${todayEnd}}]`;
+          // Fetch all leads from this form (no date filtering)
+          const leadsUrl = `https://graph.facebook.com/v21.0/${form.form_id}/leads?access_token=${pageAccessToken}`;
 
           const leadsResponse = await fetch(leadsUrl);
           const leadsData = await leadsResponse.json();
