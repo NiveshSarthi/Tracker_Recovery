@@ -564,12 +564,14 @@ export default function TaskDetail() {
                 )}
               </div>
               {task.parent_task_id && (
-                <Link to={createPageUrl(`TaskDetail?id=${task.parent_task_id}`)}>
-                  <Button variant="outline" size="sm">
-                    <ExternalLink className="w-3 h-3 mr-1" />
-                    Parent Task
-                  </Button>
-                </Link>
+                <Button 
+                  variant="outline" 
+                  size="sm"
+                  onClick={() => window.location.href = createPageUrl(`TaskDetail?id=${task.parent_task_id}`)}
+                >
+                  <ExternalLink className="w-3 h-3 mr-1" />
+                  Parent Task
+                </Button>
               )}
             </div>
             <SubtaskList 
