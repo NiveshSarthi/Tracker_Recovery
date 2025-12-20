@@ -22,7 +22,9 @@ import {
   Star,
   Target,
   TrendingUp,
-  Activity
+  Activity,
+  Facebook,
+  FileText
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -259,6 +261,58 @@ export default function LeadDetail() {
   };
 
   const assignedUser = getAssignedUser();
+
+  // Parse Facebook lead data from notes
+  const parseFacebookData = () => {
+    if (!lead?.notes || lead.lead_source !== 'facebook') return null;
+    
+    const data = {
+      formName: null,
+      pageId: null,
+      pageName: null,
+      formId: null,
+      adId: null,
+      adName: null,
+      campaignId: null,
+      campaignName: null,
+      createdTime: null,
+      questions: []
+    };
+    
+    const lines = lead.notes.split('\n');
+    
+    for (const line of lines) {
+      if (line.includes('Form Name:')) {
+        data.formName = line.split('Form Name:')[1]?.trim();
+      } else if (line.includes('Page ID:')) {
+        data.pageId = line.split('Page ID:')[1]?.trim();
+      } else if (line.includes('Page Name:')) {
+        data.pageName = line.split('Page Name:')[1]?.trim();
+      } else if (line.includes('Form:') && !line.includes('Form Name')) {
+        data.formId = line.split('Form:')[1]?.trim();
+      } else if (line.includes('Ad ID:')) {
+        data.adId = line.split('Ad ID:')[1]?.trim();
+      } else if (line.includes('Ad Name:')) {
+        data.adName = line.split('Ad Name:')[1]?.trim();
+      } else if (line.includes('Campaign ID:')) {
+        data.campaignId = line.split('Campaign ID:')[1]?.trim();
+      } else if (line.includes('Campaign Name:')) {
+        data.campaignName = line.split('Campaign Name:')[1]?.trim();
+      } else if (line.includes('Created Time:')) {
+        data.createdTime = line.split('Created Time:')[1]?.trim();
+      } else if (line.includes(':') && !line.startsWith('Form') && !line.startsWith('Page') && !line.startsWith('Ad') && !line.startsWith('Campaign') && !line.startsWith('Created') && line.trim()) {
+        const [question, answer] = line.split(':').map(s => s.trim());
+        if (question && answer && 
+            !['full_name', 'email', 'phone_number'].includes(question.toLowerCase().replace(/\s+/g, '_'))) {
+          data.questions.push({ question, answer });
+        }
+      }
+    }
+    
+    return data;
+  };
+
+  const facebookData = parseFacebookData();
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-slate-50">
@@ -508,8 +562,98 @@ export default function LeadDetail() {
               </CardContent>
             </Card>
 
+            {/* Facebook Lead Details */}
+            {facebookData && (
+              <Card className="border-0 shadow-md">
+                <CardHeader>
+                  <CardTitle className="text-lg font-semibold flex items-center gap-2">
+                    <Facebook className="w-5 h-5 text-blue-600" />
+                    Facebook Lead Information
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  {/* Form & Page Info */}
+                  <div className="grid grid-cols-2 gap-4 p-3 bg-blue-50 rounded-lg border border-blue-100">
+                    {facebookData.formName && (
+                      <div>
+                        <div className="text-xs text-blue-600 font-medium mb-1">Form Name</div>
+                        <div className="text-sm text-slate-900">{facebookData.formName}</div>
+                      </div>
+                    )}
+                    {facebookData.pageName && (
+                      <div>
+                        <div className="text-xs text-blue-600 font-medium mb-1">Page</div>
+                        <div className="text-sm text-slate-900">{facebookData.pageName}</div>
+                      </div>
+                    )}
+                    {facebookData.createdTime && (
+                      <div className="col-span-2">
+                        <div className="text-xs text-blue-600 font-medium mb-1">Submitted</div>
+                        <div className="text-sm text-slate-900">
+                          {new Date(facebookData.createdTime).toLocaleString()}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Campaign Info */}
+                  {(facebookData.campaignName || facebookData.adName) && (
+                    <div className="space-y-2 p-3 bg-slate-50 rounded-lg border border-slate-200">
+                      <div className="text-xs text-slate-600 font-medium mb-2">Campaign Details</div>
+                      {facebookData.campaignName && (
+                        <div className="flex justify-between">
+                          <span className="text-xs text-slate-500">Campaign:</span>
+                          <span className="text-sm text-slate-900">{facebookData.campaignName}</span>
+                        </div>
+                      )}
+                      {facebookData.adName && (
+                        <div className="flex justify-between">
+                          <span className="text-xs text-slate-500">Ad:</span>
+                          <span className="text-sm text-slate-900">{facebookData.adName}</span>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Form Questions & Answers */}
+                  {facebookData.questions.length > 0 && (
+                    <div className="space-y-3">
+                      <div className="flex items-center gap-2 text-xs text-slate-600 font-medium">
+                        <FileText className="w-3.5 h-3.5" />
+                        Form Responses
+                      </div>
+                      <div className="space-y-3">
+                        {facebookData.questions.map((qa, idx) => (
+                          <div key={idx} className="p-3 bg-white border border-slate-200 rounded-lg">
+                            <div className="text-xs text-slate-500 mb-1.5 font-medium">{qa.question}</div>
+                            <div className="text-sm text-slate-900">{qa.answer}</div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Technical IDs (collapsible) */}
+                  {(facebookData.formId || facebookData.pageId || facebookData.adId || facebookData.campaignId) && (
+                    <details className="group">
+                      <summary className="cursor-pointer text-xs text-slate-500 hover:text-slate-700 flex items-center gap-1">
+                        <span>Technical Details</span>
+                        <span className="text-[10px]">▼</span>
+                      </summary>
+                      <div className="mt-2 space-y-1.5 text-xs text-slate-600 bg-slate-50 p-2 rounded border border-slate-200">
+                        {facebookData.formId && <div>Form ID: {facebookData.formId}</div>}
+                        {facebookData.pageId && <div>Page ID: {facebookData.pageId}</div>}
+                        {facebookData.adId && <div>Ad ID: {facebookData.adId}</div>}
+                        {facebookData.campaignId && <div>Campaign ID: {facebookData.campaignId}</div>}
+                      </div>
+                    </details>
+                  )}
+                </CardContent>
+              </Card>
+            )}
+
             {/* Additional Info */}
-            {(lead.project_name || lead.requirements || lead.notes) && (
+            {(lead.project_name || lead.requirements) && (
               <Card className="border-0 shadow-md">
                 <CardHeader>
                   <CardTitle className="text-lg font-semibold flex items-center gap-2">
@@ -528,12 +672,6 @@ export default function LeadDetail() {
                     <div>
                       <div className="text-xs text-slate-500 mb-1">Requirements</div>
                       <div className="text-sm text-slate-700">{lead.requirements}</div>
-                    </div>
-                  )}
-                  {lead.notes && (
-                    <div>
-                      <div className="text-xs text-slate-500 mb-1">Notes</div>
-                      <div className="text-sm text-slate-700">{lead.notes}</div>
                     </div>
                   )}
                 </CardContent>
