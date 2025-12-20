@@ -556,20 +556,20 @@ export default function MyTasks() {
           {/* Task List */}
           <div className="mt-6">
             {filteredTasks.length === 0 ? (
-            <div className="text-center py-16 bg-white rounded-xl border border-slate-200">
-              <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-slate-100 mb-4">
-                <CheckCircle2 className="w-8 h-8 text-slate-400" />
+            <div className="text-center py-16 bg-gradient-to-br from-white to-slate-50 rounded-2xl border-2 border-slate-200/50 shadow-lg">
+              <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-gradient-to-br from-emerald-100 to-green-100 mb-4">
+                <CheckCircle2 className="w-10 h-10 text-emerald-600" />
               </div>
-              <h3 className="text-lg font-semibold text-slate-900 mb-2">
-                {activeTab === 'overdue' ? 'All Caught Up!' : 'No tasks found'}
+              <h3 className="text-xl font-bold text-slate-900 mb-2">
+                {activeTab === 'overdue' ? '🎉 All Caught Up!' : 'No tasks found'}
               </h3>
-              <p className="text-slate-500 mb-6 max-w-md mx-auto text-sm">
+              <p className="text-slate-600 mb-6 max-w-md mx-auto">
                 {activeTab === 'overdue' 
-                  ? "You have no overdue tasks." 
-                  : "Create a new task to get started"}
+                  ? "Excellent work! You have no overdue tasks. Keep up the great momentum!" 
+                  : "Create a new task to get started on your goals"}
               </p>
               <Link to={createPageUrl('NewTask')}>
-                <Button className="bg-indigo-600 hover:bg-indigo-700">
+                <Button className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 shadow-lg">
                   <Plus className="w-4 h-4 mr-2" />
                   Create Task
                 </Button>
@@ -582,7 +582,7 @@ export default function MyTasks() {
                 <div 
                   ref={provided.innerRef}
                   {...provided.droppableProps}
-                  className="bg-white rounded-xl border border-slate-200 divide-y divide-slate-100 overflow-hidden"
+                  className="bg-white/80 backdrop-blur-sm rounded-2xl border-2 border-slate-200/50 divide-y divide-slate-100/50 shadow-lg overflow-hidden"
                 >
                     {filteredTasks.map((task, index) => {
                       const StatusIcon = statusConfig[task.status]?.icon || Circle;
@@ -597,8 +597,8 @@ export default function MyTasks() {
                               ref={provided.innerRef}
                               {...provided.draggableProps}
                               className={cn(
-                                "flex items-center gap-4 p-4 hover:bg-slate-50 transition-all group",
-                                snapshot.isDragging && "shadow-xl rounded-lg border-2 border-indigo-300 bg-white"
+                                "flex items-center gap-4 p-4 hover:bg-gradient-to-r hover:from-indigo-50/50 hover:to-purple-50/50 transition-all group bg-white/50",
+                                snapshot.isDragging && "shadow-2xl rounded-xl border-2 border-indigo-300 bg-white scale-105"
                               )}
                             >
                               <div 
@@ -616,7 +616,7 @@ export default function MyTasks() {
 
                               <Link to={createPageUrl(`TaskDetail?id=${task.id}`)} className="flex-1 min-w-0">
                                 <span className={cn(
-                                  "font-medium text-slate-900 truncate group-hover:text-indigo-600 transition-colors",
+                                  "font-semibold text-slate-900 truncate group-hover:text-transparent group-hover:bg-gradient-to-r group-hover:from-indigo-600 group-hover:to-purple-600 group-hover:bg-clip-text transition-all",
                                   task.status === 'done' && "line-through text-slate-500"
                                 )}>
                                   {task.title}
