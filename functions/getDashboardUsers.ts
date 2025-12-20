@@ -14,7 +14,21 @@ Deno.serve(async (req) => {
         // Fetch all invitations for Team page, client will filter as needed
         const invitations = await base44.asServiceRole.entities.UserInvitation.list('-created_date', 1000);
 
-        return Response.json({ users, invitations });
+        // Merge department_id from invitations into users
+        const enrichedUsers = users.map(user => {
+            const invitation = invitations.find(inv => 
+                inv.email?.toLowerCase() === user.email?.toLowerCase() && 
+                inv.status === 'accepted'
+            );
+            return {
+                ...user,
+                department_id: invitation?.department_id || user.department_id,
+                job_title: invitation?.job_title || user.job_title,
+                user_category: invitation?.user_category || user.user_category
+            };
+        });
+
+        return Response.json({ users: enrichedUsers, invitations });
     } catch (error) {
         return Response.json({ error: error.message }, { status: 500 });
     }
