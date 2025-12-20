@@ -406,13 +406,36 @@ export default function TeamTasksView() {
     return result;
   }, [flattenedTasks, filters, users, sortField, sortDirection, advancedFilters, user]);
 
-  // Calculate statistics
-  const totalTasks = tasks.length;
-  const completedTasks = tasks.filter(t => t.status === 'done').length;
-  const inProgressTasks = tasks.filter(t => t.status === 'in_progress').length;
-  const overdueTasks = tasks.filter(t => t.due_date && t.status !== 'done' && isPast(new Date(t.due_date)) && !isToday(new Date(t.due_date))).length;
-  const todayTasks = tasks.filter(t => t.due_date && isToday(new Date(t.due_date))).length;
-  const assignedTasks = tasks.filter(t => t.assignee_email).length;
+  // Calculate statistics based on view
+  const viewTasks = useMemo(() => {
+    if (filters.view === 'my_tasks' && user) {
+      return tasks.filter(t => {
+        const isMyTask = t.assignee_email === user.email || 
+                         (t.assignees && t.assignees.includes(user.email)) ||
+                         (t.created_by === user.email && !t.assignee_email && (!t.assignees || t.assignees.length === 0));
+        return isMyTask;
+      });
+    }
+    return tasks;
+  }, [tasks, filters.view, user]);
+
+  const totalTasks = viewTasks.length;
+  const completedTasks = viewTasks.filter(t => t.status === 'done').length;
+  const inProgressTasks = viewTasks.filter(t => t.status === 'in_progress').length;
+  const overdueTasks = viewTasks.filter(t => t.due_date && t.status !== 'done' && isPast(new Date(t.due_date)) && !isToday(new Date(t.due_date))).length;
+  const todayTasks = viewTasks.filter(t => t.due_date && isToday(new Date(t.due_date))).length;
+  
+  // Calculate assigned tasks - for "My Tasks" view show tasks assigned to me, for "All Tasks" show all assigned tasks
+  const assignedTasks = useMemo(() => {
+    if (filters.view === 'my_tasks' && user) {
+      return tasks.filter(t => 
+        t.assignee_email === user.email || 
+        (t.assignees && t.assignees.includes(user.email))
+      ).length;
+    }
+    return tasks.filter(t => t.assignee_email).length;
+  }, [tasks, filters.view, user]);
+  
   const completionRate = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
 
   const handleExportPDF = () => {
