@@ -40,7 +40,11 @@ export default function UserMultiSelect({
   const safeSelectedEmails = Array.isArray(selectedEmails) ? selectedEmails : [];
 
   const filteredUsers = users.filter(u => {
-    if (selectedDepartment !== 'all' && u.department_id !== selectedDepartment) return false;
+    if (selectedDepartment !== 'all') {
+      // Check both department_id on user and in extended user data
+      const userDept = u.department_id || u.department?.id || u.department;
+      if (userDept !== selectedDepartment) return false;
+    }
     return true;
   });
 
