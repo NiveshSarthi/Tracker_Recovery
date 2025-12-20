@@ -582,7 +582,7 @@ export default function MyTasks() {
                 <div 
                   ref={provided.innerRef}
                   {...provided.droppableProps}
-                  className="bg-white/80 backdrop-blur-sm rounded-2xl border-2 border-slate-200/50 divide-y divide-slate-100/50 shadow-lg overflow-hidden"
+                  className="bg-white rounded-xl border border-slate-200 divide-y divide-slate-100 overflow-hidden"
                 >
                     {filteredTasks.map((task, index) => {
                       const StatusIcon = statusConfig[task.status]?.icon || Circle;
