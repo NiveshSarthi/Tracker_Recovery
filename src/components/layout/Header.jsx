@@ -51,7 +51,7 @@ import {
 } from '@/components/ui/dialog';
 import DarkModeToggle from '@/components/common/DarkModeToggle';
 
-export default function Header({ user, onToggleSidebar, notifications = [] }) {
+export default function Header({ user, onToggleSidebar }) {
   const navigate = useNavigate();
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -126,7 +126,7 @@ export default function Header({ user, onToggleSidebar, notifications = [] }) {
     };
   }, [searchQuery, searchTasks, searchProjects, searchUsers, searchDepts, searchGroups]);
 
-  const unreadCount = notifications.filter(n => !n.read).length;
+
 
   const getInitials = (name) => {
     if (!name) return 'U';
@@ -194,51 +194,6 @@ export default function Header({ user, onToggleSidebar, notifications = [] }) {
 
           {/* Dark Mode Toggle */}
           <DarkModeToggle />
-
-          {/* Notifications */}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" className="relative text-slate-600">
-                <Bell className="w-5 h-5" />
-                {unreadCount > 0 && (
-                  <span className="absolute -top-0.5 -right-0.5 w-4 h-4 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
-                    {unreadCount > 9 ? '9+' : unreadCount}
-                  </span>
-                )}
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-80">
-              <DropdownMenuLabel className="flex items-center justify-between">
-                Notifications
-                {unreadCount > 0 && (
-                  <Badge variant="secondary" className="text-xs">{unreadCount} new</Badge>
-                )}
-              </DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              {notifications.length === 0 ? (
-                <div className="py-8 text-center text-slate-500 text-sm">
-                  No notifications yet
-                </div>
-              ) : (
-                notifications.slice(0, 5).map((notification, i) => (
-                  <DropdownMenuItem key={i} className="flex flex-col items-start gap-1 py-3">
-                    <span className="font-medium text-sm">{notification.title}</span>
-                    <span className="text-xs text-slate-500">{notification.message}</span>
-                  </DropdownMenuItem>
-                ))
-              )}
-              {notifications.length > 0 && (
-                <>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem asChild className="text-center text-indigo-600">
-                    <Link to={createPageUrl('Notifications')}>
-                      View all notifications
-                    </Link>
-                  </DropdownMenuItem>
-                </>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
 
           {/* User Menu */}
           <DropdownMenu>

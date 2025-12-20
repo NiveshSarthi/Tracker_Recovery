@@ -44,6 +44,7 @@ import TaskWatchers from '@/components/tasks/TaskWatchers';
 import TaskDuplicateDialog from '@/components/tasks/TaskDuplicateDialog';
 import RecurringTaskBadge from '@/components/tasks/RecurringTaskBadge';
 import RecurringTaskCompletionLog from '@/components/tasks/RecurringTaskCompletionLog';
+import { notifyStatusChange } from '@/components/utils/notificationHelper';
 import {
   Select,
   SelectContent,
@@ -182,7 +183,24 @@ export default function TaskDetail() {
   }, [rawSubtasks, user]);
 
   const updateTaskMutation = useMutation({
-    mutationFn: (data) => base44.entities.Task.update(taskId, data),
+    mutationFn: async (data) => {
+      const oldStatus = task.status;
+      await base44.entities.Task.update(taskId, data);
+      
+      // If status changed, notify watchers
+      if (data.status && data.status !== oldStatus && task.watchers && task.watchers.length > 0) {
+        await notifyStatusChange({
+          task,
+          watchers: task.watchers,
+          actorEmail: user?.email,
+          actorName: user?.full_name || user?.email,
+          oldStatus,
+          newStatus: data.status
+        });
+      }
+      
+      return data;
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['task', taskId] });
     },

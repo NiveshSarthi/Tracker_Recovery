@@ -44,6 +44,7 @@ import {
   CommandItem,
   CommandList,
 } from '@/components/ui/command';
+import { notifyMeetingScheduled } from '@/components/utils/notificationHelper';
 
 const DURATION_OPTIONS = [
   { value: 15, label: '15 minutes' },
@@ -116,21 +117,13 @@ export default function ScheduleMeetingDialog({
     mutationFn: async (data) => {
       const meeting = await base44.entities.Meeting.create(data);
       
-      // Send notifications to participants
-      const notifications = data.participants
-        .filter(email => email !== user?.email)
-        .map(email => ({
-          user_email: email,
-          type: 'task_assigned',
-          title: 'New Meeting Scheduled',
-          message: `${user?.full_name || user?.email} scheduled a meeting: "${data.title}"`,
-          actor_email: user?.email,
-          link: `MeetingRoom?id=${meeting.id}`
-        }));
-      
-      for (const notif of notifications) {
-        await base44.entities.Notification.create(notif);
-      }
+      // Notify participants
+      await notifyMeetingScheduled({
+        meeting,
+        participants: data.participants,
+        actorEmail: user?.email,
+        actorName: user?.full_name || user?.email
+      });
       
       return meeting;
     },

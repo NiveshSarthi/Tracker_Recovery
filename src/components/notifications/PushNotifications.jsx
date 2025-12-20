@@ -12,6 +12,7 @@ import {
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import { formatDistanceToNow } from 'date-fns';
+import { cleanupOldNotifications } from '@/components/utils/notificationHelper';
 
 export default function PushNotifications({ userEmail }) {
   const [hasPermission, setHasPermission] = useState(false);
@@ -29,7 +30,7 @@ export default function PushNotifications({ userEmail }) {
     enabled: !!userEmail,
   });
 
-  // Request notification permission
+  // Request notification permission & cleanup old notifications
   useEffect(() => {
     if ('Notification' in window) {
       if (Notification.permission === 'granted') {
@@ -39,7 +40,12 @@ export default function PushNotifications({ userEmail }) {
         setShowBanner(true);
       }
     }
-  }, []);
+    
+    // Cleanup old notifications once on mount
+    if (userEmail) {
+      cleanupOldNotifications().catch(console.error);
+    }
+  }, [userEmail]);
 
   // Show browser notification for new notifications
   useEffect(() => {

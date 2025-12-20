@@ -6,6 +6,7 @@ import Header from '@/components/layout/Header';
 import { PermissionsProvider } from '@/components/rbac/PermissionsContext';
 import AuthGuard from '@/components/auth/AuthGuard';
 import KeyboardShortcuts from '@/components/common/KeyboardShortcuts';
+import PushNotifications from '@/components/notifications/PushNotifications';
 
 export default function Layout({ children, currentPageName }) {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -71,8 +72,8 @@ export default function Layout({ children, currentPageName }) {
               <Header 
                 user={user} 
                 onToggleSidebar={toggleSidebar}
-                notifications={notifications}
               />
+              {user && <PushNotifications userEmail={user.email} />}
               
               <main className="flex-1 overflow-auto">
                 {children}

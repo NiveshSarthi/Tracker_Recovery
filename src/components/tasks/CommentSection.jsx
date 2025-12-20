@@ -31,6 +31,7 @@ import MentionInput from '@/components/common/MentionInput';
 import FileUpload from '@/components/common/FileUpload';
 import VoiceRecorder from '@/components/common/VoiceRecorder';
 import { Mic } from 'lucide-react';
+import { notifyMention, notifyComment } from '@/components/utils/notificationHelper';
 
 const REACTIONS = ['👍', '👎', '❤️', '🎉', '😄', '🤔'];
 
@@ -54,24 +55,35 @@ export default function CommentSection({ taskId, comments = [], users = [], curr
       });
       return comment;
     },
-    onSuccess: () => {
+    onSuccess: async (comment, data) => {
       queryClient.invalidateQueries({ queryKey: ['task-comments', taskId] });
+      
+      // Notify mentions
+      const mentions = extractMentions(newComment);
+      if (mentions.length > 0) {
+        await notifyMention({
+          mentionedEmails: mentions,
+          taskId,
+          actorEmail: currentUser?.email,
+          actorName: currentUser?.full_name || currentUser?.email
+        });
+      }
+      
+      // Fetch task to get watchers
+      const tasks = await base44.entities.Task.filter({ id: taskId });
+      const task = tasks[0];
+      if (task?.watchers && task.watchers.length > 0) {
+        await notifyComment({
+          task,
+          watchers: task.watchers,
+          actorEmail: currentUser?.email,
+          actorName: currentUser?.full_name || currentUser?.email
+        });
+      }
+      
       setNewComment('');
       setReplyTo(null);
       setAttachments([]);
-      // Create notifications for mentions
-      const mentions = extractMentions(newComment);
-      mentions.forEach(email => {
-        base44.entities.Notification.create({
-          user_email: email,
-          type: 'mentioned',
-          title: 'You were mentioned',
-          message: `${currentUser?.full_name || currentUser?.email} mentioned you in a comment`,
-          task_id: taskId,
-          actor_email: currentUser?.email,
-          link: `TaskDetail?id=${taskId}`
-        });
-      });
     },
   });
 
