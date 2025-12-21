@@ -282,8 +282,22 @@ export default function TaskDetail() {
 
   const createMarketingTaskMutation = useMutation({
     mutationFn: async () => {
-      // Navigate to Marketing page to create campaign with task details
-      window.location.href = createPageUrl(`Marketing?createFromTask=${task.id}`);
+      // 1. Create Marketing Task
+      const mTask = await base44.entities.MarketingTask.create({
+        campaign_name: task.title,
+        description: task.description,
+        related_task_id: task.id,
+        status: 'editing',
+        task_type: 'video', // Default
+        assignee_email: user?.email
+      });
+      // 2. Update current task to link it
+      await base44.entities.Task.update(task.id, { marketing_task_id: mTask.id });
+      return mTask;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries(['task', taskId]);
+      toast.success('Marketing Campaign created!');
     }
   });
 

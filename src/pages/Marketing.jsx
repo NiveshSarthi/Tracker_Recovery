@@ -228,40 +228,6 @@ export default function MarketingPage() {
     setAdvancedFilters({});
   };
 
-  // Check URL for task creation from TaskDetail
-  const urlParams = new URLSearchParams(window.location.search);
-  const createFromTaskId = urlParams.get('createFromTask');
-
-  const { data: sourceTask } = useQuery({
-    queryKey: ['source-task', createFromTaskId],
-    queryFn: async () => {
-      const tasks = await base44.entities.Task.filter({ id: createFromTaskId });
-      return tasks[0];
-    },
-    enabled: !!createFromTaskId && isAuthorized,
-  });
-
-  // Auto-open modal when createFromTask param exists
-  useEffect(() => {
-    if (createFromTaskId && sourceTask && user && isAuthorized && !isModalOpen) {
-      console.log('✅ Opening marketing modal from task:', sourceTask.title);
-      setSelectedTask({ 
-        campaign_name: sourceTask.title,
-        description: sourceTask.description || '',
-        related_task_id: sourceTask.id,
-        assignee_email: user.email,
-        status: 'editing',
-        task_type: 'video',
-        version: 1,
-        platforms: [],
-        tags: [],
-        files: { video: '', thumbnail: '', script: '', license: '' },
-        metrics: { views: 0, likes: 0, ctr: 0 }
-      });
-      setIsModalOpen(true);
-    }
-  }, [createFromTaskId, sourceTask, user, isAuthorized, isModalOpen]);
-
   const handleCreateTask = () => {
     setSelectedTask(null);
     setIsModalOpen(true);
@@ -276,14 +242,6 @@ export default function MarketingPage() {
     setIsModalOpen(false);
     setSelectedTask(null);
     refetch();
-    // Clear URL params after a brief delay to prevent re-opening
-    if (createFromTaskId) {
-      setTimeout(() => {
-        const url = new URL(window.location.href);
-        url.searchParams.delete('createFromTask');
-        window.history.replaceState({}, '', url.pathname + url.search);
-      }, 100);
-    }
   };
 
   if (isLoadingAuth) return <div className="flex items-center justify-center h-screen">Loading...</div>;
