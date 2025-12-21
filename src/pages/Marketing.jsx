@@ -16,7 +16,8 @@ import {
   Calendar as CalendarIcon,
   BarChart3,
   Target,
-  TrendingUp
+  TrendingUp,
+  FileText
 } from 'lucide-react';
 import MarketingKanban from '@/components/marketing/MarketingKanban';
 import MarketingList from '@/components/marketing/MarketingList';
@@ -26,6 +27,7 @@ import MarketingTaskModal from '@/components/marketing/MarketingTaskModal';
 import MarketingKPIManager from '@/components/marketing/MarketingKPIManager';
 import MarketingDailyLogger from '@/components/marketing/MarketingDailyLogger';
 import MarketingKPIDashboard from '@/components/marketing/MarketingKPIDashboard';
+import MarketingReports from '@/components/marketing/MarketingReports';
 import AdvancedFilterPanel from '@/components/filters/AdvancedFilterPanel';
 import FilterChips from '@/components/filters/FilterChips';
 import { MARKETING_FILTERS } from '@/components/filters/filterConfigs';
@@ -365,13 +367,22 @@ export default function MarketingPage() {
             Performance KPIs
           </TabsTrigger>
           {user?.role === 'admin' && (
-            <TabsTrigger 
-              value="settings"
-              className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-indigo-600 data-[state=active]:to-purple-600 data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-indigo-500/30 rounded-lg px-6 py-2.5 font-medium transition-all"
-            >
-              <Target className="w-4 h-4 mr-2" />
-              Target Settings
-            </TabsTrigger>
+            <>
+              <TabsTrigger 
+                value="reports"
+                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-indigo-600 data-[state=active]:to-purple-600 data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-indigo-500/30 rounded-lg px-6 py-2.5 font-medium transition-all"
+              >
+                <FileText className="w-4 h-4 mr-2" />
+                Reports
+              </TabsTrigger>
+              <TabsTrigger 
+                value="settings"
+                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-indigo-600 data-[state=active]:to-purple-600 data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-indigo-500/30 rounded-lg px-6 py-2.5 font-medium transition-all"
+              >
+                <Target className="w-4 h-4 mr-2" />
+                Target Settings
+              </TabsTrigger>
+            </>
           )}
         </TabsList>
 
@@ -479,9 +490,18 @@ export default function MarketingPage() {
         </TabsContent>
 
         {user?.role === 'admin' && (
-          <TabsContent value="settings" className="overflow-auto mt-0 data-[state=active]:block">
-            <MarketingKPIManager />
-          </TabsContent>
+          <>
+            <TabsContent value="reports" className="overflow-auto mt-0 data-[state=active]:block">
+              <MarketingReports 
+                tasks={tasks} 
+                users={allUsers} 
+                departments={departments}
+              />
+            </TabsContent>
+            <TabsContent value="settings" className="overflow-auto mt-0 data-[state=active]:block">
+              <MarketingKPIManager />
+            </TabsContent>
+          </>
         )}
       </Tabs>
 

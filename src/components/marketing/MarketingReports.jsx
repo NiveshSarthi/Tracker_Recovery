@@ -1,0 +1,843 @@
+import React, { useState, useMemo } from 'react';
+import { base44 } from '@/api/base44Client';
+import { useQuery } from '@tanstack/react-query';
+import { format, parseISO, differenceInDays, startOfDay, endOfDay, isWithinInterval } from 'date-fns';
+import { 
+  BarChart3, FileText, Users, TrendingUp, Calendar as CalendarIcon, 
+  Download, Filter, ChevronDown, Package, Video, Image as ImageIcon,
+  Youtube, Instagram, Facebook, Linkedin, Twitter, PlayCircle
+} from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Input } from '@/components/ui/input';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Badge } from '@/components/ui/badge';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import { jsPDF } from 'jspdf';
+import { cn } from '@/lib/utils';
+
+const PLATFORM_ICONS = {
+  'YouTube': <Youtube className="w-4 h-4" />,
+  'Instagram': <Instagram className="w-4 h-4" />,
+  'Facebook': <Facebook className="w-4 h-4" />,
+  'LinkedIn': <Linkedin className="w-4 h-4" />,
+  'Twitter': <Twitter className="w-4 h-4" />,
+  'TikTok': <PlayCircle className="w-4 h-4" />
+};
+
+const TYPE_LABELS = {
+  video: 'Video',
+  flyer: 'Flyer',
+  poster: 'Poster',
+  social_post: 'Social Post',
+  article: 'Article',
+  other: 'Other'
+};
+
+export default function MarketingReports({ tasks = [], users = [], departments = [] }) {
+  const [reportType, setReportType] = useState('production');
+  const [dateRange, setDateRange] = useState('month');
+  const [customStartDate, setCustomStartDate] = useState('');
+  const [customEndDate, setCustomEndDate] = useState('');
+  const [selectedCampaign, setSelectedCampaign] = useState('all');
+  const [selectedType, setSelectedType] = useState('all');
+  const [selectedPlatform, setSelectedPlatform] = useState('all');
+  const [selectedMember, setSelectedMember] = useState('all');
+  const [selectedStatus, setSelectedStatus] = useState('all');
+
+  // Get date range boundaries
+  const getDateRange = () => {
+    const now = new Date();
+    let start, end;
+
+    switch (dateRange) {
+      case 'today':
+        start = startOfDay(now);
+        end = endOfDay(now);
+        break;
+      case 'yesterday':
+        const yesterday = new Date(now);
+        yesterday.setDate(yesterday.getDate() - 1);
+        start = startOfDay(yesterday);
+        end = endOfDay(yesterday);
+        break;
+      case 'week':
+        start = new Date(now);
+        start.setDate(start.getDate() - 7);
+        end = now;
+        break;
+      case 'month':
+        start = new Date(now);
+        start.setMonth(start.getMonth() - 1);
+        end = now;
+        break;
+      case 'custom':
+        if (customStartDate && customEndDate) {
+          start = startOfDay(parseISO(customStartDate));
+          end = endOfDay(parseISO(customEndDate));
+        } else {
+          return null;
+        }
+        break;
+      default:
+        return null;
+    }
+
+    return { start, end };
+  };
+
+  // Filter tasks by date and other criteria
+  const filteredTasks = useMemo(() => {
+    const range = getDateRange();
+    if (!range) return tasks;
+
+    return tasks.filter(task => {
+      // Date filter
+      const createdDate = parseISO(task.created_date);
+      if (!isWithinInterval(createdDate, { start: range.start, end: range.end })) {
+        return false;
+      }
+
+      // Campaign filter
+      if (selectedCampaign !== 'all' && task.campaign_name !== selectedCampaign) return false;
+
+      // Type filter
+      if (selectedType !== 'all' && task.task_type !== selectedType) return false;
+
+      // Platform filter
+      if (selectedPlatform !== 'all') {
+        if (!task.platforms || !task.platforms.includes(selectedPlatform)) return false;
+      }
+
+      // Member filter
+      if (selectedMember !== 'all' && task.assignee_email !== selectedMember) return false;
+
+      // Status filter
+      if (selectedStatus !== 'all' && task.status !== selectedStatus) return false;
+
+      return true;
+    });
+  }, [tasks, dateRange, customStartDate, customEndDate, selectedCampaign, selectedType, selectedPlatform, selectedMember, selectedStatus]);
+
+  // Get unique campaigns
+  const campaigns = useMemo(() => {
+    return [...new Set(tasks.map(t => t.campaign_name).filter(Boolean))].sort();
+  }, [tasks]);
+
+  // Get unique platforms
+  const platforms = useMemo(() => {
+    const platformSet = new Set();
+    tasks.forEach(t => {
+      if (t.platforms && Array.isArray(t.platforms)) {
+        t.platforms.forEach(p => platformSet.add(p));
+      }
+    });
+    return Array.from(platformSet).sort();
+  }, [tasks]);
+
+  // Calculate summary stats
+  const summaryStats = useMemo(() => {
+    const completed = filteredTasks.filter(t => t.status === 'closed' || t.status === 'published').length;
+    const inProgress = filteredTasks.filter(t => ['editing', 'review', 'compliance', 'approved'].includes(t.status)).length;
+    const revisions = filteredTasks.filter(t => t.status.includes('revision')).length;
+
+    return {
+      total: filteredTasks.length,
+      completed,
+      inProgress,
+      revisions,
+      completionRate: filteredTasks.length > 0 ? Math.round((completed / filteredTasks.length) * 100) : 0
+    };
+  }, [filteredTasks]);
+
+  // Production Report Data
+  const productionData = useMemo(() => {
+    return filteredTasks.map(task => {
+      const assignee = users.find(u => u.email === task.assignee_email);
+      const reviewer = users.find(u => u.email === task.reviewer_email);
+      const publisher = users.find(u => u.email === task.publisher_email);
+      
+      let timeTaken = null;
+      if (task.status === 'closed' || task.status === 'published') {
+        const created = parseISO(task.created_date);
+        const updated = parseISO(task.updated_date);
+        timeTaken = differenceInDays(updated, created);
+      }
+
+      return {
+        ...task,
+        assigneeName: assignee?.full_name || task.assignee_email || 'Unassigned',
+        reviewerName: reviewer?.full_name || task.reviewer_email || '-',
+        publisherName: publisher?.full_name || task.publisher_email || '-',
+        timeTaken: timeTaken !== null ? `${timeTaken} days` : 'In Progress'
+      };
+    });
+  }, [filteredTasks, users]);
+
+  // Member Performance Data
+  const memberPerformance = useMemo(() => {
+    const memberStats = {};
+
+    filteredTasks.forEach(task => {
+      const email = task.assignee_email;
+      if (!email) return;
+
+      if (!memberStats[email]) {
+        const user = users.find(u => u.email === email);
+        memberStats[email] = {
+          name: user?.full_name || email,
+          totalAssigned: 0,
+          completed: 0,
+          videos: 0,
+          creatives: 0,
+          revisions: 0,
+          totalDays: 0,
+          tasksWithDuration: 0
+        };
+      }
+
+      memberStats[email].totalAssigned++;
+
+      if (task.status === 'closed' || task.status === 'published') {
+        memberStats[email].completed++;
+        const created = parseISO(task.created_date);
+        const updated = parseISO(task.updated_date);
+        const days = differenceInDays(updated, created);
+        memberStats[email].totalDays += days;
+        memberStats[email].tasksWithDuration++;
+      }
+
+      if (task.task_type === 'video') memberStats[email].videos++;
+      else memberStats[email].creatives++;
+
+      if (task.status.includes('revision')) memberStats[email].revisions++;
+    });
+
+    return Object.entries(memberStats).map(([email, stats]) => ({
+      email,
+      ...stats,
+      avgTAT: stats.tasksWithDuration > 0 
+        ? (stats.totalDays / stats.tasksWithDuration).toFixed(1) 
+        : 'N/A'
+    }));
+  }, [filteredTasks, users]);
+
+  // Platform Report Data
+  const platformData = useMemo(() => {
+    const platformStats = {};
+
+    filteredTasks.forEach(task => {
+      if (!task.platforms || !Array.isArray(task.platforms)) return;
+
+      task.platforms.forEach(platform => {
+        if (!platformStats[platform]) {
+          platformStats[platform] = {
+            platform,
+            total: 0,
+            completed: 0,
+            videos: 0,
+            creatives: 0
+          };
+        }
+
+        platformStats[platform].total++;
+        if (task.status === 'closed' || task.status === 'published') {
+          platformStats[platform].completed++;
+        }
+        if (task.task_type === 'video') {
+          platformStats[platform].videos++;
+        } else {
+          platformStats[platform].creatives++;
+        }
+      });
+    });
+
+    return Object.values(platformStats);
+  }, [filteredTasks]);
+
+  // Campaign Report Data
+  const campaignData = useMemo(() => {
+    const campaignStats = {};
+
+    filteredTasks.forEach(task => {
+      const campaign = task.campaign_name || 'Unnamed Campaign';
+      
+      if (!campaignStats[campaign]) {
+        campaignStats[campaign] = {
+          campaign,
+          total: 0,
+          completed: 0,
+          pending: 0,
+          videos: 0,
+          creatives: 0,
+          members: new Set()
+        };
+      }
+
+      campaignStats[campaign].total++;
+      if (task.status === 'closed' || task.status === 'published') {
+        campaignStats[campaign].completed++;
+      } else {
+        campaignStats[campaign].pending++;
+      }
+
+      if (task.task_type === 'video') {
+        campaignStats[campaign].videos++;
+      } else {
+        campaignStats[campaign].creatives++;
+      }
+
+      if (task.assignee_email) {
+        campaignStats[campaign].members.add(task.assignee_email);
+      }
+    });
+
+    return Object.entries(campaignStats).map(([campaign, stats]) => ({
+      ...stats,
+      membersCount: stats.members.size,
+      completionRate: stats.total > 0 ? Math.round((stats.completed / stats.total) * 100) : 0
+    }));
+  }, [filteredTasks]);
+
+  // Export to PDF
+  const exportToPDF = () => {
+    const doc = new jsPDF();
+    const range = getDateRange();
+
+    // Header
+    doc.setFillColor(79, 70, 229);
+    doc.rect(0, 0, 210, 35, 'F');
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(20);
+    doc.setFont(undefined, 'bold');
+    doc.text('Marketing Reports', 14, 16);
+    doc.setFontSize(10);
+    doc.setFont(undefined, 'normal');
+    doc.text(`Generated: ${format(new Date(), 'MMM d, yyyy h:mm a')}`, 14, 24);
+    if (range) {
+      doc.text(`Period: ${format(range.start, 'MMM d, yyyy')} - ${format(range.end, 'MMM d, yyyy')}`, 14, 30);
+    }
+
+    let y = 45;
+
+    // Summary Stats
+    doc.setTextColor(0, 0, 0);
+    doc.setFontSize(14);
+    doc.setFont(undefined, 'bold');
+    doc.text('Summary', 14, y);
+    y += 8;
+
+    doc.setFontSize(10);
+    doc.setFont(undefined, 'normal');
+    doc.text(`Total Tasks: ${summaryStats.total}`, 14, y);
+    doc.text(`Completed: ${summaryStats.completed}`, 70, y);
+    doc.text(`In Progress: ${summaryStats.inProgress}`, 120, y);
+    doc.text(`Revisions: ${summaryStats.revisions}`, 170, y);
+    y += 15;
+
+    // Report-specific content
+    if (reportType === 'production') {
+      doc.setFontSize(12);
+      doc.setFont(undefined, 'bold');
+      doc.text('Content Production Report', 14, y);
+      y += 10;
+
+      // Table
+      productionData.slice(0, 20).forEach((task, idx) => {
+        if (y > 270) {
+          doc.addPage();
+          y = 20;
+        }
+
+        doc.setFontSize(8);
+        doc.setFont(undefined, 'normal');
+        doc.text((idx + 1).toString(), 14, y);
+        doc.text(task.campaign_name?.substring(0, 30) || 'N/A', 22, y);
+        doc.text(TYPE_LABELS[task.task_type] || task.task_type || 'N/A', 90, y);
+        doc.text(task.assigneeName.substring(0, 20), 120, y);
+        doc.text(task.status.substring(0, 15), 160, y);
+        y += 7;
+      });
+    } else if (reportType === 'member') {
+      doc.setFontSize(12);
+      doc.setFont(undefined, 'bold');
+      doc.text('Member Performance Report', 14, y);
+      y += 10;
+
+      memberPerformance.forEach((member, idx) => {
+        if (y > 270) {
+          doc.addPage();
+          y = 20;
+        }
+
+        doc.setFontSize(8);
+        doc.setFont(undefined, 'normal');
+        doc.text(member.name.substring(0, 30), 14, y);
+        doc.text(`Assigned: ${member.totalAssigned}`, 80, y);
+        doc.text(`Completed: ${member.completed}`, 120, y);
+        doc.text(`TAT: ${member.avgTAT}d`, 160, y);
+        y += 7;
+      });
+    }
+
+    // Footer
+    const pageCount = doc.internal.getNumberOfPages();
+    for (let i = 1; i <= pageCount; i++) {
+      doc.setPage(i);
+      doc.setFontSize(8);
+      doc.setTextColor(148, 163, 184);
+      doc.text(`Page ${i} of ${pageCount}`, 14, 287);
+    }
+
+    doc.save(`marketing-report-${reportType}-${format(new Date(), 'yyyy-MM-dd')}.pdf`);
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Filters Section */}
+      <Card className="bg-gradient-to-r from-indigo-50 to-purple-50 border-2 border-indigo-200">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Filter className="w-5 h-5 text-indigo-600" />
+            Report Filters
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-slate-700">Date Range</label>
+              <Select value={dateRange} onValueChange={setDateRange}>
+                <SelectTrigger className="bg-white">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="today">Today</SelectItem>
+                  <SelectItem value="yesterday">Yesterday</SelectItem>
+                  <SelectItem value="week">Last 7 Days</SelectItem>
+                  <SelectItem value="month">Last 30 Days</SelectItem>
+                  <SelectItem value="custom">Custom Range</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            {dateRange === 'custom' && (
+              <>
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-slate-700">Start Date</label>
+                  <Input 
+                    type="date" 
+                    value={customStartDate} 
+                    onChange={(e) => setCustomStartDate(e.target.value)}
+                    className="bg-white"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-slate-700">End Date</label>
+                  <Input 
+                    type="date" 
+                    value={customEndDate} 
+                    onChange={(e) => setCustomEndDate(e.target.value)}
+                    className="bg-white"
+                  />
+                </div>
+              </>
+            )}
+
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-slate-700">Campaign</label>
+              <Select value={selectedCampaign} onValueChange={setSelectedCampaign}>
+                <SelectTrigger className="bg-white">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Campaigns</SelectItem>
+                  {campaigns.map(c => (
+                    <SelectItem key={c} value={c}>{c}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-slate-700">Content Type</label>
+              <Select value={selectedType} onValueChange={setSelectedType}>
+                <SelectTrigger className="bg-white">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Types</SelectItem>
+                  <SelectItem value="video">Video</SelectItem>
+                  <SelectItem value="flyer">Flyer</SelectItem>
+                  <SelectItem value="poster">Poster</SelectItem>
+                  <SelectItem value="social_post">Social Post</SelectItem>
+                  <SelectItem value="article">Article</SelectItem>
+                  <SelectItem value="other">Other</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-slate-700">Platform</label>
+              <Select value={selectedPlatform} onValueChange={setSelectedPlatform}>
+                <SelectTrigger className="bg-white">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Platforms</SelectItem>
+                  {platforms.map(p => (
+                    <SelectItem key={p} value={p}>{p}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-slate-700">Team Member</label>
+              <Select value={selectedMember} onValueChange={setSelectedMember}>
+                <SelectTrigger className="bg-white">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Members</SelectItem>
+                  {users.map(u => (
+                    <SelectItem key={u.email} value={u.email}>
+                      {u.full_name || u.email}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-slate-700">Status</label>
+              <Select value={selectedStatus} onValueChange={setSelectedStatus}>
+                <SelectTrigger className="bg-white">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Status</SelectItem>
+                  <SelectItem value="editing">Editing</SelectItem>
+                  <SelectItem value="review">Review</SelectItem>
+                  <SelectItem value="compliance">Compliance</SelectItem>
+                  <SelectItem value="approved">Approved</SelectItem>
+                  <SelectItem value="published">Published</SelectItem>
+                  <SelectItem value="closed">Closed</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          <div className="mt-4 flex justify-end">
+            <Button onClick={exportToPDF} className="bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700">
+              <Download className="w-4 h-4 mr-2" />
+              Export to PDF
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Summary Stats */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+        <Card className="bg-gradient-to-br from-indigo-500 to-indigo-600 border-0 text-white">
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-indigo-100 text-sm">Total Tasks</span>
+              <Package className="w-5 h-5 text-indigo-200" />
+            </div>
+            <p className="text-3xl font-bold">{summaryStats.total}</p>
+          </CardContent>
+        </Card>
+
+        <Card className="bg-gradient-to-br from-emerald-500 to-green-600 border-0 text-white">
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-green-100 text-sm">Completed</span>
+              <TrendingUp className="w-5 h-5 text-green-200" />
+            </div>
+            <p className="text-3xl font-bold">{summaryStats.completed}</p>
+          </CardContent>
+        </Card>
+
+        <Card className="bg-gradient-to-br from-amber-500 to-orange-600 border-0 text-white">
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-orange-100 text-sm">In Progress</span>
+              <BarChart3 className="w-5 h-5 text-orange-200" />
+            </div>
+            <p className="text-3xl font-bold">{summaryStats.inProgress}</p>
+          </CardContent>
+        </Card>
+
+        <Card className="bg-gradient-to-br from-red-500 to-rose-600 border-0 text-white">
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-red-100 text-sm">Revisions</span>
+              <FileText className="w-5 h-5 text-red-200" />
+            </div>
+            <p className="text-3xl font-bold">{summaryStats.revisions}</p>
+          </CardContent>
+        </Card>
+
+        <Card className="bg-gradient-to-br from-purple-500 to-pink-600 border-0 text-white">
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-pink-100 text-sm">Completion Rate</span>
+              <TrendingUp className="w-5 h-5 text-pink-200" />
+            </div>
+            <p className="text-3xl font-bold">{summaryStats.completionRate}%</p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Report Tabs */}
+      <Tabs value={reportType} onValueChange={setReportType}>
+        <TabsList className="bg-white border shadow-sm">
+          <TabsTrigger value="production">
+            <FileText className="w-4 h-4 mr-2" />
+            Content Production
+          </TabsTrigger>
+          <TabsTrigger value="member">
+            <Users className="w-4 h-4 mr-2" />
+            Member Performance
+          </TabsTrigger>
+          <TabsTrigger value="platform">
+            <Video className="w-4 h-4 mr-2" />
+            Platform Report
+          </TabsTrigger>
+          <TabsTrigger value="campaign">
+            <BarChart3 className="w-4 h-4 mr-2" />
+            Campaign Report
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="production" className="mt-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Content Production Report</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Campaign Name</TableHead>
+                      <TableHead>Content Type</TableHead>
+                      <TableHead>Platforms</TableHead>
+                      <TableHead>Assignee</TableHead>
+                      <TableHead>Reviewer</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Created</TableHead>
+                      <TableHead>Time Taken</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {productionData.length === 0 ? (
+                      <TableRow>
+                        <TableCell colSpan={8} className="text-center text-slate-500">
+                          No data found for selected filters
+                        </TableCell>
+                      </TableRow>
+                    ) : (
+                      productionData.map((task, idx) => (
+                        <TableRow key={task.id || idx}>
+                          <TableCell className="font-medium">{task.campaign_name}</TableCell>
+                          <TableCell>{TYPE_LABELS[task.task_type] || task.task_type}</TableCell>
+                          <TableCell>
+                            <div className="flex gap-1">
+                              {task.platforms?.slice(0, 3).map(p => (
+                                <span key={p} className="text-slate-600">{PLATFORM_ICONS[p]}</span>
+                              ))}
+                            </div>
+                          </TableCell>
+                          <TableCell>{task.assigneeName}</TableCell>
+                          <TableCell>{task.reviewerName}</TableCell>
+                          <TableCell>
+                            <Badge className={cn(
+                              task.status === 'closed' && 'bg-emerald-100 text-emerald-700',
+                              task.status === 'published' && 'bg-green-100 text-green-700',
+                              task.status.includes('revision') && 'bg-orange-100 text-orange-700'
+                            )}>
+                              {task.status}
+                            </Badge>
+                          </TableCell>
+                          <TableCell>{format(parseISO(task.created_date), 'MMM d, yyyy')}</TableCell>
+                          <TableCell>{task.timeTaken}</TableCell>
+                        </TableRow>
+                      ))
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="member" className="mt-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Member Performance Report</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Member Name</TableHead>
+                    <TableHead>Total Assigned</TableHead>
+                    <TableHead>Completed</TableHead>
+                    <TableHead>Videos</TableHead>
+                    <TableHead>Creatives</TableHead>
+                    <TableHead>Revisions</TableHead>
+                    <TableHead>Avg TAT (days)</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {memberPerformance.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={7} className="text-center text-slate-500">
+                        No data found for selected filters
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    memberPerformance.map((member, idx) => (
+                      <TableRow key={member.email || idx}>
+                        <TableCell className="font-medium">{member.name}</TableCell>
+                        <TableCell>{member.totalAssigned}</TableCell>
+                        <TableCell>
+                          <Badge className="bg-emerald-100 text-emerald-700">
+                            {member.completed}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>{member.videos}</TableCell>
+                        <TableCell>{member.creatives}</TableCell>
+                        <TableCell>
+                          {member.revisions > 0 && (
+                            <Badge className="bg-orange-100 text-orange-700">
+                              {member.revisions}
+                            </Badge>
+                          )}
+                        </TableCell>
+                        <TableCell className="font-semibold">{member.avgTAT}</TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="platform" className="mt-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Platform-Wise Content Report</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Platform</TableHead>
+                    <TableHead>Total Content</TableHead>
+                    <TableHead>Completed</TableHead>
+                    <TableHead>Videos</TableHead>
+                    <TableHead>Creatives</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {platformData.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={5} className="text-center text-slate-500">
+                        No data found for selected filters
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    platformData.map((platform, idx) => (
+                      <TableRow key={platform.platform || idx}>
+                        <TableCell className="flex items-center gap-2 font-medium">
+                          {PLATFORM_ICONS[platform.platform]}
+                          {platform.platform}
+                        </TableCell>
+                        <TableCell>{platform.total}</TableCell>
+                        <TableCell>
+                          <Badge className="bg-emerald-100 text-emerald-700">
+                            {platform.completed}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>{platform.videos}</TableCell>
+                        <TableCell>{platform.creatives}</TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="campaign" className="mt-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Campaign-Wise Marketing Report</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Campaign</TableHead>
+                    <TableHead>Total Content</TableHead>
+                    <TableHead>Completed</TableHead>
+                    <TableHead>Pending</TableHead>
+                    <TableHead>Videos</TableHead>
+                    <TableHead>Creatives</TableHead>
+                    <TableHead>Team Members</TableHead>
+                    <TableHead>Completion Rate</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {campaignData.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={8} className="text-center text-slate-500">
+                        No data found for selected filters
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    campaignData.map((campaign, idx) => (
+                      <TableRow key={campaign.campaign || idx}>
+                        <TableCell className="font-medium">{campaign.campaign}</TableCell>
+                        <TableCell>{campaign.total}</TableCell>
+                        <TableCell>
+                          <Badge className="bg-emerald-100 text-emerald-700">
+                            {campaign.completed}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>
+                          <Badge className="bg-amber-100 text-amber-700">
+                            {campaign.pending}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>{campaign.videos}</TableCell>
+                        <TableCell>{campaign.creatives}</TableCell>
+                        <TableCell>{campaign.membersCount}</TableCell>
+                        <TableCell>
+                          <div className="flex items-center gap-2">
+                            <div className="w-16 bg-slate-200 rounded-full h-2">
+                              <div 
+                                className="bg-gradient-to-r from-emerald-500 to-green-500 h-2 rounded-full"
+                                style={{ width: `${campaign.completionRate}%` }}
+                              />
+                            </div>
+                            <span className="text-sm font-semibold">{campaign.completionRate}%</span>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}
