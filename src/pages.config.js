@@ -44,6 +44,7 @@ import TaskList from './pages/TaskList';
 import Team from './pages/Team';
 import TeamTasks from './pages/TeamTasks';
 import UserManagement from './pages/UserManagement';
+import FinanceDashboard from './pages/FinanceDashboard';
 import __Layout from './Layout.jsx';
 
 
@@ -94,6 +95,7 @@ export const PAGES = {
     "Team": Team,
     "TeamTasks": TeamTasks,
     "UserManagement": UserManagement,
+    "FinanceDashboard": FinanceDashboard,
 }
 
 export const pagesConfig = {
