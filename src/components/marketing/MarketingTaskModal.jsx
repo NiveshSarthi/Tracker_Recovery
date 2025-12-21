@@ -129,6 +129,12 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
     console.log('Target department IDs (Marketing + IT):', targetDeptIds);
     
     const filtered = users.filter(u => {
+      // Filter out inactive/revoked users
+      if (u.active === false || u.status === 'revoked' || u.status === 'inactive') {
+        console.log('❌ User excluded (inactive):', u.email);
+        return false;
+      }
+
       // Always include admins
       if (u.role === 'admin') {
         console.log('✅ Admin included:', u.email);

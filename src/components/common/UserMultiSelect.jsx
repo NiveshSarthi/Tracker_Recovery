@@ -40,8 +40,8 @@ export default function UserMultiSelect({
   const safeSelectedEmails = Array.isArray(selectedEmails) ? selectedEmails : [];
 
   const filteredUsers = users.filter(u => {
-    // Filter out inactive users
-    if (u.active === false || u.status === 'inactive') return false;
+    // Filter out inactive/revoked users
+    if (u.active === false || u.status === 'inactive' || u.status === 'revoked') return false;
     
     if (selectedDepartment !== 'all') {
       // Check both department_id on user and in extended user data
