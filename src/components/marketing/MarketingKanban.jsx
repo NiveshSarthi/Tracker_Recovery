@@ -1,6 +1,7 @@
 import React from 'react';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 import MarketingTaskCard from './MarketingTaskCard';
+import { toast } from 'sonner';
 import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
 import { MarketingLogger } from '@/components/utils/marketingLogger';
@@ -18,6 +19,17 @@ const COLUMNS = [
 ];
 
 export default function MarketingKanban({ tasks, onEditTask, user, refetch }) {
+  const handleDeleteTask = async (task) => {
+    if (confirm(`Delete "${task.campaign_name}"? This action cannot be undone.`)) {
+      try {
+        await base44.entities.MarketingTask.delete(task.id);
+        toast.success('Task deleted successfully');
+        refetch();
+      } catch (error) {
+        toast.error('Failed to delete task');
+      }
+    }
+  };
   
   const onDragEnd = async (result) => {
     const { destination, source, draggableId } = result;

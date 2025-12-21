@@ -5,7 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { 
   Paperclip, MessageSquare, Youtube, Instagram, Facebook, Linkedin, Twitter, Clock, PlayCircle,
-  Film, FileImage, Share2, FileText, File, AlertTriangle
+  Film, FileImage, Share2, FileText, File, AlertTriangle, Trash2
 } from 'lucide-react';
 import { format, isPast, isToday } from 'date-fns';
 
@@ -39,7 +39,7 @@ const PROGRESS_MAP = {
   closed: 100
 };
 
-export default function MarketingTaskCard({ task, onClick }) {
+export default function MarketingTaskCard({ task, onClick, onDelete }) {
   const getInitials = (email) => email?.split('@')[0].slice(0, 2).toUpperCase() || '??';
   
   // Progress Calculation
@@ -71,16 +71,28 @@ export default function MarketingTaskCard({ task, onClick }) {
         }}
         onClick={onClick}
       >
-        {isPending && (
-          <div className="absolute top-0 right-0">
+        <div className="absolute top-2 right-2 flex items-center gap-1">
+          {isPending && (
             <div className={`px-2 py-0.5 text-[10px] font-bold text-white flex items-center gap-1 ${
               isOverdue ? 'bg-red-600' : 'bg-amber-600'
-            }`}>
+            } rounded-md`}>
               <AlertTriangle className="w-3 h-3 animate-pulse" />
               {isOverdue ? 'OVERDUE' : 'DUE TODAY'}
             </div>
-          </div>
-        )}
+          )}
+          {onDelete && (
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                onDelete(task);
+              }}
+              className="opacity-0 group-hover:opacity-100 transition-opacity p-1 bg-red-500 hover:bg-red-600 text-white rounded-md shadow-sm"
+              title="Delete task"
+            >
+              <Trash2 className="w-3 h-3" />
+            </button>
+          )}
+        </div>
         <CardContent className="p-3 space-y-3">
           <div className="flex justify-between items-start gap-2">
             <div className="space-y-1">
