@@ -584,21 +584,16 @@ export default function TeamTasksView() {
     doc.setTextColor(0, 0, 0);
     doc.setFontSize(9);
     doc.setFont(undefined, 'bold');
-    doc.text('S.No.', 16, y);
-    doc.text('Task / Subtask', 30, y);
-    doc.text('Assignee', 85, y);
-    doc.text('Status', 125, y);
-    doc.text('Priority', 150, y);
+    doc.text('S.No', 16, y);
+    doc.text('Task / Subtask', 28, y);
+    doc.text('Assignee', 95, y);
+    doc.text('Status', 130, y);
+    doc.text('Priority', 155, y);
     doc.text('Due Date', 175, y);
     y += 8;
 
-    // Serial number counters
-    let taskSerialCounter = 0;
-    const subtaskLetters = 'abcdefghijklmnopqrstuvwxyz';
-    const subtaskCounters = new Map();
-
     // Helper function to render a task row
-    const renderTask = (task, indent = 0, parentId = null) => {
+    const renderTask = (task, indent = 0, serialNo = '') => {
       if (y > 275) {
         doc.addPage();
         y = 20;
@@ -611,29 +606,17 @@ export default function TeamTasksView() {
         doc.setTextColor(0, 0, 0);
         doc.setFontSize(9);
         doc.setFont(undefined, 'bold');
-        doc.text('S.No.', 16, y);
-        doc.text('Task / Subtask', 30, y);
-        doc.text('Assignee', 85, y);
-        doc.text('Status', 125, y);
-        doc.text('Priority', 150, y);
+        doc.text('S.No', 16, y);
+        doc.text('Task / Subtask', 28, y);
+        doc.text('Assignee', 95, y);
+        doc.text('Status', 130, y);
+        doc.text('Priority', 155, y);
         doc.text('Due Date', 175, y);
         y += 8;
       }
 
       const assignee = users.find(u => u.email === task.assignee_email);
       const isSubtask = indent > 0;
-
-      // Calculate serial number
-      let serialNo = '';
-      if (indent === 0) {
-        taskSerialCounter++;
-        serialNo = taskSerialCounter.toString();
-        subtaskCounters.set(task.id, 0);
-      } else if (parentId) {
-        const currentCount = subtaskCounters.get(parentId) || 0;
-        subtaskCounters.set(parentId, currentCount + 1);
-        serialNo = subtaskLetters[currentCount] || `${currentCount + 1}`;
-      }
 
       // Row border
       doc.setDrawColor(226, 232, 240);
@@ -643,12 +626,15 @@ export default function TeamTasksView() {
       // Serial Number
       doc.setTextColor(0, 0, 0);
       doc.setFontSize(8);
-      doc.setFont(undefined, indent === 0 ? 'bold' : 'normal');
+      doc.setFont(undefined, 'normal');
       doc.text(serialNo, 16, y);
 
       // Task title with indent for subtasks
-      const leftMargin = 30 + (indent * 5);
-      const maxTitleWidth = 50 - (indent * 5);
+      doc.setTextColor(0, 0, 0);
+      doc.setFontSize(8);
+      doc.setFont(undefined, indent === 0 ? 'bold' : 'normal');
+      const leftMargin = 28 + (indent * 5);
+      const maxTitleWidth = 55 - (indent * 5);
       const taskTitle = task.title.length > maxTitleWidth ? task.title.substring(0, maxTitleWidth - 3) + '...' : task.title;
       
       if (indent > 0) {
@@ -664,15 +650,15 @@ export default function TeamTasksView() {
       doc.setFont(undefined, 'normal');
       const assigneeName = assignee ? (assignee.full_name || assignee.email.split('@')[0]) : 'Unassigned';
       const assigneeShort = assigneeName.length > 20 ? assigneeName.substring(0, 17) + '...' : assigneeName;
-      doc.text(assigneeShort, 85, y);
+      doc.text(assigneeShort, 95, y);
 
       // Status
       const statusLabel = statusConfig[task.status]?.label || task.status;
-      doc.text(statusLabel, 125, y);
+      doc.text(statusLabel, 130, y);
 
       // Priority
       const priorityLabel = priorityConfig[task.priority]?.label || task.priority;
-      doc.text(priorityLabel, 150, y);
+      doc.text(priorityLabel, 155, y);
 
       // Due date
       if (task.due_date) {
@@ -684,15 +670,27 @@ export default function TeamTasksView() {
       y += 7;
     };
 
-    // Render all tasks recursively
-    const renderTaskRecursive = (task, level = 0, parentId = null) => {
-      renderTask(task, level, parentId);
+    // Render all tasks recursively with serial numbers
+    let taskCounter = 0;
+    const renderTaskRecursive = (task, level = 0, subtaskCounter = 0) => {
+      let serialNo = '';
+      
+      if (level === 0) {
+        taskCounter++;
+        serialNo = taskCounter.toString();
+      } else {
+        // Convert subtask number to letters: 0->a, 1->b, 2->c, etc.
+        serialNo = String.fromCharCode(97 + subtaskCounter);
+      }
+      
+      renderTask(task, level, serialNo);
+      
       if (task.subtasks && task.subtasks.length > 0) {
-        task.subtasks.forEach(subtask => renderTaskRecursive(subtask, level + 1, task.id));
+        task.subtasks.forEach((subtask, idx) => renderTaskRecursive(subtask, level + 1, idx));
       }
     };
 
-    parentTasks.forEach(parent => renderTaskRecursive(parent, 0, null));
+    parentTasks.forEach(parent => renderTaskRecursive(parent, 0));
 
     // Footer
     const pageCount = doc.internal.getNumberOfPages();
