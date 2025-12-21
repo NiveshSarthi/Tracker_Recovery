@@ -249,7 +249,7 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
       mentions: mentions || [],
       attachments: attachments || []
     }),
-    onSuccess: async (newComment) => {
+    onSuccess: async (newComment, variables) => {
       queryClient.invalidateQueries(['comments', task.id]);
       
       // Send notifications to mentioned users
@@ -268,14 +268,14 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
       
       // Log comment activity
       await MarketingLogger.log(task.id, 'commented', user, {
-        newValue: content,
+        newValue: variables.content,
         mentions: mentionedUsers
       });
       
       // Log attachment uploads
-      if (attachments.length > 0) {
+      if (variables.attachments && variables.attachments.length > 0) {
         await MarketingLogger.log(task.id, 'file_uploaded', user, {
-          newValue: `${attachments.length} file(s) attached`
+          newValue: `${variables.attachments.length} file(s) attached`
         });
       }
       
