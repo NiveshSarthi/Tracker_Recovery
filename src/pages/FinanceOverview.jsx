@@ -18,6 +18,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { usePermissions } from '@/components/rbac/PermissionsContext';
 
 export default function FinanceOverview() {
   const financeModules = [
