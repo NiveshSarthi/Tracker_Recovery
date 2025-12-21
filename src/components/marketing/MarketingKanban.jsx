@@ -3,7 +3,6 @@ import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 import MarketingTaskCard from './MarketingTaskCard';
 import { toast } from 'sonner';
 import { base44 } from '@/api/base44Client';
-import { toast } from 'sonner';
 import { MarketingLogger } from '@/components/utils/marketingLogger';
 
 const COLUMNS = [
