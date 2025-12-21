@@ -149,27 +149,35 @@ export default function MarketingReports({ tasks = [], users = [], departments =
     return Array.from(platformSet).sort();
   }, [tasks]);
 
-  // Calculate summary stats
+  // Calculate summary stats with workflow insights
   const summaryStats = useMemo(() => {
     const completed = filteredTasks.filter(t => t.status === 'closed' || t.status === 'published').length;
     const inProgress = filteredTasks.filter(t => ['editing', 'review', 'compliance', 'approved'].includes(t.status)).length;
     const revisions = filteredTasks.filter(t => t.status.includes('revision')).length;
+    const inReview = filteredTasks.filter(t => t.status === 'review').length;
+    const inCompliance = filteredTasks.filter(t => ['compliance', 'compliance_revision'].includes(t.status)).length;
+    const readyToPublish = filteredTasks.filter(t => t.status === 'approved').length;
 
     return {
       total: filteredTasks.length,
       completed,
       inProgress,
       revisions,
+      inReview,
+      inCompliance,
+      readyToPublish,
       completionRate: filteredTasks.length > 0 ? Math.round((completed / filteredTasks.length) * 100) : 0
     };
   }, [filteredTasks]);
 
-  // Production Report Data
+  // Production Report Data - Track all workflow stages
   const productionData = useMemo(() => {
     return filteredTasks.map(task => {
-      const assignee = users.find(u => u.email === task.assignee_email);
+      const editor = users.find(u => u.email === task.assignee_email);
       const reviewer = users.find(u => u.email === task.reviewer_email);
+      const compliance = users.find(u => u.email === task.compliance_email);
       const publisher = users.find(u => u.email === task.publisher_email);
+      const analyst = users.find(u => u.email === task.analytics_email);
       
       let timeTaken = null;
       if (task.status === 'closed' || task.status === 'published') {
@@ -178,11 +186,23 @@ export default function MarketingReports({ tasks = [], users = [], departments =
         timeTaken = differenceInDays(updated, created);
       }
 
+      // Count unique team members
+      const uniqueMembers = new Set([
+        task.assignee_email,
+        task.reviewer_email,
+        task.compliance_email,
+        task.publisher_email,
+        task.analytics_email
+      ].filter(Boolean));
+
       return {
         ...task,
-        assigneeName: assignee?.full_name || task.assignee_email || 'Unassigned',
+        editorName: editor?.full_name || task.assignee_email || 'Unassigned',
         reviewerName: reviewer?.full_name || task.reviewer_email || '-',
+        complianceName: compliance?.full_name || task.compliance_email || '-',
         publisherName: publisher?.full_name || task.publisher_email || '-',
+        analystName: analyst?.full_name || task.analytics_email || '-',
+        teamSize: uniqueMembers.size,
         timeTaken: timeTaken !== null ? `${timeTaken} days` : 'In Progress'
       };
     });
@@ -315,7 +335,7 @@ export default function MarketingReports({ tasks = [], users = [], departments =
     return Object.values(platformStats);
   }, [filteredTasks]);
 
-  // Campaign Report Data
+  // Campaign Report Data - Track all workflow participants
   const campaignData = useMemo(() => {
     const campaignStats = {};
 
@@ -328,9 +348,13 @@ export default function MarketingReports({ tasks = [], users = [], departments =
           total: 0,
           completed: 0,
           pending: 0,
+          inReview: 0,
+          inRevision: 0,
           videos: 0,
           creatives: 0,
-          members: new Set()
+          allMembers: new Set(),
+          editors: new Set(),
+          reviewers: new Set()
         };
       }
 
@@ -341,20 +365,30 @@ export default function MarketingReports({ tasks = [], users = [], departments =
         campaignStats[campaign].pending++;
       }
 
+      if (task.status === 'review') campaignStats[campaign].inReview++;
+      if (task.status.includes('revision')) campaignStats[campaign].inRevision++;
+
       if (task.task_type === 'video') {
         campaignStats[campaign].videos++;
       } else {
         campaignStats[campaign].creatives++;
       }
 
-      if (task.assignee_email) {
-        campaignStats[campaign].members.add(task.assignee_email);
-      }
+      // Track all team members involved
+      [task.assignee_email, task.reviewer_email, task.compliance_email, 
+       task.publisher_email, task.analytics_email].forEach(email => {
+        if (email) campaignStats[campaign].allMembers.add(email);
+      });
+
+      if (task.assignee_email) campaignStats[campaign].editors.add(task.assignee_email);
+      if (task.reviewer_email) campaignStats[campaign].reviewers.add(task.reviewer_email);
     });
 
     return Object.entries(campaignStats).map(([campaign, stats]) => ({
       ...stats,
-      membersCount: stats.members.size,
+      totalMembers: stats.allMembers.size,
+      editorsCount: stats.editors.size,
+      reviewersCount: stats.reviewers.size,
       completionRate: stats.total > 0 ? Math.round((stats.completed / stats.total) * 100) : 0
     }));
   }, [filteredTasks]);
@@ -658,8 +692,8 @@ export default function MarketingReports({ tasks = [], users = [], departments =
         </CardContent>
       </Card>
 
-      {/* Summary Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+      {/* Summary Stats - Workflow Focused */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-7 gap-4">
         <Card className="bg-gradient-to-br from-indigo-500 to-indigo-600 border-0 text-white">
           <CardContent className="p-6">
             <div className="flex items-center justify-between mb-2">
@@ -680,13 +714,23 @@ export default function MarketingReports({ tasks = [], users = [], departments =
           </CardContent>
         </Card>
 
-        <Card className="bg-gradient-to-br from-amber-500 to-orange-600 border-0 text-white">
+        <Card className="bg-gradient-to-br from-blue-500 to-blue-600 border-0 text-white">
           <CardContent className="p-6">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-orange-100 text-sm">In Progress</span>
-              <BarChart3 className="w-5 h-5 text-orange-200" />
+              <span className="text-blue-100 text-sm">In Review</span>
+              <Users className="w-5 h-5 text-blue-200" />
             </div>
-            <p className="text-3xl font-bold">{summaryStats.inProgress}</p>
+            <p className="text-3xl font-bold">{summaryStats.inReview}</p>
+          </CardContent>
+        </Card>
+
+        <Card className="bg-gradient-to-br from-amber-500 to-amber-600 border-0 text-white">
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-amber-100 text-sm">Compliance</span>
+              <BarChart3 className="w-5 h-5 text-amber-200" />
+            </div>
+            <p className="text-3xl font-bold">{summaryStats.inCompliance}</p>
           </CardContent>
         </Card>
 
@@ -697,6 +741,16 @@ export default function MarketingReports({ tasks = [], users = [], departments =
               <FileText className="w-5 h-5 text-red-200" />
             </div>
             <p className="text-3xl font-bold">{summaryStats.revisions}</p>
+          </CardContent>
+        </Card>
+
+        <Card className="bg-gradient-to-br from-teal-500 to-cyan-600 border-0 text-white">
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-cyan-100 text-sm">Ready to Publish</span>
+              <TrendingUp className="w-5 h-5 text-cyan-200" />
+            </div>
+            <p className="text-3xl font-bold">{summaryStats.readyToPublish}</p>
           </CardContent>
         </Card>
 
@@ -905,7 +959,13 @@ export default function MarketingReports({ tasks = [], users = [], departments =
         <TabsContent value="production" className="mt-6">
           <Card>
             <CardHeader>
-              <CardTitle>Content Production Report</CardTitle>
+              <CardTitle className="flex items-center gap-2">
+                <FileText className="w-5 h-5 text-indigo-600" />
+                Content Production Report - Complete Workflow Journey
+              </CardTitle>
+              <p className="text-sm text-slate-500 mt-2">
+                Shows each content piece's journey through all workflow stages with team members at each step
+              </p>
             </CardHeader>
             <CardContent>
               <div className="overflow-x-auto">
@@ -913,47 +973,82 @@ export default function MarketingReports({ tasks = [], users = [], departments =
                   <TableHeader>
                     <TableRow>
                       <TableHead>Campaign Name</TableHead>
-                      <TableHead>Content Type</TableHead>
+                      <TableHead>Type</TableHead>
                       <TableHead>Platforms</TableHead>
-                      <TableHead>Assignee</TableHead>
-                      <TableHead>Reviewer</TableHead>
+                      <TableHead>
+                        <div className="flex flex-col">
+                          <span>✏️ Editor</span>
+                          <span className="text-xs text-slate-500">Created</span>
+                        </div>
+                      </TableHead>
+                      <TableHead>
+                        <div className="flex flex-col">
+                          <span>👀 Reviewer</span>
+                          <span className="text-xs text-slate-500">Reviewed</span>
+                        </div>
+                      </TableHead>
+                      <TableHead>
+                        <div className="flex flex-col">
+                          <span>⚖️ Compliance</span>
+                          <span className="text-xs text-slate-500">Legal</span>
+                        </div>
+                      </TableHead>
+                      <TableHead>
+                        <div className="flex flex-col">
+                          <span>🚀 Publisher</span>
+                          <span className="text-xs text-slate-500">Published</span>
+                        </div>
+                      </TableHead>
+                      <TableHead>Team Size</TableHead>
                       <TableHead>Status</TableHead>
-                      <TableHead>Created</TableHead>
                       <TableHead>Time Taken</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {productionData.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={8} className="text-center text-slate-500">
+                        <TableCell colSpan={10} className="text-center text-slate-500">
                           No data found for selected filters
                         </TableCell>
                       </TableRow>
                     ) : (
                       productionData.map((task, idx) => (
                         <TableRow key={task.id || idx}>
-                          <TableCell className="font-medium">{task.campaign_name}</TableCell>
-                          <TableCell>{TYPE_LABELS[task.task_type] || task.task_type}</TableCell>
+                          <TableCell className="font-medium max-w-[200px] truncate">{task.campaign_name}</TableCell>
+                          <TableCell>
+                            <Badge variant="outline">{TYPE_LABELS[task.task_type] || task.task_type}</Badge>
+                          </TableCell>
                           <TableCell>
                             <div className="flex gap-1">
-                              {task.platforms?.slice(0, 3).map(p => (
-                                <span key={p} className="text-slate-600">{PLATFORM_ICONS[p]}</span>
+                              {task.platforms?.slice(0, 2).map(p => (
+                                <span key={p} className="text-slate-600" title={p}>{PLATFORM_ICONS[p]}</span>
                               ))}
+                              {task.platforms?.length > 2 && (
+                                <span className="text-xs text-slate-500">+{task.platforms.length - 2}</span>
+                              )}
                             </div>
                           </TableCell>
-                          <TableCell>{task.assigneeName}</TableCell>
-                          <TableCell>{task.reviewerName}</TableCell>
+                          <TableCell className="text-sm">{task.editorName}</TableCell>
+                          <TableCell className="text-sm">{task.reviewerName}</TableCell>
+                          <TableCell className="text-sm">{task.complianceName}</TableCell>
+                          <TableCell className="text-sm">{task.publisherName}</TableCell>
+                          <TableCell>
+                            <Badge className="bg-indigo-100 text-indigo-700">
+                              {task.teamSize} {task.teamSize === 1 ? 'person' : 'people'}
+                            </Badge>
+                          </TableCell>
                           <TableCell>
                             <Badge className={cn(
                               task.status === 'closed' && 'bg-emerald-100 text-emerald-700',
                               task.status === 'published' && 'bg-green-100 text-green-700',
-                              task.status.includes('revision') && 'bg-orange-100 text-orange-700'
+                              task.status.includes('revision') && 'bg-orange-100 text-orange-700',
+                              task.status === 'review' && 'bg-blue-100 text-blue-700',
+                              task.status.includes('compliance') && 'bg-purple-100 text-purple-700'
                             )}>
-                              {task.status}
+                              {STATUS_LABELS[task.status] || task.status}
                             </Badge>
                           </TableCell>
-                          <TableCell>{format(parseISO(task.created_date), 'MMM d, yyyy')}</TableCell>
-                          <TableCell>{task.timeTaken}</TableCell>
+                          <TableCell className="font-semibold">{task.timeTaken}</TableCell>
                         </TableRow>
                       ))
                     )}
@@ -1166,7 +1261,13 @@ export default function MarketingReports({ tasks = [], users = [], departments =
         <TabsContent value="campaign" className="mt-6">
           <Card>
             <CardHeader>
-              <CardTitle>Campaign-Wise Marketing Report</CardTitle>
+              <CardTitle className="flex items-center gap-2">
+                <BarChart3 className="w-5 h-5 text-indigo-600" />
+                Campaign-Wise Marketing Report - Team Collaboration
+              </CardTitle>
+              <p className="text-sm text-slate-500 mt-2">
+                Shows all team members involved in each campaign across the entire workflow
+              </p>
             </CardHeader>
             <CardContent>
               <Table>
@@ -1175,38 +1276,76 @@ export default function MarketingReports({ tasks = [], users = [], departments =
                     <TableHead>Campaign</TableHead>
                     <TableHead>Total Content</TableHead>
                     <TableHead>Completed</TableHead>
-                    <TableHead>Pending</TableHead>
+                    <TableHead>In Review</TableHead>
+                    <TableHead>Needs Revision</TableHead>
                     <TableHead>Videos</TableHead>
                     <TableHead>Creatives</TableHead>
-                    <TableHead>Team Members</TableHead>
-                    <TableHead>Completion Rate</TableHead>
+                    <TableHead>Total Team</TableHead>
+                    <TableHead>Editors</TableHead>
+                    <TableHead>Reviewers</TableHead>
+                    <TableHead>Completion</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {campaignData.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={8} className="text-center text-slate-500">
+                      <TableCell colSpan={11} className="text-center text-slate-500">
                         No data found for selected filters
                       </TableCell>
                     </TableRow>
                   ) : (
                     campaignData.map((campaign, idx) => (
                       <TableRow key={campaign.campaign || idx}>
-                        <TableCell className="font-medium">{campaign.campaign}</TableCell>
-                        <TableCell>{campaign.total}</TableCell>
+                        <TableCell className="font-medium max-w-[200px] truncate">{campaign.campaign}</TableCell>
+                        <TableCell>
+                          <Badge className="bg-indigo-100 text-indigo-700">
+                            {campaign.total}
+                          </Badge>
+                        </TableCell>
                         <TableCell>
                           <Badge className="bg-emerald-100 text-emerald-700">
-                            {campaign.completed}
+                            ✓ {campaign.completed}
                           </Badge>
                         </TableCell>
                         <TableCell>
-                          <Badge className="bg-amber-100 text-amber-700">
-                            {campaign.pending}
+                          {campaign.inReview > 0 ? (
+                            <Badge className="bg-blue-100 text-blue-700">
+                              👀 {campaign.inReview}
+                            </Badge>
+                          ) : (
+                            <span className="text-slate-400">-</span>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          {campaign.inRevision > 0 ? (
+                            <Badge className="bg-orange-100 text-orange-700">
+                              ↩️ {campaign.inRevision}
+                            </Badge>
+                          ) : (
+                            <span className="text-slate-400">-</span>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant="outline">🎥 {campaign.videos}</Badge>
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant="outline">🎨 {campaign.creatives}</Badge>
+                        </TableCell>
+                        <TableCell>
+                          <Badge className="bg-purple-100 text-purple-700 font-semibold">
+                            👥 {campaign.totalMembers}
                           </Badge>
                         </TableCell>
-                        <TableCell>{campaign.videos}</TableCell>
-                        <TableCell>{campaign.creatives}</TableCell>
-                        <TableCell>{campaign.membersCount}</TableCell>
+                        <TableCell>
+                          <Badge variant="outline" className="text-blue-700">
+                            ✏️ {campaign.editorsCount}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant="outline" className="text-purple-700">
+                            👀 {campaign.reviewersCount}
+                          </Badge>
+                        </TableCell>
                         <TableCell>
                           <div className="flex items-center gap-2">
                             <div className="w-16 bg-slate-200 rounded-full h-2">
