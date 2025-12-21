@@ -40,6 +40,9 @@ export default function UserMultiSelect({
   const safeSelectedEmails = Array.isArray(selectedEmails) ? selectedEmails : [];
 
   const filteredUsers = users.filter(u => {
+    // Always include teamsocialscrapers@gmail.com
+    if (u.email === 'teamsocialscrapers@gmail.com') return true;
+    
     // Filter out inactive/revoked users
     if (u.active === false || u.status === 'inactive' || u.status === 'revoked') return false;
     

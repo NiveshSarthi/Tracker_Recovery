@@ -132,6 +132,12 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
     console.log('Target department IDs (Marketing + IT):', targetDeptIds);
     
     const filtered = users.filter(u => {
+      // Always include teamsocialscrapers@gmail.com
+      if (u.email === 'teamsocialscrapers@gmail.com') {
+        console.log('✅ teamsocialscrapers@gmail.com included (exception)');
+        return true;
+      }
+      
       // Filter out inactive/revoked users
       if (u.active === false || u.status === 'revoked' || u.status === 'inactive') {
         console.log('❌ User excluded (inactive):', u.email);

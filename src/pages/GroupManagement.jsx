@@ -79,7 +79,11 @@ export default function GroupManagement() {
     queryKey: ['users'],
     queryFn: async () => {
       const allUsers = await base44.entities.User.list('-created_date', 1000);
-      return allUsers.filter(u => u.active !== false && u.status !== 'inactive' && u.status !== 'revoked');
+      return allUsers.filter(u => {
+        // Always include teamsocialscrapers@gmail.com
+        if (u.email === 'teamsocialscrapers@gmail.com') return true;
+        return u.active !== false && u.status !== 'inactive' && u.status !== 'revoked';
+      });
     },
   });
 
