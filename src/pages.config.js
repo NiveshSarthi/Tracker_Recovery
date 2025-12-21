@@ -52,6 +52,7 @@ import Team from './pages/Team';
 import TeamTasks from './pages/TeamTasks';
 import UserManagement from './pages/UserManagement';
 import FinanceOverview from './pages/FinanceOverview';
+import AIFinanceInsights from './pages/AIFinanceInsights';
 import __Layout from './Layout.jsx';
 
 
@@ -110,6 +111,7 @@ export const PAGES = {
     "TeamTasks": TeamTasks,
     "UserManagement": UserManagement,
     "FinanceOverview": FinanceOverview,
+    "AIFinanceInsights": AIFinanceInsights,
 }
 
 export const pagesConfig = {

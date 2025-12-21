@@ -16,7 +16,8 @@ import {
   BarChart3,
   ArrowUpRight,
   ArrowDownRight,
-  Building2
+  Building2,
+  Brain
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -365,6 +366,12 @@ export default function FinanceDashboard() {
                 <Button variant="outline" className="w-full">
                   <PieChart className="w-4 h-4 mr-2" />
                   Reports
+                </Button>
+              </Link>
+              <Link to={createPageUrl('AIFinanceInsights')}>
+                <Button className="w-full bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700">
+                  <Building2 className="w-4 h-4 mr-2" />
+                  AI Insights
                 </Button>
               </Link>
             </div>
