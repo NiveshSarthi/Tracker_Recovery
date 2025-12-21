@@ -139,16 +139,13 @@ export default function MasterData() {
     }
 
     // Apply additional filters
-    Object.entries(filters).forEach(([key, value]) => {
-      if (value && value !== 'all' && value !== '') {
-        data = data.filter(d => {
-          const fieldValue = d[key];
-          // Handle undefined/null values
-          if (fieldValue === undefined || fieldValue === null) return false;
-          return String(fieldValue).toLowerCase() === String(value).toLowerCase();
-        });
-      }
-    });
+    if (filters.status && filters.status !== 'all') {
+      data = data.filter(d => d.status === filters.status);
+    }
+    
+    if (filters.priority && filters.priority !== 'all') {
+      data = data.filter(d => d.priority === filters.priority);
+    }
 
     // Apply date filters
     if (dateFilters.dateField !== 'all' && (dateFilters.startDate || dateFilters.endDate)) {
