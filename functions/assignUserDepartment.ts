@@ -16,8 +16,14 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'user_email and department_id required' }, { status: 400 });
     }
 
-    // Update user with service role
-    await base44.asServiceRole.auth.updateUser(user_email, {
+    // Update user entity with service role
+    const users = await base44.asServiceRole.entities.User.filter({ email: user_email });
+    
+    if (users.length === 0) {
+      return Response.json({ error: `User ${user_email} not found` }, { status: 404 });
+    }
+    
+    await base44.asServiceRole.entities.User.update(users[0].id, {
       department_id: department_id,
       active: true,
       status: 'active'
