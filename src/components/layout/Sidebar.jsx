@@ -29,7 +29,8 @@ import {
   Video,
   TrendingUp,
   Database,
-  UserCheck
+  UserCheck,
+  Wallet
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -78,6 +79,7 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
     { name: 'Inventory Bucket', icon: Database, page: 'MasterData', salesOnly: true },
     { name: 'RE Leads', icon: Home, page: 'RELeadsDashboard', adminOnly: true },
     { name: 'Marketing', icon: Video, page: 'Marketing', marketingOnly: true },
+    { name: 'Finance', icon: Wallet, page: 'FinanceDashboard', adminOnly: true },
     { name: 'Backlog', icon: Layers, page: 'Backlog' },
     { name: 'Calendar', icon: Calendar, page: 'TaskCalendar' },
     { name: 'Meetings', icon: Video, page: 'Meetings' },
