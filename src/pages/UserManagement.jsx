@@ -264,6 +264,17 @@ export default function UserManagement() {
   const deleteUserMutation = useMutation({
     mutationFn: async ({ user }) => {
       try {
+        // Remove user from all groups first
+        const allGroups = await base44.entities.Group.list();
+        for (const group of allGroups) {
+          if (group.members?.includes(user.email)) {
+            await base44.entities.Group.update(group.id, {
+              members: group.members.filter(m => m !== user.email)
+            });
+          }
+        }
+
+        // Then delete the user
         if (user.type === 'invitation') {
           await base44.entities.UserInvitation.delete(user.id);
         } else {
@@ -296,10 +307,22 @@ export default function UserManagement() {
 
   const handleBulkDelete = async () => {
     let successCount = 0;
+    const allGroups = await base44.entities.Group.list();
+    
     for (const userId of selectedUsers) {
       const user = allUsers.find(u => u.id === userId);
       if (user && user.id !== currentUser?.id) {
         try {
+          // Remove user from all groups first
+          for (const group of allGroups) {
+            if (group.members?.includes(user.email)) {
+              await base44.entities.Group.update(group.id, {
+                members: group.members.filter(m => m !== user.email)
+              });
+            }
+          }
+
+          // Then delete the user
           if (user.type === 'invitation') {
             await base44.entities.UserInvitation.delete(user.id);
           } else {
