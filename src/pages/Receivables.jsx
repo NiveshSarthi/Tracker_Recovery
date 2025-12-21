@@ -11,7 +11,8 @@ import {
   Filter,
   Download,
   Edit,
-  Trash2
+  Trash2,
+  Repeat
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -26,6 +27,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { Switch } from '@/components/ui/switch';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Dialog,
   DialogContent,
@@ -51,7 +54,12 @@ export default function Receivables() {
     amount: '',
     payment_date: '',
     status: 'pending',
-    notes: ''
+    notes: '',
+    is_recurring: false,
+    recurring_frequency: 'monthly',
+    recurring_start_date: '',
+    recurring_end_date: '',
+    recurring_enabled: true
   });
 
   const queryClient = useQueryClient();
@@ -72,6 +80,9 @@ export default function Receivables() {
     queryKey: ['receivables'],
     queryFn: () => base44.entities.PaymentReceivable.list('-payment_date', 1000),
   });
+
+  const recurringTemplates = receivables.filter(r => r.is_recurring && !r.is_recurring_instance);
+  const regularReceivables = receivables.filter(r => !r.is_recurring || r.is_recurring_instance);
 
   const { data: projects = [] } = useQuery({
     queryKey: ['re-projects'],
@@ -130,7 +141,12 @@ export default function Receivables() {
       amount: '',
       payment_date: '',
       status: 'pending',
-      notes: ''
+      notes: '',
+      is_recurring: false,
+      recurring_frequency: 'monthly',
+      recurring_start_date: '',
+      recurring_end_date: '',
+      recurring_enabled: true
     });
     setEditingItem(null);
   };
@@ -238,6 +254,60 @@ export default function Receivables() {
                 />
               </div>
 
+              <div className="border-t pt-4 space-y-4">
+                <div className="flex items-center justify-between">
+                  <div className="space-y-0.5">
+                    <Label>Recurring Transaction</Label>
+                    <p className="text-sm text-slate-500">Automatically create future instances</p>
+                  </div>
+                  <Switch
+                    checked={formData.is_recurring}
+                    onCheckedChange={(checked) => setFormData({...formData, is_recurring: checked})}
+                  />
+                </div>
+
+                {formData.is_recurring && (
+                  <div className="grid grid-cols-2 gap-4 p-4 bg-slate-50 rounded-lg">
+                    <div className="space-y-2">
+                      <Label>Frequency</Label>
+                      <Select 
+                        value={formData.recurring_frequency} 
+                        onValueChange={(val) => setFormData({...formData, recurring_frequency: val})}
+                      >
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="monthly">Monthly</SelectItem>
+                          <SelectItem value="quarterly">Quarterly</SelectItem>
+                          <SelectItem value="yearly">Yearly</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label>Start Date</Label>
+                      <Input
+                        type="date"
+                        value={formData.recurring_start_date}
+                        onChange={(e) => setFormData({...formData, recurring_start_date: e.target.value})}
+                        required={formData.is_recurring}
+                      />
+                    </div>
+
+                    <div className="space-y-2 col-span-2">
+                      <Label>End Date (Optional)</Label>
+                      <Input
+                        type="date"
+                        value={formData.recurring_end_date}
+                        onChange={(e) => setFormData({...formData, recurring_end_date: e.target.value})}
+                      />
+                      <p className="text-xs text-slate-500">Leave empty for ongoing recurrence</p>
+                    </div>
+                  </div>
+                )}
+              </div>
+
               <div className="flex justify-end gap-2">
                 <Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>
                   Cancel
@@ -291,9 +361,19 @@ export default function Receivables() {
 
       <Card>
         <CardHeader>
-          <CardTitle>All Receivables</CardTitle>
+          <CardTitle>Receivables Management</CardTitle>
         </CardHeader>
         <CardContent>
+          <Tabs defaultValue="regular" className="space-y-4">
+            <TabsList>
+              <TabsTrigger value="regular">Regular Transactions</TabsTrigger>
+              <TabsTrigger value="recurring">
+                <Repeat className="w-4 h-4 mr-2" />
+                Recurring Templates ({recurringTemplates.length})
+              </TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="regular">
           <Table>
             <TableHeader>
               <TableRow>
@@ -307,7 +387,7 @@ export default function Receivables() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {receivables.map((item) => (
+              {regularReceivables.map((item) => (
                 <TableRow key={item.id}>
                   <TableCell>{item.payment_date ? format(new Date(item.payment_date), 'MMM dd, yyyy') : '-'}</TableCell>
                   <TableCell className="capitalize">{item.category?.replace('_', ' ')}</TableCell>
@@ -331,10 +411,61 @@ export default function Receivables() {
                   </TableCell>
                 </TableRow>
               ))}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+              </TableBody>
+              </Table>
+              </TabsContent>
+
+              <TabsContent value="recurring">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Category</TableHead>
+                    <TableHead>Amount</TableHead>
+                    <TableHead>Frequency</TableHead>
+                    <TableHead>Start Date</TableHead>
+                    <TableHead>End Date</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {recurringTemplates.map((item) => (
+                    <TableRow key={item.id}>
+                      <TableCell className="capitalize">{item.category?.replace('_', ' ')}</TableCell>
+                      <TableCell>₹{(item.amount || 0).toLocaleString()}</TableCell>
+                      <TableCell className="capitalize">{item.recurring_frequency}</TableCell>
+                      <TableCell>{item.recurring_start_date ? format(new Date(item.recurring_start_date), 'MMM dd, yyyy') : '-'}</TableCell>
+                      <TableCell>{item.recurring_end_date ? format(new Date(item.recurring_end_date), 'MMM dd, yyyy') : 'Ongoing'}</TableCell>
+                      <TableCell>
+                        <Badge className={item.recurring_enabled ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-700'}>
+                          {item.recurring_enabled ? 'Active' : 'Paused'}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex gap-2">
+                          <Button variant="ghost" size="icon" onClick={() => handleEdit(item)}>
+                            <Edit className="w-4 h-4" />
+                          </Button>
+                          <Button variant="ghost" size="icon" onClick={() => deleteMutation.mutate(item.id)}>
+                            <Trash2 className="w-4 h-4 text-red-600" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                  {recurringTemplates.length === 0 && (
+                    <TableRow>
+                      <TableCell colSpan={7} className="text-center text-slate-500">
+                        No recurring templates yet. Create one to automate future receivables.
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </TableBody>
+              </Table>
+              </TabsContent>
+              </Tabs>
+              </CardContent>
+              </Card>
     </div>
   );
 }
