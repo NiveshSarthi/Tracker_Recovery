@@ -129,27 +129,12 @@ export default function PettyCashReimbursement() {
         console.log('Duplicate detection failed');
       }
 
-      const newRecord = await base44.entities.PettyCashReimbursement.create({
+      return await base44.entities.PettyCashReimbursement.create({
         ...data,
         employee_email: user.email,
         employee_name: user.full_name,
         status: 'submitted'
       });
-
-      // Send notification
-      try {
-        await base44.functions.invoke('notifyPettyCashStatus', {
-          employee_email: user.email,
-          employee_name: user.full_name,
-          status: 'submitted',
-          amount: data.amount,
-          purpose: data.purpose
-        });
-      } catch (e) {
-        console.log('Notification failed');
-      }
-
-      return newRecord;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['petty-cash-reimbursements'] });
@@ -160,28 +145,11 @@ export default function PettyCashReimbursement() {
   });
 
   const approveMutation = useMutation({
-    mutationFn: async ({ id }) => {
-      const item = reimbursements.find(r => r.id === id);
-      await base44.entities.PettyCashReimbursement.update(id, {
-        status: 'approved',
-        approved_by: user.email,
-        approved_date: new Date().toISOString()
-      });
-
-      // Send notification
-      try {
-        await base44.functions.invoke('notifyPettyCashStatus', {
-          employee_email: item.employee_email,
-          employee_name: item.employee_name,
-          status: 'approved',
-          amount: item.amount,
-          purpose: item.purpose,
-          approver_email: user.email
-        });
-      } catch (e) {
-        console.log('Notification failed');
-      }
-    },
+    mutationFn: ({ id }) => base44.entities.PettyCashReimbursement.update(id, {
+      status: 'approved',
+      approved_by: user.email,
+      approved_date: new Date().toISOString()
+    }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['petty-cash-reimbursements'] });
       toast.success('Approved');
@@ -199,30 +167,12 @@ export default function PettyCashReimbursement() {
   });
 
   const rejectMutation = useMutation({
-    mutationFn: async ({ id, reason }) => {
-      const item = reimbursements.find(r => r.id === id);
-      await base44.entities.PettyCashReimbursement.update(id, {
-        status: 'rejected',
-        approved_by: user.email,
-        approved_date: new Date().toISOString(),
-        rejection_reason: reason
-      });
-
-      // Send notification
-      try {
-        await base44.functions.invoke('notifyPettyCashStatus', {
-          employee_email: item.employee_email,
-          employee_name: item.employee_name,
-          status: 'rejected',
-          amount: item.amount,
-          purpose: item.purpose,
-          approver_email: user.email,
-          rejection_reason: reason
-        });
-      } catch (e) {
-        console.log('Notification failed');
-      }
-    },
+    mutationFn: ({ id, reason }) => base44.entities.PettyCashReimbursement.update(id, {
+      status: 'rejected',
+      approved_by: user.email,
+      approved_date: new Date().toISOString(),
+      rejection_reason: reason
+    }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['petty-cash-reimbursements'] });
       toast.success('Rejected');
@@ -230,28 +180,13 @@ export default function PettyCashReimbursement() {
   });
 
   const markPaidMutation = useMutation({
-    mutationFn: async ({ id, payment_mode, payment_reference }) => {
-      const item = reimbursements.find(r => r.id === id);
-      await base44.entities.PettyCashReimbursement.update(id, {
+    mutationFn: ({ id, payment_mode, payment_reference }) => 
+      base44.entities.PettyCashReimbursement.update(id, {
         status: 'paid',
         payment_date: new Date().toISOString().split('T')[0],
         payment_mode,
         payment_reference
-      });
-
-      // Send notification
-      try {
-        await base44.functions.invoke('notifyPettyCashStatus', {
-          employee_email: item.employee_email,
-          employee_name: item.employee_name,
-          status: 'paid',
-          amount: item.amount,
-          purpose: item.purpose
-        });
-      } catch (e) {
-        console.log('Notification failed');
-      }
-    },
+      }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['petty-cash-reimbursements'] });
       toast.success('Marked as paid');
