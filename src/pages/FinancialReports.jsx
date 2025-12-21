@@ -22,6 +22,20 @@ import {
 } from '@/components/ui/table';
 
 export default function FinancialReports() {
+  const { can } = usePermissions();
+
+  if (!can('financial_reports', 'read')) {
+    return (
+      <div className="p-6 lg:p-8">
+        <div className="max-w-2xl mx-auto text-center py-12">
+          <h2 className="text-2xl font-bold text-slate-900 mb-2">Access Denied</h2>
+          <p className="text-slate-600">You don't have permission to view Financial Reports.</p>
+          <p className="text-sm text-slate-500 mt-2">Contact your administrator for access.</p>
+        </div>
+      </div>
+    );
+  }
+
   const { data: receivables = [] } = useQuery({
     queryKey: ['receivables'],
     queryFn: () => base44.entities.PaymentReceivable.list('-payment_date', 1000),

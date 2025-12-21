@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { usePermissions } from '@/components/rbac/PermissionsContext';
 import { format } from 'date-fns';
 import {
   Plus,
@@ -40,6 +41,7 @@ import {
 } from '@/components/ui/table';
 
 export default function SalaryManagement() {
+  const { can } = usePermissions();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
   const [formData, setFormData] = useState({

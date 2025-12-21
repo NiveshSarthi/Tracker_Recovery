@@ -18,7 +18,14 @@ import {
   BarChart3,
   Paperclip,
   Users,
-  UsersRound
+  UsersRound,
+  Wallet,
+  TrendingUp,
+  TrendingDown,
+  DollarSign,
+  PieChart,
+  CreditCard,
+  BadgeDollarSign
 } from 'lucide-react';
 
 const MODULE_CONFIG = {
@@ -36,7 +43,14 @@ const MODULE_CONFIG = {
   reports: { label: 'Reports', icon: BarChart3 },
   files: { label: 'Files & Attachments', icon: Paperclip },
   users: { label: 'Users', icon: Users },
-  groups: { label: 'Groups', icon: UsersRound }
+  groups: { label: 'Groups', icon: UsersRound },
+  finance_dashboard: { label: 'Finance Dashboard', icon: Wallet },
+  receivables: { label: 'Receivables', icon: TrendingUp },
+  payables: { label: 'Payables', icon: TrendingDown },
+  cash_flow: { label: 'Cash Flow Forecast', icon: DollarSign },
+  financial_reports: { label: 'Financial Reports', icon: PieChart },
+  marketing_expenses: { label: 'Marketing Expenses', icon: CreditCard },
+  salary_management: { label: 'Salary Management', icon: BadgeDollarSign }
 };
 
 const ACTION_CONFIG = {

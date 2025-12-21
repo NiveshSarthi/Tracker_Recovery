@@ -40,6 +40,7 @@ import {
   CollapsibleTrigger,
 } from '@/components/ui/collapsible';
 import { isSalesExecutive, isSalesManager, canAccessReportsAndProjects } from '@/components/utils/salesPermissions';
+import { usePermissions } from '@/components/rbac/PermissionsContext';
 
 const domainIcons = {
   it: Code2,
@@ -48,6 +49,7 @@ const domainIcons = {
 };
 
 export default function Sidebar({ projects = [], currentPage, user, collapsed, onToggle, departments = [] }) {
+  const { can } = usePermissions();
   const [projectsOpen, setProjectsOpen] = useState(true);
   const [adminOpen, setAdminOpen] = useState(true);
   const [tasksOpen, setTasksOpen] = useState(true);
@@ -79,7 +81,7 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
     { name: 'Inventory Bucket', icon: Database, page: 'MasterData', salesOnly: true },
     { name: 'RE Leads', icon: Home, page: 'RELeadsDashboard', adminOnly: true },
     { name: 'Marketing', icon: Video, page: 'Marketing', marketingOnly: true },
-    { name: 'Finance', icon: Wallet, page: 'FinanceDashboard', adminOnly: true },
+    { name: 'Finance', icon: Wallet, page: 'FinanceDashboard', financeOnly: true },
     { name: 'Backlog', icon: Layers, page: 'Backlog' },
     { name: 'Calendar', icon: Calendar, page: 'TaskCalendar' },
     { name: 'Meetings', icon: Video, page: 'Meetings' },
@@ -282,6 +284,8 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
               if (item.marketingOnly && !isMarketingUser && !isITUser && !isAdmin) return null;
               // Skip admin-only items for non-admins
               if (item.adminOnly && !isAdmin) return null;
+              // Skip finance items if user doesn't have permission
+              if (item.financeOnly && !can('finance_dashboard', 'read')) return null;
               // Hide items from Sales Executives
               if (item.hiddenForSalesExec && isSalesExec) return null;
               // Hide Reports and Projects from Sales Managers and Executives

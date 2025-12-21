@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { usePermissions } from '@/components/rbac/PermissionsContext';
 import { format } from 'date-fns';
 import {
   Plus,
@@ -40,6 +41,7 @@ import {
 } from '@/components/ui/table';
 
 export default function Payables() {
+  const { can } = usePermissions();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
   const [formData, setFormData] = useState({
@@ -52,6 +54,18 @@ export default function Payables() {
   });
 
   const queryClient = useQueryClient();
+
+  if (!can('payables', 'read')) {
+    return (
+      <div className="p-6 lg:p-8">
+        <div className="max-w-2xl mx-auto text-center py-12">
+          <h2 className="text-2xl font-bold text-slate-900 mb-2">Access Denied</h2>
+          <p className="text-slate-600">You don't have permission to view Payables.</p>
+          <p className="text-sm text-slate-500 mt-2">Contact your administrator for access.</p>
+        </div>
+      </div>
+    );
+  }
 
   const { data: payables = [] } = useQuery({
     queryKey: ['payables'],
