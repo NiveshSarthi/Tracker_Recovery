@@ -188,52 +188,98 @@ export default function MarketingReports({ tasks = [], users = [], departments =
     });
   }, [filteredTasks, users]);
 
-  // Member Performance Data
+  // Member Performance Data - Track ALL workflow participants
   const memberPerformance = useMemo(() => {
     const memberStats = {};
 
+    // Initialize member stats
+    const initMember = (email) => {
+      if (!email || memberStats[email]) return;
+      const user = users.find(u => u.email === email);
+      memberStats[email] = {
+        name: user?.full_name || email,
+        email,
+        asEditor: 0,
+        asReviewer: 0,
+        asCompliance: 0,
+        asPublisher: 0,
+        asAnalyst: 0,
+        totalInvolved: 0,
+        completed: 0,
+        videos: 0,
+        creatives: 0,
+        revisionsRequested: 0,
+        tasksCompleted: 0
+      };
+    };
+
     filteredTasks.forEach(task => {
-      const email = task.assignee_email;
-      if (!email) return;
+      // Track Editor
+      if (task.assignee_email) {
+        initMember(task.assignee_email);
+        memberStats[task.assignee_email].asEditor++;
+        memberStats[task.assignee_email].totalInvolved++;
+        
+        if (task.task_type === 'video') memberStats[task.assignee_email].videos++;
+        else memberStats[task.assignee_email].creatives++;
 
-      if (!memberStats[email]) {
-        const user = users.find(u => u.email === email);
-        memberStats[email] = {
-          name: user?.full_name || email,
-          totalAssigned: 0,
-          completed: 0,
-          videos: 0,
-          creatives: 0,
-          revisions: 0,
-          totalDays: 0,
-          tasksWithDuration: 0
-        };
+        if (task.status === 'closed' || task.status === 'published') {
+          memberStats[task.assignee_email].tasksCompleted++;
+        }
       }
 
-      memberStats[email].totalAssigned++;
-
-      if (task.status === 'closed' || task.status === 'published') {
-        memberStats[email].completed++;
-        const created = parseISO(task.created_date);
-        const updated = parseISO(task.updated_date);
-        const days = differenceInDays(updated, created);
-        memberStats[email].totalDays += days;
-        memberStats[email].tasksWithDuration++;
+      // Track Reviewer
+      if (task.reviewer_email) {
+        initMember(task.reviewer_email);
+        memberStats[task.reviewer_email].asReviewer++;
+        if (!task.assignee_email || task.reviewer_email !== task.assignee_email) {
+          memberStats[task.reviewer_email].totalInvolved++;
+        }
+        
+        // Count revisions requested by this reviewer
+        if (task.status === 'revision') {
+          memberStats[task.reviewer_email].revisionsRequested++;
+        }
       }
 
-      if (task.task_type === 'video') memberStats[email].videos++;
-      else memberStats[email].creatives++;
+      // Track Compliance
+      if (task.compliance_email) {
+        initMember(task.compliance_email);
+        memberStats[task.compliance_email].asCompliance++;
+        if (task.compliance_email !== task.assignee_email && task.compliance_email !== task.reviewer_email) {
+          memberStats[task.compliance_email].totalInvolved++;
+        }
 
-      if (task.status.includes('revision')) memberStats[email].revisions++;
+        if (task.status === 'compliance_revision') {
+          memberStats[task.compliance_email].revisionsRequested++;
+        }
+      }
+
+      // Track Publisher
+      if (task.publisher_email) {
+        initMember(task.publisher_email);
+        memberStats[task.publisher_email].asPublisher++;
+        if (task.publisher_email !== task.assignee_email && 
+            task.publisher_email !== task.reviewer_email && 
+            task.publisher_email !== task.compliance_email) {
+          memberStats[task.publisher_email].totalInvolved++;
+        }
+      }
+
+      // Track Analyst
+      if (task.analytics_email) {
+        initMember(task.analytics_email);
+        memberStats[task.analytics_email].asAnalyst++;
+        if (task.analytics_email !== task.assignee_email && 
+            task.analytics_email !== task.reviewer_email && 
+            task.analytics_email !== task.compliance_email &&
+            task.analytics_email !== task.publisher_email) {
+          memberStats[task.analytics_email].totalInvolved++;
+        }
+      }
     });
 
-    return Object.entries(memberStats).map(([email, stats]) => ({
-      email,
-      ...stats,
-      avgTAT: stats.tasksWithDuration > 0 
-        ? (stats.totalDays / stats.tasksWithDuration).toFixed(1) 
-        : 'N/A'
-    }));
+    return Object.values(memberStats).sort((a, b) => b.totalInvolved - a.totalInvolved);
   }, [filteredTasks, users]);
 
   // Platform Report Data
@@ -921,53 +967,151 @@ export default function MarketingReports({ tasks = [], users = [], departments =
         <TabsContent value="member" className="mt-6">
           <Card>
             <CardHeader>
-              <CardTitle>Member Performance Report</CardTitle>
+              <CardTitle className="flex items-center gap-2">
+                <Users className="w-5 h-5 text-indigo-600" />
+                Member Performance Report - Complete Workflow Contribution
+              </CardTitle>
+              <p className="text-sm text-slate-500 mt-2">
+                Tracks each member's contribution across all workflow stages (Editor, Reviewer, Compliance, Publisher, Analyst)
+              </p>
             </CardHeader>
             <CardContent>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Member Name</TableHead>
-                    <TableHead>Total Assigned</TableHead>
-                    <TableHead>Completed</TableHead>
-                    <TableHead>Videos</TableHead>
-                    <TableHead>Creatives</TableHead>
-                    <TableHead>Revisions</TableHead>
-                    <TableHead>Avg TAT (days)</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {memberPerformance.length === 0 ? (
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
                     <TableRow>
-                      <TableCell colSpan={7} className="text-center text-slate-500">
-                        No data found for selected filters
-                      </TableCell>
+                      <TableHead>Member Name</TableHead>
+                      <TableHead>Total Involved</TableHead>
+                      <TableHead>
+                        <div className="flex flex-col">
+                          <span>As Editor</span>
+                          <span className="text-xs text-slate-500">(Created)</span>
+                        </div>
+                      </TableHead>
+                      <TableHead>
+                        <div className="flex flex-col">
+                          <span>As Reviewer</span>
+                          <span className="text-xs text-slate-500">(Reviewed)</span>
+                        </div>
+                      </TableHead>
+                      <TableHead>
+                        <div className="flex flex-col">
+                          <span>As Compliance</span>
+                          <span className="text-xs text-slate-500">(Legal)</span>
+                        </div>
+                      </TableHead>
+                      <TableHead>
+                        <div className="flex flex-col">
+                          <span>As Publisher</span>
+                          <span className="text-xs text-slate-500">(Published)</span>
+                        </div>
+                      </TableHead>
+                      <TableHead>
+                        <div className="flex flex-col">
+                          <span>As Analyst</span>
+                          <span className="text-xs text-slate-500">(Tracked)</span>
+                        </div>
+                      </TableHead>
+                      <TableHead>Videos/Creatives</TableHead>
+                      <TableHead>Completed</TableHead>
+                      <TableHead>Revisions Sent</TableHead>
                     </TableRow>
-                  ) : (
-                    memberPerformance.map((member, idx) => (
-                      <TableRow key={member.email || idx}>
-                        <TableCell className="font-medium">{member.name}</TableCell>
-                        <TableCell>{member.totalAssigned}</TableCell>
-                        <TableCell>
-                          <Badge className="bg-emerald-100 text-emerald-700">
-                            {member.completed}
-                          </Badge>
+                  </TableHeader>
+                  <TableBody>
+                    {memberPerformance.length === 0 ? (
+                      <TableRow>
+                        <TableCell colSpan={10} className="text-center text-slate-500">
+                          No data found for selected filters
                         </TableCell>
-                        <TableCell>{member.videos}</TableCell>
-                        <TableCell>{member.creatives}</TableCell>
-                        <TableCell>
-                          {member.revisions > 0 && (
-                            <Badge className="bg-orange-100 text-orange-700">
-                              {member.revisions}
-                            </Badge>
-                          )}
-                        </TableCell>
-                        <TableCell className="font-semibold">{member.avgTAT}</TableCell>
                       </TableRow>
-                    ))
-                  )}
-                </TableBody>
-              </Table>
+                    ) : (
+                      memberPerformance.map((member, idx) => (
+                        <TableRow key={member.email || idx}>
+                          <TableCell className="font-medium">{member.name}</TableCell>
+                          <TableCell>
+                            <Badge className="bg-indigo-100 text-indigo-700 font-semibold">
+                              {member.totalInvolved}
+                            </Badge>
+                          </TableCell>
+                          <TableCell>
+                            {member.asEditor > 0 ? (
+                              <Badge className="bg-blue-100 text-blue-700">
+                                ✏️ {member.asEditor}
+                              </Badge>
+                            ) : (
+                              <span className="text-slate-400">-</span>
+                            )}
+                          </TableCell>
+                          <TableCell>
+                            {member.asReviewer > 0 ? (
+                              <Badge className="bg-purple-100 text-purple-700">
+                                👀 {member.asReviewer}
+                              </Badge>
+                            ) : (
+                              <span className="text-slate-400">-</span>
+                            )}
+                          </TableCell>
+                          <TableCell>
+                            {member.asCompliance > 0 ? (
+                              <Badge className="bg-amber-100 text-amber-700">
+                                ⚖️ {member.asCompliance}
+                              </Badge>
+                            ) : (
+                              <span className="text-slate-400">-</span>
+                            )}
+                          </TableCell>
+                          <TableCell>
+                            {member.asPublisher > 0 ? (
+                              <Badge className="bg-emerald-100 text-emerald-700">
+                                🚀 {member.asPublisher}
+                              </Badge>
+                            ) : (
+                              <span className="text-slate-400">-</span>
+                            )}
+                          </TableCell>
+                          <TableCell>
+                            {member.asAnalyst > 0 ? (
+                              <Badge className="bg-cyan-100 text-cyan-700">
+                                📊 {member.asAnalyst}
+                              </Badge>
+                            ) : (
+                              <span className="text-slate-400">-</span>
+                            )}
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex gap-1">
+                              {member.videos > 0 && (
+                                <Badge variant="outline" className="text-xs">
+                                  🎥 {member.videos}
+                                </Badge>
+                              )}
+                              {member.creatives > 0 && (
+                                <Badge variant="outline" className="text-xs">
+                                  🎨 {member.creatives}
+                                </Badge>
+                              )}
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <Badge className="bg-green-100 text-green-700">
+                              ✓ {member.tasksCompleted}
+                            </Badge>
+                          </TableCell>
+                          <TableCell>
+                            {member.revisionsRequested > 0 ? (
+                              <Badge className="bg-orange-100 text-orange-700">
+                                ↩️ {member.revisionsRequested}
+                              </Badge>
+                            ) : (
+                              <span className="text-slate-400">-</span>
+                            )}
+                          </TableCell>
+                        </TableRow>
+                      ))
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
             </CardContent>
           </Card>
         </TabsContent>
