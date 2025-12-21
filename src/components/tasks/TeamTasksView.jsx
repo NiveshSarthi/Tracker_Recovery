@@ -584,15 +584,21 @@ export default function TeamTasksView() {
     doc.setTextColor(0, 0, 0);
     doc.setFontSize(9);
     doc.setFont(undefined, 'bold');
-    doc.text('Task / Subtask', 16, y);
+    doc.text('S.No.', 16, y);
+    doc.text('Task / Subtask', 30, y);
     doc.text('Assignee', 85, y);
     doc.text('Status', 125, y);
     doc.text('Priority', 150, y);
     doc.text('Due Date', 175, y);
     y += 8;
 
+    // Serial number counters
+    let taskSerialCounter = 0;
+    const subtaskLetters = 'abcdefghijklmnopqrstuvwxyz';
+    const subtaskCounters = new Map();
+
     // Helper function to render a task row
-    const renderTask = (task, indent = 0) => {
+    const renderTask = (task, indent = 0, parentId = null) => {
       if (y > 275) {
         doc.addPage();
         y = 20;
@@ -605,7 +611,8 @@ export default function TeamTasksView() {
         doc.setTextColor(0, 0, 0);
         doc.setFontSize(9);
         doc.setFont(undefined, 'bold');
-        doc.text('Task / Subtask', 16, y);
+        doc.text('S.No.', 16, y);
+        doc.text('Task / Subtask', 30, y);
         doc.text('Assignee', 85, y);
         doc.text('Status', 125, y);
         doc.text('Priority', 150, y);
@@ -616,17 +623,32 @@ export default function TeamTasksView() {
       const assignee = users.find(u => u.email === task.assignee_email);
       const isSubtask = indent > 0;
 
+      // Calculate serial number
+      let serialNo = '';
+      if (indent === 0) {
+        taskSerialCounter++;
+        serialNo = taskSerialCounter.toString();
+        subtaskCounters.set(task.id, 0);
+      } else if (parentId) {
+        const currentCount = subtaskCounters.get(parentId) || 0;
+        subtaskCounters.set(parentId, currentCount + 1);
+        serialNo = subtaskLetters[currentCount] || `${currentCount + 1}`;
+      }
+
       // Row border
       doc.setDrawColor(226, 232, 240);
       doc.setLineWidth(0.3);
       doc.line(14, y + 3, 196, y + 3);
 
-      // Task title with indent for subtasks
+      // Serial Number
       doc.setTextColor(0, 0, 0);
       doc.setFontSize(8);
       doc.setFont(undefined, indent === 0 ? 'bold' : 'normal');
-      const leftMargin = 16 + (indent * 5);
-      const maxTitleWidth = 60 - (indent * 5);
+      doc.text(serialNo, 16, y);
+
+      // Task title with indent for subtasks
+      const leftMargin = 30 + (indent * 5);
+      const maxTitleWidth = 50 - (indent * 5);
       const taskTitle = task.title.length > maxTitleWidth ? task.title.substring(0, maxTitleWidth - 3) + '...' : task.title;
       
       if (indent > 0) {
@@ -663,14 +685,14 @@ export default function TeamTasksView() {
     };
 
     // Render all tasks recursively
-    const renderTaskRecursive = (task, level = 0) => {
-      renderTask(task, level);
+    const renderTaskRecursive = (task, level = 0, parentId = null) => {
+      renderTask(task, level, parentId);
       if (task.subtasks && task.subtasks.length > 0) {
-        task.subtasks.forEach(subtask => renderTaskRecursive(subtask, level + 1));
+        task.subtasks.forEach(subtask => renderTaskRecursive(subtask, level + 1, task.id));
       }
     };
 
-    parentTasks.forEach(parent => renderTaskRecursive(parent, 0));
+    parentTasks.forEach(parent => renderTaskRecursive(parent, 0, null));
 
     // Footer
     const pageCount = doc.internal.getNumberOfPages();
