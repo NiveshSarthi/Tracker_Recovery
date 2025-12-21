@@ -423,7 +423,11 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
     });
 
     // Log Comment
-    await commentMutation.mutateAsync(revisionComment);
+    await commentMutation.mutateAsync({
+      content: revisionComment,
+      attachments: [],
+      mentions: []
+    });
     await MarketingLogger.log(task.id, 'commented', user, {
         newValue: revisionComment
     });
@@ -454,7 +458,11 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
 
     // Log Comment if present
     if (comment) {
-         await commentMutation.mutateAsync(comment);
+         await commentMutation.mutateAsync({
+           content: comment,
+           attachments: [],
+           mentions: extractMentions(comment)
+         });
          await MarketingLogger.log(task.id, 'commented', user, {
              newValue: comment
          });
