@@ -31,7 +31,7 @@ import MentionInput from '@/components/common/MentionInput';
 import FileUpload from '@/components/common/FileUpload';
 import VoiceRecorder from '@/components/common/VoiceRecorder';
 import { Mic } from 'lucide-react';
-import { notifyMention, notifyComment } from '@/components/utils/notificationHelper';
+import { processMentionsAndNotify, sendCommentNotification, MODULES } from '@/components/utils/notificationService';
 
 const REACTIONS = ['👍', '👎', '❤️', '🎉', '😄', '🤔'];
 
@@ -58,27 +58,40 @@ export default function CommentSection({ taskId, comments = [], users = [], curr
     onSuccess: async (comment, data) => {
       queryClient.invalidateQueries({ queryKey: ['task-comments', taskId] });
       
-      // Notify mentions
-      const mentions = extractMentions(newComment);
-      if (mentions.length > 0) {
-        await notifyMention({
-          mentionedEmails: mentions,
-          taskId,
-          actorEmail: currentUser?.email,
-          actorName: currentUser?.full_name || currentUser?.email
+      // Fetch task to get details and watchers
+      const tasks = await base44.entities.Task.filter({ id: taskId });
+      const task = tasks[0];
+      
+      // Process @mentions and send notifications
+      if (newComment) {
+        await processMentionsAndNotify({
+          text: newComment,
+          mentionedBy: currentUser?.email,
+          mentionedByName: currentUser?.full_name || currentUser?.email,
+          module: MODULES.TASK,
+          itemName: task?.title || 'Task',
+          itemId: taskId,
+          link: `/task/${taskId}`,
+          allUsers: users
         });
       }
       
-      // Fetch task to get watchers
-      const tasks = await base44.entities.Task.filter({ id: taskId });
-      const task = tasks[0];
+      // Notify watchers about new comment
       if (task?.watchers && task.watchers.length > 0) {
-        await notifyComment({
-          task,
-          watchers: task.watchers,
-          actorEmail: currentUser?.email,
-          actorName: currentUser?.full_name || currentUser?.email
-        });
+        for (const watcherEmail of task.watchers) {
+          if (watcherEmail !== currentUser?.email) {
+            await sendCommentNotification({
+              recipientEmail: watcherEmail,
+              commentedBy: currentUser?.email,
+              commentedByName: currentUser?.full_name || currentUser?.email,
+              module: MODULES.TASK,
+              itemName: task?.title || 'Task',
+              itemId: taskId,
+              link: `/task/${taskId}`,
+              commentText: newComment || 'Added an attachment'
+            });
+          }
+        }
       }
       
       setNewComment('');
