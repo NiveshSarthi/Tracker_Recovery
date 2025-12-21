@@ -74,12 +74,10 @@ export default function Reports() {
   const [reportType, setReportType] = useState('tasks');
   const [selectedProject, setSelectedProject] = useState('all');
   const [selectedUser, setSelectedUser] = useState('all');
-  const [selectedGroup, setSelectedGroup] = useState('all'); // Task Group
+  const [selectedGroup, setSelectedGroup] = useState('all');
   const [selectedDepartment, setSelectedDepartment] = useState('all');
-  const [selectedUserGroup, setSelectedUserGroup] = useState('all'); // User Group
+  const [selectedUserGroup, setSelectedUserGroup] = useState('all');
   const [user, setUser] = useState(null);
-  
-  // Date Range Popover State
   const [datePopoverOpen, setDatePopoverOpen] = useState(false);
 
   useEffect(() => {
@@ -139,19 +137,16 @@ export default function Reports() {
       }
     }
     
-    // Filter by Department
     if (selectedDepartment !== 'all') {
       const assignee = users.find(u => u.email === t.assignee_email);
       if (!assignee || assignee.department_id !== selectedDepartment) return false;
     }
 
-    // Filter by User Group
     if (selectedUserGroup !== 'all') {
       const group = userGroups.find(g => g.id === selectedUserGroup);
       if (!group || !group.members.includes(t.assignee_email)) return false;
     }
 
-    // Date Range Filters
     if (timeRange === 'today') {
       if (!t.due_date) return false;
       if (!isToday(new Date(t.due_date))) return false;
@@ -162,7 +157,6 @@ export default function Reports() {
       if (!t.due_date) return false;
       if (!isYesterday(new Date(t.due_date))) return false;
     } else {
-      // For historical ranges (week, month, quarter, custom), filter by created_date
       const dateToCompare = new Date(t.created_date);
       const now = new Date();
       
@@ -179,7 +173,6 @@ export default function Reports() {
     return true;
   });
 
-  // Filter users based on Department and Group selection
   const filteredUsers = users.filter(u => {
     if (selectedDepartment !== 'all' && u.department_id !== selectedDepartment) return false;
     if (selectedUserGroup !== 'all') {
@@ -189,7 +182,6 @@ export default function Reports() {
     return true;
   });
 
-  // Calculate metrics
   const totalTasks = filteredTasks.length;
   const completedTasks = filteredTasks.filter(t => t.status === 'done').length;
   const inProgressTasks = filteredTasks.filter(t => t.status === 'in_progress').length;
@@ -198,7 +190,6 @@ export default function Reports() {
   ).length;
   const completionRate = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
 
-  // Time tracking metrics
   const totalEstimatedHours = filteredTasks.reduce((sum, t) => sum + (t.estimated_hours || 0), 0);
   const totalActualHours = filteredTasks.reduce((sum, t) => sum + (t.actual_hours || 0), 0);
   const avgCycleTime = completedTasks > 0 
@@ -211,7 +202,6 @@ export default function Reports() {
         }, 0) / completedTasks
     : 0;
 
-  // Tasks by status for pie chart
   const tasksByStatus = Object.entries(
     filteredTasks.reduce((acc, task) => {
       acc[task.status] = (acc[task.status] || 0) + 1;
@@ -223,7 +213,6 @@ export default function Reports() {
     color: STATUS_COLORS[name]
   }));
 
-  // Tasks by priority
   const tasksByPriority = [
     { name: 'Critical', value: filteredTasks.filter(t => t.priority === 'critical').length, color: '#EF4444' },
     { name: 'High', value: filteredTasks.filter(t => t.priority === 'high').length, color: '#F97316' },
@@ -231,7 +220,6 @@ export default function Reports() {
     { name: 'Low', value: filteredTasks.filter(t => t.priority === 'low').length, color: '#94A3B8' },
   ];
 
-  // Tasks created per day (Dynamic Range)
   const getChartInterval = () => {
     const end = new Date();
     let start = subDays(end, 6);
@@ -252,7 +240,6 @@ export default function Reports() {
       end.setTime(endOfDay(start).getTime());
     }
 
-    // Ensure start <= end
     if (start > end) start = end;
     
     return { start, end };
@@ -267,8 +254,6 @@ export default function Reports() {
     const completed = filteredTasks.filter(t => 
       t.status === 'done' && t.updated_date?.startsWith(dayStr)
     ).length;
-    // For today/tomorrow view (due date based), maybe show due tasks instead?
-    // But keeping it consistent (Created/Completed) is safer for "Activity" chart.
     return {
       date: chartDays.length > 30 ? format(day, 'MMM d') : format(day, 'EEE'),
       created,
@@ -276,7 +261,6 @@ export default function Reports() {
     };
   });
 
-  // Team performance
   const teamPerformance = users.slice(0, 6).map(u => {
     const userTasks = tasks.filter(t => t.assignee_email === u.email);
     const completed = userTasks.filter(t => t.status === 'done').length;
@@ -287,7 +271,6 @@ export default function Reports() {
     };
   });
 
-  // Project progress
   const projectProgress = projects.slice(0, 5).map(p => {
     const projectTasks = tasks.filter(t => t.project_id === p.id);
     const completed = projectTasks.filter(t => t.status === 'done').length;
@@ -299,9 +282,7 @@ export default function Reports() {
     };
   });
 
-  // Export function
   const handleExport = async (exportFormat) => {
-    // Prepare clean data for export
     const cleanData = filteredTasks.map(task => {
       const project = projects.find(p => p.id === task.project_id);
       const assignee = users.find(u => u.email === task.assignee_email);
@@ -320,7 +301,6 @@ export default function Reports() {
     });
 
     if (exportFormat === 'csv') {
-      // CSV logic (frontend)
       const headers = ['Task Title', 'Status', 'Priority', 'Assignee', 'Project', 'Due Date', 'Created Date', 'Estimated Hours', 'Actual Hours'];
       const rows = cleanData.map(item => [
         `"${item.title?.replace(/"/g, '""') || ''}"`,
@@ -345,7 +325,6 @@ export default function Reports() {
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
     } else {
-      // PDF or Excel logic (backend)
       try {
         const response = await base44.functions.invoke('generateReport', { 
           data: cleanData, 
@@ -355,7 +334,6 @@ export default function Reports() {
         const type = exportFormat === 'pdf' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
         const extension = exportFormat === 'pdf' ? 'pdf' : 'xlsx';
         
-        // Handle ArrayBuffer response
         const blob = new Blob([response.data], { type });
         const url = window.URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -372,7 +350,6 @@ export default function Reports() {
     }
   };
 
-  // Radial data for completion
   const completionData = [
     { name: 'Completion', value: completionRate, fill: '#10B981' }
   ];
@@ -396,7 +373,6 @@ export default function Reports() {
 
   return (
     <div className="p-6 lg:p-8 space-y-6">
-      {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Reports</h1>
@@ -424,7 +400,6 @@ export default function Reports() {
         </DropdownMenu>
       </div>
 
-      {/* Filters */}
       <div className="bg-white rounded-xl border border-slate-200 p-4">
         <div className="flex flex-wrap items-center gap-4">
           <div className="flex items-center gap-2">
@@ -444,117 +419,120 @@ export default function Reports() {
             <option value="projects">Projects</option>
           </select>
 
-          <select
-            value={selectedProject}
-            onChange={(e) => setSelectedProject(e.target.value)}
-            className="text-sm border border-slate-200 rounded-lg px-3 py-2"
-          >
-            <option value="all">All Projects</option>
-            {projects.map(p => (
-              <option key={p.id} value={p.id}>{p.name}</option>
-            ))}
-          </select>
+          {reportType === 'tasks' && (
+            <>
+              <select
+                value={selectedProject}
+                onChange={(e) => setSelectedProject(e.target.value)}
+                className="text-sm border border-slate-200 rounded-lg px-3 py-2"
+              >
+                <option value="all">All Projects</option>
+                {projects.map(p => (
+                  <option key={p.id} value={p.id}>{p.name}</option>
+                ))}
+              </select>
 
-          <select
-            value={selectedGroup}
-            onChange={(e) => setSelectedGroup(e.target.value)}
-            className="text-sm border border-slate-200 rounded-lg px-3 py-2"
-          >
-            <option value="all">All Task Groups</option>
-            <option value="ungrouped">Ungrouped Tasks</option>
-            {taskGroups.map(g => (
-              <option key={g.id} value={g.id}>{g.name}</option>
-            ))}
-          </select>
+              <select
+                value={selectedGroup}
+                onChange={(e) => setSelectedGroup(e.target.value)}
+                className="text-sm border border-slate-200 rounded-lg px-3 py-2"
+              >
+                <option value="all">All Task Groups</option>
+                <option value="ungrouped">Ungrouped Tasks</option>
+                {taskGroups.map(g => (
+                  <option key={g.id} value={g.id}>{g.name}</option>
+                ))}
+              </select>
 
-          <select
-            value={selectedUserGroup}
-            onChange={(e) => setSelectedUserGroup(e.target.value)}
-            className="text-sm border border-slate-200 rounded-lg px-3 py-2"
-          >
-            <option value="all">All User Groups</option>
-            {userGroups.map(g => (
-              <option key={g.id} value={g.id}>{g.name}</option>
-            ))}
-          </select>
+              <select
+                value={selectedUserGroup}
+                onChange={(e) => setSelectedUserGroup(e.target.value)}
+                className="text-sm border border-slate-200 rounded-lg px-3 py-2"
+              >
+                <option value="all">All User Groups</option>
+                {userGroups.map(g => (
+                  <option key={g.id} value={g.id}>{g.name}</option>
+                ))}
+              </select>
 
-          <select
-            value={selectedDepartment}
-            onChange={(e) => setSelectedDepartment(e.target.value)}
-            className="text-sm border border-slate-200 rounded-lg px-3 py-2"
-          >
-            <option value="all">All Departments</option>
-            {departments.map(d => (
-              <option key={d.id} value={d.id}>{d.name}</option>
-            ))}
-          </select>
+              <select
+                value={selectedDepartment}
+                onChange={(e) => setSelectedDepartment(e.target.value)}
+                className="text-sm border border-slate-200 rounded-lg px-3 py-2"
+              >
+                <option value="all">All Departments</option>
+                {departments.map(d => (
+                  <option key={d.id} value={d.id}>{d.name}</option>
+                ))}
+              </select>
 
-          <select
-            value={selectedUser}
-            onChange={(e) => setSelectedUser(e.target.value)}
-            className="text-sm border border-slate-200 rounded-lg px-3 py-2"
-          >
-            <option value="all">All Members</option>
-            {filteredUsers.map(u => (
-              <option key={u.email} value={u.email}>{u.full_name || u.email}</option>
-            ))}
-          </select>
+              <select
+                value={selectedUser}
+                onChange={(e) => setSelectedUser(e.target.value)}
+                className="text-sm border border-slate-200 rounded-lg px-3 py-2"
+              >
+                <option value="all">All Members</option>
+                {filteredUsers.map(u => (
+                  <option key={u.email} value={u.email}>{u.full_name || u.email}</option>
+                ))}
+              </select>
 
-          <select
-            value={timeRange}
-            onChange={(e) => setTimeRange(e.target.value)}
-            className="text-sm border border-slate-200 rounded-lg px-3 py-2"
-          >
-            <option value="week">Last 7 Days</option>
-            <option value="month">Last 30 Days</option>
-            <option value="quarter">Last 90 Days</option>
-            <option value="yesterday">Due Yesterday</option>
-            <option value="today">Due Today</option>
-            <option value="tomorrow">Due Tomorrow</option>
-            <option value="custom">Custom Range</option>
-          </select>
+              <select
+                value={timeRange}
+                onChange={(e) => setTimeRange(e.target.value)}
+                className="text-sm border border-slate-200 rounded-lg px-3 py-2"
+              >
+                <option value="week">Last 7 Days</option>
+                <option value="month">Last 30 Days</option>
+                <option value="quarter">Last 90 Days</option>
+                <option value="yesterday">Due Yesterday</option>
+                <option value="today">Due Today</option>
+                <option value="tomorrow">Due Tomorrow</option>
+                <option value="custom">Custom Range</option>
+              </select>
 
-          {timeRange === 'custom' && (
-            <Popover open={datePopoverOpen} onOpenChange={setDatePopoverOpen}>
-              <PopoverTrigger asChild>
-                <Button
-                  variant="outline"
-                  className={cn(
-                    "justify-start text-left font-normal h-9 px-3",
-                    !customDateRange.from && "text-muted-foreground"
-                  )}
-                >
-                  <Calendar className="mr-2 h-4 w-4" />
-                  {customDateRange.from ? (
-                    customDateRange.to ? (
-                      <>
-                        {format(customDateRange.from, "LLL dd, y")} -{" "}
-                        {format(customDateRange.to, "LLL dd, y")}
-                      </>
-                    ) : (
-                      format(customDateRange.from, "LLL dd, y")
-                    )
-                  ) : (
-                    <span>Pick a date</span>
-                  )}
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-auto p-0" align="start">
-                <CalendarComponent
-                  initialFocus
-                  mode="range"
-                  defaultMonth={customDateRange.from}
-                  selected={customDateRange}
-                  onSelect={setCustomDateRange}
-                  numberOfMonths={2}
-                />
-              </PopoverContent>
-            </Popover>
+              {timeRange === 'custom' && (
+                <Popover open={datePopoverOpen} onOpenChange={setDatePopoverOpen}>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      className={cn(
+                        "justify-start text-left font-normal h-9 px-3",
+                        !customDateRange.from && "text-muted-foreground"
+                      )}
+                    >
+                      <Calendar className="mr-2 h-4 w-4" />
+                      {customDateRange.from ? (
+                        customDateRange.to ? (
+                          <>
+                            {format(customDateRange.from, "LLL dd, y")} -{" "}
+                            {format(customDateRange.to, "LLL dd, y")}
+                          </>
+                        ) : (
+                          format(customDateRange.from, "LLL dd, y")
+                        )
+                      ) : (
+                        <span>Pick a date</span>
+                      )}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0" align="start">
+                    <CalendarComponent
+                      initialFocus
+                      mode="range"
+                      defaultMonth={customDateRange.from}
+                      selected={customDateRange}
+                      onSelect={setCustomDateRange}
+                      numberOfMonths={2}
+                    />
+                  </PopoverContent>
+                </Popover>
+              )}
+            </>
           )}
         </div>
       </div>
 
-      {/* Marketing Reports Section */}
       {reportType === 'marketing' && (
         <MarketingReports
           tasks={marketingTasks}
@@ -563,396 +541,387 @@ export default function Reports() {
         />
       )}
 
-      {/* Task Reports Section */}
       {reportType === 'tasks' && (
         <>
-          {/* Stats Cards with Gradient */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-        <Card className="bg-gradient-to-br from-indigo-500 to-indigo-600 text-white border-0">
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-indigo-100">Total Tasks</p>
-                <p className="text-3xl font-bold mt-1">{totalTasks}</p>
-                <div className="flex items-center gap-1 mt-2 text-xs text-indigo-200">
-                  <Target className="w-3 h-3" />
-                  <span>{completedTasks} completed</span>
+            <Card className="bg-gradient-to-br from-indigo-500 to-indigo-600 text-white border-0">
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-indigo-100">Total Tasks</p>
+                    <p className="text-3xl font-bold mt-1">{totalTasks}</p>
+                    <div className="flex items-center gap-1 mt-2 text-xs text-indigo-200">
+                      <Target className="w-3 h-3" />
+                      <span>{completedTasks} completed</span>
+                    </div>
+                  </div>
+                  <div className="w-14 h-14 rounded-2xl bg-white/20 backdrop-blur flex items-center justify-center">
+                    <CheckCircle2 className="w-7 h-7 text-white" />
+                  </div>
                 </div>
-              </div>
-              <div className="w-14 h-14 rounded-2xl bg-white/20 backdrop-blur flex items-center justify-center">
-                <CheckCircle2 className="w-7 h-7 text-white" />
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+              </CardContent>
+            </Card>
 
-        <Card className="bg-gradient-to-br from-emerald-500 to-emerald-600 text-white border-0">
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-emerald-100">Completion Rate</p>
-                <p className="text-3xl font-bold mt-1">{completionRate}%</p>
-                <div className="flex items-center gap-1 mt-2 text-xs text-emerald-200">
-                  <ArrowUpRight className="w-3 h-3" />
-                  <span>On track</span>
+            <Card className="bg-gradient-to-br from-emerald-500 to-emerald-600 text-white border-0">
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-emerald-100">Completion Rate</p>
+                    <p className="text-3xl font-bold mt-1">{completionRate}%</p>
+                    <div className="flex items-center gap-1 mt-2 text-xs text-emerald-200">
+                      <ArrowUpRight className="w-3 h-3" />
+                      <span>On track</span>
+                    </div>
+                  </div>
+                  <div className="w-14 h-14 rounded-2xl bg-white/20 backdrop-blur flex items-center justify-center">
+                    <TrendingUp className="w-7 h-7 text-white" />
+                  </div>
                 </div>
-              </div>
-              <div className="w-14 h-14 rounded-2xl bg-white/20 backdrop-blur flex items-center justify-center">
-                <TrendingUp className="w-7 h-7 text-white" />
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+              </CardContent>
+            </Card>
 
-        <Card className="bg-gradient-to-br from-amber-500 to-orange-500 text-white border-0">
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-amber-100">In Progress</p>
-                <p className="text-3xl font-bold mt-1">{inProgressTasks}</p>
-                <div className="flex items-center gap-1 mt-2 text-xs text-amber-200">
-                  <Zap className="w-3 h-3" />
-                  <span>Active work</span>
+            <Card className="bg-gradient-to-br from-amber-500 to-orange-500 text-white border-0">
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-amber-100">In Progress</p>
+                    <p className="text-3xl font-bold mt-1">{inProgressTasks}</p>
+                    <div className="flex items-center gap-1 mt-2 text-xs text-amber-200">
+                      <Zap className="w-3 h-3" />
+                      <span>Active work</span>
+                    </div>
+                  </div>
+                  <div className="w-14 h-14 rounded-2xl bg-white/20 backdrop-blur flex items-center justify-center">
+                    <Clock className="w-7 h-7 text-white" />
+                  </div>
                 </div>
-              </div>
-              <div className="w-14 h-14 rounded-2xl bg-white/20 backdrop-blur flex items-center justify-center">
-                <Clock className="w-7 h-7 text-white" />
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+              </CardContent>
+            </Card>
 
-        <Card className="bg-gradient-to-br from-red-500 to-rose-600 text-white border-0">
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-red-100">Overdue</p>
-                <p className="text-3xl font-bold mt-1">{overdueTasks}</p>
-                <div className="flex items-center gap-1 mt-2 text-xs text-red-200">
-                  <ArrowDownRight className="w-3 h-3" />
-                  <span>Needs attention</span>
+            <Card className="bg-gradient-to-br from-red-500 to-rose-600 text-white border-0">
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-red-100">Overdue</p>
+                    <p className="text-3xl font-bold mt-1">{overdueTasks}</p>
+                    <div className="flex items-center gap-1 mt-2 text-xs text-red-200">
+                      <ArrowDownRight className="w-3 h-3" />
+                      <span>Needs attention</span>
+                    </div>
+                  </div>
+                  <div className="w-14 h-14 rounded-2xl bg-white/20 backdrop-blur flex items-center justify-center">
+                    <AlertTriangle className="w-7 h-7 text-white" />
+                  </div>
                 </div>
-              </div>
-              <div className="w-14 h-14 rounded-2xl bg-white/20 backdrop-blur flex items-center justify-center">
-                <AlertTriangle className="w-7 h-7 text-white" />
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+              </CardContent>
+            </Card>
+          </div>
 
-      {/* Charts Row 1 */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Completion Gauge */}
-        <Card className="bg-gradient-to-br from-slate-50 to-white">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Target className="w-5 h-5 text-indigo-600" />
-              Completion Rate
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="h-[250px] relative">
-              <ResponsiveContainer width="100%" height="100%">
-                <RadialBarChart 
-                  cx="50%" 
-                  cy="50%" 
-                  innerRadius="60%" 
-                  outerRadius="90%" 
-                  barSize={20} 
-                  data={completionData}
-                  startAngle={180}
-                  endAngle={0}
-                >
-                  <RadialBar
-                    background={{ fill: '#E2E8F0' }}
-                    dataKey="value"
-                    cornerRadius={10}
-                  />
-                </RadialBarChart>
-              </ResponsiveContainer>
-              <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <span className="text-4xl font-bold text-slate-900">{completionRate}%</span>
-                <span className="text-sm text-slate-500">Complete</span>
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-4 mt-4 pt-4 border-t">
-              <div className="text-center">
-                <p className="text-xl font-bold text-emerald-600">{completedTasks}</p>
-                <p className="text-xs text-slate-500">Done</p>
-              </div>
-              <div className="text-center">
-                <p className="text-xl font-bold text-slate-600">{totalTasks - completedTasks}</p>
-                <p className="text-xs text-slate-500">Remaining</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Tasks by Status - Enhanced */}
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <CheckCircle2 className="w-5 h-5 text-indigo-600" />
-              Tasks by Status
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="flex flex-col lg:flex-row gap-6">
-              <div className="flex-1 h-[280px]">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={tasksByStatus}
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={70}
-                      outerRadius={110}
-                      paddingAngle={3}
-                      dataKey="value"
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <Card className="bg-gradient-to-br from-slate-50 to-white">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Target className="w-5 h-5 text-indigo-600" />
+                  Completion Rate
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="h-[250px] relative">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <RadialBarChart 
+                      cx="50%" 
+                      cy="50%" 
+                      innerRadius="60%" 
+                      outerRadius="90%" 
+                      barSize={20} 
+                      data={completionData}
+                      startAngle={180}
+                      endAngle={0}
                     >
-                      {tasksByStatus.map((entry, index) => (
-                        <Cell key={index} fill={entry.color} />
-                      ))}
-                    </Pie>
+                      <RadialBar
+                        background={{ fill: '#E2E8F0' }}
+                        dataKey="value"
+                        cornerRadius={10}
+                      />
+                    </RadialBarChart>
+                  </ResponsiveContainer>
+                  <div className="absolute inset-0 flex flex-col items-center justify-center">
+                    <span className="text-4xl font-bold text-slate-900">{completionRate}%</span>
+                    <span className="text-sm text-slate-500">Complete</span>
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-4 mt-4 pt-4 border-t">
+                  <div className="text-center">
+                    <p className="text-xl font-bold text-emerald-600">{completedTasks}</p>
+                    <p className="text-xs text-slate-500">Done</p>
+                  </div>
+                  <div className="text-center">
+                    <p className="text-xl font-bold text-slate-600">{totalTasks - completedTasks}</p>
+                    <p className="text-xs text-slate-500">Remaining</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="lg:col-span-2">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <CheckCircle2 className="w-5 h-5 text-indigo-600" />
+                  Tasks by Status
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="flex flex-col lg:flex-row gap-6">
+                  <div className="flex-1 h-[280px]">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <PieChart>
+                        <Pie
+                          data={tasksByStatus}
+                          cx="50%"
+                          cy="50%"
+                          innerRadius={70}
+                          outerRadius={110}
+                          paddingAngle={3}
+                          dataKey="value"
+                        >
+                          {tasksByStatus.map((entry, index) => (
+                            <Cell key={index} fill={entry.color} />
+                          ))}
+                        </Pie>
+                        <Tooltip 
+                          content={({ active, payload }) => {
+                            if (active && payload && payload.length) {
+                              return (
+                                <div className="bg-slate-900 text-white px-3 py-2 rounded-lg text-sm shadow-lg">
+                                  <p className="font-medium">{payload[0].payload.name}</p>
+                                  <p>{payload[0].value} tasks</p>
+                                </div>
+                              );
+                            }
+                            return null;
+                          }}
+                        />
+                      </PieChart>
+                    </ResponsiveContainer>
+                  </div>
+                  <div className="flex-1 flex flex-col justify-center gap-3">
+                    {tasksByStatus.map((item, i) => (
+                      <div key={i} className="flex items-center gap-3">
+                        <div 
+                          className="w-4 h-4 rounded-full flex-shrink-0"
+                          style={{ backgroundColor: item.color }}
+                        />
+                        <span className="text-sm text-slate-600 flex-1">{item.name}</span>
+                        <Badge variant="secondary" className="font-medium">
+                          {item.value}
+                        </Badge>
+                        <span className="text-xs text-slate-400 w-10 text-right">
+                          {totalTasks > 0 ? Math.round((item.value / totalTasks) * 100) : 0}%
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <TrendingUp className="w-5 h-5 text-indigo-600" />
+                Task Activity
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="h-[300px]">
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={tasksPerDay}>
+                    <defs>
+                      <linearGradient id="colorCreated" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#6366F1" stopOpacity={0.3}/>
+                        <stop offset="95%" stopColor="#6366F1" stopOpacity={0}/>
+                      </linearGradient>
+                      <linearGradient id="colorCompleted" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#10B981" stopOpacity={0.3}/>
+                        <stop offset="95%" stopColor="#10B981" stopOpacity={0}/>
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
+                    <XAxis dataKey="date" stroke="#94A3B8" axisLine={false} tickLine={false} />
+                    <YAxis stroke="#94A3B8" axisLine={false} tickLine={false} />
                     <Tooltip 
-                      content={({ active, payload }) => {
+                      content={({ active, payload, label }) => {
                         if (active && payload && payload.length) {
                           return (
-                            <div className="bg-slate-900 text-white px-3 py-2 rounded-lg text-sm shadow-lg">
-                              <p className="font-medium">{payload[0].payload.name}</p>
-                              <p>{payload[0].value} tasks</p>
+                            <div className="bg-white border border-slate-200 px-4 py-3 rounded-xl shadow-lg">
+                              <p className="font-medium text-slate-900 mb-2">{label}</p>
+                              <div className="flex items-center gap-2 text-sm">
+                                <div className="w-3 h-3 rounded-full bg-indigo-500" />
+                                <span className="text-slate-600">Created:</span>
+                                <span className="font-medium">{payload[0]?.value || 0}</span>
+                              </div>
+                              <div className="flex items-center gap-2 text-sm">
+                                <div className="w-3 h-3 rounded-full bg-emerald-500" />
+                                <span className="text-slate-600">Completed:</span>
+                                <span className="font-medium">{payload[1]?.value || 0}</span>
+                              </div>
                             </div>
                           );
                         }
                         return null;
                       }}
                     />
-                  </PieChart>
+                    <Legend />
+                    <Area 
+                      type="monotone" 
+                      dataKey="created" 
+                      stroke="#6366F1" 
+                      strokeWidth={2}
+                      fillOpacity={1}
+                      fill="url(#colorCreated)"
+                      name="Created"
+                    />
+                    <Area 
+                      type="monotone" 
+                      dataKey="completed" 
+                      stroke="#10B981" 
+                      strokeWidth={2}
+                      fillOpacity={1}
+                      fill="url(#colorCompleted)"
+                      name="Completed"
+                    />
+                  </AreaChart>
                 </ResponsiveContainer>
               </div>
-              <div className="flex-1 flex flex-col justify-center gap-3">
-                {tasksByStatus.map((item, i) => (
-                  <div key={i} className="flex items-center gap-3">
-                    <div 
-                      className="w-4 h-4 rounded-full flex-shrink-0"
-                      style={{ backgroundColor: item.color }}
-                    />
-                    <span className="text-sm text-slate-600 flex-1">{item.name}</span>
-                    <Badge variant="secondary" className="font-medium">
-                      {item.value}
-                    </Badge>
-                    <span className="text-xs text-slate-400 w-10 text-right">
-                      {totalTasks > 0 ? Math.round((item.value / totalTasks) * 100) : 0}%
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+            </CardContent>
+          </Card>
 
-      {/* Charts Row 2 - Activity Trend */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <TrendingUp className="w-5 h-5 text-indigo-600" />
-            Task Activity
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="h-[300px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={tasksPerDay}>
-                <defs>
-                  <linearGradient id="colorCreated" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#6366F1" stopOpacity={0.3}/>
-                    <stop offset="95%" stopColor="#6366F1" stopOpacity={0}/>
-                  </linearGradient>
-                  <linearGradient id="colorCompleted" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#10B981" stopOpacity={0.3}/>
-                    <stop offset="95%" stopColor="#10B981" stopOpacity={0}/>
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
-                <XAxis dataKey="date" stroke="#94A3B8" axisLine={false} tickLine={false} />
-                <YAxis stroke="#94A3B8" axisLine={false} tickLine={false} />
-                <Tooltip 
-                  content={({ active, payload, label }) => {
-                    if (active && payload && payload.length) {
-                      return (
-                        <div className="bg-white border border-slate-200 px-4 py-3 rounded-xl shadow-lg">
-                          <p className="font-medium text-slate-900 mb-2">{label}</p>
-                          <div className="flex items-center gap-2 text-sm">
-                            <div className="w-3 h-3 rounded-full bg-indigo-500" />
-                            <span className="text-slate-600">Created:</span>
-                            <span className="font-medium">{payload[0]?.value || 0}</span>
-                          </div>
-                          <div className="flex items-center gap-2 text-sm">
-                            <div className="w-3 h-3 rounded-full bg-emerald-500" />
-                            <span className="text-slate-600">Completed:</span>
-                            <span className="font-medium">{payload[1]?.value || 0}</span>
-                          </div>
-                        </div>
-                      );
-                    }
-                    return null;
-                  }}
-                />
-                <Legend />
-                <Area 
-                  type="monotone" 
-                  dataKey="created" 
-                  stroke="#6366F1" 
-                  strokeWidth={2}
-                  fillOpacity={1}
-                  fill="url(#colorCreated)"
-                  name="Created"
-                />
-                <Area 
-                  type="monotone" 
-                  dataKey="completed" 
-                  stroke="#10B981" 
-                  strokeWidth={2}
-                  fillOpacity={1}
-                  fill="url(#colorCompleted)"
-                  name="Completed"
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Charts Row 3 */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Team Performance - Enhanced */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Users className="w-5 h-5 text-indigo-600" />
-              Team Performance
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="h-[300px]">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={teamPerformance} layout="vertical" barGap={0}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" horizontal={true} vertical={false} />
-                  <XAxis type="number" stroke="#94A3B8" axisLine={false} tickLine={false} />
-                  <YAxis type="category" dataKey="name" stroke="#64748B" width={80} axisLine={false} tickLine={false} />
-                  <Tooltip 
-                    content={({ active, payload }) => {
-                      if (active && payload && payload.length) {
-                        const data = payload[0].payload;
-                        const rate = data.total > 0 ? Math.round((data.completed / data.total) * 100) : 0;
-                        return (
-                          <div className="bg-slate-900 text-white px-3 py-2 rounded-lg text-sm shadow-lg">
-                            <p className="font-medium">{data.name}</p>
-                            <p>Completed: {data.completed} / {data.total}</p>
-                            <p>Rate: {rate}%</p>
-                          </div>
-                        );
-                      }
-                      return null;
-                    }}
-                  />
-                  <Bar dataKey="total" fill="#E2E8F0" name="Total" radius={[0, 4, 4, 0]} />
-                  <Bar dataKey="completed" fill="#10B981" name="Completed" radius={[0, 4, 4, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Project Progress - Enhanced */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <FileText className="w-5 h-5 text-indigo-600" />
-              Project Progress
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="h-[300px]">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={projectProgress}>
-                  <defs>
-                    <linearGradient id="progressGradient" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#6366F1" />
-                      <stop offset="100%" stopColor="#8B5CF6" />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
-                  <XAxis dataKey="name" stroke="#94A3B8" axisLine={false} tickLine={false} tick={{ fontSize: 11 }} />
-                  <YAxis stroke="#94A3B8" axisLine={false} tickLine={false} domain={[0, 100]} />
-                  <Tooltip 
-                    content={({ active, payload }) => {
-                      if (active && payload && payload.length) {
-                        const data = payload[0].payload;
-                        return (
-                          <div className="bg-slate-900 text-white px-3 py-2 rounded-lg text-sm shadow-lg">
-                            <p className="font-medium">{data.name}</p>
-                            <p>{data.progress}% complete</p>
-                            <p>{data.total} total tasks</p>
-                          </div>
-                        );
-                      }
-                      return null;
-                    }}
-                  />
-                  <Bar dataKey="progress" fill="url(#progressGradient)" name="Progress %" radius={[8, 8, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Priority Distribution - Enhanced */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <AlertTriangle className="w-5 h-5 text-indigo-600" />
-            Tasks by Priority
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            {tasksByPriority.map((item) => {
-              const percentage = totalTasks > 0 ? Math.round((item.value / totalTasks) * 100) : 0;
-              return (
-                <div 
-                  key={item.name}
-                  className="p-5 rounded-2xl border-2 text-center relative overflow-hidden transition-all hover:shadow-md"
-                  style={{ borderColor: item.color }}
-                >
-                  <div 
-                    className="absolute bottom-0 left-0 right-0 opacity-10"
-                    style={{ 
-                      backgroundColor: item.color,
-                      height: `${percentage}%`,
-                      transition: 'height 0.5s ease'
-                    }}
-                  />
-                  <div className="relative">
-                    <div 
-                      className="w-4 h-4 rounded-full mx-auto mb-3"
-                      style={{ backgroundColor: item.color }}
-                    />
-                    <p className="text-3xl font-bold" style={{ color: item.color }}>{item.value}</p>
-                    <p className="text-sm font-medium text-slate-700 mt-1">{item.name}</p>
-                    <p className="text-xs text-slate-400 mt-1">{percentage}%</p>
-                  </div>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Users className="w-5 h-5 text-indigo-600" />
+                  Team Performance
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="h-[300px]">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={teamPerformance} layout="vertical" barGap={0}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" horizontal={true} vertical={false} />
+                      <XAxis type="number" stroke="#94A3B8" axisLine={false} tickLine={false} />
+                      <YAxis type="category" dataKey="name" stroke="#64748B" width={80} axisLine={false} tickLine={false} />
+                      <Tooltip 
+                        content={({ active, payload }) => {
+                          if (active && payload && payload.length) {
+                            const data = payload[0].payload;
+                            const rate = data.total > 0 ? Math.round((data.completed / data.total) * 100) : 0;
+                            return (
+                              <div className="bg-slate-900 text-white px-3 py-2 rounded-lg text-sm shadow-lg">
+                                <p className="font-medium">{data.name}</p>
+                                <p>Completed: {data.completed} / {data.total}</p>
+                                <p>Rate: {rate}%</p>
+                              </div>
+                            );
+                          }
+                          return null;
+                        }}
+                      />
+                      <Bar dataKey="total" fill="#E2E8F0" name="Total" radius={[0, 4, 4, 0]} />
+                      <Bar dataKey="completed" fill="#10B981" name="Completed" radius={[0, 4, 4, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
                 </div>
-              );
-            })}
-          </div>
-        </CardContent>
-      </Card>
+              </CardContent>
+            </Card>
 
-      {/* Time Tracking Summary */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <FileText className="w-5 h-5 text-indigo-600" />
+                  Project Progress
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="h-[300px]">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={projectProgress}>
+                      <defs>
+                        <linearGradient id="progressGradient" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="#6366F1" />
+                          <stop offset="100%" stopColor="#8B5CF6" />
+                        </linearGradient>
+                      </defs>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
+                      <XAxis dataKey="name" stroke="#94A3B8" axisLine={false} tickLine={false} tick={{ fontSize: 11 }} />
+                      <YAxis stroke="#94A3B8" axisLine={false} tickLine={false} domain={[0, 100]} />
+                      <Tooltip 
+                        content={({ active, payload }) => {
+                          if (active && payload && payload.length) {
+                            const data = payload[0].payload;
+                            return (
+                              <div className="bg-slate-900 text-white px-3 py-2 rounded-lg text-sm shadow-lg">
+                                <p className="font-medium">{data.name}</p>
+                                <p>{data.progress}% complete</p>
+                                <p>{data.total} total tasks</p>
+                              </div>
+                            );
+                          }
+                          return null;
+                        }}
+                      />
+                      <Bar dataKey="progress" fill="url(#progressGradient)" name="Progress %" radius={[8, 8, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <AlertTriangle className="w-5 h-5 text-indigo-600" />
+                Tasks by Priority
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                {tasksByPriority.map((item) => {
+                  const percentage = totalTasks > 0 ? Math.round((item.value / totalTasks) * 100) : 0;
+                  return (
+                    <div 
+                      key={item.name}
+                      className="p-5 rounded-2xl border-2 text-center relative overflow-hidden transition-all hover:shadow-md"
+                      style={{ borderColor: item.color }}
+                    >
+                      <div 
+                        className="absolute bottom-0 left-0 right-0 opacity-10"
+                        style={{ 
+                          backgroundColor: item.color,
+                          height: `${percentage}%`,
+                          transition: 'height 0.5s ease'
+                        }}
+                      />
+                      <div className="relative">
+                        <div 
+                          className="w-4 h-4 rounded-full mx-auto mb-3"
+                          style={{ backgroundColor: item.color }}
+                        />
+                        <p className="text-3xl font-bold" style={{ color: item.color }}>{item.value}</p>
+                        <p className="text-sm font-medium text-slate-700 mt-1">{item.name}</p>
+                        <p className="text-xs text-slate-400 mt-1">{percentage}%</p>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </CardContent>
+          </Card>
+        </>
+      )}
+
       {reportType === 'time' && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <Card>
@@ -979,7 +948,6 @@ export default function Reports() {
         </div>
       )}
 
-      {/* Workload Distribution */}
       {reportType === 'team' && (
         <Card>
           <CardHeader>
