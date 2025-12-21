@@ -717,8 +717,32 @@ export default function TaskDetail() {
             )}
 
             <div>
-              <label className="text-sm font-medium text-slate-500 block mb-2">Assignee</label>
-              {task.assignee_email ? (
+              <label className="text-sm font-medium text-slate-500 block mb-2">
+                Assignee{task.assignees && task.assignees.length > 1 ? 's' : ''}
+              </label>
+              {task.assignees && task.assignees.length > 0 ? (
+                <div className="space-y-2">
+                  {task.assignees.map((email, idx) => {
+                    const assigneeUser = users.find(u => u.email === email);
+                    const initials = assigneeUser?.full_name
+                      ? assigneeUser.full_name.split(' ').map(n => n[0]).join('').slice(0, 2)
+                      : email.slice(0, 2);
+                    
+                    return (
+                      <div key={idx} className="flex items-center gap-2">
+                        <Avatar className="w-8 h-8">
+                          <AvatarFallback className="text-xs bg-indigo-100 text-indigo-600">
+                            {initials.toUpperCase()}
+                          </AvatarFallback>
+                        </Avatar>
+                        <span className="text-sm">
+                          {assigneeUser?.full_name || email}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : task.assignee_email ? (
                 <div className="flex items-center gap-2">
                   <Avatar className="w-8 h-8">
                     <AvatarFallback className="text-xs bg-indigo-100 text-indigo-600">
