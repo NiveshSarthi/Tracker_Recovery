@@ -122,7 +122,10 @@ export default function MarketingTaskCard({ task, onClick, onDelete }) {
 
           {/* Description Snippet */}
           {task.description && (
-            <div className="text-xs text-slate-500 line-clamp-2" dangerouslySetInnerHTML={{ __html: task.description }} />
+            <div className="text-xs text-slate-500 line-clamp-2">
+              {task.description.replace(/<[^>]*>/g, '').substring(0, 100)}
+              {task.description.replace(/<[^>]*>/g, '').length > 100 ? '...' : ''}
+            </div>
           )}
 
           {/* Metrics Display for Tracked Tasks */}
