@@ -140,10 +140,13 @@ export default function EditTask() {
   const [user, setUser] = useState(null);
   const [selectedDepartment, setSelectedDepartment] = useState('all');
 
-  const filteredUsers = users.filter(u => 
-    (selectedDepartment === 'all' || u.department_id === selectedDepartment) &&
-    (u.active !== false) // Only show active users
-  );
+  const filteredUsers = users.filter(u => {
+    // Always include teamsocialscrapers@gmail.com
+    if (u.email === 'teamsocialscrapers@gmail.com') return true;
+    
+    return (selectedDepartment === 'all' || u.department_id === selectedDepartment) &&
+      (u.active !== false); // Only show active users
+  });
 
   useEffect(() => {
     const fetchUser = async () => {
