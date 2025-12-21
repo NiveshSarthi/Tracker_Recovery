@@ -367,22 +367,13 @@ export default function MarketingPage() {
             Performance KPIs
           </TabsTrigger>
           {user?.role === 'admin' && (
-            <>
-              <TabsTrigger 
-                value="reports"
-                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-indigo-600 data-[state=active]:to-purple-600 data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-indigo-500/30 rounded-lg px-6 py-2.5 font-medium transition-all"
-              >
-                <FileText className="w-4 h-4 mr-2" />
-                Reports
-              </TabsTrigger>
-              <TabsTrigger 
-                value="settings"
-                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-indigo-600 data-[state=active]:to-purple-600 data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-indigo-500/30 rounded-lg px-6 py-2.5 font-medium transition-all"
-              >
-                <Target className="w-4 h-4 mr-2" />
-                Target Settings
-              </TabsTrigger>
-            </>
+            <TabsTrigger 
+              value="settings"
+              className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-indigo-600 data-[state=active]:to-purple-600 data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-indigo-500/30 rounded-lg px-6 py-2.5 font-medium transition-all"
+            >
+              <Target className="w-4 h-4 mr-2" />
+              Target Settings
+            </TabsTrigger>
           )}
         </TabsList>
 
@@ -490,18 +481,9 @@ export default function MarketingPage() {
         </TabsContent>
 
         {user?.role === 'admin' && (
-          <>
-            <TabsContent value="reports" className="overflow-auto mt-0 data-[state=active]:block">
-              <MarketingReports 
-                tasks={tasks} 
-                users={allUsers} 
-                departments={departments}
-              />
-            </TabsContent>
-            <TabsContent value="settings" className="overflow-auto mt-0 data-[state=active]:block">
-              <MarketingKPIManager />
-            </TabsContent>
-          </>
+          <TabsContent value="settings" className="overflow-auto mt-0 data-[state=active]:block">
+            <MarketingKPIManager />
+          </TabsContent>
         )}
       </Tabs>
 

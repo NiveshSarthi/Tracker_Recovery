@@ -55,6 +55,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
+import MarketingReports from '@/components/marketing/MarketingReports';
 
 const COLORS = ['#6366F1', '#8B5CF6', '#EC4899', '#F59E0B', '#10B981', '#3B82F6'];
 
@@ -70,7 +71,7 @@ const STATUS_COLORS = {
 export default function Reports() {
   const [timeRange, setTimeRange] = useState('week');
   const [customDateRange, setCustomDateRange] = useState({ from: null, to: null });
-  const [reportType, setReportType] = useState('overview');
+  const [reportType, setReportType] = useState('tasks');
   const [selectedProject, setSelectedProject] = useState('all');
   const [selectedUser, setSelectedUser] = useState('all');
   const [selectedGroup, setSelectedGroup] = useState('all'); // Task Group
@@ -119,6 +120,11 @@ export default function Reports() {
   const { data: userGroups = [] } = useQuery({
     queryKey: ['report-user-groups'],
     queryFn: () => base44.entities.Group.list('name'),
+  });
+
+  const { data: marketingTasks = [] } = useQuery({
+    queryKey: ['marketing-tasks-reports'],
+    queryFn: () => base44.entities.MarketingTask.list('-updated_date', 1000),
   });
 
   // Filter tasks based on selections
@@ -431,7 +437,8 @@ export default function Reports() {
             onChange={(e) => setReportType(e.target.value)}
             className="text-sm border border-slate-200 rounded-lg px-3 py-2"
           >
-            <option value="overview">Overview</option>
+            <option value="tasks">Task Reports</option>
+            <option value="marketing">Marketing Reports</option>
             <option value="time">Time Tracking</option>
             <option value="team">Team Performance</option>
             <option value="projects">Projects</option>
@@ -547,8 +554,20 @@ export default function Reports() {
         </div>
       </div>
 
-      {/* Stats Cards with Gradient */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+      {/* Marketing Reports Section */}
+      {reportType === 'marketing' && (
+        <MarketingReports
+          tasks={marketingTasks}
+          users={users}
+          departments={departments}
+        />
+      )}
+
+      {/* Task Reports Section */}
+      {reportType === 'tasks' && (
+        <>
+          {/* Stats Cards with Gradient */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
         <Card className="bg-gradient-to-br from-indigo-500 to-indigo-600 text-white border-0">
           <CardContent className="p-6">
             <div className="flex items-center justify-between">
