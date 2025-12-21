@@ -82,11 +82,15 @@ export default function MasterDataAssignDialog({
       return { count: selectedRows.length, assignee: assignee?.full_name || assignTo };
     },
     onSuccess: (data) => {
-      toast.success(`Assigned ${data.count} records to ${data.assignee}`);
+      toast.success(`Assigned ${data.count} records to ${data.assignee}. Refreshing data...`);
       setAssignTo('');
       setNotes('');
-      onSuccess();
-      onOpenChange(false);
+      
+      // Small delay to ensure backend propagation
+      setTimeout(() => {
+        onSuccess();
+        onOpenChange(false);
+      }, 500);
     },
     onError: (error) => {
       toast.error(error.message || 'Failed to assign records');

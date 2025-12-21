@@ -425,6 +425,7 @@ export default function MasterData() {
           onSuccess={() => {
             setSelectedRows([]);
             queryClient.invalidateQueries({ queryKey: ['master-data'] });
+            queryClient.refetchQueries({ queryKey: ['master-data'] });
           }}
           user={user}
           users={users}
