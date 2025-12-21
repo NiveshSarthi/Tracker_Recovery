@@ -227,7 +227,7 @@ export default function FinanceDashboard() {
                 <span className="text-indigo-100 text-sm">Current Balance</span>
                 <Wallet className="w-5 h-5 text-indigo-200" />
               </div>
-              <p className="text-3xl font-bold">₹{((metrics.currentBalance || 0) / 100000).toFixed(2)}L</p>
+              <p className="text-3xl font-bold">₹{((metrics.currentBalance || 0) / 1000).toFixed(2)}K</p>
               <p className="text-xs text-indigo-100 mt-1">Cash on hand</p>
             </CardContent>
           </Card>
@@ -238,8 +238,8 @@ export default function FinanceDashboard() {
                 <span className="text-green-100 text-sm">Total Received</span>
                 <ArrowUpRight className="w-5 h-5 text-green-200" />
               </div>
-              <p className="text-3xl font-bold">₹{((metrics.totalReceived || 0) / 100000).toFixed(2)}L</p>
-              <p className="text-xs text-green-100 mt-1">Pending: ₹{((metrics.pendingReceivable || 0) / 100000).toFixed(2)}L</p>
+              <p className="text-3xl font-bold">₹{((metrics.totalReceived || 0) / 1000).toFixed(2)}K</p>
+              <p className="text-xs text-green-100 mt-1">Pending: ₹{((metrics.pendingReceivable || 0) / 1000).toFixed(2)}K</p>
             </CardContent>
           </Card>
 
@@ -249,8 +249,8 @@ export default function FinanceDashboard() {
                 <span className="text-red-100 text-sm">Total Paid</span>
                 <ArrowDownRight className="w-5 h-5 text-red-200" />
               </div>
-              <p className="text-3xl font-bold">₹{((metrics.totalPaid || 0) / 100000).toFixed(2)}L</p>
-              <p className="text-xs text-red-100 mt-1">Pending: ₹{((metrics.pendingPayable || 0) / 100000).toFixed(2)}L</p>
+              <p className="text-3xl font-bold">₹{((metrics.totalPaid || 0) / 1000).toFixed(2)}K</p>
+              <p className="text-xs text-red-100 mt-1">Pending: ₹{((metrics.pendingPayable || 0) / 1000).toFixed(2)}K</p>
             </CardContent>
           </Card>
 
@@ -260,8 +260,8 @@ export default function FinanceDashboard() {
                 <span className="text-purple-100 text-sm">Marketing Spend</span>
                 <PieChart className="w-5 h-5 text-purple-200" />
               </div>
-              <p className="text-3xl font-bold">₹{((metrics.totalMarketingSpend || 0) / 100000).toFixed(2)}L</p>
-              <p className="text-xs text-purple-100 mt-1">Budget: ₹{((metrics.marketingBudget || 0) / 100000).toFixed(2)}L</p>
+              <p className="text-3xl font-bold">₹{((metrics.totalMarketingSpend || 0) / 1000).toFixed(2)}K</p>
+              <p className="text-xs text-purple-100 mt-1">Budget: ₹{((metrics.marketingBudget || 0) / 1000).toFixed(2)}K</p>
             </CardContent>
           </Card>
         </div>
@@ -279,14 +279,14 @@ export default function FinanceDashboard() {
               <div className="flex justify-between items-center p-3 bg-green-50 rounded-lg">
                 <div>
                   <p className="text-sm text-slate-600">Expected Inflow</p>
-                  <p className="text-2xl font-bold text-green-700">₹{((metrics.monthExpectedInflow || 0) / 100000).toFixed(2)}L</p>
+                  <p className="text-2xl font-bold text-green-700">₹{((metrics.monthExpectedInflow || 0) / 1000).toFixed(2)}K</p>
                 </div>
                 <TrendingUp className="w-8 h-8 text-green-600" />
               </div>
               <div className="flex justify-between items-center p-3 bg-red-50 rounded-lg">
                 <div>
                   <p className="text-sm text-slate-600">Expected Outflow</p>
-                  <p className="text-2xl font-bold text-red-700">₹{((metrics.monthExpectedOutflow || 0) / 100000).toFixed(2)}L</p>
+                  <p className="text-2xl font-bold text-red-700">₹{((metrics.monthExpectedOutflow || 0) / 1000).toFixed(2)}K</p>
                 </div>
                 <TrendingDown className="w-8 h-8 text-red-600" />
               </div>
@@ -294,7 +294,7 @@ export default function FinanceDashboard() {
                 <div>
                   <p className="text-sm text-slate-600">Net Cash Flow</p>
                   <p className={`text-2xl font-bold ${(metrics.netCashFlow || 0) >= 0 ? 'text-green-700' : 'text-red-700'}`}>
-                    ₹{((metrics.netCashFlow || 0) / 100000).toFixed(2)}L
+                    ₹{((metrics.netCashFlow || 0) / 1000).toFixed(2)}K
                   </p>
                 </div>
                 <BarChart3 className="w-8 h-8 text-indigo-600" />
@@ -328,7 +328,7 @@ export default function FinanceDashboard() {
                 <div>
                   <p className="text-sm text-slate-600">Next 3 Months Forecast</p>
                   <p className={`text-xl font-bold ${(metrics.forecastNext3Months || 0) >= 0 ? 'text-green-700' : 'text-red-700'}`}>
-                    ₹{((metrics.forecastNext3Months || 0) / 100000).toFixed(2)}L
+                    ₹{((metrics.forecastNext3Months || 0) / 1000).toFixed(2)}K
                   </p>
                 </div>
                 <TrendingUp className="w-6 h-6 text-blue-600" />
