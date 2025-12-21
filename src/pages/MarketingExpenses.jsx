@@ -10,7 +10,8 @@ import {
   DollarSign,
   Edit,
   Trash2,
-  AlertCircle
+  AlertCircle,
+  Sparkles
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -46,6 +47,7 @@ export default function MarketingExpenses() {
   const { can } = usePermissions();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
+  const [aiSuggesting, setAiSuggesting] = useState(false);
   const [formData, setFormData] = useState({
     campaign_name: '',
     platform: 'facebook',
@@ -138,6 +140,32 @@ export default function MarketingExpenses() {
     setEditingItem(item);
     setFormData(item);
     setDialogOpen(true);
+  };
+
+  const handleAISuggest = async () => {
+    if (!formData.campaign_name) return;
+    
+    setAiSuggesting(true);
+    try {
+      const { data } = await base44.functions.invoke('autoCategorizeTran', {
+        transaction_type: 'marketing',
+        description: formData.campaign_name,
+        amount: formData.allocated_budget
+      });
+
+      if (data.success && data.suggestions) {
+        const suggestions = data.suggestions;
+        setFormData(prev => ({
+          ...prev,
+          platform: suggestions.platform || prev.platform,
+          campaign_type: suggestions.campaign_type || prev.campaign_type
+        }));
+      }
+    } catch (error) {
+      console.error('AI suggestion failed:', error);
+    } finally {
+      setAiSuggesting(false);
+    }
   };
 
   const resetForm = () => {

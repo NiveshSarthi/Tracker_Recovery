@@ -14,7 +14,8 @@ import {
   FileText,
   AlertCircle,
   TrendingUp,
-  Calendar
+  Calendar,
+  Sparkles
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -52,6 +53,7 @@ export default function PettyCashReimbursement() {
   const [user, setUser] = useState(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [aiSuggesting, setAiSuggesting] = useState(false);
   const [formData, setFormData] = useState({
     amount: '',
     expense_date: '',
@@ -166,6 +168,36 @@ export default function PettyCashReimbursement() {
       toast.success('Reimbursement marked as paid');
     },
   });
+
+  const handleAISuggest = async () => {
+    if (!formData.purpose) return;
+    
+    setAiSuggesting(true);
+    try {
+      const { data } = await base44.functions.invoke('autoCategorizeTran', {
+        transaction_type: 'petty_cash',
+        purpose: formData.purpose,
+        description: formData.purpose,
+        amount: formData.amount
+      });
+
+      if (data.success && data.suggestions) {
+        const suggestions = data.suggestions;
+        setFormData(prev => ({
+          ...prev,
+          category: suggestions.category || prev.category,
+          subcategory: suggestions.subcategory || prev.subcategory,
+          department: suggestions.department || prev.department
+        }));
+        toast.success('AI suggestions applied');
+      }
+    } catch (error) {
+      console.error('AI suggestion failed:', error);
+      toast.error('AI suggestion failed');
+    } finally {
+      setAiSuggesting(false);
+    }
+  };
 
   const handleFileUpload = async (e) => {
     const file = e.target.files[0];
@@ -341,7 +373,7 @@ export default function PettyCashReimbursement() {
                 <Textarea
                   value={formData.purpose}
                   onChange={(e) => setFormData({...formData, purpose: e.target.value})}
-                  placeholder="Describe the expense..."
+                  placeholder="Describe the expense for AI suggestions..."
                   rows={3}
                   required
                 />
