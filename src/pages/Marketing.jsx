@@ -228,6 +228,37 @@ export default function MarketingPage() {
     setAdvancedFilters({});
   };
 
+  // Check URL for task creation from TaskDetail
+  const urlParams = new URLSearchParams(window.location.search);
+  const createFromTaskId = urlParams.get('createFromTask');
+
+  const { data: sourceTask } = useQuery({
+    queryKey: ['source-task', createFromTaskId],
+    queryFn: async () => {
+      const tasks = await base44.entities.Task.filter({ id: createFromTaskId });
+      return tasks[0];
+    },
+    enabled: !!createFromTaskId && isAuthorized,
+  });
+
+  // Auto-open modal when createFromTask param exists
+  useEffect(() => {
+    if (createFromTaskId && sourceTask && !isModalOpen) {
+      setSelectedTask({ 
+        campaign_name: sourceTask.title,
+        description: sourceTask.description || '',
+        related_task_id: sourceTask.id,
+        assignee_email: user?.email,
+        status: 'editing',
+        task_type: 'video',
+        version: 1,
+        platforms: [],
+        tags: []
+      });
+      setIsModalOpen(true);
+    }
+  }, [createFromTaskId, sourceTask, isModalOpen, user]);
+
   const handleCreateTask = () => {
     setSelectedTask(null);
     setIsModalOpen(true);
@@ -241,6 +272,10 @@ export default function MarketingPage() {
   const handleCloseModal = () => {
     setIsModalOpen(false);
     setSelectedTask(null);
+    // Clear URL params if coming from task
+    if (createFromTaskId) {
+      window.history.replaceState({}, '', createPageUrl('Marketing'));
+    }
     refetch();
   };
 
