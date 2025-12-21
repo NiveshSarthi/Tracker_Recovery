@@ -54,6 +54,10 @@ import Team from './pages/Team';
 import TeamTasks from './pages/TeamTasks';
 import UserManagement from './pages/UserManagement';
 import PettyCashReimbursement from './pages/PettyCashReimbursement';
+import PaymentsCalendar from './pages/PaymentsCalendar';
+import ProjectPnL from './pages/ProjectPnL';
+import TeamCostRevenue from './pages/TeamCostRevenue';
+import BudgetComparison from './pages/BudgetComparison';
 import __Layout from './Layout.jsx';
 
 
@@ -114,6 +118,10 @@ export const PAGES = {
     "TeamTasks": TeamTasks,
     "UserManagement": UserManagement,
     "PettyCashReimbursement": PettyCashReimbursement,
+    "PaymentsCalendar": PaymentsCalendar,
+    "ProjectPnL": ProjectPnL,
+    "TeamCostRevenue": TeamCostRevenue,
+    "BudgetComparison": BudgetComparison,
 }
 
 export const pagesConfig = {

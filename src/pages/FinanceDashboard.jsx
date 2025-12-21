@@ -408,6 +408,30 @@ export default function FinanceDashboard() {
                   Petty Cash
                 </Button>
               </Link>
+              <Link to={createPageUrl('PaymentsCalendar')}>
+                <Button variant="outline" className="w-full">
+                  <Calendar className="w-4 h-4 mr-2" />
+                  Payment Calendar
+                </Button>
+              </Link>
+              <Link to={createPageUrl('ProjectPnL')}>
+                <Button variant="outline" className="w-full">
+                  <Building2 className="w-4 h-4 mr-2" />
+                  Project P&L
+                </Button>
+              </Link>
+              <Link to={createPageUrl('TeamCostRevenue')}>
+                <Button variant="outline" className="w-full">
+                  <PieChart className="w-4 h-4 mr-2" />
+                  Team Cost/Revenue
+                </Button>
+              </Link>
+              <Link to={createPageUrl('BudgetComparison')}>
+                <Button variant="outline" className="w-full">
+                  <BarChart3 className="w-4 h-4 mr-2" />
+                  Budget vs Actual
+                </Button>
+              </Link>
               </div>
           </CardContent>
         </Card>
