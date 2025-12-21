@@ -53,6 +53,12 @@ export default function MasterData() {
     startDate: '',
     endDate: ''
   });
+  const [tempFilters, setTempFilters] = useState({});
+  const [tempDateFilters, setTempDateFilters] = useState({
+    dateField: 'all',
+    startDate: '',
+    endDate: ''
+  });
   const [selectedRows, setSelectedRows] = useState([]);
   const [showImport, setShowImport] = useState(false);
   const [showAssign, setShowAssign] = useState(false);
@@ -291,11 +297,21 @@ export default function MasterData() {
               />
             </div>
 
-            <DropdownMenu>
+            <DropdownMenu 
+              onOpenChange={(open) => {
+                if (open) {
+                  setTempFilters(filters);
+                  setTempDateFilters(dateFilters);
+                }
+              }}
+            >
               <DropdownMenuTrigger asChild>
                 <Button variant="outline">
                   <Filter className="w-4 h-4 mr-2" />
                   Filters
+                  {(Object.values(filters).some(v => v && v !== 'all') || dateFilters.dateField !== 'all') && (
+                    <Badge className="ml-2 bg-indigo-600 text-white">Active</Badge>
+                  )}
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-72">
@@ -304,8 +320,8 @@ export default function MasterData() {
                     <label className="text-xs font-medium text-slate-600">Status</label>
                     <select
                       className="w-full mt-1 rounded border p-1 text-sm"
-                      value={filters.status || 'all'}
-                      onChange={(e) => setFilters({...filters, status: e.target.value})}
+                      value={tempFilters.status || 'all'}
+                      onChange={(e) => setTempFilters({...tempFilters, status: e.target.value})}
                     >
                       <option value="all">All Status</option>
                       <option value="new">New</option>
@@ -321,8 +337,8 @@ export default function MasterData() {
                     <label className="text-xs font-medium text-slate-600">Priority</label>
                     <select
                       className="w-full mt-1 rounded border p-1 text-sm"
-                      value={filters.priority || 'all'}
-                      onChange={(e) => setFilters({...filters, priority: e.target.value})}
+                      value={tempFilters.priority || 'all'}
+                      onChange={(e) => setTempFilters({...tempFilters, priority: e.target.value})}
                     >
                       <option value="all">All Priority</option>
                       <option value="low">Low</option>
@@ -338,8 +354,8 @@ export default function MasterData() {
                     <label className="text-xs font-medium text-slate-600 block mb-2">Date Filter</label>
                     <select
                       className="w-full mb-2 rounded border p-1 text-sm"
-                      value={dateFilters.dateField}
-                      onChange={(e) => setDateFilters({...dateFilters, dateField: e.target.value})}
+                      value={tempDateFilters.dateField}
+                      onChange={(e) => setTempDateFilters({...tempDateFilters, dateField: e.target.value})}
                     >
                       <option value="all">No Date Filter</option>
                       <option value="last_contact_date">Last Contact Date</option>
@@ -349,14 +365,14 @@ export default function MasterData() {
                       <option value="created_date">Created Date</option>
                     </select>
 
-                    {dateFilters.dateField !== 'all' && (
+                    {tempDateFilters.dateField !== 'all' && (
                       <div className="space-y-2">
                         <div>
                           <label className="text-xs text-slate-500">From Date</label>
                           <Input
                             type="date"
-                            value={dateFilters.startDate}
-                            onChange={(e) => setDateFilters({...dateFilters, startDate: e.target.value})}
+                            value={tempDateFilters.startDate}
+                            onChange={(e) => setTempDateFilters({...tempDateFilters, startDate: e.target.value})}
                             className="text-sm"
                           />
                         </div>
@@ -364,8 +380,8 @@ export default function MasterData() {
                           <label className="text-xs text-slate-500">To Date</label>
                           <Input
                             type="date"
-                            value={dateFilters.endDate}
-                            onChange={(e) => setDateFilters({...dateFilters, endDate: e.target.value})}
+                            value={tempDateFilters.endDate}
+                            onChange={(e) => setTempDateFilters({...tempDateFilters, endDate: e.target.value})}
                             className="text-sm"
                           />
                         </div>
@@ -373,19 +389,33 @@ export default function MasterData() {
                     )}
                   </div>
 
-                  {(dateFilters.dateField !== 'all' || Object.values(filters).some(v => v !== 'all')) && (
+                  <DropdownMenuSeparator />
+
+                  <div className="flex gap-2">
                     <Button
                       variant="outline"
                       size="sm"
-                      className="w-full"
+                      className="flex-1"
                       onClick={() => {
+                        setTempFilters({});
+                        setTempDateFilters({ dateField: 'all', startDate: '', endDate: '' });
                         setFilters({});
                         setDateFilters({ dateField: 'all', startDate: '', endDate: '' });
                       }}
                     >
-                      Clear All Filters
+                      Clear All
                     </Button>
-                  )}
+                    <Button
+                      size="sm"
+                      className="flex-1 bg-indigo-600 hover:bg-indigo-700"
+                      onClick={() => {
+                        setFilters(tempFilters);
+                        setDateFilters(tempDateFilters);
+                      }}
+                    >
+                      Apply Filters
+                    </Button>
+                  </div>
                 </div>
               </DropdownMenuContent>
             </DropdownMenu>
