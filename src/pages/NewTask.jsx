@@ -145,6 +145,7 @@ export default function NewTask() {
   const createTaskMutation = useMutation({
     mutationFn: async (data) => {
       const task = await base44.entities.Task.create(data);
+      
       // Log activity
       await base44.entities.Activity.create({
         task_id: task.id,
@@ -153,6 +154,24 @@ export default function NewTask() {
         action: 'created',
         metadata: { title: data.title }
       });
+      
+      // Create notifications for all assignees
+      const assigneesToNotify = data.assignees || [];
+      for (const assigneeEmail of assigneesToNotify) {
+        if (assigneeEmail && assigneeEmail !== user?.email) {
+          await base44.entities.Notification.create({
+            user_email: assigneeEmail,
+            type: 'task_assigned',
+            title: 'New Task Assigned',
+            message: `You have been assigned to task: ${data.title}`,
+            task_id: task.id,
+            project_id: data.project_id,
+            actor_email: user?.email,
+            link: `/TaskDetail?id=${task.id}`
+          });
+        }
+      }
+      
       return task;
     },
     onSuccess: (task) => {

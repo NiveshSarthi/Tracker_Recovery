@@ -181,6 +181,20 @@ export default function EditTask() {
       for (const activity of activities) {
         await base44.entities.Activity.create(activity);
       }
+      
+      // Create notification if assignee changed
+      if (task.assignee_email !== data.assignee_email && data.assignee_email && data.assignee_email !== user?.email) {
+        await base44.entities.Notification.create({
+          user_email: data.assignee_email,
+          type: 'task_assigned',
+          title: 'Task Assigned to You',
+          message: `You have been assigned to task: ${task.title}`,
+          task_id: taskId,
+          project_id: task.project_id,
+          actor_email: user?.email,
+          link: `/TaskDetail?id=${taskId}`
+        });
+      }
     },
     onSuccess: () => {
       window.location.href = createPageUrl(`TaskDetail?id=${taskId}`);
