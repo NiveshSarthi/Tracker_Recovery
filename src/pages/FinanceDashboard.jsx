@@ -52,6 +52,11 @@ export default function FinanceDashboard() {
     queryFn: () => base44.entities.MarketingExpense.list('-created_date', 500),
   });
 
+  const { data: salaryRecords = [] } = useQuery({
+    queryKey: ['salary-records'],
+    queryFn: () => base44.entities.SalaryRecord.list('-month', 500),
+  });
+
   // Calculate key metrics
   const metrics = useMemo(() => {
     const today = new Date();
@@ -102,6 +107,10 @@ export default function FinanceDashboard() {
     const totalMarketingSpend = marketingExpenses.reduce((sum, m) => sum + toNum(m.spent_amount), 0);
     const marketingBudget = marketingExpenses.reduce((sum, m) => sum + toNum(m.allocated_budget), 0);
 
+    // Salary spend
+    const totalSalaryPaid = salaryRecords.filter(s => s.status === 'paid').reduce((sum, s) => sum + toNum(s.net_salary), 0);
+    const totalSalaryPending = salaryRecords.filter(s => s.status !== 'paid').reduce((sum, s) => sum + toNum(s.net_salary), 0);
+
     // Current balance (simplified - received - paid)
     const currentBalance = totalReceived - totalPaid;
 
@@ -120,10 +129,12 @@ export default function FinanceDashboard() {
       overduePayables: overduePayables.length,
       totalMarketingSpend,
       marketingBudget,
+      totalSalaryPaid,
+      totalSalaryPending,
       netCashFlow,
       forecastNext3Months: forecasts.slice(0, 3).reduce((sum, f) => sum + toNum(f.net_cashflow), 0)
     };
-  }, [receivables, payables, forecasts, marketingExpenses]);
+  }, [receivables, payables, forecasts, marketingExpenses, salaryRecords]);
 
   const isLoading = loadingReceivables || loadingPayables;
 
