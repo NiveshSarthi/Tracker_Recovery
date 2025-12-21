@@ -58,15 +58,21 @@ export default function FinanceDashboard() {
     const monthStart = startOfMonth(today);
     const monthEnd = endOfMonth(today);
 
+    // Helper to safely parse numbers
+    const toNum = (val) => {
+      const num = parseFloat(val);
+      return isNaN(num) ? 0 : num;
+    };
+
     // Total receivables
-    const totalReceivable = receivables.reduce((sum, r) => sum + (r.amount || 0), 0);
-    const totalReceived = receivables.reduce((sum, r) => sum + (r.received_amount || 0), 0);
-    const pendingReceivable = receivables.reduce((sum, r) => sum + (r.pending_amount || 0), 0);
+    const totalReceivable = receivables.reduce((sum, r) => sum + toNum(r.amount), 0);
+    const totalReceived = receivables.reduce((sum, r) => sum + toNum(r.received_amount), 0);
+    const pendingReceivable = receivables.reduce((sum, r) => sum + toNum(r.pending_amount), 0);
 
     // Total payables
-    const totalPayable = payables.reduce((sum, p) => sum + (p.amount || 0), 0);
-    const totalPaid = payables.reduce((sum, p) => sum + (p.paid_amount || 0), 0);
-    const pendingPayable = payables.reduce((sum, p) => sum + (p.pending_amount || 0), 0);
+    const totalPayable = payables.reduce((sum, p) => sum + toNum(p.amount), 0);
+    const totalPaid = payables.reduce((sum, p) => sum + toNum(p.paid_amount), 0);
+    const pendingPayable = payables.reduce((sum, p) => sum + toNum(p.pending_amount), 0);
 
     // Current month receivables
     const monthReceivables = receivables.filter(r => {
@@ -74,7 +80,7 @@ export default function FinanceDashboard() {
       const date = new Date(r.payment_date);
       return date >= monthStart && date <= monthEnd;
     });
-    const monthExpectedInflow = monthReceivables.reduce((sum, r) => sum + (r.amount || 0), 0);
+    const monthExpectedInflow = monthReceivables.reduce((sum, r) => sum + toNum(r.amount), 0);
 
     // Current month payables
     const monthPayables = payables.filter(p => {
@@ -82,7 +88,7 @@ export default function FinanceDashboard() {
       const date = new Date(p.due_date);
       return date >= monthStart && date <= monthEnd;
     });
-    const monthExpectedOutflow = monthPayables.reduce((sum, p) => sum + (p.amount || 0), 0);
+    const monthExpectedOutflow = monthPayables.reduce((sum, p) => sum + toNum(p.amount), 0);
 
     // Overdue amounts
     const overdueReceivables = receivables.filter(r => 
@@ -93,8 +99,8 @@ export default function FinanceDashboard() {
     );
 
     // Marketing spend
-    const totalMarketingSpend = marketingExpenses.reduce((sum, m) => sum + (m.spent_amount || 0), 0);
-    const marketingBudget = marketingExpenses.reduce((sum, m) => sum + (m.allocated_budget || 0), 0);
+    const totalMarketingSpend = marketingExpenses.reduce((sum, m) => sum + toNum(m.spent_amount), 0);
+    const marketingBudget = marketingExpenses.reduce((sum, m) => sum + toNum(m.allocated_budget), 0);
 
     // Current balance (simplified - received - paid)
     const currentBalance = totalReceived - totalPaid;
@@ -115,7 +121,7 @@ export default function FinanceDashboard() {
       totalMarketingSpend,
       marketingBudget,
       netCashFlow,
-      forecastNext3Months: forecasts.slice(0, 3).reduce((sum, f) => sum + (f.net_cashflow || 0), 0)
+      forecastNext3Months: forecasts.slice(0, 3).reduce((sum, f) => sum + toNum(f.net_cashflow), 0)
     };
   }, [receivables, payables, forecasts, marketingExpenses]);
 
