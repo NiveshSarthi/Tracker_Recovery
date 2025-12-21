@@ -47,6 +47,9 @@ export default function MarketingTaskCard({ task, onClick, onDelete }) {
   const isOverdue = task.due_date && isPast(new Date(task.due_date)) && !isToday(new Date(task.due_date));
   const isDueToday = task.due_date && isToday(new Date(task.due_date));
   const isPending = task.status !== 'closed' && (isOverdue || isDueToday);
+  
+  // Restrict delete for teamsocialscrapers@gmail.com
+  const canDelete = task.created_by !== 'teamsocialscrapers@gmail.com';
 
   return (
     <motion.div
@@ -80,7 +83,7 @@ export default function MarketingTaskCard({ task, onClick, onDelete }) {
               {isOverdue ? 'OVERDUE' : 'DUE TODAY'}
             </div>
           )}
-          {onDelete && (
+          {onDelete && canDelete && (
             <button
               onClick={(e) => {
                 e.stopPropagation();
