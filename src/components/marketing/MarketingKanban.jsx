@@ -102,7 +102,11 @@ export default function MarketingKanban({ tasks, onEditTask, user, refetch }) {
                                   rotate: snapshot.isDragging ? '2deg' : '0deg',
                                 }}
                               >
-                                <MarketingTaskCard task={task} onClick={() => onEditTask(task)} />
+                                <MarketingTaskCard 
+                                  task={task} 
+                                  onClick={() => onEditTask(task)} 
+                                  onDelete={handleDeleteTask}
+                                />
                               </div>
                             )}
                           </Draggable>
