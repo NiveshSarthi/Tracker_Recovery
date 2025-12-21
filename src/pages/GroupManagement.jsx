@@ -79,7 +79,7 @@ export default function GroupManagement() {
     queryKey: ['users'],
     queryFn: async () => {
       const allUsers = await base44.entities.User.list('-created_date', 1000);
-      return allUsers.filter(u => u.active !== false && u.status !== 'inactive');
+      return allUsers.filter(u => u.active !== false && u.status !== 'inactive' && u.status !== 'revoked');
     },
   });
 
@@ -93,24 +93,29 @@ export default function GroupManagement() {
     queryFn: () => base44.entities.Department.list('name'),
   });
 
-  // Combine users and accepted/pending invitations
+  // Combine users and accepted invitations only
   const allMembers = React.useMemo(() => {
     const members = [...users];
     invitations.forEach(inv => {
-      // If email not already in users list (avoid duplicates for accepted invites that became users)
-      // And ensure we include pending/accepted invites that might not be in User entity yet
-      if (!members.some(u => u.email === inv.email) && inv.status !== 'revoked') {
+      // Only include accepted invitations that haven't become users yet
+      if (!members.some(u => u.email === inv.email) && inv.status === 'accepted') {
         members.push({
           id: inv.id,
           email: inv.email,
           full_name: inv.full_name || inv.email,
           department_id: inv.department_id,
-          // Add a flag if needed, but for grouping we just need email and department
         });
       }
     });
     return members;
   }, [users, invitations]);
+
+  // Get active members for a group (filter out deleted/inactive users)
+  const getActiveMembers = (groupMembers) => {
+    if (!groupMembers) return [];
+    const activeMemberEmails = allMembers.map(m => m.email);
+    return groupMembers.filter(email => activeMemberEmails.includes(email));
+  };
 
   const createGroupMutation = useMutation({
     mutationFn: (data) => base44.entities.Group.create(data),
@@ -138,11 +143,13 @@ export default function GroupManagement() {
   const handleOpenDialog = (group = null) => {
     if (group) {
       setEditingGroup(group);
+      // Filter out inactive members when opening for edit
+      const activeGroupMembers = getActiveMembers(group.members || []);
       setFormData({
         name: group.name || '',
         description: group.description || '',
         color: group.color || '#6366F1',
-        members: group.members || []
+        members: activeGroupMembers
       });
     } else {
       setEditingGroup(null);
@@ -285,7 +292,7 @@ export default function GroupManagement() {
                   <TableCell>
                     <div className="flex items-center gap-2">
                       <div className="flex -space-x-2">
-                        {(group.members || []).slice(0, 3).map((email, i) => (
+                        {getActiveMembers(group.members).slice(0, 3).map((email, i) => (
                           <Avatar key={i} className="w-7 h-7 border-2 border-white">
                             <AvatarFallback className="text-[10px] bg-slate-100 text-slate-600">
                               {email.slice(0, 2).toUpperCase()}
@@ -294,7 +301,7 @@ export default function GroupManagement() {
                         ))}
                       </div>
                       <span className="text-sm text-slate-500">
-                        {(group.members || []).length} member{(group.members || []).length !== 1 ? 's' : ''}
+                        {getActiveMembers(group.members).length} member{getActiveMembers(group.members).length !== 1 ? 's' : ''}
                       </span>
                     </div>
                   </TableCell>
