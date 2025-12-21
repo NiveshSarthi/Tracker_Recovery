@@ -7,7 +7,9 @@ const PermissionsContext = createContext(null);
 export const MODULES = [
   'project', 'tasks', 'subtasks', 'sprints', 'calendar', 
   'dashboard', 'comments', 'gantt', 'time_tracking', 
-  'worklog', 'backlog', 'reports', 'files', 'users', 'groups'
+  'worklog', 'backlog', 'reports', 'files', 'users', 'groups',
+  'finance_dashboard', 'receivables', 'payables', 'cash_flow',
+  'financial_reports', 'marketing_expenses', 'salary_management'
 ];
 
 export const ACTIONS = ['create', 'read', 'update', 'delete', 'assign'];
@@ -53,7 +55,14 @@ export const DEFAULT_ROLES = {
       reports: { create: true, read: true, update: false, delete: false, assign: false },
       files: { create: true, read: true, update: true, delete: true, assign: false },
       users: { create: false, read: true, update: false, delete: false, assign: true },
-      groups: { create: true, read: true, update: true, delete: true, assign: true }
+      groups: { create: true, read: true, update: true, delete: true, assign: true },
+      finance_dashboard: { create: false, read: false, update: false, delete: false, assign: false },
+      receivables: { create: false, read: false, update: false, delete: false, assign: false },
+      payables: { create: false, read: false, update: false, delete: false, assign: false },
+      cash_flow: { create: false, read: false, update: false, delete: false, assign: false },
+      financial_reports: { create: false, read: false, update: false, delete: false, assign: false },
+      marketing_expenses: { create: false, read: false, update: false, delete: false, assign: false },
+      salary_management: { create: false, read: false, update: false, delete: false, assign: false }
     }
   },
   team_member: {
@@ -76,7 +85,14 @@ export const DEFAULT_ROLES = {
       reports: { create: false, read: true, update: false, delete: false, assign: false },
       files: { create: true, read: true, update: false, delete: false, assign: false },
       users: { create: false, read: false, update: false, delete: false, assign: false },
-      groups: { create: false, read: true, update: false, delete: false, assign: false }
+      groups: { create: false, read: true, update: false, delete: false, assign: false },
+      finance_dashboard: { create: false, read: false, update: false, delete: false, assign: false },
+      receivables: { create: false, read: false, update: false, delete: false, assign: false },
+      payables: { create: false, read: false, update: false, delete: false, assign: false },
+      cash_flow: { create: false, read: false, update: false, delete: false, assign: false },
+      financial_reports: { create: false, read: false, update: false, delete: false, assign: false },
+      marketing_expenses: { create: false, read: false, update: false, delete: false, assign: false },
+      salary_management: { create: false, read: false, update: false, delete: false, assign: false }
     }
   },
   client: {
@@ -100,7 +116,14 @@ export const DEFAULT_ROLES = {
       reports: { create: false, read: true, update: false, delete: false, assign: false },
       files: { create: false, read: true, update: false, delete: false, assign: false },
       users: { create: false, read: false, update: false, delete: false, assign: false },
-      groups: { create: false, read: false, update: false, delete: false, assign: false }
+      groups: { create: false, read: false, update: false, delete: false, assign: false },
+      finance_dashboard: { create: false, read: false, update: false, delete: false, assign: false },
+      receivables: { create: false, read: false, update: false, delete: false, assign: false },
+      payables: { create: false, read: false, update: false, delete: false, assign: false },
+      cash_flow: { create: false, read: false, update: false, delete: false, assign: false },
+      financial_reports: { create: false, read: false, update: false, delete: false, assign: false },
+      marketing_expenses: { create: false, read: false, update: false, delete: false, assign: false },
+      salary_management: { create: false, read: false, update: false, delete: false, assign: false }
     }
   }
 };
