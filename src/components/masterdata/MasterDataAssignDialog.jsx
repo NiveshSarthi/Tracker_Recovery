@@ -21,6 +21,7 @@ import {
 } from '@/components/ui/select';
 import { Loader2, UserCheck } from 'lucide-react';
 import { toast } from 'sonner';
+import { sendAssignmentNotification, MODULES } from '@/components/utils/notificationService';
 
 export default function MasterDataAssignDialog({
   open,
@@ -78,15 +79,16 @@ export default function MasterDataAssignDialog({
           }
         });
 
-        // Create notification for assigned user
-        await base44.entities.Notification.create({
-          user_email: assignTo,
-          type: 'task_assigned',
-          title: 'New Inventory Lead Assigned',
-          message: `${user?.full_name || user?.email} assigned you a lead from Inventory Bucket${notes ? ': ' + notes : ''}`,
-          actor_email: user?.email,
-          read: false,
-          link: '/master-data'
+        // Send notification using global service
+        await sendAssignmentNotification({
+          assignedTo: assignTo,
+          assignedBy: user?.email,
+          assignedByName: user?.full_name || user?.email,
+          module: MODULES.MASTER_DATA,
+          itemName: 'Inventory Lead',
+          itemId: rowId,
+          link: '/master-data',
+          description: notes
         });
       }
 
