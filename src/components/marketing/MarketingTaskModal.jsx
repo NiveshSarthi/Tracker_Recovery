@@ -107,6 +107,9 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
         full_name: inv.full_name || inv.email?.split('@')[0],
         department_id: inv.department_id,
         role_id: inv.role_id,
+        role: inv.role || 'user',
+        active: true,
+        status: 'active'
       }))
   ];
 
