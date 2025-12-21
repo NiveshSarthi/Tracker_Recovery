@@ -40,6 +40,7 @@ import {
 } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
+import { notifyMultipleAssignees, MODULES } from '@/components/utils/notificationService';
 
 export default function NewTask() {
   const urlParams = new URLSearchParams(window.location.search);
@@ -155,21 +156,17 @@ export default function NewTask() {
         metadata: { title: data.title }
       });
       
-      // Create notifications for all assignees
-      const assigneesToNotify = data.assignees || [];
-      for (const assigneeEmail of assigneesToNotify) {
-        if (assigneeEmail && assigneeEmail !== user?.email) {
-          await base44.entities.Notification.create({
-            user_email: assigneeEmail,
-            type: 'task_assigned',
-            title: 'New Task Assigned',
-            message: `You have been assigned to task: ${data.title}`,
-            task_id: task.id,
-            project_id: data.project_id,
-            actor_email: user?.email,
-            link: `/TaskDetail?id=${task.id}`
-          });
-        }
+      // Send assignment notifications to all assignees
+      if (data.assignees && data.assignees.length > 0) {
+        await notifyMultipleAssignees({
+          assignees: data.assignees,
+          assignedBy: user?.email,
+          assignedByName: user?.full_name || user?.email,
+          module: MODULES.TASK,
+          itemName: data.title,
+          itemId: task.id,
+          link: `/TaskDetail?id=${task.id}`
+        });
       }
       
       return task;
