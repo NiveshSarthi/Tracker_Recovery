@@ -115,10 +115,10 @@ export default function RoleManagement() {
       });
       return role;
     },
-    onSuccess: () => {
+    onSuccess: (updatedRole) => {
       queryClient.invalidateQueries({ queryKey: ['roles'] });
       setEditingRole(null);
-      setSelectedRole(null);
+      setSelectedRole(updatedRole);
       resetForm();
     },
   });
