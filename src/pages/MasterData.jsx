@@ -148,28 +148,37 @@ export default function MasterData() {
     }
 
     // Apply date filters
-    if (dateFilters.dateField !== 'all' && (dateFilters.startDate || dateFilters.endDate)) {
+    if (dateFilters.dateField && dateFilters.dateField !== 'all' && (dateFilters.startDate || dateFilters.endDate)) {
       data = data.filter(d => {
         const dateValue = d[dateFilters.dateField];
         if (!dateValue) return false;
         
-        const recordDate = new Date(dateValue);
-        const start = dateFilters.startDate ? new Date(dateFilters.startDate) : null;
-        const end = dateFilters.endDate ? new Date(dateFilters.endDate) : null;
-        
-        if (start && end) {
-          return recordDate >= start && recordDate <= end;
-        } else if (start) {
-          return recordDate >= start;
-        } else if (end) {
-          return recordDate <= end;
+        try {
+          const recordDate = new Date(dateValue);
+          const start = dateFilters.startDate ? new Date(dateFilters.startDate) : null;
+          const end = dateFilters.endDate ? new Date(dateFilters.endDate) : null;
+          
+          // Set end date to end of day for inclusive filtering
+          if (end) {
+            end.setHours(23, 59, 59, 999);
+          }
+          
+          if (start && end) {
+            return recordDate >= start && recordDate <= end;
+          } else if (start) {
+            return recordDate >= start;
+          } else if (end) {
+            return recordDate <= end;
+          }
+        } catch (e) {
+          return false;
         }
         return true;
       });
     }
 
     return data;
-  }, [visibleData, activeTab, searchQuery, filters, user]);
+  }, [visibleData, activeTab, searchQuery, filters, dateFilters, user]);
 
   const stats = useMemo(() => {
     const total = masterData.length;
