@@ -1,0 +1,326 @@
+import React, { useState } from 'react';
+import { base44 } from '@/api/base44Client';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { format } from 'date-fns';
+import {
+  Plus,
+  TrendingUp,
+  Calendar,
+  DollarSign,
+  Filter,
+  Download,
+  Edit,
+  Trash2
+} from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+
+export default function Receivables() {
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [editingItem, setEditingItem] = useState(null);
+  const [formData, setFormData] = useState({
+    category: 'booking',
+    amount: '',
+    payment_date: '',
+    status: 'pending',
+    notes: ''
+  });
+
+  const queryClient = useQueryClient();
+
+  const { data: receivables = [] } = useQuery({
+    queryKey: ['receivables'],
+    queryFn: () => base44.entities.PaymentReceivable.list('-payment_date', 1000),
+  });
+
+  const { data: projects = [] } = useQuery({
+    queryKey: ['re-projects'],
+    queryFn: () => base44.entities.REProject.list('name', 500),
+  });
+
+  const createMutation = useMutation({
+    mutationFn: (data) => base44.entities.PaymentReceivable.create({
+      ...data,
+      pending_amount: data.amount - (data.received_amount || 0)
+    }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['receivables'] });
+      setDialogOpen(false);
+      resetForm();
+    },
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: ({ id, data }) => base44.entities.PaymentReceivable.update(id, {
+      ...data,
+      pending_amount: data.amount - (data.received_amount || 0)
+    }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['receivables'] });
+      setDialogOpen(false);
+      resetForm();
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id) => base44.entities.PaymentReceivable.delete(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['receivables'] });
+    },
+  });
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (editingItem) {
+      updateMutation.mutate({ id: editingItem.id, data: formData });
+    } else {
+      createMutation.mutate(formData);
+    }
+  };
+
+  const handleEdit = (item) => {
+    setEditingItem(item);
+    setFormData(item);
+    setDialogOpen(true);
+  };
+
+  const resetForm = () => {
+    setFormData({
+      category: 'booking',
+      amount: '',
+      payment_date: '',
+      status: 'pending',
+      notes: ''
+    });
+    setEditingItem(null);
+  };
+
+  const totalAmount = receivables.reduce((sum, r) => sum + (r.amount || 0), 0);
+  const totalReceived = receivables.reduce((sum, r) => sum + (r.received_amount || 0), 0);
+  const totalPending = receivables.reduce((sum, r) => sum + (r.pending_amount || 0), 0);
+
+  const getStatusColor = (status) => {
+    switch (status) {
+      case 'received': return 'bg-green-100 text-green-700';
+      case 'pending': return 'bg-yellow-100 text-yellow-700';
+      case 'overdue': return 'bg-red-100 text-red-700';
+      case 'partial': return 'bg-blue-100 text-blue-700';
+      default: return 'bg-gray-100 text-gray-700';
+    }
+  };
+
+  return (
+    <div className="p-6 lg:p-8 space-y-6">
+      <div className="flex justify-between items-center">
+        <div>
+          <h1 className="text-3xl font-bold text-slate-900 flex items-center gap-3">
+            <TrendingUp className="w-8 h-8 text-green-600" />
+            Receivables
+          </h1>
+          <p className="text-slate-600 mt-1">Manage incoming payments and revenue</p>
+        </div>
+        <Dialog open={dialogOpen} onOpenChange={(open) => {
+          setDialogOpen(open);
+          if (!open) resetForm();
+        }}>
+          <DialogTrigger asChild>
+            <Button className="bg-green-600 hover:bg-green-700">
+              <Plus className="w-4 h-4 mr-2" />
+              Add Receivable
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="max-w-2xl">
+            <DialogHeader>
+              <DialogTitle>{editingItem ? 'Edit' : 'Add'} Receivable</DialogTitle>
+            </DialogHeader>
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Category</Label>
+                  <Select value={formData.category} onValueChange={(val) => setFormData({...formData, category: val})}>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="booking">Booking</SelectItem>
+                      <SelectItem value="installment">Installment</SelectItem>
+                      <SelectItem value="commission">Commission</SelectItem>
+                      <SelectItem value="brokerage">Brokerage</SelectItem>
+                      <SelectItem value="refund">Refund</SelectItem>
+                      <SelectItem value="advance">Advance</SelectItem>
+                      <SelectItem value="other">Other</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Amount</Label>
+                  <Input
+                    type="number"
+                    value={formData.amount}
+                    onChange={(e) => setFormData({...formData, amount: parseFloat(e.target.value)})}
+                    required
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Payment Date</Label>
+                  <Input
+                    type="date"
+                    value={formData.payment_date}
+                    onChange={(e) => setFormData({...formData, payment_date: e.target.value})}
+                    required
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Status</Label>
+                  <Select value={formData.status} onValueChange={(val) => setFormData({...formData, status: val})}>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="pending">Pending</SelectItem>
+                      <SelectItem value="partial">Partial</SelectItem>
+                      <SelectItem value="received">Received</SelectItem>
+                      <SelectItem value="overdue">Overdue</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label>Notes</Label>
+                <Textarea
+                  value={formData.notes}
+                  onChange={(e) => setFormData({...formData, notes: e.target.value})}
+                  rows={3}
+                />
+              </div>
+
+              <div className="flex justify-end gap-2">
+                <Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>
+                  Cancel
+                </Button>
+                <Button type="submit" className="bg-green-600 hover:bg-green-700">
+                  {editingItem ? 'Update' : 'Create'}
+                </Button>
+              </div>
+            </form>
+          </DialogContent>
+        </Dialog>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <Card>
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-slate-600">Total Amount</p>
+                <p className="text-2xl font-bold text-slate-900">₹{(totalAmount / 100000).toFixed(2)}L</p>
+              </div>
+              <DollarSign className="w-8 h-8 text-blue-600" />
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-slate-600">Total Received</p>
+                <p className="text-2xl font-bold text-green-600">₹{(totalReceived / 100000).toFixed(2)}L</p>
+              </div>
+              <TrendingUp className="w-8 h-8 text-green-600" />
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-slate-600">Pending</p>
+                <p className="text-2xl font-bold text-orange-600">₹{(totalPending / 100000).toFixed(2)}L</p>
+              </div>
+              <Calendar className="w-8 h-8 text-orange-600" />
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>All Receivables</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Date</TableHead>
+                <TableHead>Category</TableHead>
+                <TableHead>Amount</TableHead>
+                <TableHead>Received</TableHead>
+                <TableHead>Pending</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {receivables.map((item) => (
+                <TableRow key={item.id}>
+                  <TableCell>{item.payment_date ? format(new Date(item.payment_date), 'MMM dd, yyyy') : '-'}</TableCell>
+                  <TableCell className="capitalize">{item.category?.replace('_', ' ')}</TableCell>
+                  <TableCell>₹{(item.amount || 0).toLocaleString()}</TableCell>
+                  <TableCell>₹{(item.received_amount || 0).toLocaleString()}</TableCell>
+                  <TableCell>₹{(item.pending_amount || 0).toLocaleString()}</TableCell>
+                  <TableCell>
+                    <Badge className={getStatusColor(item.status)}>
+                      {item.status}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex gap-2">
+                      <Button variant="ghost" size="icon" onClick={() => handleEdit(item)}>
+                        <Edit className="w-4 h-4" />
+                      </Button>
+                      <Button variant="ghost" size="icon" onClick={() => deleteMutation.mutate(item.id)}>
+                        <Trash2 className="w-4 h-4 text-red-600" />
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

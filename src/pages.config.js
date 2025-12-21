@@ -45,6 +45,10 @@ import Team from './pages/Team';
 import TeamTasks from './pages/TeamTasks';
 import UserManagement from './pages/UserManagement';
 import FinanceDashboard from './pages/FinanceDashboard';
+import Receivables from './pages/Receivables';
+import Payables from './pages/Payables';
+import CashFlowForecast from './pages/CashFlowForecast';
+import FinancialReports from './pages/FinancialReports';
 import __Layout from './Layout.jsx';
 
 
@@ -96,6 +100,10 @@ export const PAGES = {
     "TeamTasks": TeamTasks,
     "UserManagement": UserManagement,
     "FinanceDashboard": FinanceDashboard,
+    "Receivables": Receivables,
+    "Payables": Payables,
+    "CashFlowForecast": CashFlowForecast,
+    "FinancialReports": FinancialReports,
 }
 
 export const pagesConfig = {
