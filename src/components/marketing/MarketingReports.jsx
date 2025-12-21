@@ -35,6 +35,18 @@ const TYPE_LABELS = {
   other: 'Other'
 };
 
+const STATUS_LABELS = {
+  editing: 'Editing',
+  review: 'Internal Review',
+  revision: 'Revision Required',
+  compliance: 'Compliance Review',
+  compliance_revision: 'Legal Fix Required',
+  approved: 'Publishing Queue',
+  published: 'Published',
+  tracking: 'Analytics Tracking',
+  closed: 'Completed'
+};
+
 export default function MarketingReports({ tasks = [], users = [], departments = [] }) {
   const [reportType, setReportType] = useState('production');
   const [dateRange, setDateRange] = useState('month');
@@ -45,6 +57,7 @@ export default function MarketingReports({ tasks = [], users = [], departments =
   const [selectedPlatform, setSelectedPlatform] = useState('all');
   const [selectedMember, setSelectedMember] = useState('all');
   const [selectedStatus, setSelectedStatus] = useState('all');
+  const [stuckThreshold, setStuckThreshold] = useState(3); // Days threshold for "stuck" tasks
 
   // Get date range boundaries
   const getDateRange = () => {
@@ -299,6 +312,68 @@ export default function MarketingReports({ tasks = [], users = [], departments =
       completionRate: stats.total > 0 ? Math.round((stats.completed / stats.total) * 100) : 0
     }));
   }, [filteredTasks]);
+
+  // Stage Tracking Data - Days stuck at current stage
+  const stageTrackingData = useMemo(() => {
+    return filteredTasks
+      .filter(task => task.status !== 'closed') // Only active tasks
+      .map(task => {
+        const assignee = users.find(u => u.email === task.assignee_email);
+        const updatedDate = parseISO(task.updated_date);
+        const now = new Date();
+        const daysAtStage = differenceInDays(now, updatedDate);
+        
+        // Determine who owns this stage
+        let currentOwner = task.assignee_email;
+        if (task.status === 'review') currentOwner = task.reviewer_email;
+        if (task.status === 'compliance' || task.status === 'compliance_revision') currentOwner = task.compliance_email;
+        if (task.status === 'approved') currentOwner = task.publisher_email;
+        if (task.status === 'published' || task.status === 'tracking') currentOwner = task.analytics_email;
+
+        const owner = users.find(u => u.email === currentOwner);
+        const isStuck = daysAtStage >= stuckThreshold;
+
+        return {
+          ...task,
+          assigneeName: assignee?.full_name || task.assignee_email || 'Unassigned',
+          currentStage: STATUS_LABELS[task.status] || task.status,
+          daysAtStage,
+          isStuck,
+          currentOwnerName: owner?.full_name || currentOwner || 'Unassigned',
+          lastUpdated: format(updatedDate, 'MMM d, yyyy')
+        };
+      })
+      .sort((a, b) => b.daysAtStage - a.daysAtStage); // Sort by most stuck first
+  }, [filteredTasks, users, stuckThreshold]);
+
+  // Stage-wise bottleneck analysis
+  const stageBottlenecks = useMemo(() => {
+    const stageStats = {};
+
+    stageTrackingData.forEach(task => {
+      const stage = task.status;
+      if (!stageStats[stage]) {
+        stageStats[stage] = {
+          stage: STATUS_LABELS[stage] || stage,
+          totalTasks: 0,
+          stuckTasks: 0,
+          avgDays: 0,
+          totalDays: 0,
+          maxDays: 0
+        };
+      }
+
+      stageStats[stage].totalTasks++;
+      stageStats[stage].totalDays += task.daysAtStage;
+      if (task.isStuck) stageStats[stage].stuckTasks++;
+      if (task.daysAtStage > stageStats[stage].maxDays) stageStats[stage].maxDays = task.daysAtStage;
+    });
+
+    return Object.values(stageStats).map(stat => ({
+      ...stat,
+      avgDays: stat.totalTasks > 0 ? (stat.totalDays / stat.totalTasks).toFixed(1) : 0
+    })).sort((a, b) => b.stuckTasks - a.stuckTasks);
+  }, [stageTrackingData]);
 
   // Export to PDF
   const exportToPDF = () => {
@@ -593,6 +668,10 @@ export default function MarketingReports({ tasks = [], users = [], departments =
       {/* Report Tabs */}
       <Tabs value={reportType} onValueChange={setReportType}>
         <TabsList className="bg-white border shadow-sm">
+          <TabsTrigger value="workflow">
+            <TrendingUp className="w-4 h-4 mr-2" />
+            Workflow Tracking
+          </TabsTrigger>
           <TabsTrigger value="production">
             <FileText className="w-4 h-4 mr-2" />
             Content Production
@@ -610,6 +689,172 @@ export default function MarketingReports({ tasks = [], users = [], departments =
             Campaign Report
           </TabsTrigger>
         </TabsList>
+
+        <TabsContent value="workflow" className="mt-6">
+          {/* Stuck Threshold Control */}
+          <Card className="mb-6 bg-amber-50 border-amber-200">
+            <CardContent className="p-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="font-medium text-amber-900">Stuck Task Threshold</p>
+                  <p className="text-sm text-amber-700">Tasks at the same stage for this many days are marked as stuck</p>
+                </div>
+                <div className="flex items-center gap-3">
+                  <Input
+                    type="number"
+                    min="1"
+                    max="30"
+                    value={stuckThreshold}
+                    onChange={(e) => setStuckThreshold(parseInt(e.target.value) || 3)}
+                    className="w-20 bg-white"
+                  />
+                  <span className="text-sm font-medium text-amber-900">days</span>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Stage Bottlenecks */}
+          <Card className="mb-6">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <BarChart3 className="w-5 h-5 text-orange-600" />
+                Workflow Bottlenecks - Stage Analysis
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Stage</TableHead>
+                    <TableHead>Total Tasks</TableHead>
+                    <TableHead>Stuck Tasks</TableHead>
+                    <TableHead>Avg Days at Stage</TableHead>
+                    <TableHead>Max Days</TableHead>
+                    <TableHead>Risk Level</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {stageBottlenecks.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={6} className="text-center text-slate-500">
+                        No active tasks found
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    stageBottlenecks.map((stage, idx) => {
+                      const riskLevel = stage.stuckTasks > 3 ? 'high' : stage.stuckTasks > 1 ? 'medium' : 'low';
+                      return (
+                        <TableRow key={stage.stage || idx}>
+                          <TableCell className="font-medium">{stage.stage}</TableCell>
+                          <TableCell>{stage.totalTasks}</TableCell>
+                          <TableCell>
+                            {stage.stuckTasks > 0 ? (
+                              <Badge className="bg-red-100 text-red-700">
+                                {stage.stuckTasks} stuck
+                              </Badge>
+                            ) : (
+                              <span className="text-slate-500">0</span>
+                            )}
+                          </TableCell>
+                          <TableCell className="font-semibold">{stage.avgDays} days</TableCell>
+                          <TableCell>{stage.maxDays} days</TableCell>
+                          <TableCell>
+                            <Badge className={cn(
+                              riskLevel === 'high' && 'bg-red-100 text-red-700',
+                              riskLevel === 'medium' && 'bg-orange-100 text-orange-700',
+                              riskLevel === 'low' && 'bg-green-100 text-green-700'
+                            )}>
+                              {riskLevel === 'high' && '🔴 High Risk'}
+                              {riskLevel === 'medium' && '🟡 Medium Risk'}
+                              {riskLevel === 'low' && '🟢 Low Risk'}
+                            </Badge>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })
+                  )}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+
+          {/* Detailed Stage Tracking */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <CalendarIcon className="w-5 h-5 text-indigo-600" />
+                Task Stage Tracking - Days Stuck Analysis
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Campaign</TableHead>
+                    <TableHead>Content Type</TableHead>
+                    <TableHead>Current Stage</TableHead>
+                    <TableHead>Days at Stage</TableHead>
+                    <TableHead>Last Updated</TableHead>
+                    <TableHead>Current Owner</TableHead>
+                    <TableHead>Status</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {stageTrackingData.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={7} className="text-center text-slate-500">
+                        No active tasks found
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    stageTrackingData.map((task, idx) => (
+                      <TableRow key={task.id || idx} className={cn(task.isStuck && 'bg-red-50')}>
+                        <TableCell className="font-medium">{task.campaign_name}</TableCell>
+                        <TableCell>{TYPE_LABELS[task.task_type] || task.task_type}</TableCell>
+                        <TableCell>
+                          <Badge variant="outline" className="font-medium">
+                            {task.currentStage}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex items-center gap-2">
+                            <span className={cn(
+                              "font-bold text-lg",
+                              task.daysAtStage >= stuckThreshold && "text-red-600",
+                              task.daysAtStage < stuckThreshold && task.daysAtStage >= Math.floor(stuckThreshold / 2) && "text-orange-600",
+                              task.daysAtStage < Math.floor(stuckThreshold / 2) && "text-green-600"
+                            )}>
+                              {task.daysAtStage}
+                            </span>
+                            <span className="text-sm text-slate-500">days</span>
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-sm text-slate-600">{task.lastUpdated}</TableCell>
+                        <TableCell>{task.currentOwnerName}</TableCell>
+                        <TableCell>
+                          {task.isStuck ? (
+                            <Badge className="bg-red-600 text-white animate-pulse">
+                              ⚠️ STUCK
+                            </Badge>
+                          ) : task.daysAtStage >= Math.floor(stuckThreshold / 2) ? (
+                            <Badge className="bg-orange-100 text-orange-700">
+                              ⚡ At Risk
+                            </Badge>
+                          ) : (
+                            <Badge className="bg-green-100 text-green-700">
+                              ✓ On Track
+                            </Badge>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+        </TabsContent>
 
         <TabsContent value="production" className="mt-6">
           <Card>
