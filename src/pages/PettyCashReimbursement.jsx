@@ -241,6 +241,20 @@ export default function PettyCashReimbursement() {
               <DialogTitle>Submit Reimbursement Request</DialogTitle>
             </DialogHeader>
             <form onSubmit={handleSubmit} className="space-y-4">
+              <div className="flex justify-end mb-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleAISuggest}
+                  disabled={aiSuggesting || !formData.purpose}
+                  className="gap-2"
+                >
+                  <Sparkles className="w-4 h-4" />
+                  {aiSuggesting ? 'AI Analyzing...' : 'AI Suggest Categories'}
+                </Button>
+              </div>
+
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label>Amount *</Label>

@@ -10,7 +10,8 @@ import {
   CreditCard,
   Edit,
   Trash2,
-  Repeat
+  Repeat,
+  Sparkles
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -47,6 +48,7 @@ export default function Payables() {
   const { can } = usePermissions();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
+  const [aiSuggesting, setAiSuggesting] = useState(false);
   const [formData, setFormData] = useState({
     category: 'operational',
     amount: '',
@@ -129,6 +131,36 @@ export default function Payables() {
     setDialogOpen(true);
   };
 
+  const handleAISuggest = async () => {
+    if (!formData.vendor_name && !formData.notes) return;
+    
+    setAiSuggesting(true);
+    try {
+      const { data } = await base44.functions.invoke('autoCategorizeTran', {
+        transaction_type: 'payable',
+        vendor_name: formData.vendor_name,
+        description: formData.notes,
+        amount: formData.amount
+      });
+
+      if (data.success && data.suggestions) {
+        const suggestions = data.suggestions;
+        setFormData(prev => ({
+          ...prev,
+          category: suggestions.category || prev.category,
+          subcategory: suggestions.subcategory || prev.subcategory,
+          department: suggestions.department || prev.department,
+          is_recurring: suggestions.is_recurring ?? prev.is_recurring,
+          recurring_frequency: suggestions.recurring_frequency || prev.recurring_frequency
+        }));
+      }
+    } catch (error) {
+      console.error('AI suggestion failed:', error);
+    } finally {
+      setAiSuggesting(false);
+    }
+  };
+
   const resetForm = () => {
     setFormData({
       category: 'operational',
@@ -185,6 +217,20 @@ export default function Payables() {
               <DialogTitle>{editingItem ? 'Edit' : 'Add'} Payable</DialogTitle>
             </DialogHeader>
             <form onSubmit={handleSubmit} className="space-y-4">
+              <div className="flex justify-end mb-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleAISuggest}
+                  disabled={aiSuggesting || (!formData.vendor_name && !formData.notes)}
+                  className="gap-2"
+                >
+                  <Sparkles className="w-4 h-4" />
+                  {aiSuggesting ? 'AI Analyzing...' : 'AI Suggest Categories'}
+                </Button>
+              </div>
+
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label>Category</Label>
@@ -210,6 +256,25 @@ export default function Payables() {
                   <Input
                     value={formData.vendor_name}
                     onChange={(e) => setFormData({...formData, vendor_name: e.target.value})}
+                    placeholder="Enter vendor name for AI suggestions"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Subcategory</Label>
+                  <Input
+                    value={formData.subcategory || ''}
+                    onChange={(e) => setFormData({...formData, subcategory: e.target.value})}
+                    placeholder="Specific expense type"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Department</Label>
+                  <Input
+                    value={formData.department || ''}
+                    onChange={(e) => setFormData({...formData, department: e.target.value})}
+                    placeholder="Department/team"
                   />
                 </div>
 

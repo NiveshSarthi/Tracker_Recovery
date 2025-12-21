@@ -196,6 +196,20 @@ export default function MarketingExpenses() {
               <DialogTitle>{editingItem ? 'Edit' : 'Add'} Campaign</DialogTitle>
             </DialogHeader>
             <form onSubmit={handleSubmit} className="space-y-4">
+              <div className="flex justify-end mb-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleAISuggest}
+                  disabled={aiSuggesting || !formData.campaign_name}
+                  className="gap-2"
+                >
+                  <Sparkles className="w-4 h-4" />
+                  {aiSuggesting ? 'AI Analyzing...' : 'AI Suggest Platform & Type'}
+                </Button>
+              </div>
+
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2 col-span-2">
                   <Label>Campaign Name</Label>
@@ -203,6 +217,7 @@ export default function MarketingExpenses() {
                     value={formData.campaign_name}
                     onChange={(e) => setFormData({...formData, campaign_name: e.target.value})}
                     required
+                    placeholder="Enter campaign name for AI suggestions"
                   />
                 </div>
 
