@@ -373,10 +373,6 @@ export default function PettyCashReimbursement() {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!formData.receipt_url && formData.receipt_urls.length === 0) {
-      toast.error('Receipt upload is mandatory');
-      return;
-    }
     createMutation.mutate(formData);
   };
 
@@ -542,7 +538,7 @@ export default function PettyCashReimbursement() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label>Receipt Upload * {ocrExtracting && <span className="text-sm text-indigo-600">(Extracting data...)</span>}</Label>
+                  <Label>Receipt Upload (Optional) {ocrExtracting && <span className="text-sm text-indigo-600">(Extracting data...)</span>}</Label>
                   <Input
                     type="file"
                     onChange={handleFileUpload}
