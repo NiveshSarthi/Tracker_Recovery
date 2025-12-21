@@ -107,6 +107,10 @@ export default function FinanceDashboard() {
     const monthSalaries = salaryRecords.filter(s => s.month === currentMonthStr && s.status !== 'paid');
     monthExpectedOutflow += monthSalaries.reduce((sum, s) => sum + toNum(s.net_salary), 0);
 
+    // Add approved petty cash reimbursements to outflow
+    const pettyCashApproved = pettyCash.filter(p => p.status === 'approved');
+    monthExpectedOutflow += pettyCashApproved.reduce((sum, p) => sum + toNum(p.amount), 0);
+
     // Overdue amounts
     const overdueReceivables = receivables.filter(r => 
       r.status === 'overdue' || (r.payment_date && new Date(r.payment_date) < today && r.status === 'pending')
