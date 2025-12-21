@@ -198,9 +198,9 @@ export default function CashFlowForecast() {
         </Dialog>
       </div>
 
-      <Card>
+      <Card className="bg-white/10 backdrop-blur-md border-white/20">
         <CardHeader>
-          <CardTitle>Monthly Forecasts</CardTitle>
+          <CardTitle className="text-white">Monthly Forecasts</CardTitle>
         </CardHeader>
         <CardContent>
           <Table>

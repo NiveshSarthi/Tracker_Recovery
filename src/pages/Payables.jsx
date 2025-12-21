@@ -193,14 +193,16 @@ export default function Payables() {
   };
 
   return (
-    <div className="p-6 lg:p-8 space-y-6">
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-red-900 to-rose-900 p-6 lg:p-8 space-y-6">
       <div className="flex justify-between items-center">
         <div>
-          <h1 className="text-3xl font-bold text-slate-900 flex items-center gap-3">
-            <TrendingDown className="w-8 h-8 text-red-600" />
+          <h1 className="text-4xl font-bold text-white flex items-center gap-3">
+            <div className="p-2 bg-gradient-to-br from-red-500 to-rose-600 rounded-xl">
+              <TrendingDown className="w-8 h-8 text-white" />
+            </div>
             Payables
           </h1>
-          <p className="text-slate-600 mt-1">Manage outgoing payments and expenses</p>
+          <p className="text-red-200 mt-2">Manage outgoing payments and expenses</p>
         </div>
         <Dialog open={dialogOpen} onOpenChange={(open) => {
           setDialogOpen(open);
@@ -391,46 +393,52 @@ export default function Payables() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Card>
+        <Card className="bg-gradient-to-br from-indigo-500 via-purple-600 to-pink-600 text-white border-0 shadow-2xl hover:scale-105 transition-transform">
           <CardContent className="p-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-slate-600">Total Amount</p>
-                <p className="text-2xl font-bold text-slate-900">₹{(totalAmount / 100000).toFixed(2)}L</p>
+                <p className="text-sm text-indigo-100 font-medium">Total Amount</p>
+                <p className="text-4xl font-black">₹{(totalAmount / 100000).toFixed(2)}L</p>
               </div>
-              <CreditCard className="w-8 h-8 text-blue-600" />
+              <div className="p-3 bg-white/20 rounded-lg backdrop-blur-sm">
+                <CreditCard className="w-8 h-8 text-white" />
+              </div>
             </div>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="bg-gradient-to-br from-green-500 via-emerald-600 to-teal-600 text-white border-0 shadow-2xl hover:scale-105 transition-transform">
           <CardContent className="p-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-slate-600">Total Paid</p>
-                <p className="text-2xl font-bold text-green-600">₹{(totalPaid / 100000).toFixed(2)}L</p>
+                <p className="text-sm text-green-100 font-medium">Total Paid</p>
+                <p className="text-4xl font-black">₹{(totalPaid / 100000).toFixed(2)}L</p>
               </div>
-              <TrendingDown className="w-8 h-8 text-green-600" />
+              <div className="p-3 bg-white/20 rounded-lg backdrop-blur-sm">
+                <TrendingDown className="w-8 h-8 text-white" />
+              </div>
             </div>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="bg-gradient-to-br from-red-500 via-rose-600 to-pink-600 text-white border-0 shadow-2xl hover:scale-105 transition-transform">
           <CardContent className="p-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-slate-600">Pending</p>
-                <p className="text-2xl font-bold text-red-600">₹{(totalPending / 100000).toFixed(2)}L</p>
+                <p className="text-sm text-red-100 font-medium">Pending</p>
+                <p className="text-4xl font-black">₹{(totalPending / 100000).toFixed(2)}L</p>
               </div>
-              <Calendar className="w-8 h-8 text-red-600" />
+              <div className="p-3 bg-white/20 rounded-lg backdrop-blur-sm">
+                <Calendar className="w-8 h-8 text-white" />
+              </div>
             </div>
           </CardContent>
         </Card>
       </div>
 
-      <Card>
+      <Card className="bg-white/10 backdrop-blur-md border-white/20">
         <CardHeader>
-          <CardTitle>Payables Management</CardTitle>
+          <CardTitle className="text-white">Payables Management</CardTitle>
         </CardHeader>
         <CardContent>
           <Tabs defaultValue="regular" className="space-y-4">

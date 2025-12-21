@@ -342,14 +342,16 @@ export default function PettyCashReimbursement() {
   const totalPaid = myReimbursements.filter(r => r.status === 'paid').reduce((sum, r) => sum + (r.amount || 0), 0);
 
   return (
-    <div className="p-6 lg:p-8 space-y-6">
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-teal-900 to-cyan-900 p-6 lg:p-8 space-y-6">
       <div className="flex justify-between items-center">
         <div>
-          <h1 className="text-3xl font-bold text-slate-900 flex items-center gap-3">
-            <Wallet className="w-8 h-8 text-indigo-600" />
+          <h1 className="text-4xl font-bold text-white flex items-center gap-3">
+            <div className="p-2 bg-gradient-to-br from-teal-500 to-cyan-600 rounded-xl">
+              <Wallet className="w-8 h-8 text-white" />
+            </div>
             Petty Cash Management
           </h1>
-          <p className="text-slate-600 mt-1">Track reimbursements, advances, credits & debits</p>
+          <p className="text-teal-200 mt-2">Track reimbursements, advances, credits & debits</p>
         </div>
         <div className="flex gap-2">
           <Button variant="outline" onClick={handleExport}>
@@ -508,46 +510,52 @@ export default function PettyCashReimbursement() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Card>
+        <Card className="bg-gradient-to-br from-yellow-500 via-amber-600 to-orange-600 text-white border-0 shadow-2xl hover:scale-105 transition-transform">
           <CardContent className="p-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-slate-600">My Pending</p>
-                <p className="text-2xl font-bold text-yellow-600">₹{(totalPending / 1000).toFixed(2)}K</p>
+                <p className="text-sm text-yellow-100 font-medium">My Pending</p>
+                <p className="text-4xl font-black">₹{(totalPending / 1000).toFixed(2)}K</p>
               </div>
-              <Clock className="w-8 h-8 text-yellow-600" />
+              <div className="p-3 bg-white/20 rounded-lg backdrop-blur-sm">
+                <Clock className="w-8 h-8 text-white" />
+              </div>
             </div>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="bg-gradient-to-br from-green-500 via-emerald-600 to-teal-600 text-white border-0 shadow-2xl hover:scale-105 transition-transform">
           <CardContent className="p-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-slate-600">My Paid</p>
-                <p className="text-2xl font-bold text-green-600">₹{(totalPaid / 1000).toFixed(2)}K</p>
+                <p className="text-sm text-green-100 font-medium">My Paid</p>
+                <p className="text-4xl font-black">₹{(totalPaid / 1000).toFixed(2)}K</p>
               </div>
-              <CheckCircle className="w-8 h-8 text-green-600" />
+              <div className="p-3 bg-white/20 rounded-lg backdrop-blur-sm">
+                <CheckCircle className="w-8 h-8 text-white" />
+              </div>
             </div>
           </CardContent>
         </Card>
 
         {isAdmin && (
-          <Card>
+          <Card className="bg-gradient-to-br from-orange-500 via-red-600 to-pink-600 text-white border-0 shadow-2xl hover:scale-105 transition-transform">
             <CardContent className="p-6">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-slate-600">Pending Approvals</p>
-                  <p className="text-2xl font-bold text-orange-600">{pendingApprovals.length}</p>
+                  <p className="text-sm text-orange-100 font-medium">Pending Approvals</p>
+                  <p className="text-4xl font-black">{pendingApprovals.length}</p>
                 </div>
-                <AlertCircle className="w-8 h-8 text-orange-600" />
+                <div className="p-3 bg-white/20 rounded-lg backdrop-blur-sm">
+                  <AlertCircle className="w-8 h-8 text-white" />
+                </div>
               </div>
             </CardContent>
           </Card>
         )}
       </div>
 
-      <Card>
+      <Card className="bg-white/10 backdrop-blur-md border-white/20">
         <CardContent className="p-6">
           <Tabs defaultValue="requests">
             <TabsList>

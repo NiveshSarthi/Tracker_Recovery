@@ -373,9 +373,9 @@ export default function SalaryManagement() {
         </Card>
       </div>
 
-      <Card>
+      <Card className="bg-white/10 backdrop-blur-md border-white/20">
         <CardHeader>
-          <CardTitle>Salary Records</CardTitle>
+          <CardTitle className="text-white">Salary Records</CardTitle>
         </CardHeader>
         <CardContent>
           <Table>

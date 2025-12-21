@@ -2,6 +2,7 @@ import AIFinanceInsights from './pages/AIFinanceInsights';
 import Analytics from './pages/Analytics';
 import AuditLogs from './pages/AuditLogs';
 import Backlog from './pages/Backlog';
+import BudgetComparison from './pages/BudgetComparison';
 import BuilderManagement from './pages/BuilderManagement';
 import Calendar from './pages/Calendar';
 import CashFlowForecast from './pages/CashFlowForecast';
@@ -30,9 +31,12 @@ import NewProject from './pages/NewProject';
 import NewTask from './pages/NewTask';
 import Notifications from './pages/Notifications';
 import Payables from './pages/Payables';
+import PaymentsCalendar from './pages/PaymentsCalendar';
+import PettyCashReimbursement from './pages/PettyCashReimbursement';
 import PrivacyPolicy from './pages/PrivacyPolicy';
 import Profile from './pages/Profile';
 import ProjectBoard from './pages/ProjectBoard';
+import ProjectPnL from './pages/ProjectPnL';
 import Projects from './pages/Projects';
 import RELeadCapture from './pages/RELeadCapture';
 import RELeadsDashboard from './pages/RELeadsDashboard';
@@ -51,13 +55,9 @@ import TaskCalendar from './pages/TaskCalendar';
 import TaskDetail from './pages/TaskDetail';
 import TaskList from './pages/TaskList';
 import Team from './pages/Team';
+import TeamCostRevenue from './pages/TeamCostRevenue';
 import TeamTasks from './pages/TeamTasks';
 import UserManagement from './pages/UserManagement';
-import PettyCashReimbursement from './pages/PettyCashReimbursement';
-import PaymentsCalendar from './pages/PaymentsCalendar';
-import ProjectPnL from './pages/ProjectPnL';
-import TeamCostRevenue from './pages/TeamCostRevenue';
-import BudgetComparison from './pages/BudgetComparison';
 import __Layout from './Layout.jsx';
 
 
@@ -66,6 +66,7 @@ export const PAGES = {
     "Analytics": Analytics,
     "AuditLogs": AuditLogs,
     "Backlog": Backlog,
+    "BudgetComparison": BudgetComparison,
     "BuilderManagement": BuilderManagement,
     "Calendar": Calendar,
     "CashFlowForecast": CashFlowForecast,
@@ -94,9 +95,12 @@ export const PAGES = {
     "NewTask": NewTask,
     "Notifications": Notifications,
     "Payables": Payables,
+    "PaymentsCalendar": PaymentsCalendar,
+    "PettyCashReimbursement": PettyCashReimbursement,
     "PrivacyPolicy": PrivacyPolicy,
     "Profile": Profile,
     "ProjectBoard": ProjectBoard,
+    "ProjectPnL": ProjectPnL,
     "Projects": Projects,
     "RELeadCapture": RELeadCapture,
     "RELeadsDashboard": RELeadsDashboard,
@@ -115,13 +119,9 @@ export const PAGES = {
     "TaskDetail": TaskDetail,
     "TaskList": TaskList,
     "Team": Team,
+    "TeamCostRevenue": TeamCostRevenue,
     "TeamTasks": TeamTasks,
     "UserManagement": UserManagement,
-    "PettyCashReimbursement": PettyCashReimbursement,
-    "PaymentsCalendar": PaymentsCalendar,
-    "ProjectPnL": ProjectPnL,
-    "TeamCostRevenue": TeamCostRevenue,
-    "BudgetComparison": BudgetComparison,
 }
 
 export const pagesConfig = {
