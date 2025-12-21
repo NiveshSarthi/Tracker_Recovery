@@ -516,7 +516,8 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
   const activeOwner = getActiveOwner(formData.status);
   const isOwner = user.email === activeOwner;
   const isAdmin = user.role === 'admin';
-  const canAction = isOwner || isAdmin;
+  const isCreator = task && user.email === task.created_by;
+  const canAction = isOwner || isAdmin || isCreator || !isEdit;
 
   // Render Actions based on Status & Role
   const renderActions = () => {
@@ -591,7 +592,7 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
               <div className="w-10 h-10 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center">
                 <Film className="w-6 h-6 text-white" />
               </div>
-              {isEdit ? 'Marketing Campaign' : 'New Marketing Campaign'}
+              {isEdit ? (formData.campaign_name || 'Marketing Campaign') : 'New Marketing Campaign'}
             </DialogTitle>
             <div className="flex items-center gap-3 flex-wrap">
               <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-white/95 backdrop-blur-sm shadow-lg">
