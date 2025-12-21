@@ -119,10 +119,13 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
     console.log('Total users:', users.length);
     console.log('Total departments:', departments.length);
     
-    // Wait for departments to load
+    // CRITICAL: Always include teamsocialscrapers@gmail.com first
+    const specialUser = users.find(u => u.email?.toLowerCase() === 'teamsocialscrapers@gmail.com');
+    
+    // If departments not loaded yet, only return special user if exists
     if (departments.length === 0) {
-      console.log('Departments not loaded yet, returning empty array');
-      return [];
+      console.log('Departments not loaded yet, returning special user only');
+      return specialUser ? [specialUser] : [];
     }
     
     const targetDeptIds = departments
@@ -132,8 +135,8 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
     console.log('Target department IDs (Marketing + IT):', targetDeptIds);
     
     const filtered = users.filter(u => {
-      // Always include teamsocialscrapers@gmail.com
-      if (u.email === 'teamsocialscrapers@gmail.com') {
+      // Always include teamsocialscrapers@gmail.com (case-insensitive)
+      if (u.email?.toLowerCase() === 'teamsocialscrapers@gmail.com') {
         console.log('✅ teamsocialscrapers@gmail.com included (exception)');
         return true;
       }
