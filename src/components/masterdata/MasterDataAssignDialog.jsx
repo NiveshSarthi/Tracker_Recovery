@@ -77,6 +77,17 @@ export default function MasterDataAssignDialog({
             notes: notes
           }
         });
+
+        // Create notification for assigned user
+        await base44.entities.Notification.create({
+          user_email: assignTo,
+          type: 'task_assigned',
+          title: 'New Inventory Lead Assigned',
+          message: `${user?.full_name || user?.email} assigned you a lead from Inventory Bucket${notes ? ': ' + notes : ''}`,
+          actor_email: user?.email,
+          read: false,
+          link: '/master-data'
+        });
       }
 
       return { count: selectedRows.length, assignee: assignee?.full_name || assignTo };
