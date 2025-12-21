@@ -1,3 +1,4 @@
+import AIFinanceInsights from './pages/AIFinanceInsights';
 import Analytics from './pages/Analytics';
 import AuditLogs from './pages/AuditLogs';
 import Backlog from './pages/Backlog';
@@ -8,6 +9,7 @@ import Dashboard from './pages/Dashboard';
 import EditMeeting from './pages/EditMeeting';
 import EditTask from './pages/EditTask';
 import FinanceDashboard from './pages/FinanceDashboard';
+import FinanceOverview from './pages/FinanceOverview';
 import FinancialReports from './pages/FinancialReports';
 import GroupManagement from './pages/GroupManagement';
 import Home from './pages/Home';
@@ -51,12 +53,12 @@ import TaskList from './pages/TaskList';
 import Team from './pages/Team';
 import TeamTasks from './pages/TeamTasks';
 import UserManagement from './pages/UserManagement';
-import FinanceOverview from './pages/FinanceOverview';
-import AIFinanceInsights from './pages/AIFinanceInsights';
+import PettyCashReimbursement from './pages/PettyCashReimbursement';
 import __Layout from './Layout.jsx';
 
 
 export const PAGES = {
+    "AIFinanceInsights": AIFinanceInsights,
     "Analytics": Analytics,
     "AuditLogs": AuditLogs,
     "Backlog": Backlog,
@@ -67,6 +69,7 @@ export const PAGES = {
     "EditMeeting": EditMeeting,
     "EditTask": EditTask,
     "FinanceDashboard": FinanceDashboard,
+    "FinanceOverview": FinanceOverview,
     "FinancialReports": FinancialReports,
     "GroupManagement": GroupManagement,
     "Home": Home,
@@ -110,8 +113,7 @@ export const PAGES = {
     "Team": Team,
     "TeamTasks": TeamTasks,
     "UserManagement": UserManagement,
-    "FinanceOverview": FinanceOverview,
-    "AIFinanceInsights": AIFinanceInsights,
+    "PettyCashReimbursement": PettyCashReimbursement,
 }
 
 export const pagesConfig = {

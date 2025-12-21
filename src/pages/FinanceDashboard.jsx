@@ -17,7 +17,8 @@ import {
   ArrowUpRight,
   ArrowDownRight,
   Building2,
-  Brain
+  Brain,
+  Receipt
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -56,6 +57,11 @@ export default function FinanceDashboard() {
   const { data: salaryRecords = [] } = useQuery({
     queryKey: ['salary-records'],
     queryFn: () => base44.entities.SalaryRecord.list('-month', 500),
+  });
+
+  const { data: pettyCash = [] } = useQuery({
+    queryKey: ['petty-cash'],
+    queryFn: () => base44.entities.PettyCashReimbursement.list('-created_date', 500),
   });
 
   // Calculate key metrics
@@ -112,6 +118,10 @@ export default function FinanceDashboard() {
     const totalSalaryPaid = salaryRecords.filter(s => s.status === 'paid').reduce((sum, s) => sum + toNum(s.net_salary), 0);
     const totalSalaryPending = salaryRecords.filter(s => s.status !== 'paid').reduce((sum, s) => sum + toNum(s.net_salary), 0);
 
+    // Petty cash reimbursements
+    const pettyCashPending = pettyCash.filter(p => p.status === 'approved').reduce((sum, p) => sum + toNum(p.amount), 0);
+    const pettyCashPaid = pettyCash.filter(p => p.status === 'paid').reduce((sum, p) => sum + toNum(p.amount), 0);
+
     // Current balance (simplified - received - paid)
     const currentBalance = totalReceived - totalPaid;
 
@@ -132,10 +142,12 @@ export default function FinanceDashboard() {
       marketingBudget,
       totalSalaryPaid,
       totalSalaryPending,
+      pettyCashPending,
+      pettyCashPaid,
       netCashFlow,
       forecastNext3Months: forecasts.slice(0, 3).reduce((sum, f) => sum + toNum(f.net_cashflow), 0)
     };
-  }, [receivables, payables, forecasts, marketingExpenses, salaryRecords]);
+  }, [receivables, payables, forecasts, marketingExpenses, salaryRecords, pettyCash]);
 
   const isLoading = loadingReceivables || loadingPayables;
 
@@ -321,6 +333,13 @@ export default function FinanceDashboard() {
                 </div>
                 <TrendingUp className="w-6 h-6 text-blue-600" />
               </div>
+              <div className="flex justify-between items-center p-3 bg-purple-50 rounded-lg">
+                <div>
+                  <p className="text-sm text-slate-600">Petty Cash Pending</p>
+                  <p className="text-xl font-bold text-purple-700">₹{((metrics.pettyCashPending || 0) / 1000).toFixed(2)}K</p>
+                </div>
+                <Wallet className="w-6 h-6 text-purple-600" />
+              </div>
             </CardContent>
           </Card>
         </div>
@@ -374,7 +393,13 @@ export default function FinanceDashboard() {
                   AI Insights
                 </Button>
               </Link>
-            </div>
+              <Link to={createPageUrl('PettyCashReimbursement')}>
+                <Button variant="outline" className="w-full">
+                  <Receipt className="w-4 h-4 mr-2" />
+                  Petty Cash
+                </Button>
+              </Link>
+              </div>
           </CardContent>
         </Card>
       </div>
