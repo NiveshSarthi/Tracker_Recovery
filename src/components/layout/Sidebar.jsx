@@ -72,6 +72,11 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
     .map(d => d.id);
   const isITUser = user?.department_id && itDeptIds.includes(user.department_id);
 
+  const hrDeptIds = departments
+    .filter(d => d.name?.toLowerCase().includes('hr') || d.name?.toLowerCase().includes('human resource'))
+    .map(d => d.id);
+  const isHRUser = user?.department_id && hrDeptIds.includes(user.department_id);
+
   const isSalesExec = isSalesExecutive(user);
   const isSalesMgr = isSalesManager(user);
   const canAccessReportsProjects = canAccessReportsAndProjects(user, departments);
@@ -82,6 +87,7 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
     { name: 'RE Leads', icon: Home, page: 'RELeadsDashboard', adminOnly: true },
     { name: 'Marketing', icon: Video, page: 'Marketing', marketingOnly: true },
     { name: 'Finance', icon: Wallet, page: 'FinanceDashboard', financeOnly: true },
+    { name: 'Petty Cash', icon: Wallet, page: 'PettyCashReimbursement', hrOnly: true },
     { name: 'Backlog', icon: Layers, page: 'Backlog' },
     { name: 'Calendar', icon: Calendar, page: 'TaskCalendar' },
     { name: 'Meetings', icon: Video, page: 'Meetings' },
@@ -286,6 +292,8 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
               if (item.adminOnly && !isAdmin) return null;
               // Skip finance items if user doesn't have permission
               if (item.financeOnly && !can('finance_dashboard', 'read')) return null;
+              // Skip HR-only items for non-HR users (unless admin)
+              if (item.hrOnly && !isHRUser && !isAdmin) return null;
               // Hide items from Sales Executives
               if (item.hiddenForSalesExec && isSalesExec) return null;
               // Hide Reports and Projects from Sales Managers and Executives
