@@ -235,8 +235,29 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
         files: task.files || { video: '', thumbnail: '', script: '', license: '' },
         metrics: task.metrics || { views: 0, likes: 0, ctr: 0 }
       });
+    } else if (isOpen && !task) {
+      // Reset form for new task creation
+      setFormData({
+        campaign_name: '',
+        task_type: 'video',
+        description: '',
+        status: 'editing',
+        platforms: [],
+        tags: [],
+        assignee_email: user?.email,
+        reviewer_email: '',
+        compliance_email: '',
+        publisher_email: '',
+        analytics_email: '',
+        cameraman_email: '',
+        version: 1,
+        shoot_date: '',
+        due_date: '',
+        files: { video: '', thumbnail: '', script: '', license: '' },
+        metrics: { views: 0, likes: 0, ctr: 0 }
+      });
     }
-  }, [task]);
+  }, [task, isOpen, user]);
 
   const createMutation = useMutation({
     mutationFn: (data) => base44.entities.MarketingTask.create(data),
