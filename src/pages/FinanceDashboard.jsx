@@ -100,7 +100,12 @@ export default function FinanceDashboard() {
       const date = new Date(p.due_date);
       return date >= monthStart && date <= monthEnd;
     });
-    const monthExpectedOutflow = monthPayables.reduce((sum, p) => sum + toNum(p.amount), 0);
+    let monthExpectedOutflow = monthPayables.reduce((sum, p) => sum + toNum(p.amount), 0);
+
+    // Add current month salaries to outflow
+    const currentMonthStr = format(today, 'yyyy-MM');
+    const monthSalaries = salaryRecords.filter(s => s.month === currentMonthStr && s.status !== 'paid');
+    monthExpectedOutflow += monthSalaries.reduce((sum, s) => sum + toNum(s.net_salary), 0);
 
     // Overdue amounts
     const overdueReceivables = receivables.filter(r => 
