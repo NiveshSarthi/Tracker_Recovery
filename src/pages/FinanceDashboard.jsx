@@ -332,6 +332,18 @@ export default function FinanceDashboard() {
                   View Forecast
                 </Button>
               </Link>
+              <Link to={createPageUrl('MarketingExpenses')}>
+                <Button variant="outline" className="w-full">
+                  <PieChart className="w-4 h-4 mr-2" />
+                  Marketing
+                </Button>
+              </Link>
+              <Link to={createPageUrl('SalaryManagement')}>
+                <Button variant="outline" className="w-full">
+                  <PieChart className="w-4 h-4 mr-2" />
+                  Salaries
+                </Button>
+              </Link>
               <Link to={createPageUrl('FinancialReports')}>
                 <Button variant="outline" className="w-full">
                   <PieChart className="w-4 h-4 mr-2" />

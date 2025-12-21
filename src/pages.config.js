@@ -49,6 +49,8 @@ import Receivables from './pages/Receivables';
 import Payables from './pages/Payables';
 import CashFlowForecast from './pages/CashFlowForecast';
 import FinancialReports from './pages/FinancialReports';
+import MarketingExpenses from './pages/MarketingExpenses';
+import SalaryManagement from './pages/SalaryManagement';
 import __Layout from './Layout.jsx';
 
 
@@ -104,6 +106,8 @@ export const PAGES = {
     "Payables": Payables,
     "CashFlowForecast": CashFlowForecast,
     "FinancialReports": FinancialReports,
+    "MarketingExpenses": MarketingExpenses,
+    "SalaryManagement": SalaryManagement,
 }
 
 export const pagesConfig = {
