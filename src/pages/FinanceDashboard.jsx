@@ -3,7 +3,7 @@ import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
-import { format, startOfMonth, endOfMonth, addMonths } from 'date-fns';
+import { format, startOfMonth, endOfMonth, addMonths, subMonths, eachMonthOfInterval } from 'date-fns';
 import {
   TrendingUp,
   TrendingDown,
@@ -12,19 +12,38 @@ import {
   Calendar,
   DollarSign,
   CreditCard,
-  PieChart,
+  PieChart as PieChartIcon,
   BarChart3,
   ArrowUpRight,
   ArrowDownRight,
   Building2,
   Brain,
-  Receipt
+  Receipt,
+  Activity,
+  Zap
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
+import {
+  AreaChart,
+  Area,
+  BarChart,
+  Bar,
+  PieChart,
+  Pie,
+  Cell,
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Legend,
+  ResponsiveContainer
+} from 'recharts';
 
 export default function FinanceDashboard() {
   const [selectedPeriod, setSelectedPeriod] = useState('month');
@@ -158,6 +177,48 @@ export default function FinanceDashboard() {
     };
   }, [receivables, payables, forecasts, marketingExpenses, salaryRecords, pettyCash]);
 
+  // Chart data preparation
+  const last6Months = eachMonthOfInterval({
+    start: subMonths(new Date(), 5),
+    end: new Date()
+  });
+
+  const monthlyData = last6Months.map(month => {
+    const monthStr = format(month, 'yyyy-MM');
+    const monthlyReceivables = receivables.filter(r => r.payment_date?.startsWith(monthStr));
+    const monthlyPayables = payables.filter(p => p.due_date?.startsWith(monthStr));
+    
+    return {
+      month: format(month, 'MMM'),
+      inflow: monthlyReceivables.reduce((sum, r) => sum + (r.received_amount || 0), 0) / 1000,
+      outflow: monthlyPayables.reduce((sum, p) => sum + (p.paid_amount || 0), 0) / 1000,
+      net: (monthlyReceivables.reduce((sum, r) => sum + (r.received_amount || 0), 0) - 
+            monthlyPayables.reduce((sum, p) => sum + (p.paid_amount || 0), 0)) / 1000
+    };
+  });
+
+  const categoryExpenseData = [
+    { name: 'Marketing', value: metrics.totalMarketingSpend, color: '#8b5cf6' },
+    { name: 'Salaries', value: metrics.totalSalaryPaid, color: '#3b82f6' },
+    { name: 'Petty Cash', value: metrics.pettyCashPaid, color: '#10b981' },
+    { name: 'Other Payables', value: metrics.totalPaid - metrics.totalMarketingSpend - metrics.totalSalaryPaid - metrics.pettyCashPaid, color: '#f59e0b' }
+  ].filter(item => item.value > 0);
+
+  const cashFlowTrendData = forecasts.slice(0, 6).reverse().map(f => ({
+    month: f.month ? format(new Date(f.month + '-01'), 'MMM') : 'N/A',
+    inflow: (f.expected_inflow || 0) / 1000,
+    outflow: (f.expected_outflow || 0) / 1000,
+    balance: (f.closing_balance || 0) / 1000
+  }));
+
+  const statusData = [
+    { name: 'Received', value: metrics.totalReceived / 1000, color: '#10b981' },
+    { name: 'Pending Receivable', value: metrics.pendingReceivable / 1000, color: '#f59e0b' },
+    { name: 'Paid', value: metrics.totalPaid / 1000, color: '#ef4444' }
+  ];
+
+  const COLORS = ['#8b5cf6', '#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#ec4899'];
+
   const isLoading = loadingReceivables || loadingPayables;
 
   if (isLoading) {
@@ -174,26 +235,31 @@ export default function FinanceDashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 p-6 lg:p-8">
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-indigo-900 to-purple-900 p-6 lg:p-8">
       <div className="max-w-7xl mx-auto space-y-6">
         {/* Header */}
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div>
-            <h1 className="text-3xl font-bold text-slate-900 flex items-center gap-3">
-              <Building2 className="w-8 h-8 text-indigo-600" />
-              Financial Dashboard
+            <h1 className="text-4xl font-bold text-white flex items-center gap-3">
+              <div className="p-2 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-xl">
+                <Activity className="w-8 h-8 text-white" />
+              </div>
+              Financial Command Center
             </h1>
-            <p className="text-slate-600 mt-1">Real-time financial overview and forecasting</p>
+            <p className="text-indigo-200 mt-2 flex items-center gap-2">
+              <Zap className="w-4 h-4" />
+              Real-time insights • Predictive analytics • Smart forecasting
+            </p>
           </div>
           <div className="flex gap-2">
             <Link to={createPageUrl('Receivables')}>
-              <Button variant="outline">
+              <Button className="bg-green-600 hover:bg-green-700 text-white">
                 <TrendingUp className="w-4 h-4 mr-2" />
                 Receivables
               </Button>
             </Link>
             <Link to={createPageUrl('Payables')}>
-              <Button variant="outline">
+              <Button className="bg-red-600 hover:bg-red-700 text-white">
                 <TrendingDown className="w-4 h-4 mr-2" />
                 Payables
               </Button>
@@ -203,20 +269,20 @@ export default function FinanceDashboard() {
 
         {/* Alerts Section */}
         {alerts.length > 0 && (
-          <Card className="border-orange-200 bg-orange-50">
+          <Card className="border-orange-500 bg-gradient-to-r from-orange-500 to-red-500 text-white">
             <CardContent className="p-4">
               <div className="flex items-start gap-3">
-                <AlertTriangle className="w-5 h-5 text-orange-600 mt-0.5" />
+                <AlertTriangle className="w-6 h-6 mt-0.5 animate-pulse" />
                 <div className="flex-1">
-                  <h3 className="font-semibold text-orange-900 mb-2">Active Alerts ({alerts.length})</h3>
+                  <h3 className="font-bold text-lg mb-3">⚠️ Attention Required ({alerts.length})</h3>
                   <div className="space-y-2">
                     {alerts.slice(0, 3).map((alert) => (
-                      <div key={alert.id} className="flex items-center justify-between bg-white p-2 rounded">
+                      <div key={alert.id} className="flex items-center justify-between bg-white/10 backdrop-blur-sm p-3 rounded-lg border border-white/20">
                         <div>
-                          <span className="font-medium text-sm">{alert.title}</span>
-                          <p className="text-xs text-slate-600">{alert.message}</p>
+                          <span className="font-semibold">{alert.title}</span>
+                          <p className="text-sm text-white/80">{alert.message}</p>
                         </div>
-                        <Badge variant={alert.severity === 'critical' ? 'destructive' : 'default'}>
+                        <Badge className={alert.severity === 'critical' ? 'bg-red-900 text-white' : 'bg-orange-900 text-white'}>
                           {alert.severity}
                         </Badge>
                       </div>
@@ -230,204 +296,296 @@ export default function FinanceDashboard() {
 
         {/* Key Metrics */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          <Card className="bg-gradient-to-br from-indigo-500 to-indigo-600 text-white">
+          <Card className="bg-gradient-to-br from-indigo-500 via-indigo-600 to-purple-600 text-white border-0 shadow-2xl hover:scale-105 transition-transform">
             <CardContent className="p-6">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-indigo-100 text-sm">Current Balance</span>
-                <Wallet className="w-5 h-5 text-indigo-200" />
+              <div className="flex items-center justify-between mb-3">
+                <span className="text-indigo-100 text-sm font-medium">Current Balance</span>
+                <div className="p-2 bg-white/20 rounded-lg backdrop-blur-sm">
+                  <Wallet className="w-6 h-6 text-white" />
+                </div>
               </div>
-              <p className="text-3xl font-bold">₹{((metrics.currentBalance || 0) / 1000).toFixed(2)}K</p>
-              <p className="text-xs text-indigo-100 mt-1">Cash on hand</p>
+              <p className="text-4xl font-black mb-1">₹{((metrics.currentBalance || 0) / 1000).toFixed(1)}K</p>
+              <p className="text-xs text-indigo-200 flex items-center gap-1">
+                <Activity className="w-3 h-3" />
+                Cash on hand
+              </p>
             </CardContent>
           </Card>
 
-          <Card className="bg-gradient-to-br from-emerald-500 to-green-600 text-white">
+          <Card className="bg-gradient-to-br from-emerald-500 via-green-600 to-teal-600 text-white border-0 shadow-2xl hover:scale-105 transition-transform">
             <CardContent className="p-6">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-green-100 text-sm">Total Received</span>
-                <ArrowUpRight className="w-5 h-5 text-green-200" />
+              <div className="flex items-center justify-between mb-3">
+                <span className="text-green-100 text-sm font-medium">Total Received</span>
+                <div className="p-2 bg-white/20 rounded-lg backdrop-blur-sm">
+                  <ArrowUpRight className="w-6 h-6 text-white" />
+                </div>
               </div>
-              <p className="text-3xl font-bold">₹{((metrics.totalReceived || 0) / 1000).toFixed(2)}K</p>
-              <p className="text-xs text-green-100 mt-1">Pending: ₹{((metrics.pendingReceivable || 0) / 1000).toFixed(2)}K</p>
+              <p className="text-4xl font-black mb-1">₹{((metrics.totalReceived || 0) / 1000).toFixed(1)}K</p>
+              <p className="text-xs text-green-200">Pending: ₹{((metrics.pendingReceivable || 0) / 1000).toFixed(1)}K</p>
             </CardContent>
           </Card>
 
-          <Card className="bg-gradient-to-br from-red-500 to-rose-600 text-white">
+          <Card className="bg-gradient-to-br from-red-500 via-rose-600 to-pink-600 text-white border-0 shadow-2xl hover:scale-105 transition-transform">
             <CardContent className="p-6">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-red-100 text-sm">Total Paid</span>
-                <ArrowDownRight className="w-5 h-5 text-red-200" />
+              <div className="flex items-center justify-between mb-3">
+                <span className="text-red-100 text-sm font-medium">Total Paid</span>
+                <div className="p-2 bg-white/20 rounded-lg backdrop-blur-sm">
+                  <ArrowDownRight className="w-6 h-6 text-white" />
+                </div>
               </div>
-              <p className="text-3xl font-bold">₹{((metrics.totalPaid || 0) / 1000).toFixed(2)}K</p>
-              <p className="text-xs text-red-100 mt-1">Pending: ₹{((metrics.pendingPayable || 0) / 1000).toFixed(2)}K</p>
+              <p className="text-4xl font-black mb-1">₹{((metrics.totalPaid || 0) / 1000).toFixed(1)}K</p>
+              <p className="text-xs text-red-200">Pending: ₹{((metrics.pendingPayable || 0) / 1000).toFixed(1)}K</p>
             </CardContent>
           </Card>
 
-          <Card className="bg-gradient-to-br from-purple-500 to-pink-600 text-white">
+          <Card className="bg-gradient-to-br from-purple-500 via-fuchsia-600 to-pink-600 text-white border-0 shadow-2xl hover:scale-105 transition-transform">
             <CardContent className="p-6">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-purple-100 text-sm">Marketing Spend</span>
-                <PieChart className="w-5 h-5 text-purple-200" />
+              <div className="flex items-center justify-between mb-3">
+                <span className="text-purple-100 text-sm font-medium">Marketing Spend</span>
+                <div className="p-2 bg-white/20 rounded-lg backdrop-blur-sm">
+                  <PieChartIcon className="w-6 h-6 text-white" />
+                </div>
               </div>
-              <p className="text-3xl font-bold">₹{((metrics.totalMarketingSpend || 0) / 1000).toFixed(2)}K</p>
-              <p className="text-xs text-purple-100 mt-1">Budget: ₹{((metrics.marketingBudget || 0) / 1000).toFixed(2)}K</p>
+              <p className="text-4xl font-black mb-1">₹{((metrics.totalMarketingSpend || 0) / 1000).toFixed(1)}K</p>
+              <p className="text-xs text-purple-200">Budget: ₹{((metrics.marketingBudget || 0) / 1000).toFixed(1)}K</p>
             </CardContent>
           </Card>
         </div>
 
-        {/* This Month Overview */}
+        {/* Charts Section */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <Card>
+          {/* Monthly Cash Flow Trend */}
+          <Card className="bg-white/10 backdrop-blur-md border-white/20 text-white">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Calendar className="w-5 h-5 text-indigo-600" />
-                This Month
+                <BarChart3 className="w-5 h-5 text-indigo-400" />
+                6-Month Cash Flow Trend
               </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex justify-between items-center p-3 bg-green-50 rounded-lg">
-                <div>
-                  <p className="text-sm text-slate-600">Expected Inflow</p>
-                  <p className="text-2xl font-bold text-green-700">₹{((metrics.monthExpectedInflow || 0) / 1000).toFixed(2)}K</p>
-                </div>
-                <TrendingUp className="w-8 h-8 text-green-600" />
-              </div>
-              <div className="flex justify-between items-center p-3 bg-red-50 rounded-lg">
-                <div>
-                  <p className="text-sm text-slate-600">Expected Outflow</p>
-                  <p className="text-2xl font-bold text-red-700">₹{((metrics.monthExpectedOutflow || 0) / 1000).toFixed(2)}K</p>
-                </div>
-                <TrendingDown className="w-8 h-8 text-red-600" />
-              </div>
-              <div className="flex justify-between items-center p-3 bg-indigo-50 rounded-lg">
-                <div>
-                  <p className="text-sm text-slate-600">Net Cash Flow</p>
-                  <p className={`text-2xl font-bold ${(metrics.netCashFlow || 0) >= 0 ? 'text-green-700' : 'text-red-700'}`}>
-                    ₹{((metrics.netCashFlow || 0) / 1000).toFixed(2)}K
-                  </p>
-                </div>
-                <BarChart3 className="w-8 h-8 text-indigo-600" />
-              </div>
+            <CardContent>
+              <ResponsiveContainer width="100%" height={300}>
+                <AreaChart data={monthlyData}>
+                  <defs>
+                    <linearGradient id="colorInflow" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#10b981" stopOpacity={0.8}/>
+                      <stop offset="95%" stopColor="#10b981" stopOpacity={0}/>
+                    </linearGradient>
+                    <linearGradient id="colorOutflow" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#ef4444" stopOpacity={0.8}/>
+                      <stop offset="95%" stopColor="#ef4444" stopOpacity={0}/>
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#ffffff20" />
+                  <XAxis dataKey="month" stroke="#ffffff80" />
+                  <YAxis stroke="#ffffff80" />
+                  <Tooltip 
+                    contentStyle={{ backgroundColor: '#1e293b', border: '1px solid #334155', borderRadius: '8px', color: '#fff' }}
+                    formatter={(value) => `₹${value.toFixed(0)}K`}
+                  />
+                  <Legend />
+                  <Area type="monotone" dataKey="inflow" stroke="#10b981" fillOpacity={1} fill="url(#colorInflow)" name="Inflow" />
+                  <Area type="monotone" dataKey="outflow" stroke="#ef4444" fillOpacity={1} fill="url(#colorOutflow)" name="Outflow" />
+                </AreaChart>
+              </ResponsiveContainer>
             </CardContent>
           </Card>
 
-          <Card>
+          {/* Expense Breakdown */}
+          <Card className="bg-white/10 backdrop-blur-md border-white/20 text-white">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <AlertTriangle className="w-5 h-5 text-orange-600" />
-                Attention Required
+                <PieChartIcon className="w-5 h-5 text-purple-400" />
+                Expense Distribution
               </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-3">
-              <div className="flex justify-between items-center p-3 bg-orange-50 rounded-lg">
-                <div>
-                  <p className="text-sm text-slate-600">Overdue Receivables</p>
-                  <p className="text-xl font-bold text-orange-700">{metrics.overdueReceivables} items</p>
-                </div>
-                <Badge variant="destructive">{metrics.overdueReceivables}</Badge>
-              </div>
-              <div className="flex justify-between items-center p-3 bg-red-50 rounded-lg">
-                <div>
-                  <p className="text-sm text-slate-600">Overdue Payables</p>
-                  <p className="text-xl font-bold text-red-700">{metrics.overduePayables} items</p>
-                </div>
-                <Badge variant="destructive">{metrics.overduePayables}</Badge>
-              </div>
-              <div className="flex justify-between items-center p-3 bg-blue-50 rounded-lg">
-                <div>
-                  <p className="text-sm text-slate-600">Next 3 Months Forecast</p>
-                  <p className={`text-xl font-bold ${(metrics.forecastNext3Months || 0) >= 0 ? 'text-green-700' : 'text-red-700'}`}>
-                    ₹{((metrics.forecastNext3Months || 0) / 1000).toFixed(2)}K
-                  </p>
-                </div>
-                <TrendingUp className="w-6 h-6 text-blue-600" />
-              </div>
-              <div className="flex justify-between items-center p-3 bg-purple-50 rounded-lg">
-                <div>
-                  <p className="text-sm text-slate-600">Petty Cash Pending</p>
-                  <p className="text-xl font-bold text-purple-700">₹{((metrics.pettyCashPending || 0) / 1000).toFixed(2)}K</p>
-                </div>
-                <Wallet className="w-6 h-6 text-purple-600" />
-              </div>
+            <CardContent>
+              <ResponsiveContainer width="100%" height={300}>
+                <PieChart>
+                  <Pie
+                    data={categoryExpenseData}
+                    cx="50%"
+                    cy="50%"
+                    labelLine={false}
+                    label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                    outerRadius={100}
+                    fill="#8884d8"
+                    dataKey="value"
+                  >
+                    {categoryExpenseData.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={entry.color} />
+                    ))}
+                  </Pie>
+                  <Tooltip 
+                    contentStyle={{ backgroundColor: '#1e293b', border: '1px solid #334155', borderRadius: '8px', color: '#fff' }}
+                    formatter={(value) => `₹${(value / 1000).toFixed(0)}K`}
+                  />
+                </PieChart>
+              </ResponsiveContainer>
+            </CardContent>
+          </Card>
+
+          {/* Net Position Trend */}
+          <Card className="bg-white/10 backdrop-blur-md border-white/20 text-white">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <TrendingUp className="w-5 h-5 text-green-400" />
+                Net Cash Flow Trend
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ResponsiveContainer width="100%" height={300}>
+                <LineChart data={monthlyData}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#ffffff20" />
+                  <XAxis dataKey="month" stroke="#ffffff80" />
+                  <YAxis stroke="#ffffff80" />
+                  <Tooltip 
+                    contentStyle={{ backgroundColor: '#1e293b', border: '1px solid #334155', borderRadius: '8px', color: '#fff' }}
+                    formatter={(value) => `₹${value.toFixed(0)}K`}
+                  />
+                  <Legend />
+                  <Line type="monotone" dataKey="net" stroke="#8b5cf6" strokeWidth={3} dot={{ fill: '#8b5cf6', r: 6 }} name="Net Flow" />
+                </LineChart>
+              </ResponsiveContainer>
+            </CardContent>
+          </Card>
+
+          {/* Status Overview */}
+          <Card className="bg-white/10 backdrop-blur-md border-white/20 text-white">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Activity className="w-5 h-5 text-blue-400" />
+                Financial Status Overview
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ResponsiveContainer width="100%" height={300}>
+                <BarChart data={statusData}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#ffffff20" />
+                  <XAxis dataKey="name" stroke="#ffffff80" />
+                  <YAxis stroke="#ffffff80" />
+                  <Tooltip 
+                    contentStyle={{ backgroundColor: '#1e293b', border: '1px solid #334155', borderRadius: '8px', color: '#fff' }}
+                    formatter={(value) => `₹${value.toFixed(0)}K`}
+                  />
+                  <Bar dataKey="value" radius={[8, 8, 0, 0]}>
+                    {statusData.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={entry.color} />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* KPI Cards */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <Card className="bg-gradient-to-br from-orange-500/20 to-red-500/20 backdrop-blur-md border-orange-500/30 text-white">
+            <CardContent className="p-4">
+              <p className="text-sm text-orange-200">Overdue Receivables</p>
+              <p className="text-3xl font-bold">{metrics.overdueReceivables}</p>
+            </CardContent>
+          </Card>
+          <Card className="bg-gradient-to-br from-red-500/20 to-pink-500/20 backdrop-blur-md border-red-500/30 text-white">
+            <CardContent className="p-4">
+              <p className="text-sm text-red-200">Overdue Payables</p>
+              <p className="text-3xl font-bold">{metrics.overduePayables}</p>
+            </CardContent>
+          </Card>
+          <Card className="bg-gradient-to-br from-blue-500/20 to-cyan-500/20 backdrop-blur-md border-blue-500/30 text-white">
+            <CardContent className="p-4">
+              <p className="text-sm text-blue-200">3M Forecast</p>
+              <p className={`text-3xl font-bold ${(metrics.forecastNext3Months || 0) >= 0 ? 'text-green-400' : 'text-red-400'}`}>
+                ₹{((metrics.forecastNext3Months || 0) / 1000).toFixed(0)}K
+              </p>
+            </CardContent>
+          </Card>
+          <Card className="bg-gradient-to-br from-purple-500/20 to-pink-500/20 backdrop-blur-md border-purple-500/30 text-white">
+            <CardContent className="p-4">
+              <p className="text-sm text-purple-200">Petty Cash Pending</p>
+              <p className="text-3xl font-bold">₹{((metrics.pettyCashPending || 0) / 1000).toFixed(0)}K</p>
             </CardContent>
           </Card>
         </div>
 
         {/* Quick Actions */}
-        <Card>
+        <Card className="bg-white/10 backdrop-blur-md border-white/20">
           <CardHeader>
-            <CardTitle>Quick Actions</CardTitle>
+            <CardTitle className="text-white flex items-center gap-2">
+              <Zap className="w-5 h-5 text-yellow-400" />
+              Quick Actions
+            </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
               <Link to={createPageUrl('Receivables')}>
-                <Button variant="outline" className="w-full">
+                <Button className="w-full bg-gradient-to-br from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white border-0 shadow-lg">
                   <DollarSign className="w-4 h-4 mr-2" />
                   Add Receivable
                 </Button>
               </Link>
               <Link to={createPageUrl('Payables')}>
-                <Button variant="outline" className="w-full">
+                <Button className="w-full bg-gradient-to-br from-red-500 to-rose-600 hover:from-red-600 hover:to-rose-700 text-white border-0 shadow-lg">
                   <CreditCard className="w-4 h-4 mr-2" />
                   Add Payable
                 </Button>
               </Link>
               <Link to={createPageUrl('CashFlowForecast')}>
-                <Button variant="outline" className="w-full">
+                <Button className="w-full bg-gradient-to-br from-blue-500 to-cyan-600 hover:from-blue-600 hover:to-cyan-700 text-white border-0 shadow-lg">
                   <BarChart3 className="w-4 h-4 mr-2" />
                   View Forecast
                 </Button>
               </Link>
               <Link to={createPageUrl('MarketingExpenses')}>
-                <Button variant="outline" className="w-full">
-                  <PieChart className="w-4 h-4 mr-2" />
+                <Button className="w-full bg-gradient-to-br from-purple-500 to-pink-600 hover:from-purple-600 hover:to-pink-700 text-white border-0 shadow-lg">
+                  <PieChartIcon className="w-4 h-4 mr-2" />
                   Marketing
                 </Button>
               </Link>
               <Link to={createPageUrl('SalaryManagement')}>
-                <Button variant="outline" className="w-full">
-                  <PieChart className="w-4 h-4 mr-2" />
+                <Button className="w-full bg-gradient-to-br from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white border-0 shadow-lg">
+                  <DollarSign className="w-4 h-4 mr-2" />
                   Salaries
                 </Button>
               </Link>
               <Link to={createPageUrl('FinancialReports')}>
-                <Button variant="outline" className="w-full">
-                  <PieChart className="w-4 h-4 mr-2" />
+                <Button className="w-full bg-gradient-to-br from-orange-500 to-red-600 hover:from-orange-600 hover:to-red-700 text-white border-0 shadow-lg">
+                  <PieChartIcon className="w-4 h-4 mr-2" />
                   Reports
                 </Button>
               </Link>
               <Link to={createPageUrl('AIFinanceInsights')}>
-                <Button className="w-full bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700">
-                  <Building2 className="w-4 h-4 mr-2" />
+                <Button className="w-full bg-gradient-to-r from-purple-600 via-pink-600 to-red-600 hover:from-purple-700 hover:via-pink-700 hover:to-red-700 text-white border-0 shadow-lg">
+                  <Brain className="w-4 h-4 mr-2" />
                   AI Insights
                 </Button>
               </Link>
               <Link to={createPageUrl('PettyCashReimbursement')}>
-                <Button variant="outline" className="w-full">
+                <Button className="w-full bg-gradient-to-br from-teal-500 to-cyan-600 hover:from-teal-600 hover:to-cyan-700 text-white border-0 shadow-lg">
                   <Receipt className="w-4 h-4 mr-2" />
                   Petty Cash
                 </Button>
               </Link>
               <Link to={createPageUrl('PaymentsCalendar')}>
-                <Button variant="outline" className="w-full">
+                <Button className="w-full bg-gradient-to-br from-yellow-500 to-orange-600 hover:from-yellow-600 hover:to-orange-700 text-white border-0 shadow-lg">
                   <Calendar className="w-4 h-4 mr-2" />
                   Payment Calendar
                 </Button>
               </Link>
               <Link to={createPageUrl('ProjectPnL')}>
-                <Button variant="outline" className="w-full">
+                <Button className="w-full bg-gradient-to-br from-emerald-500 to-green-600 hover:from-emerald-600 hover:to-green-700 text-white border-0 shadow-lg">
                   <Building2 className="w-4 h-4 mr-2" />
                   Project P&L
                 </Button>
               </Link>
               <Link to={createPageUrl('TeamCostRevenue')}>
-                <Button variant="outline" className="w-full">
-                  <PieChart className="w-4 h-4 mr-2" />
+                <Button className="w-full bg-gradient-to-br from-pink-500 to-rose-600 hover:from-pink-600 hover:to-rose-700 text-white border-0 shadow-lg">
+                  <PieChartIcon className="w-4 h-4 mr-2" />
                   Team Cost/Revenue
                 </Button>
               </Link>
               <Link to={createPageUrl('BudgetComparison')}>
-                <Button variant="outline" className="w-full">
+                <Button className="w-full bg-gradient-to-br from-violet-500 to-purple-600 hover:from-violet-600 hover:to-purple-700 text-white border-0 shadow-lg">
                   <BarChart3 className="w-4 h-4 mr-2" />
                   Budget vs Actual
                 </Button>
