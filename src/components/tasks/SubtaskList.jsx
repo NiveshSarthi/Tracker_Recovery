@@ -67,6 +67,7 @@ import { toast } from 'sonner';
 import { format } from 'date-fns';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 import { handleParentTaskAutomation } from '@/components/utils/subtaskAutomation';
+import { usePermissions } from '@/components/rbac/PermissionsContext';
 
 const priorityConfig = {
   critical: { label: 'Critical', color: 'bg-red-100 text-red-700' },
@@ -83,6 +84,7 @@ const statusConfig = {
 };
 
 export default function SubtaskList({ parentTaskId, projectId, subtasks = [], users = [], parentSprintId = null }) {
+  const { can } = usePermissions();
   const [isAdding, setIsAdding] = useState(false);
   const [newTitle, setNewTitle] = useState('');
   const [newDescription, setNewDescription] = useState('');
@@ -780,7 +782,7 @@ export default function SubtaskList({ parentTaskId, projectId, subtasks = [], us
       </DragDropContext>
 
       {/* Add Subtask Form */}
-      {isAdding ? (
+      {can('subtasks', 'create') && isAdding ? (
         <div className="p-3 border border-slate-200 rounded-lg space-y-3 bg-slate-50">
           <Input
             placeholder="Subtask title..."
@@ -874,7 +876,7 @@ export default function SubtaskList({ parentTaskId, projectId, subtasks = [], us
             </Button>
           </div>
         </div>
-      ) : (
+      ) : can('subtasks', 'create') ? (
         <Button
           variant="outline"
           size="sm"
@@ -884,7 +886,7 @@ export default function SubtaskList({ parentTaskId, projectId, subtasks = [], us
           <Plus className="w-4 h-4 mr-2" />
           Add Subtask
         </Button>
-      )}
+      ) : null}
     </div>
   );
 }
