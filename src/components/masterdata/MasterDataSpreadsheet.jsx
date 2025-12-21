@@ -39,6 +39,8 @@ const DEFAULT_COLUMNS = [
   { key: 'status', label: 'Status', width: 120, editable: true, type: 'select' },
   { key: 'priority', label: 'Priority', width: 100, editable: true, type: 'select' },
   { key: 'assigned_to', label: 'Assigned To', width: 180, editable: true, type: 'user-select' },
+  { key: 'created_date', label: 'Created Date', width: 150, editable: false, type: 'date' },
+  { key: 'assigned_date', label: 'Assigned Date', width: 150, editable: false, type: 'date' },
   { key: 'notes', label: 'Notes', width: 200, editable: true },
 ];
 
@@ -603,6 +605,14 @@ export default function MasterDataSpreadsheet({
           {value || 'medium'}
         </Badge>
       );
+    } else if (column.type === 'date' && value) {
+      // Format date fields
+      try {
+        const date = new Date(value);
+        cellContent = <span className="text-slate-600 text-xs">{date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</span>;
+      } catch (e) {
+        cellContent = <span className="truncate">{value || '-'}</span>;
+      }
     } else {
       cellContent = <span className="truncate">{value || '-'}</span>;
     }
