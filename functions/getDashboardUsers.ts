@@ -26,7 +26,10 @@ Deno.serve(async (req) => {
                 ...user,
                 department_id: invitation?.department_id || user.department_id,
                 job_title: invitation?.job_title || user.job_title,
-                user_category: invitation?.user_category || user.user_category
+                user_category: invitation?.user_category || user.user_category,
+                // Ensure active status is set correctly for accepted invitations
+                active: user.active !== undefined ? user.active : (invitation?.status === 'accepted' ? true : false),
+                status: user.status || (invitation?.status === 'accepted' ? 'active' : 'inactive')
             };
         });
 
