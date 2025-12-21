@@ -48,6 +48,11 @@ export default function MasterData() {
   const [activeTab, setActiveTab] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [filters, setFilters] = useState({});
+  const [dateFilters, setDateFilters] = useState({
+    dateField: 'all',
+    startDate: '',
+    endDate: ''
+  });
   const [selectedRows, setSelectedRows] = useState([]);
   const [showImport, setShowImport] = useState(false);
   const [showAssign, setShowAssign] = useState(false);
@@ -133,6 +138,27 @@ export default function MasterData() {
         data = data.filter(d => d[key] === value);
       }
     });
+
+    // Apply date filters
+    if (dateFilters.dateField !== 'all' && (dateFilters.startDate || dateFilters.endDate)) {
+      data = data.filter(d => {
+        const dateValue = d[dateFilters.dateField];
+        if (!dateValue) return false;
+        
+        const recordDate = new Date(dateValue);
+        const start = dateFilters.startDate ? new Date(dateFilters.startDate) : null;
+        const end = dateFilters.endDate ? new Date(dateFilters.endDate) : null;
+        
+        if (start && end) {
+          return recordDate >= start && recordDate <= end;
+        } else if (start) {
+          return recordDate >= start;
+        } else if (end) {
+          return recordDate <= end;
+        }
+        return true;
+      });
+    }
 
     return data;
   }, [visibleData, activeTab, searchQuery, filters, user]);
@@ -267,8 +293,8 @@ export default function MasterData() {
                   Filters
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-56">
-                <div className="p-2 space-y-2">
+              <DropdownMenuContent align="end" className="w-72">
+                <div className="p-3 space-y-3">
                   <div>
                     <label className="text-xs font-medium text-slate-600">Status</label>
                     <select
@@ -300,6 +326,61 @@ export default function MasterData() {
                       <option value="urgent">Urgent</option>
                     </select>
                   </div>
+
+                  <DropdownMenuSeparator />
+
+                  <div>
+                    <label className="text-xs font-medium text-slate-600 block mb-2">Date Filter</label>
+                    <select
+                      className="w-full mb-2 rounded border p-1 text-sm"
+                      value={dateFilters.dateField}
+                      onChange={(e) => setDateFilters({...dateFilters, dateField: e.target.value})}
+                    >
+                      <option value="all">No Date Filter</option>
+                      <option value="last_contact_date">Last Contact Date</option>
+                      <option value="next_follow_up_date">Next Follow-up Date</option>
+                      <option value="assigned_date">Assignment Date</option>
+                      <option value="import_date">Import Date</option>
+                      <option value="created_date">Created Date</option>
+                    </select>
+
+                    {dateFilters.dateField !== 'all' && (
+                      <div className="space-y-2">
+                        <div>
+                          <label className="text-xs text-slate-500">From Date</label>
+                          <Input
+                            type="date"
+                            value={dateFilters.startDate}
+                            onChange={(e) => setDateFilters({...dateFilters, startDate: e.target.value})}
+                            className="text-sm"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-xs text-slate-500">To Date</label>
+                          <Input
+                            type="date"
+                            value={dateFilters.endDate}
+                            onChange={(e) => setDateFilters({...dateFilters, endDate: e.target.value})}
+                            className="text-sm"
+                          />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {(dateFilters.dateField !== 'all' || Object.values(filters).some(v => v !== 'all')) && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="w-full"
+                      onClick={() => {
+                        setFilters({});
+                        setDateFilters({ dateField: 'all', startDate: '', endDate: '' });
+                      }}
+                    >
+                      Clear All Filters
+                    </Button>
+                  )}
                 </div>
               </DropdownMenuContent>
             </DropdownMenu>
