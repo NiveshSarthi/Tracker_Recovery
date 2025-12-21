@@ -11,8 +11,8 @@ Deno.serve(async (req) => {
 
         // Use service role to fetch all users and invitations, bypassing RLS
         const allUsers = await base44.asServiceRole.entities.User.list('-created_date', 2000);
-        // Filter only active users (exclude revoked users too)
-        const users = allUsers.filter(u => u.active !== false && u.status !== 'inactive' && u.status !== 'revoked');
+        // Return all users including inactive ones - client will handle filtering
+        const users = allUsers;
         // Fetch all invitations for Team page, client will filter as needed
         const invitations = await base44.asServiceRole.entities.UserInvitation.list('-created_date', 1000);
 
