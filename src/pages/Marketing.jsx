@@ -243,12 +243,13 @@ export default function MarketingPage() {
 
   // Auto-open modal when createFromTask param exists
   useEffect(() => {
-    if (createFromTaskId && sourceTask && !isModalOpen) {
+    if (createFromTaskId && sourceTask && user && isAuthorized) {
+      console.log('Opening marketing modal from task:', sourceTask.title);
       setSelectedTask({ 
         campaign_name: sourceTask.title,
         description: sourceTask.description || '',
         related_task_id: sourceTask.id,
-        assignee_email: user?.email,
+        assignee_email: user.email,
         status: 'editing',
         task_type: 'video',
         version: 1,
@@ -257,7 +258,7 @@ export default function MarketingPage() {
       });
       setIsModalOpen(true);
     }
-  }, [createFromTaskId, sourceTask, isModalOpen, user]);
+  }, [createFromTaskId, sourceTask, user, isAuthorized]);
 
   const handleCreateTask = () => {
     setSelectedTask(null);
