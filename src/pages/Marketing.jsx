@@ -179,8 +179,16 @@ export default function MarketingPage() {
     // Apply advanced filters first
     if (!applyAdvancedFilters(task)) return false;
 
-    // Status filter
-    if (statusFilter !== 'all' && task.status !== statusFilter) return false;
+    // Status filter with special overdue handling
+    if (statusFilter === 'overdue') {
+      const now = new Date();
+      const isOverdue = task.due_date && 
+        new Date(task.due_date) < now && 
+        !['closed', 'published', 'tracking'].includes(task.status);
+      if (!isOverdue) return false;
+    } else if (statusFilter !== 'all' && task.status !== statusFilter) {
+      return false;
+    }
 
     // Assignee filter
     if (assigneeFilter !== 'all' && task.assignee_email !== assigneeFilter) return false;
@@ -379,6 +387,7 @@ export default function MarketingPage() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Status</SelectItem>
+                <SelectItem value="overdue">⚠️ Overdue</SelectItem>
                 <SelectItem value="editing">Editing</SelectItem>
                 <SelectItem value="review">Review</SelectItem>
                 <SelectItem value="revision">Revision</SelectItem>
