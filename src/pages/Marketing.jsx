@@ -45,7 +45,6 @@ export default function MarketingPage() {
   const [showAdvancedFilter, setShowAdvancedFilter] = useState(false);
   const [statusFilter, setStatusFilter] = useState('all');
   const [assigneeFilter, setAssigneeFilter] = useState('all');
-  const [departmentFilter, setDepartmentFilter] = useState('all');
   const [tagFilter, setTagFilter] = useState('all');
 
   // Auth Check
@@ -185,12 +184,6 @@ export default function MarketingPage() {
 
     // Assignee filter
     if (assigneeFilter !== 'all' && task.assignee_email !== assigneeFilter) return false;
-
-    // Department filter (filter users by department, then check if task assignee is in that department)
-    if (departmentFilter !== 'all') {
-      const taskAssignee = allUsers.find(u => u.email === task.assignee_email);
-      if (!taskAssignee || taskAssignee.department_id !== departmentFilter) return false;
-    }
 
     // Tag filter
     if (tagFilter !== 'all') {
@@ -395,18 +388,6 @@ export default function MarketingPage() {
                 <SelectItem value="published">Published</SelectItem>
                 <SelectItem value="tracking">Tracking</SelectItem>
                 <SelectItem value="closed">Closed</SelectItem>
-              </SelectContent>
-            </Select>
-
-            <Select value={departmentFilter} onValueChange={setDepartmentFilter}>
-              <SelectTrigger className="w-[200px] bg-white">
-                <SelectValue placeholder="Department" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Departments</SelectItem>
-                {departments.map(dept => (
-                  <SelectItem key={dept.id} value={dept.id}>{dept.name}</SelectItem>
-                ))}
               </SelectContent>
             </Select>
 
