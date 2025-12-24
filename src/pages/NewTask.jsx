@@ -569,7 +569,7 @@ export default function NewTask() {
           </div>
 
         {/* Actions */}
-        <div className="flex justify-end gap-3 mt-5 mb-4">
+        <div className="flex justify-end gap-3 mt-5 pb-2">
           <Link to={presetProjectId ? createPageUrl(`ProjectBoard?id=${presetProjectId}`) : createPageUrl('MyTasks')}>
             <Button type="button" variant="outline">
               Cancel

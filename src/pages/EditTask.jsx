@@ -599,7 +599,7 @@ export default function EditTask() {
           </div>
 
         {/* Actions */}
-        <div className="flex justify-end gap-3 mt-5 mb-4">
+        <div className="flex justify-end gap-3 mt-5 pb-2">
           <Link to={createPageUrl(`TaskDetail?id=${taskId}`)}>
             <Button type="button" variant="outline">Cancel</Button>
           </Link>
