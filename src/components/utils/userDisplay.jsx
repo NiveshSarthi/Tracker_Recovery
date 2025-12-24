@@ -5,7 +5,8 @@ export const CATEGORY_LABELS = {
   realtor: 'Realtor',
   cp: 'CP',
   acp: 'ACP',
-  rm: 'RM'
+  rm: 'RM',
+  external: 'External Team'
 };
 
 /**
