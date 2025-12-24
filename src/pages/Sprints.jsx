@@ -17,7 +17,9 @@ import {
   Trash2,
   Filter,
   X,
-  Search
+  Search,
+  LayoutGrid,
+  List as ListIcon
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -63,6 +65,7 @@ export default function Sprints() {
   const [filterProject, setFilterProject] = useState('all');
   const [filterTags, setFilterTags] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
+  const [viewMode, setViewMode] = useState('card');
 
   const [user, setUser] = React.useState(null);
 
@@ -221,6 +224,143 @@ export default function Sprints() {
   const activeSprints = sprints.filter(s => s.status === 'active');
   const plannedSprints = sprints.filter(s => s.status === 'planned');
   const completedSprints = sprints.filter(s => s.status === 'completed');
+
+  const SprintListView = ({ sprints }) => {
+    return (
+      <div className="bg-white/80 backdrop-blur-xl rounded-2xl border-2 border-white/50 shadow-xl overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full">
+            <thead>
+              <tr className="border-b border-slate-200">
+                <th className="text-left p-4 text-sm font-semibold text-slate-700">Sprint Name</th>
+                <th className="text-left p-4 text-sm font-semibold text-slate-700">Status</th>
+                <th className="text-left p-4 text-sm font-semibold text-slate-700">Tasks</th>
+                <th className="text-left p-4 text-sm font-semibold text-slate-700">Points</th>
+                <th className="text-left p-4 text-sm font-semibold text-slate-700">Duration</th>
+                <th className="text-left p-4 text-sm font-semibold text-slate-700">Left</th>
+                <th className="text-left p-4 text-sm font-semibold text-slate-700">Progress</th>
+                <th className="text-left p-4 text-sm font-semibold text-slate-700">Dates</th>
+                <th className="text-right p-4 text-sm font-semibold text-slate-700">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {sprints.map((sprint) => {
+                const tasks = getSprintTasks(sprint.id);
+                const progress = getSprintProgress(sprint.id);
+                const totalPoints = tasks.reduce((sum, t) => sum + (t.story_points || 0), 0);
+                const completedPoints = tasks.filter(t => t.status === 'done').reduce((sum, t) => sum + (t.story_points || 0), 0);
+                const daysRemaining = sprint.end_date 
+                  ? Math.max(0, differenceInDays(parseISO(sprint.end_date), new Date()))
+                  : null;
+                const totalDays = sprint.start_date && sprint.end_date 
+                  ? differenceInDays(parseISO(sprint.end_date), parseISO(sprint.start_date))
+                  : 0;
+                const subtasksCount = allTasks.filter(t => 
+                  t.parent_task_id && tasks.some(parentTask => parentTask.id === t.parent_task_id)
+                ).length;
+
+                return (
+                  <tr key={sprint.id} className="border-b border-slate-100 hover:bg-slate-50 transition-colors">
+                    <td className="p-4">
+                      <Link to={createPageUrl(`SprintBoard?id=${sprint.id}`)}>
+                        <div className="font-semibold text-slate-900 hover:text-indigo-600 transition-colors">
+                          {sprint.name}
+                        </div>
+                        {sprint.goal && (
+                          <div className="text-xs text-slate-500 mt-1 line-clamp-1">{sprint.goal}</div>
+                        )}
+                      </Link>
+                    </td>
+                    <td className="p-4">
+                      <Badge className={cn(
+                        "text-xs font-semibold",
+                        sprint.status === 'active' && "bg-emerald-500 text-white",
+                        sprint.status === 'planned' && "bg-blue-500 text-white",
+                        sprint.status === 'completed' && "bg-violet-500 text-white"
+                      )}>
+                        {sprint.status.toUpperCase()}
+                      </Badge>
+                    </td>
+                    <td className="p-4">
+                      <div className="text-sm font-semibold text-slate-900">{tasks.length}</div>
+                      {subtasksCount > 0 && (
+                        <div className="text-xs text-slate-500">+{subtasksCount} subtasks</div>
+                      )}
+                    </td>
+                    <td className="p-4">
+                      <div className="text-sm font-semibold text-indigo-600">
+                        {completedPoints}/{totalPoints}
+                      </div>
+                    </td>
+                    <td className="p-4">
+                      <div className="text-sm font-semibold text-slate-900">{totalDays}d</div>
+                    </td>
+                    <td className="p-4">
+                      <div className={cn(
+                        "text-sm font-semibold",
+                        sprint.status === 'completed' ? "text-violet-600" :
+                        daysRemaining <= 2 ? "text-red-600" : "text-emerald-600"
+                      )}>
+                        {sprint.status === 'completed' 
+                          ? sprint.velocity || 0
+                          : daysRemaining !== null ? `${daysRemaining}d` : '-'
+                        }
+                      </div>
+                    </td>
+                    <td className="p-4">
+                      <div className="flex items-center gap-2">
+                        <div className="flex-1 h-2 bg-slate-200 rounded-full overflow-hidden max-w-[100px]">
+                          <div 
+                            className={cn(
+                              "h-full rounded-full transition-all",
+                              sprint.status === 'active' && "bg-gradient-to-r from-emerald-500 to-teal-600",
+                              sprint.status === 'planned' && "bg-gradient-to-r from-blue-500 to-indigo-600",
+                              sprint.status === 'completed' && "bg-gradient-to-r from-violet-500 to-purple-600"
+                            )}
+                            style={{ width: `${progress}%` }}
+                          />
+                        </div>
+                        <span className="text-xs font-semibold text-slate-600 min-w-[35px]">{progress}%</span>
+                      </div>
+                    </td>
+                    <td className="p-4">
+                      <div className="text-sm text-slate-600">
+                        {sprint.start_date ? format(parseISO(sprint.start_date), 'MMM d') : 'Not started'}
+                        {sprint.end_date && ` - ${format(parseISO(sprint.end_date), 'MMM d, yyyy')}`}
+                      </div>
+                    </td>
+                    <td className="p-4 text-right">
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon" className="h-8 w-8">
+                            <MoreHorizontal className="w-4 h-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem onClick={() => setEditingSprint(sprint)}>
+                            <Edit className="w-4 h-4 mr-2" />
+                            Edit Sprint
+                          </DropdownMenuItem>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem 
+                            className="text-red-600"
+                            onClick={() => setDeletingSprint(sprint)}
+                          >
+                            <Trash2 className="w-4 h-4 mr-2" />
+                            Delete Sprint
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    );
+  };
 
   if (isLoading) {
     return (
@@ -475,6 +615,30 @@ export default function Sprints() {
                 <Filter className="w-4 h-4" />
                 Filters:
               </div>
+
+              <div className="flex items-center bg-white rounded-lg border border-slate-200 p-1 ml-auto">
+                <Button 
+                  variant={viewMode === 'card' ? 'default' : 'ghost'} 
+                  size="sm" 
+                  onClick={() => setViewMode('card')}
+                  className="h-8 px-3"
+                >
+                  <LayoutGrid className="w-4 h-4 mr-1.5" /> Cards
+                </Button>
+                <Button 
+                  variant={viewMode === 'list' ? 'default' : 'ghost'} 
+                  size="sm" 
+                  onClick={() => setViewMode('list')}
+                  className="h-8 px-3"
+                >
+                  <ListIcon className="w-4 h-4 mr-1.5" /> List
+                </Button>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3 pt-2">
+              <div className="flex items-center gap-2 text-sm font-medium text-slate-700 w-20">
+              </div>
               
               <div className="relative flex-1 max-w-xs">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
@@ -584,11 +748,15 @@ export default function Sprints() {
                 {activeSprints.length}
               </div>
             </div>
-            <div className="grid gap-5">
-              {activeSprints.map((sprint, idx) => (
-                <SprintCard key={sprint.id} sprint={sprint} index={idx} />
-              ))}
-            </div>
+            {viewMode === 'card' ? (
+              <div className="grid gap-5">
+                {activeSprints.map((sprint, idx) => (
+                  <SprintCard key={sprint.id} sprint={sprint} index={idx} />
+                ))}
+              </div>
+            ) : (
+              <SprintListView sprints={activeSprints} />
+            )}
           </div>
         )}
 
@@ -606,11 +774,15 @@ export default function Sprints() {
                 {plannedSprints.length}
               </div>
             </div>
-            <div className="grid gap-5">
-              {plannedSprints.map((sprint, idx) => (
-                <SprintCard key={sprint.id} sprint={sprint} index={idx} />
-              ))}
-            </div>
+            {viewMode === 'card' ? (
+              <div className="grid gap-5">
+                {plannedSprints.map((sprint, idx) => (
+                  <SprintCard key={sprint.id} sprint={sprint} index={idx} />
+                ))}
+              </div>
+            ) : (
+              <SprintListView sprints={plannedSprints} />
+            )}
           </div>
         )}
 
@@ -628,11 +800,15 @@ export default function Sprints() {
                 {completedSprints.length}
               </div>
             </div>
-            <div className="grid gap-5">
-              {completedSprints.map((sprint, idx) => (
-                <SprintCard key={sprint.id} sprint={sprint} index={idx} />
-              ))}
-            </div>
+            {viewMode === 'card' ? (
+              <div className="grid gap-5">
+                {completedSprints.map((sprint, idx) => (
+                  <SprintCard key={sprint.id} sprint={sprint} index={idx} />
+                ))}
+              </div>
+            ) : (
+              <SprintListView sprints={completedSprints} />
+            )}
           </div>
         )}
 
