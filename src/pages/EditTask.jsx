@@ -223,11 +223,9 @@ export default function EditTask() {
 
   if (taskLoading || !formData) {
     return (
-      <div className="min-h-screen bg-slate-50 p-6 lg:p-8">
-        <div className="max-w-4xl mx-auto">
-          <Skeleton className="h-10 w-64 mb-8" />
-          <Skeleton className="h-[600px] w-full rounded-2xl" />
-        </div>
+      <div className="max-w-5xl mx-auto p-4 sm:p-6 lg:p-8">
+        <Skeleton className="h-10 w-64 mb-6" />
+        <Skeleton className="h-[600px] w-full rounded-xl" />
       </div>
     );
   }
@@ -244,10 +242,9 @@ export default function EditTask() {
   }
 
   return (
-    <div className="bg-slate-50">
-      <div className="max-w-4xl mx-auto p-6 lg:p-8 pb-20">
-        {/* Header */}
-        <div className="flex items-center gap-4 mb-8">
+    <div className="max-w-5xl mx-auto p-4 sm:p-6 lg:p-8">
+      {/* Header */}
+      <div className="flex items-center gap-4 mb-6">
           <Link to={createPageUrl(`TaskDetail?id=${taskId}`)}>
             <Button variant="ghost" size="icon">
               <ArrowLeft className="w-5 h-5" />
@@ -260,7 +257,7 @@ export default function EditTask() {
         </div>
 
         <form onSubmit={handleSubmit}>
-          <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 lg:p-8 space-y-6 overflow-visible">
+          <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-6 space-y-5">
             {/* Title */}
             <div className="space-y-2">
               <Label htmlFor="title" className="text-sm font-medium">
@@ -602,7 +599,7 @@ export default function EditTask() {
           </div>
 
           {/* Actions */}
-          <div className="flex justify-end gap-3 mt-6">
+          <div className="flex justify-end gap-3 mt-5 mb-4">
             <Link to={createPageUrl(`TaskDetail?id=${taskId}`)}>
               <Button type="button" variant="outline">Cancel</Button>
             </Link>
