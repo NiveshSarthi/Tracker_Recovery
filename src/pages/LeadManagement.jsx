@@ -104,6 +104,7 @@ export default function LeadManagement() {
   const [filterSource, setFilterSource] = useState('all');
   const [filterAssignment, setFilterAssignment] = useState('all');
   const [filterStatus, setFilterStatus] = useState('all');
+  const [filterContactStatus, setFilterContactStatus] = useState('all');
   const [filterMember, setFilterMember] = useState('all');
   const [dateFilter, setDateFilter] = useState('all');
   const [customDateRange, setCustomDateRange] = useState({ start: null, end: null });
@@ -347,6 +348,8 @@ export default function LeadManagement() {
 
     const matchesStatus = filterStatus === 'all' || lead.status === filterStatus;
 
+    const matchesContactStatus = filterContactStatus === 'all' || lead.contact_status === filterContactStatus;
+
     // Date filter - Use Facebook created_time if available, otherwise created_date
     const dateRange = getDateFilterRange();
     let matchesDate = true;
@@ -367,7 +370,7 @@ export default function LeadManagement() {
 
     const matchesFormNameFilter = filterFormName === 'all' || extractFormName(lead.notes) === filterFormName;
 
-    return matchesSearch && matchesSource && matchesAssignment && matchesMember && matchesStatus && matchesDate && matchesPageFilter && matchesFormFilter && matchesFormNameFilter;
+    return matchesSearch && matchesSource && matchesAssignment && matchesMember && matchesStatus && matchesContactStatus && matchesDate && matchesPageFilter && matchesFormFilter && matchesFormNameFilter;
   });
 
   // Sort filtered leads
@@ -682,21 +685,35 @@ export default function LeadManagement() {
 
               <Select value={filterStatus} onValueChange={setFilterStatus}>
                 <SelectTrigger className="w-40">
-                  <SelectValue placeholder="Status" />
+                  <SelectValue placeholder="Stage" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Stages</SelectItem>
+                  <SelectItem value="new">New</SelectItem>
+                  <SelectItem value="contacted">Contacted</SelectItem>
+                  <SelectItem value="follow_up">Follow Up</SelectItem>
+                  <SelectItem value="meeting_done">Meeting Done</SelectItem>
+                  <SelectItem value="proposal">Proposal</SelectItem>
+                  <SelectItem value="negotiation">Negotiation</SelectItem>
+                  <SelectItem value="closed_won">Closed Won</SelectItem>
+                  <SelectItem value="closed_lost">Closed Lost</SelectItem>
+                </SelectContent>
+              </Select>
+
+              <Select value={filterContactStatus} onValueChange={setFilterContactStatus}>
+                <SelectTrigger className="w-40">
+                  <SelectValue placeholder="Contact Status" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All Status</SelectItem>
-                  <SelectItem value="new">New</SelectItem>
-                  <SelectItem value="contacted">Contacted</SelectItem>
-                  <SelectItem value="screening">Screening</SelectItem>
-                  <SelectItem value="qualified">Qualified</SelectItem>
-                  <SelectItem value="proposal">Proposal</SelectItem>
-                  <SelectItem value="negotiation">Negotiation</SelectItem>
-                  <SelectItem value="site_visit">Site Visit</SelectItem>
-                  <SelectItem value="agreement">Agreement</SelectItem>
-                  <SelectItem value="payment">Payment</SelectItem>
-                  <SelectItem value="closed_won">Closed Won</SelectItem>
-                  <SelectItem value="lost">Lost</SelectItem>
+                  <SelectItem value="not_contacted">Not Contacted</SelectItem>
+                  <SelectItem value="not_interested">Not Interested</SelectItem>
+                  <SelectItem value="not_picked">Not Picked</SelectItem>
+                  <SelectItem value="switched_off">Switched Off</SelectItem>
+                  <SelectItem value="connected">Connected</SelectItem>
+                  <SelectItem value="follow_up">Follow Up</SelectItem>
+                  <SelectItem value="wrong_number">Wrong Number</SelectItem>
+                  <SelectItem value="out_of_network">Out of Network</SelectItem>
                 </SelectContent>
               </Select>
 
@@ -863,8 +880,14 @@ export default function LeadManagement() {
                   </TableHead>
                   <TableHead className="min-w-[100px] cursor-pointer hover:bg-slate-100" onClick={() => handleSort('status')}>
                     <div className="flex items-center">
-                      Status
+                      Stage
                       <SortIcon field="status" />
+                    </div>
+                  </TableHead>
+                  <TableHead className="min-w-[120px] cursor-pointer hover:bg-slate-100" onClick={() => handleSort('contact_status')}>
+                    <div className="flex items-center">
+                      Contact Status
+                      <SortIcon field="contact_status" />
                     </div>
                   </TableHead>
                   <TableHead className="min-w-[100px] cursor-pointer hover:bg-slate-100" onClick={() => handleSort('lead_source')}>
@@ -967,6 +990,16 @@ export default function LeadManagement() {
                     <TableCell>
                       <Badge variant="outline" className="text-xs">
                         {lead.status?.replace('_', ' ') || 'new'}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant="outline" className={cn(
+                        "text-xs",
+                        lead.contact_status === 'connected' && "bg-green-50 text-green-700 border-green-200",
+                        lead.contact_status === 'not_contacted' && "bg-amber-50 text-amber-700 border-amber-200",
+                        lead.contact_status === 'not_interested' && "bg-red-50 text-red-700 border-red-200"
+                      )}>
+                        {lead.contact_status?.replace('_', ' ') || 'not contacted'}
                       </Badge>
                     </TableCell>
                     <TableCell>
