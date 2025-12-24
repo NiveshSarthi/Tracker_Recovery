@@ -104,6 +104,7 @@ export default function LeadManagement() {
   const [filterSource, setFilterSource] = useState('all');
   const [filterAssignment, setFilterAssignment] = useState('all');
   const [filterStatus, setFilterStatus] = useState('all');
+  const [filterMember, setFilterMember] = useState('all');
   const [dateFilter, setDateFilter] = useState('all');
   const [customDateRange, setCustomDateRange] = useState({ start: null, end: null });
   const [filterFormName, setFilterFormName] = useState('all');
@@ -342,6 +343,8 @@ export default function LeadManagement() {
       (filterAssignment === 'assigned' && lead.assigned_to) ||
       (filterAssignment === 'unassigned' && !lead.assigned_to);
 
+    const matchesMember = filterMember === 'all' || lead.assigned_to === filterMember;
+
     const matchesStatus = filterStatus === 'all' || lead.status === filterStatus;
 
     // Date filter - Use Facebook created_time if available, otherwise created_date
@@ -364,7 +367,7 @@ export default function LeadManagement() {
 
     const matchesFormNameFilter = filterFormName === 'all' || extractFormName(lead.notes) === filterFormName;
 
-    return matchesSearch && matchesSource && matchesAssignment && matchesStatus && matchesDate && matchesPageFilter && matchesFormFilter && matchesFormNameFilter;
+    return matchesSearch && matchesSource && matchesAssignment && matchesMember && matchesStatus && matchesDate && matchesPageFilter && matchesFormFilter && matchesFormNameFilter;
   });
 
   // Sort filtered leads
@@ -694,6 +697,22 @@ export default function LeadManagement() {
                   <SelectItem value="payment">Payment</SelectItem>
                   <SelectItem value="closed_won">Closed Won</SelectItem>
                   <SelectItem value="lost">Lost</SelectItem>
+                </SelectContent>
+              </Select>
+
+              <Select value={filterMember} onValueChange={setFilterMember}>
+                <SelectTrigger className="w-40">
+                  <SelectValue placeholder="Member" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Members</SelectItem>
+                  {users
+                    .filter(u => u.active !== false && u.status !== 'inactive')
+                    .map(u => (
+                      <SelectItem key={u.email} value={u.email}>
+                        {u.full_name || u.email}
+                      </SelectItem>
+                    ))}
                 </SelectContent>
               </Select>
 
