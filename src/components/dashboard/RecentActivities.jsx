@@ -94,7 +94,7 @@ export default function RecentActivities({ activities = [], users = [] }) {
                       </Link>
                     )}
                     <p className="text-[10px] text-slate-400 dark:text-slate-500 mt-1">
-                      {formatDistanceToNow(new Date(activity.created_date + 'Z'), { addSuffix: true })}
+                      {formatDistanceToNow(new Date(activity.created_date), { addSuffix: true })}
                     </p>
                   </div>
                 </div>
