@@ -664,8 +664,9 @@ export default function EditTask() {
             {/* Recurring Task Options */}
             <RecurringTaskForm formData={formData} setFormData={setFormData} isEditing={true} />
           </div>
+        </div>
 
-          <div className="flex justify-end gap-3">
+        <div className="flex justify-end gap-3">
             <Link to={createPageUrl(`TaskDetail?id=${taskId}`)}>
               <Button type="button" variant="outline">Cancel</Button>
             </Link>
