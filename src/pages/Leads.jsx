@@ -91,6 +91,7 @@ export default function Leads() {
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
   const [contactStatusFilter, setContactStatusFilter] = useState('all');
+  const [filterMember, setFilterMember] = useState('all');
   const [dateFilter, setDateFilter] = useState('all');
   const [showImportDialog, setShowImportDialog] = useState(false);
   const [showAssignDialog, setShowAssignDialog] = useState(false);
@@ -206,6 +207,9 @@ export default function Leads() {
     // Apply advanced filters first
     if (!applyAdvancedFilters(lead)) return false;
     if (contactStatusFilter !== 'all' && lead.contact_status !== contactStatusFilter) return false;
+    
+    // Member filter
+    if (filterMember !== 'all' && lead.assigned_to !== filterMember) return false;
     
     // Date filter
     if (dateFilter !== 'all' && lead.created_date) {
@@ -587,6 +591,21 @@ export default function Leads() {
                   <SelectItem value="follow_up">Follow Up</SelectItem>
                   <SelectItem value="wrong_number">Wrong Number</SelectItem>
                   <SelectItem value="out_of_network">Out of Network</SelectItem>
+                </SelectContent>
+              </Select>
+              <Select value={filterMember} onValueChange={setFilterMember}>
+                <SelectTrigger className="w-[180px] h-11 bg-white border-slate-300">
+                  <SelectValue placeholder="Member" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Members</SelectItem>
+                  {visibleSalesUsers
+                    .filter(u => u.active !== false && u.status !== 'inactive')
+                    .map(u => (
+                      <SelectItem key={u.email} value={u.email}>
+                        {u.full_name || u.email}
+                      </SelectItem>
+                    ))}
                 </SelectContent>
               </Select>
               <Select value={dateFilter} onValueChange={setDateFilter}>
