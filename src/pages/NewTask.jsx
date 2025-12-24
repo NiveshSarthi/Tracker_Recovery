@@ -102,7 +102,23 @@ export default function NewTask() {
     },
   });
 
-  const users = dashboardData?.users || [];
+  const usersFromEntity = dashboardData?.users || [];
+  const invitations = dashboardData?.invitations || [];
+
+  // Merge users from entity and accepted invitations
+  const users = [
+    ...usersFromEntity,
+    ...invitations
+      .filter(inv => inv.status === 'accepted')
+      .filter(inv => !usersFromEntity.some(u => u.email?.toLowerCase() === inv.email?.toLowerCase()))
+      .map(inv => ({
+        id: inv.id,
+        email: inv.email,
+        full_name: inv.full_name || inv.email?.split('@')[0],
+        department_id: inv.department_id,
+        role_id: inv.role_id,
+      }))
+  ];
 
   const { data: customFields = [] } = useQuery({
     queryKey: ['custom-fields'],
