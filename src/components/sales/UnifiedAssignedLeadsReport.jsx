@@ -217,18 +217,32 @@ export default function UnifiedAssignedLeadsReport({ user, allUsers, departments
       if (dateRange !== 'all' && lead.assignment_date) {
         const assignDate = new Date(lead.assignment_date);
         const now = new Date();
+        now.setHours(0, 0, 0, 0);
         
         if (dateRange === 'today') {
-          if (differenceInDays(now, assignDate) !== 0) return false;
+          const todayStart = new Date(now);
+          const todayEnd = new Date(now);
+          todayEnd.setHours(23, 59, 59, 999);
+          if (assignDate < todayStart || assignDate > todayEnd) return false;
         } else if (dateRange === 'yesterday') {
-          if (differenceInDays(now, assignDate) !== 1) return false;
+          const yesterday = new Date(now);
+          yesterday.setDate(yesterday.getDate() - 1);
+          const yesterdayEnd = new Date(yesterday);
+          yesterdayEnd.setHours(23, 59, 59, 999);
+          if (assignDate < yesterday || assignDate > yesterdayEnd) return false;
         } else if (dateRange === 'week') {
-          if (differenceInDays(now, assignDate) > 7) return false;
+          const weekAgo = new Date(now);
+          weekAgo.setDate(weekAgo.getDate() - 7);
+          if (assignDate < weekAgo) return false;
         } else if (dateRange === 'month') {
-          if (differenceInDays(now, assignDate) > 30) return false;
+          const monthAgo = new Date(now);
+          monthAgo.setDate(monthAgo.getDate() - 30);
+          if (assignDate < monthAgo) return false;
         } else if (dateRange === 'custom' && customStartDate && customEndDate) {
           const start = new Date(customStartDate);
+          start.setHours(0, 0, 0, 0);
           const end = new Date(customEndDate);
+          end.setHours(23, 59, 59, 999);
           if (assignDate < start || assignDate > end) return false;
         }
       }
@@ -254,11 +268,34 @@ export default function UnifiedAssignedLeadsReport({ user, allUsers, departments
       // Builder filter
       if (filterBuilder !== 'all' && !lead.builder_project.toLowerCase().includes(filterBuilder.toLowerCase())) return false;
 
-      // Follow-up filter
+      // Follow-up filter - Enhanced overdue detection
       if (filterFollowUp === 'has_follow_up' && !lead.follow_up_date) return false;
       if (filterFollowUp === 'no_follow_up' && lead.follow_up_date) return false;
       if (filterFollowUp === 'overdue') {
-        if (!lead.follow_up_date || new Date(lead.follow_up_date) >= new Date()) return false;
+        if (!lead.follow_up_date) return false;
+        const followUpDate = new Date(lead.follow_up_date);
+        const now = new Date();
+        now.setHours(0, 0, 0, 0);
+        if (followUpDate >= now) return false; // Only show if past today
+      }
+      if (filterFollowUp === 'due_today') {
+        if (!lead.follow_up_date) return false;
+        const followUpDate = new Date(lead.follow_up_date);
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const tomorrow = new Date(today);
+        tomorrow.setDate(tomorrow.getDate() + 1);
+        if (followUpDate < today || followUpDate >= tomorrow) return false;
+      }
+      if (filterFollowUp === 'due_tomorrow') {
+        if (!lead.follow_up_date) return false;
+        const followUpDate = new Date(lead.follow_up_date);
+        const tomorrow = new Date();
+        tomorrow.setDate(tomorrow.getDate() + 1);
+        tomorrow.setHours(0, 0, 0, 0);
+        const dayAfter = new Date(tomorrow);
+        dayAfter.setDate(dayAfter.getDate() + 1);
+        if (followUpDate < tomorrow || followUpDate >= dayAfter) return false;
       }
 
       return true;
@@ -268,15 +305,23 @@ export default function UnifiedAssignedLeadsReport({ user, allUsers, departments
 
   // Calculate summary stats
   const stats = useMemo(() => {
-    const total = filteredLeads.length;
-    const active = filteredLeads.filter(l => !['closed_won', 'closed_lost', 'lost'].includes(l.lead_status.toLowerCase())).length;
-    const closed = filteredLeads.filter(l => ['closed_won', 'closed_lost', 'lost'].includes(l.lead_status.toLowerCase())).length;
-    const unfollowed = filteredLeads.filter(l => !l.last_activity_date).length;
-    const notContacted = filteredLeads.filter(l => l.contact_status === 'not_contacted').length;
-    const hot = filteredLeads.filter(l => ['qualified', 'proposal', 'negotiation', 'agreement'].includes(l.lead_status.toLowerCase())).length;
+    const now = new Date();
+    now.setHours(0, 0, 0, 0);
+
+    const total = roleFilteredLeads.length;
+    const active = roleFilteredLeads.filter(l => !['closed_won', 'closed_lost', 'lost'].includes(l.lead_status.toLowerCase())).length;
+    const closed = roleFilteredLeads.filter(l => ['closed_won', 'closed_lost', 'lost'].includes(l.lead_status.toLowerCase())).length;
+    const unfollowed = roleFilteredLeads.filter(l => !l.last_activity_date).length;
+    const notContacted = roleFilteredLeads.filter(l => l.contact_status === 'not_contacted').length;
+    const hot = roleFilteredLeads.filter(l => ['qualified', 'proposal', 'negotiation', 'agreement'].includes(l.lead_status.toLowerCase())).length;
+    const overdueFollowUps = roleFilteredLeads.filter(l => {
+      if (!l.follow_up_date) return false;
+      const followUpDate = new Date(l.follow_up_date);
+      return followUpDate < now;
+    }).length;
     
-    return { total, active, closed, unfollowed, notContacted, hot };
-  }, [filteredLeads]);
+    return { total, active, closed, unfollowed, notContacted, hot, overdueFollowUps };
+  }, [roleFilteredLeads]);
 
   // Export to PDF
   const exportToPDF = () => {
@@ -450,7 +495,7 @@ export default function UnifiedAssignedLeadsReport({ user, allUsers, departments
       </div>
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-7 gap-4">
         <Card className="bg-gradient-to-br from-indigo-500 to-indigo-600 text-white border-0">
           <CardContent className="p-5">
             <div className="flex items-center justify-between mb-2">
@@ -501,7 +546,21 @@ export default function UnifiedAssignedLeadsReport({ user, allUsers, departments
           </CardContent>
         </Card>
 
-        <Card className="bg-gradient-to-br from-orange-500 to-red-600 text-white border-0">
+        <Card 
+          className="bg-gradient-to-br from-rose-500 to-red-600 text-white border-0 cursor-pointer hover:shadow-lg transition-all"
+          onClick={() => setFilterFollowUp('overdue')}
+        >
+          <CardContent className="p-5">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-red-100 text-sm">🚨 Overdue</span>
+              <AlertCircle className="w-5 h-5 text-red-200 animate-pulse" />
+            </div>
+            <p className="text-3xl font-bold">{stats.overdueFollowUps}</p>
+            <p className="text-xs text-red-100 mt-1">Click to filter</p>
+          </CardContent>
+        </Card>
+
+        <Card className="bg-gradient-to-br from-orange-500 to-red-500 text-white border-0">
           <CardContent className="p-5">
             <div className="flex items-center justify-between mb-2">
               <span className="text-orange-100 text-sm">Hot Leads</span>
@@ -665,9 +724,11 @@ export default function UnifiedAssignedLeadsReport({ user, allUsers, departments
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All</SelectItem>
-                  <SelectItem value="has_follow_up">Has Follow-up</SelectItem>
-                  <SelectItem value="no_follow_up">No Follow-up</SelectItem>
-                  <SelectItem value="overdue">Overdue Follow-up</SelectItem>
+                  <SelectItem value="overdue">🚨 Overdue Follow-ups</SelectItem>
+                  <SelectItem value="due_today">📅 Due Today</SelectItem>
+                  <SelectItem value="due_tomorrow">📅 Due Tomorrow</SelectItem>
+                  <SelectItem value="has_follow_up">Has Follow-up Scheduled</SelectItem>
+                  <SelectItem value="no_follow_up">No Follow-up Set</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -864,9 +925,16 @@ export default function UnifiedAssignedLeadsReport({ user, allUsers, departments
                         <TableCell>
                           {lead.follow_up_date ? (
                             <div className={`flex items-center gap-1.5 text-sm ${isOverdue ? 'text-red-600 font-bold' : 'text-slate-700'}`}>
-                              <Calendar className={`w-3 h-3 ${isOverdue ? 'text-red-500' : 'text-slate-400'}`} />
-                              {format(new Date(lead.follow_up_date), 'MMM d')}
-                              {isOverdue && <AlertCircle className="w-4 h-4 text-red-500 animate-pulse" />}
+                              {isOverdue ? (
+                                <Badge className="bg-red-600 text-white animate-pulse">
+                                  🚨 {format(new Date(lead.follow_up_date), 'MMM d')}
+                                </Badge>
+                              ) : (
+                                <>
+                                  <Calendar className="w-3 h-3 text-slate-400" />
+                                  {format(new Date(lead.follow_up_date), 'MMM d, yyyy')}
+                                </>
+                              )}
                             </div>
                           ) : (
                             <span className="text-xs text-slate-400">-</span>
