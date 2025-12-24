@@ -278,7 +278,7 @@ export default function MarketingPage() {
                 </div>
                 <div>
                   <h1 className="text-3xl font-bold bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 bg-clip-text text-transparent">
-                    Marketing Hub
+                    Marketing Collateral
                   </h1>
                   <p className="text-sm text-slate-600 mt-0.5">Content creation • Performance tracking • Team collaboration</p>
                 </div>
