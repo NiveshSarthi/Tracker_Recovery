@@ -254,17 +254,21 @@ export default function MarketingPage() {
     const stageOrder = ['editing', 'review', 'revision', 'compliance', 'compliance_revision', 'approved', 'published', 'tracking', 'closed'];
     
     try {
-      for (const taskId of selectedTasks) {
+      const updates = selectedTasks.map(taskId => {
         const task = tasks.find(t => t.id === taskId);
         if (task) {
           const currentIndex = stageOrder.indexOf(task.status);
           const nextStage = currentIndex < stageOrder.length - 1 ? stageOrder[currentIndex + 1] : task.status;
           
           if (nextStage !== task.status) {
-            await base44.entities.MarketingTask.update(taskId, { status: nextStage });
+            return base44.entities.MarketingTask.update(taskId, { status: nextStage });
           }
         }
-      }
+        return null;
+      }).filter(Boolean);
+
+      await Promise.all(updates);
+      
       setSelectedTasks([]);
       refetch();
       const toast = await import('sonner');
