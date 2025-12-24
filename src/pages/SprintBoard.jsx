@@ -18,7 +18,9 @@ import {
   AlertCircle,
   LayoutDashboard,
   Filter,
-  X
+  X,
+  LayoutGrid,
+  List as ListIcon
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -50,6 +52,7 @@ export default function SprintBoard() {
   const [showAddTask, setShowAddTask] = useState(false);
   const [filterUser, setFilterUser] = useState('all');
   const [filterTags, setFilterTags] = useState([]);
+  const [viewMode, setViewMode] = useState('kanban');
 
   const { data: sprint, isLoading: sprintLoading } = useQuery({
     queryKey: ['sprint', sprintId],
@@ -208,6 +211,129 @@ export default function SprintBoard() {
   const progress = sprintTasks.length > 0 ? Math.round((sprintTasks.filter(t => t.status === 'done').length / sprintTasks.length) * 100) : 0;
   const blockedTasks = sprintTasks.filter(t => t.status === 'blocked').length;
 
+  const TaskListView = ({ tasks, users }) => {
+    const statusConfig = {
+      backlog: { label: 'Backlog', color: 'bg-slate-100 text-slate-700' },
+      todo: { label: 'To Do', color: 'bg-blue-100 text-blue-700' },
+      in_progress: { label: 'In Progress', color: 'bg-amber-100 text-amber-700' },
+      review: { label: 'Review', color: 'bg-purple-100 text-purple-700' },
+      done: { label: 'Done', color: 'bg-emerald-100 text-emerald-700' },
+      blocked: { label: 'Blocked', color: 'bg-red-100 text-red-700' },
+    };
+
+    const priorityConfig = {
+      critical: { label: 'Critical', color: 'bg-red-100 text-red-700' },
+      high: { label: 'High', color: 'bg-orange-100 text-orange-700' },
+      medium: { label: 'Medium', color: 'bg-blue-100 text-blue-700' },
+      low: { label: 'Low', color: 'bg-slate-100 text-slate-700' },
+    };
+
+    return (
+      <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full">
+            <thead>
+              <tr className="border-b border-slate-200 bg-slate-50">
+                <th className="text-left p-4 text-sm font-semibold text-slate-700">Task</th>
+                <th className="text-left p-4 text-sm font-semibold text-slate-700">Status</th>
+                <th className="text-left p-4 text-sm font-semibold text-slate-700">Priority</th>
+                <th className="text-left p-4 text-sm font-semibold text-slate-700">Assignee</th>
+                <th className="text-left p-4 text-sm font-semibold text-slate-700">Story Points</th>
+                <th className="text-left p-4 text-sm font-semibold text-slate-700">Type</th>
+                <th className="text-right p-4 text-sm font-semibold text-slate-700">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {tasks.map((task) => {
+                const assignees = task.assignees || (task.assignee_email ? [task.assignee_email] : []);
+                
+                return (
+                  <tr key={task.id} className="border-b border-slate-100 hover:bg-slate-50 transition-colors">
+                    <td className="p-4">
+                      <Link to={createPageUrl(`TaskDetail?id=${task.id}`)}>
+                        <div className="font-medium text-slate-900 hover:text-indigo-600 transition-colors line-clamp-2">
+                          {task.title}
+                        </div>
+                      </Link>
+                    </td>
+                    <td className="p-4">
+                      <Badge className={cn("text-xs", statusConfig[task.status]?.color)}>
+                        {statusConfig[task.status]?.label}
+                      </Badge>
+                    </td>
+                    <td className="p-4">
+                      <Badge className={cn("text-xs", priorityConfig[task.priority]?.color)}>
+                        {priorityConfig[task.priority]?.label}
+                      </Badge>
+                    </td>
+                    <td className="p-4">
+                      {assignees.length > 0 ? (
+                        <div className="text-sm text-slate-700">
+                          {assignees.map((email, idx) => {
+                            const user = users.find(u => u.email === email);
+                            return (
+                              <div key={idx} className="truncate">
+                                {user?.full_name || email}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        <span className="text-sm text-slate-400">Unassigned</span>
+                      )}
+                    </td>
+                    <td className="p-4">
+                      <div className="text-sm font-semibold text-slate-900">
+                        {task.story_points || '-'}
+                      </div>
+                    </td>
+                    <td className="p-4">
+                      <Badge variant="outline" className="text-xs">
+                        {task.task_type || 'task'}
+                      </Badge>
+                    </td>
+                    <td className="p-4 text-right">
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon" className="h-8 w-8">
+                            <MoreHorizontal className="w-4 h-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem asChild>
+                            <Link to={createPageUrl(`TaskDetail?id=${task.id}`)}>
+                              View Details
+                            </Link>
+                          </DropdownMenuItem>
+                          <DropdownMenuItem asChild>
+                            <Link to={createPageUrl(`EditTask?id=${task.id}`)}>
+                              Edit Task
+                            </Link>
+                          </DropdownMenuItem>
+                          <DropdownMenuItem 
+                            onClick={() => handleRemoveTask(task.id)}
+                            className="text-red-600"
+                          >
+                            Remove from Sprint
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        {tasks.length === 0 && (
+          <div className="text-center py-12">
+            <p className="text-slate-500">No tasks in this sprint</p>
+          </div>
+        )}
+      </div>
+    );
+  };
+
   return (
     <div className="h-screen flex flex-col overflow-hidden">
       {/* Header - Fixed */}
@@ -271,6 +397,30 @@ export default function SprintBoard() {
           <div className="flex items-center gap-2 text-sm font-medium text-slate-700">
             <Filter className="w-4 h-4" />
             Filters:
+          </div>
+
+          <div className="flex items-center bg-white rounded-lg border border-slate-200 p-1 ml-auto">
+            <Button 
+              variant={viewMode === 'kanban' ? 'default' : 'ghost'} 
+              size="sm" 
+              onClick={() => setViewMode('kanban')}
+              className="h-8 px-3"
+            >
+              <LayoutGrid className="w-4 h-4 mr-1.5" /> Kanban
+            </Button>
+            <Button 
+              variant={viewMode === 'list' ? 'default' : 'ghost'} 
+              size="sm" 
+              onClick={() => setViewMode('list')}
+              className="h-8 px-3"
+            >
+              <ListIcon className="w-4 h-4 mr-1.5" /> List
+            </Button>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3 flex-wrap">
+          <div className="flex items-center gap-2 text-sm font-medium text-slate-700 w-20">
           </div>
           
           <Select value={filterUser} onValueChange={setFilterUser}>
@@ -392,13 +542,20 @@ export default function SprintBoard() {
 
       {/* Main Content - Scrollable */}
       <div className="flex-1 flex flex-col gap-8 p-6 lg:p-8 pt-4 overflow-y-auto">
-        {/* Kanban Board */}
+        {/* Board View */}
         <div className="w-full">
-          <SprintKanban 
-            tasks={sprintTasks}
-            onTaskMove={handleTaskMove}
-            onRemoveTask={handleRemoveTask}
-          />
+          {viewMode === 'kanban' ? (
+            <SprintKanban 
+              tasks={sprintTasks}
+              onTaskMove={handleTaskMove}
+              onRemoveTask={handleRemoveTask}
+            />
+          ) : (
+            <TaskListView 
+              tasks={sprintTasks}
+              users={users}
+            />
+          )}
         </div>
 
         {/* Metrics & Charts Section */}
