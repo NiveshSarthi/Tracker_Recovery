@@ -78,7 +78,7 @@ import SalesTargetsManager from '@/components/sales/SalesTargetsManager';
 import DailyPerformanceUpdate from '@/components/sales/DailyPerformanceUpdate';
 import TargetVsActual from '@/components/sales/TargetVsActual';
 import SalesMemberComparison from '@/components/sales/SalesMemberComparison';
-import AssignedLeadsSection from '@/components/sales/AssignedLeadsSection';
+import UnifiedAssignedLeadsReport from '@/components/sales/UnifiedAssignedLeadsReport';
 import BuilderLeadVerificationQueue from '@/components/leads/BuilderLeadVerificationQueue';
 import DownloadActivityReportDialog from '@/components/sales/DownloadActivityReportDialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -592,7 +592,7 @@ export default function SalesPerformance() {
 
         {!isSalesMgr && !isSalesExec && (
           <TabsContent value="leads">
-            <AssignedLeadsSection user={user} allUsers={allUsers} />
+            <UnifiedAssignedLeadsReport user={user} allUsers={allUsers} departments={departments} />
           </TabsContent>
         )}
 

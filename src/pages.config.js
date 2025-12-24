@@ -55,10 +55,10 @@ import TaskCalendar from './pages/TaskCalendar';
 import TaskDetail from './pages/TaskDetail';
 import TaskList from './pages/TaskList';
 import Team from './pages/Team';
+import TeamCollaboration from './pages/TeamCollaboration';
 import TeamCostRevenue from './pages/TeamCostRevenue';
 import TeamTasks from './pages/TeamTasks';
 import UserManagement from './pages/UserManagement';
-import TeamCollaboration from './pages/TeamCollaboration';
 import __Layout from './Layout.jsx';
 
 
@@ -120,10 +120,10 @@ export const PAGES = {
     "TaskDetail": TaskDetail,
     "TaskList": TaskList,
     "Team": Team,
+    "TeamCollaboration": TeamCollaboration,
     "TeamCostRevenue": TeamCostRevenue,
     "TeamTasks": TeamTasks,
     "UserManagement": UserManagement,
-    "TeamCollaboration": TeamCollaboration,
 }
 
 export const pagesConfig = {
