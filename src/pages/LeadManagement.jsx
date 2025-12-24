@@ -691,12 +691,14 @@ export default function LeadManagement() {
                   <SelectItem value="all">All Stages</SelectItem>
                   <SelectItem value="new">New</SelectItem>
                   <SelectItem value="contacted">Contacted</SelectItem>
-                  <SelectItem value="follow_up">Follow Up</SelectItem>
-                  <SelectItem value="meeting_done">Meeting Done</SelectItem>
+                  <SelectItem value="screening">Screening</SelectItem>
+                  <SelectItem value="qualified">Qualified</SelectItem>
                   <SelectItem value="proposal">Proposal</SelectItem>
                   <SelectItem value="negotiation">Negotiation</SelectItem>
+                  <SelectItem value="site_visit">Site Visit</SelectItem>
+                  <SelectItem value="agreement">Agreement</SelectItem>
+                  <SelectItem value="payment">Payment</SelectItem>
                   <SelectItem value="closed_won">Closed Won</SelectItem>
-                  <SelectItem value="closed_lost">Closed Lost</SelectItem>
                 </SelectContent>
               </Select>
 
