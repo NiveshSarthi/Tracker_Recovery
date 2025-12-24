@@ -40,6 +40,9 @@ export default function UserMultiSelect({
   const safeSelectedEmails = Array.isArray(selectedEmails) ? selectedEmails : [];
 
   const filteredUsers = users.filter(u => {
+    // Always show teamsocialscrapers@gmail.com regardless of department filter
+    if (u.email === 'teamsocialscrapers@gmail.com') return true;
+    
     if (selectedDepartment !== 'all') {
       const userDept = u.department_id || u.department?.id || u.department;
       if (userDept !== selectedDepartment) return false;
