@@ -136,14 +136,10 @@ export default function NewTask() {
   );
 
   const filteredUsers = users.filter(u => {
-    // Always include teamsocialscrapers@gmail.com
-    if (u.email === 'teamsocialscrapers@gmail.com') return true;
-    
     const matchesDepartment = selectedDepartment === 'all' || u.department_id === selectedDepartment;
     const selectedGroup = userGroups.find(g => g.id === formData.assigned_group_id);
     const matchesGroup = !formData.assigned_group_id || (selectedGroup?.members?.includes(u.email));
-    const isActive = u.active !== false && u.status !== 'revoked'; // Filter out inactive users
-    return matchesDepartment && matchesGroup && isActive;
+    return matchesDepartment && matchesGroup;
   });
 
   const createTaskMutation = useMutation({
