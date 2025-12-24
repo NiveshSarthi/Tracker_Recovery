@@ -406,6 +406,7 @@ export default function Leads() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['leads'] });
+      queryClient.invalidateQueries({ queryKey: ['leads-management'] });
       toast.success('Status updated successfully');
       setStatusUpdateLead(null);
     },
@@ -417,6 +418,7 @@ export default function Leads() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['leads'] });
+      queryClient.invalidateQueries({ queryKey: ['leads-management'] });
       toast.success('Lead deleted successfully');
       setDeletingLead(null);
     },
@@ -428,6 +430,7 @@ export default function Leads() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['leads'] });
+      queryClient.invalidateQueries({ queryKey: ['leads-management'] });
       toast.success(`${selectedLeads.length} lead(s) deleted successfully`);
       setSelectedLeads([]);
       setDeletingLead(null);

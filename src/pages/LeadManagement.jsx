@@ -203,6 +203,7 @@ export default function LeadManagement() {
     mutationFn: ({ id, data }) => base44.entities.Lead.update(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['leads-management'] });
+      queryClient.invalidateQueries({ queryKey: ['leads'] });
       queryClient.invalidateQueries({ queryKey: ['lead-activities'] });
     },
   });
@@ -220,6 +221,7 @@ export default function LeadManagement() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['leads-management'] });
+      queryClient.invalidateQueries({ queryKey: ['leads'] });
       toast.success('Lead deleted successfully');
     },
   });
@@ -230,6 +232,7 @@ export default function LeadManagement() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['leads-management'] });
+      queryClient.invalidateQueries({ queryKey: ['leads'] });
       toast.success(`${selectedLeads.length} lead(s) deleted successfully`);
       setSelectedLeads([]);
     },
