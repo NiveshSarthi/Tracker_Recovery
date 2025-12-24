@@ -235,7 +235,7 @@ export default function NewTask() {
         </div>
       </div>
 
-      <form onSubmit={handleSubmit}>
+      <form onSubmit={handleSubmit} className="space-y-5">
           <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-6 space-y-5">
             {/* Title */}
             <div className="space-y-2">
@@ -568,8 +568,7 @@ export default function NewTask() {
             <RecurringTaskForm formData={formData} setFormData={setFormData} />
           </div>
 
-        {/* Actions */}
-        <div className="flex justify-end gap-3 mt-5">
+        <div className="flex justify-end gap-3">
           <Link to={presetProjectId ? createPageUrl(`ProjectBoard?id=${presetProjectId}`) : createPageUrl('MyTasks')}>
             <Button type="button" variant="outline">
               Cancel
