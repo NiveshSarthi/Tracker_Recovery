@@ -296,7 +296,7 @@ export default function NewTask() {
               </div>
 
               {/* AI Task Suggestions */}
-              {formData.project_id && (
+              {formData.project_id && user?.role === 'admin' && (
                 <AITaskSuggestions
                   projectData={projects.find(p => p.id === formData.project_id)}
                   currentTitle={formData.title}
@@ -495,7 +495,8 @@ export default function NewTask() {
               </div>
 
               {/* AI Assignee Suggestions */}
-              <AIAssigneeSuggestions
+              {user?.role === 'admin' && (
+                <AIAssigneeSuggestions
                 taskData={{
                   ...formData,
                   project_name: projects.find(p => p.id === formData.project_id)?.name
@@ -508,7 +509,8 @@ export default function NewTask() {
                   }
                 }}
                 selectedAssignees={formData.assignees}
-              />
+                />
+                )}
             </div>
           </div>
 
@@ -628,10 +630,12 @@ export default function NewTask() {
               </div>
 
               {/* AI Completion Time Prediction */}
-              <AICompletionPredictor
+              {user?.role === 'admin' && (
+                <AICompletionPredictor
                 taskData={formData}
                 tasks={[]}
-              />
+                />
+                )}
             </div>
           </div>
 
