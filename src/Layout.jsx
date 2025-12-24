@@ -74,9 +74,7 @@ export default function Layout({ children, currentPageName }) {
               />
               
               <main className="flex-1 overflow-y-auto min-h-0">
-                <div className="min-h-fit">
-                  {children}
-                </div>
+                {children}
               </main>
             </div>
           </div>
