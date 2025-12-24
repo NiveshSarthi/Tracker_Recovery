@@ -221,9 +221,10 @@ export default function NewTask() {
   };
 
   return (
-    <div className="max-w-5xl mx-auto p-4 sm:p-6 lg:p-8 pb-8">
+    <>
       {/* Header */}
-      <div className="flex items-center gap-4 mb-6">
+      <div className="max-w-5xl mx-auto p-4 sm:p-6 lg:p-8">
+        <div className="flex items-center gap-4 mb-6">
         <Link to={presetProjectId ? createPageUrl(`ProjectBoard?id=${presetProjectId}`) : createPageUrl('MyTasks')}>
           <Button variant="ghost" size="icon">
             <ArrowLeft className="w-5 h-5" />
@@ -235,7 +236,7 @@ export default function NewTask() {
         </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-5">
+        <form onSubmit={handleSubmit} className="space-y-5">
           <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-6 space-y-5">
             {/* Title */}
             <div className="space-y-2">
@@ -568,31 +569,32 @@ export default function NewTask() {
             <RecurringTaskForm formData={formData} setFormData={setFormData} />
           </div>
 
-        <div className="flex justify-end gap-3">
-          <Link to={presetProjectId ? createPageUrl(`ProjectBoard?id=${presetProjectId}`) : createPageUrl('MyTasks')}>
-            <Button type="button" variant="outline">
-              Cancel
+          <div className="flex justify-end gap-3">
+            <Link to={presetProjectId ? createPageUrl(`ProjectBoard?id=${presetProjectId}`) : createPageUrl('MyTasks')}>
+              <Button type="button" variant="outline">
+                Cancel
+              </Button>
+            </Link>
+            <Button 
+              type="submit" 
+              className="bg-indigo-600 hover:bg-indigo-700"
+              disabled={createTaskMutation.isPending || !formData.title}
+            >
+              {createTaskMutation.isPending ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Creating...
+                </>
+              ) : (
+                <>
+                  <Save className="w-4 h-4 mr-2" />
+                  Create Task
+                </>
+              )}
             </Button>
-          </Link>
-          <Button 
-            type="submit" 
-            className="bg-indigo-600 hover:bg-indigo-700"
-            disabled={createTaskMutation.isPending || !formData.title}
-          >
-            {createTaskMutation.isPending ? (
-              <>
-                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                Creating...
-              </>
-            ) : (
-              <>
-                <Save className="w-4 h-4 mr-2" />
-                Create Task
-              </>
-            )}
-          </Button>
-        </div>
-      </form>
-    </div>
+          </div>
+        </form>
+      </div>
+    </>
   );
 }
