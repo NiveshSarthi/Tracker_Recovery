@@ -39,6 +39,7 @@ import AdminTeamOverview from '@/components/dashboard/AdminTeamOverview';
 // import SalesKPIDashboard from '@/components/sales/SalesKPIDashboard'; // Moved to SalesPerformance
 import LogActivityDialog from '@/components/sales/LogActivityDialog';
 import { isSalesExecutive } from '@/components/utils/salesPermissions';
+import AIStandupSummary from '@/components/dashboard/AIStandupSummary';
 import {
   Select,
   SelectContent,
@@ -429,6 +430,9 @@ export default function Dashboard() {
       {(isSalesUser || isSalesExec) && (
         <FollowUpReminderWidget user={user} />
       )}
+
+      {/* AI Standup Summary */}
+      <AIStandupSummary user={user} />
 
       {/* Main Content Grid - Prioritized Info */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 items-start">
