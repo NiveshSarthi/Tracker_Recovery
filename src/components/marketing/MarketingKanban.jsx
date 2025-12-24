@@ -80,7 +80,7 @@ export default function MarketingKanban({ tasks, onEditTask, user, refetch }) {
                 </div>
                 
                 {/* Droppable Area */}
-                <div className={`flex-1 bg-slate-50/80 border-x border-b rounded-b-xl p-3 overflow-y-auto scrollbar-thin scrollbar-thumb-slate-200 ${column.id === 'closed' ? 'bg-slate-100/80' : ''}`}>
+                <div className={`max-h-[calc(4*180px)] bg-slate-50/80 border-x border-b rounded-b-xl p-3 overflow-y-auto scrollbar-thin scrollbar-thumb-slate-200 ${column.id === 'closed' ? 'bg-slate-100/80' : ''}`}>
                   <Droppable droppableId={column.id}>
                     {(provided, snapshot) => (
                       <div
