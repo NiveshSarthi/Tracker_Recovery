@@ -39,7 +39,6 @@ import ProjectBoard from './pages/ProjectBoard';
 import ProjectPnL from './pages/ProjectPnL';
 import Projects from './pages/Projects';
 import RELeadCapture from './pages/RELeadCapture';
-import RELeadsDashboard from './pages/RELeadsDashboard';
 import Receivables from './pages/Receivables';
 import Reports from './pages/Reports';
 import RoleManagement from './pages/RoleManagement';
@@ -104,7 +103,6 @@ export const PAGES = {
     "ProjectPnL": ProjectPnL,
     "Projects": Projects,
     "RELeadCapture": RELeadCapture,
-    "RELeadsDashboard": RELeadsDashboard,
     "Receivables": Receivables,
     "Reports": Reports,
     "RoleManagement": RoleManagement,
