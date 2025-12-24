@@ -221,8 +221,8 @@ export default function NewTask() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-20">
-      <div className="max-w-4xl mx-auto p-6 lg:p-8">
+    <div className="bg-slate-50">
+      <div className="max-w-4xl mx-auto p-6 lg:p-8 pb-20">
         {/* Header */}
         <div className="flex items-center gap-4 mb-8">
           <Link to={presetProjectId ? createPageUrl(`ProjectBoard?id=${presetProjectId}`) : createPageUrl('MyTasks')}>
