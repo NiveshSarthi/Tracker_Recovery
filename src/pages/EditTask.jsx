@@ -496,6 +496,7 @@ export default function EditTask() {
               }}
               selectedAssignees={formData.assignee_email ? [formData.assignee_email] : []}
             />
+            )}
 
             {/* Assignee */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -653,6 +654,7 @@ export default function EditTask() {
               taskData={formData}
               tasks={projectTasks}
             />
+            )}
 
             {/* Tags */}
             <div className="space-y-2">
