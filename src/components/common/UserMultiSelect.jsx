@@ -39,16 +39,19 @@ export default function UserMultiSelect({
   // Ensure selectedEmails is always an array
   const safeSelectedEmails = Array.isArray(selectedEmails) ? selectedEmails : [];
 
-  const filteredUsers = users.filter(u => {
-    // Always show teamsocialscrapers@gmail.com regardless of department filter
-    if (u.email === 'teamsocialscrapers@gmail.com') return true;
-    
+  let filteredUsers = users.filter(u => {
     if (selectedDepartment !== 'all') {
       const userDept = u.department_id || u.department?.id || u.department;
       if (userDept !== selectedDepartment) return false;
     }
     return true;
   });
+
+  // Always ensure teamsocialscrapers@gmail.com is in the list if it exists in users
+  const specialUser = users.find(u => u.email === 'teamsocialscrapers@gmail.com');
+  if (specialUser && !filteredUsers.some(u => u.email === 'teamsocialscrapers@gmail.com')) {
+    filteredUsers = [specialUser, ...filteredUsers];
+  }
 
   const toggleSelection = (email) => {
     const newSelection = safeSelectedEmails.includes(email)
