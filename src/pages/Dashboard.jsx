@@ -431,8 +431,8 @@ export default function Dashboard() {
         <FollowUpReminderWidget user={user} />
       )}
 
-      {/* AI Standup Summary */}
-      <AIStandupSummary user={user} />
+      {/* AI Standup Summary - Admin Only */}
+      {isAdmin && <AIStandupSummary user={user} />}
 
       {/* Main Content Grid - Prioritized Info */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 items-start">
