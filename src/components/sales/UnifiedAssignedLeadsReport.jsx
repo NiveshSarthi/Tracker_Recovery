@@ -201,7 +201,7 @@ export default function UnifiedAssignedLeadsReport({ user, allUsers, departments
 
   // Apply filters
   const filteredLeads = useMemo(() => {
-    return roleFilteredLeads.filter(lead => {
+    let result = roleFilteredLeads.filter(lead => {
       // Search filter
       if (searchQuery) {
         const query = searchQuery.toLowerCase();
@@ -300,6 +300,8 @@ export default function UnifiedAssignedLeadsReport({ user, allUsers, departments
 
       return true;
     });
+    
+    return result;
   }, [roleFilteredLeads, searchQuery, dateRange, customStartDate, customEndDate, 
       filterSource, filterAssignee, filterStatus, filterContactStatus, filterBuilder, filterFollowUp]);
 
