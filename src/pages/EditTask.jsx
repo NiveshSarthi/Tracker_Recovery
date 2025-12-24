@@ -251,20 +251,30 @@ export default function EditTask() {
   }
 
   return (
-    <div className="max-w-5xl mx-auto p-4 sm:p-6 lg:p-8">
-      <div className="flex items-center gap-4 mb-6">
-        <Link to={createPageUrl(`TaskDetail?id=${taskId}`)}>
-          <Button variant="ghost" size="icon">
-            <ArrowLeft className="w-5 h-5" />
-          </Button>
-        </Link>
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Edit Task</h1>
-          <p className="text-slate-500 mt-1">Update task details</p>
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-indigo-50/30 to-purple-50/20">
+      <div className="max-w-6xl mx-auto p-4 sm:p-6 lg:p-8">
+        {/* Header */}
+        <div className="mb-8">
+          <Link to={createPageUrl(`TaskDetail?id=${taskId}`)}>
+            <Button variant="ghost" className="mb-4 hover:bg-white/50">
+              <ArrowLeft className="w-4 h-4 mr-2" />
+              Back to Task
+            </Button>
+          </Link>
+          <div className="flex items-center gap-4">
+            <div className="p-3 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-2xl shadow-lg">
+              <ArrowLeft className="w-8 h-8 text-white" />
+            </div>
+            <div>
+              <h1 className="text-3xl font-bold text-slate-900 bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
+                Edit Task
+              </h1>
+              <p className="text-slate-600 mt-1">Update and refine your task details</p>
+            </div>
+          </div>
         </div>
-      </div>
 
-        <form onSubmit={handleSubmit} className="space-y-5">
+        <form onSubmit={handleSubmit} className="space-y-6">
           {/* Main Form Card */}
           <div className="bg-white/80 backdrop-blur-sm rounded-3xl shadow-xl border border-slate-200/50 overflow-hidden">
             {/* Header Section */}
@@ -678,6 +688,7 @@ export default function EditTask() {
             </Button>
           </div>
         </form>
+      </div>
     </div>
   );
 }

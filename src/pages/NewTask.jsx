@@ -718,6 +718,5 @@ export default function NewTask() {
         </form>
       </div>
     </div>
-    </div>
   );
 }
