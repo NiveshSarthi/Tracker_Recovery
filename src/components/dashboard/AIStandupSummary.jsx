@@ -199,7 +199,7 @@ export default function AIStandupSummary({ user }) {
                   </div>
                 )}
 
-                {summary.blockers && summary.blockers.length > 0 && (
+                {summary.blockers && Array.isArray(summary.blockers) && summary.blockers.length > 0 && (
                   <div className="bg-white rounded-lg p-4 border-l-4 border-red-500">
                     <h4 className="font-medium text-slate-900 mb-2 flex items-center gap-2">
                       <AlertCircle className="w-4 h-4 text-red-600" />
