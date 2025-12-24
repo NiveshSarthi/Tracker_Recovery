@@ -85,7 +85,7 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
   const navItems = [
     { name: 'Dashboard', icon: LayoutDashboard, page: 'Dashboard' },
     { name: 'Inventory Bucket', icon: Database, page: 'MasterData', salesOnly: true },
-    { name: 'Marketing', icon: Video, page: 'Marketing', marketingOnly: true },
+    { name: 'Marketing Collateral', icon: Video, page: 'Marketing', marketingOnly: true },
     { name: 'Finance', icon: Wallet, page: 'FinanceDashboard', financeOnly: true },
     { name: 'Petty Cash', icon: Wallet, page: 'PettyCashReimbursement', hrOnly: true },
     { name: 'Backlog', icon: Layers, page: 'Backlog' },
