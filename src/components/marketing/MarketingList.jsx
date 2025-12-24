@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { format } from 'date-fns';
 import { MoreHorizontal, Edit } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 
 const STATUS_COLORS = {
   editing: 'bg-slate-100 text-slate-700',
@@ -19,12 +20,13 @@ const STATUS_COLORS = {
   closed: 'bg-slate-200 text-slate-800'
 };
 
-export default function MarketingList({ tasks, onEditTask }) {
+export default function MarketingList({ tasks, onEditTask, selectedTasks = [], onSelectTask }) {
   return (
     <div className="rounded-md border bg-white">
       <Table>
         <TableHeader>
           <TableRow>
+            {onSelectTask && <TableHead className="w-12"></TableHead>}
             <TableHead>Campaign</TableHead>
             <TableHead>Status</TableHead>
             <TableHead>Assignee</TableHead>
@@ -37,6 +39,14 @@ export default function MarketingList({ tasks, onEditTask }) {
         <TableBody>
           {tasks.map((task) => (
             <TableRow key={task.id} className="hover:bg-slate-50 cursor-pointer" onClick={() => onEditTask(task)}>
+              {onSelectTask && (
+                <TableCell onClick={(e) => e.stopPropagation()}>
+                  <Checkbox
+                    checked={selectedTasks.includes(task.id)}
+                    onCheckedChange={() => onSelectTask(task.id)}
+                  />
+                </TableCell>
+              )}
               <TableCell className="font-medium">
                 <div className="flex flex-col">
                     <div className="flex items-center gap-2">

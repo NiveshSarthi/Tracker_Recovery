@@ -4,6 +4,7 @@ import MarketingTaskCard from './MarketingTaskCard';
 import { toast } from 'sonner';
 import { base44 } from '@/api/base44Client';
 import { MarketingLogger } from '@/components/utils/marketingLogger';
+import { Checkbox } from '@/components/ui/checkbox';
 
 const COLUMNS = [
   { id: 'editing', title: 'Editing', color: 'bg-slate-100 border-slate-200' },
@@ -17,7 +18,7 @@ const COLUMNS = [
   { id: 'closed', title: 'Closed', color: 'bg-slate-100 border-slate-200' },
 ];
 
-export default function MarketingKanban({ tasks, onEditTask, user, refetch }) {
+export default function MarketingKanban({ tasks, onEditTask, user, refetch, selectedTasks = [], onSelectTask }) {
   const handleDeleteTask = async (task) => {
     if (confirm(`Delete "${task.campaign_name}"? This action cannot be undone.`)) {
       try {
@@ -101,11 +102,23 @@ export default function MarketingKanban({ tasks, onEditTask, user, refetch }) {
                                   rotate: snapshot.isDragging ? '2deg' : '0deg',
                                 }}
                               >
-                                <MarketingTaskCard 
-                                  task={task} 
-                                  onClick={() => onEditTask(task)} 
-                                  onDelete={handleDeleteTask}
-                                />
+                                <div className="relative">
+                                  {onSelectTask && (
+                                    <div className="absolute top-2 left-2 z-10">
+                                      <Checkbox
+                                        checked={selectedTasks.includes(task.id)}
+                                        onCheckedChange={() => onSelectTask(task.id)}
+                                        onClick={(e) => e.stopPropagation()}
+                                        className="bg-white border-2 shadow-sm"
+                                      />
+                                    </div>
+                                  )}
+                                  <MarketingTaskCard 
+                                    task={task} 
+                                    onClick={() => onEditTask(task)} 
+                                    onDelete={handleDeleteTask}
+                                  />
+                                </div>
                               </div>
                             )}
                           </Draggable>

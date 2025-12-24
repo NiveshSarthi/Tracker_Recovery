@@ -46,6 +46,7 @@ export default function MarketingPage() {
   const [statusFilter, setStatusFilter] = useState('all');
   const [assigneeFilter, setAssigneeFilter] = useState('all');
   const [tagFilter, setTagFilter] = useState('all');
+  const [selectedTasks, setSelectedTasks] = useState([]);
 
   // Auth Check
   useEffect(() => {
@@ -247,6 +248,33 @@ export default function MarketingPage() {
     refetch();
   };
 
+  const handleBulkMoveToNext = async () => {
+    if (selectedTasks.length === 0) return;
+
+    const stageOrder = ['editing', 'review', 'revision', 'compliance', 'compliance_revision', 'approved', 'published', 'tracking', 'closed'];
+    
+    try {
+      for (const taskId of selectedTasks) {
+        const task = tasks.find(t => t.id === taskId);
+        if (task) {
+          const currentIndex = stageOrder.indexOf(task.status);
+          const nextStage = currentIndex < stageOrder.length - 1 ? stageOrder[currentIndex + 1] : task.status;
+          
+          if (nextStage !== task.status) {
+            await base44.entities.MarketingTask.update(taskId, { status: nextStage });
+          }
+        }
+      }
+      setSelectedTasks([]);
+      refetch();
+      const toast = await import('sonner');
+      toast.toast.success(`Moved ${selectedTasks.length} tasks to next stage`);
+    } catch (error) {
+      const toast = await import('sonner');
+      toast.toast.error('Failed to move tasks');
+    }
+  };
+
   if (isLoadingAuth) return <div className="flex items-center justify-center h-screen">Loading...</div>;
 
   if (!isAuthorized) {
@@ -437,6 +465,29 @@ export default function MarketingPage() {
             />
           )}
 
+          {/* Bulk Actions Bar */}
+          {selectedTasks.length > 0 && (
+            <div className="bg-indigo-600 text-white rounded-xl p-4 shadow-lg flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <span className="font-semibold">{selectedTasks.length} task{selectedTasks.length > 1 ? 's' : ''} selected</span>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setSelectedTasks([])}
+                >
+                  Clear Selection
+                </Button>
+              </div>
+              <Button
+                variant="secondary"
+                onClick={handleBulkMoveToNext}
+                className="bg-white text-indigo-600 hover:bg-indigo-50"
+              >
+                Move All to Next Stage
+              </Button>
+            </div>
+          )}
+
           {/* Stats */}
           <MarketingStats tasks={tasks} />
 
@@ -448,6 +499,14 @@ export default function MarketingPage() {
                 onEditTask={handleEditTask}
                 user={user}
                 refetch={refetch}
+                selectedTasks={selectedTasks}
+                onSelectTask={(taskId) => {
+                  setSelectedTasks(prev => 
+                    prev.includes(taskId) 
+                      ? prev.filter(id => id !== taskId)
+                      : [...prev, taskId]
+                  );
+                }}
               />
             )}
             {viewMode === 'list' && (
@@ -455,6 +514,14 @@ export default function MarketingPage() {
                 tasks={filteredTasks} 
                 onEditTask={handleEditTask}
                 user={user}
+                selectedTasks={selectedTasks}
+                onSelectTask={(taskId) => {
+                  setSelectedTasks(prev => 
+                    prev.includes(taskId) 
+                      ? prev.filter(id => id !== taskId)
+                      : [...prev, taskId]
+                  );
+                }}
               />
             )}
             {viewMode === 'calendar' && (
