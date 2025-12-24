@@ -983,6 +983,7 @@ export default function UserManagement() {
                       <SelectItem value="cp">Channel Partner (CP)</SelectItem>
                       <SelectItem value="acp">Associate CP (ACP)</SelectItem>
                       <SelectItem value="rm">Relationship Manager (RM)</SelectItem>
+                      <SelectItem value="external">External Team</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -1215,6 +1216,7 @@ export default function UserManagement() {
                       <SelectItem value="cp">Channel Partner (CP)</SelectItem>
                       <SelectItem value="acp">Associate CP (ACP)</SelectItem>
                       <SelectItem value="rm">Relationship Manager (RM)</SelectItem>
+                      <SelectItem value="external">External Team</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -1459,6 +1461,7 @@ export default function UserManagement() {
                       <SelectItem value="cp">Channel Partner (CP)</SelectItem>
                       <SelectItem value="acp">Associate CP (ACP)</SelectItem>
                       <SelectItem value="rm">Relationship Manager (RM)</SelectItem>
+                      <SelectItem value="external">External Team</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
