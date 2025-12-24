@@ -178,6 +178,46 @@ Generate a professional standup summary in this format:
         return Response.json(response);
       }
 
+      case 'suggest_task_details': {
+        // Suggest task titles, descriptions, and tags
+        const { project_name, project_domain, current_title, current_description, current_tags = [], existing_tasks = [] } = await req.json();
+
+        const existingTasksContext = existing_tasks.length > 0
+          ? `Recent tasks in this project:\n${existing_tasks.map(t => `- ${t.title}: ${t.description || 'No description'} [Tags: ${t.tags?.join(', ') || 'none'}]`).join('\n')}`
+          : 'No existing tasks to reference.';
+
+        const prompt = `You are an AI task planning assistant. Analyze the context and provide intelligent suggestions for a task.
+
+Project: ${project_name || 'Unknown'}
+Domain: ${project_domain || 'generic'}
+Current Title: ${current_title || '(empty)'}
+Current Description: ${current_description || '(empty)'}
+Current Tags: ${current_tags.join(', ') || '(none)'}
+
+${existingTasksContext}
+
+Based on the project context and existing tasks, suggest:
+1. 3 alternative or improved task titles (if current title is empty or could be improved)
+2. 2-3 detailed task descriptions (if description is empty or brief)
+3. 5-8 relevant tags based on the project domain and existing task patterns
+4. A brief reasoning for your suggestions`;
+
+        const response = await base44.integrations.Core.InvokeLLM({
+          prompt,
+          response_json_schema: {
+            type: "object",
+            properties: {
+              titles: { type: "array", items: { type: "string" } },
+              descriptions: { type: "array", items: { type: "string" } },
+              tags: { type: "array", items: { type: "string" } },
+              reasoning: { type: "string" }
+            }
+          }
+        });
+
+        return Response.json({ suggestions: response });
+      }
+
       case 'generate_team_standup': {
         // Generate team-wide standup summary
         const userTasksMap = {};
