@@ -41,6 +41,8 @@ import {
 import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
 import { notifyMultipleAssignees, MODULES } from '@/components/utils/notificationService';
+import AIAssigneeSuggestions from '@/components/tasks/AIAssigneeSuggestions';
+import AICompletionPredictor from '@/components/tasks/AICompletionPredictor';
 
 export default function NewTask() {
   const urlParams = new URLSearchParams(window.location.search);
@@ -413,6 +415,22 @@ export default function NewTask() {
               />
             </div>
 
+            {/* AI Assignee Suggestions */}
+            <AIAssigneeSuggestions
+              taskData={{
+                ...formData,
+                project_name: projects.find(p => p.id === formData.project_id)?.name
+              }}
+              teamMembers={users}
+              tasks={[]}
+              onSelectAssignee={(email) => {
+                if (!formData.assignees.includes(email)) {
+                  setFormData(prev => ({ ...prev, assignees: [...prev.assignees, email] }));
+                }
+              }}
+              selectedAssignees={formData.assignees}
+            />
+
             {/* Row: Dates */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
@@ -505,6 +523,12 @@ export default function NewTask() {
                 />
               </div>
             </div>
+
+            {/* AI Completion Time Prediction */}
+            <AICompletionPredictor
+              taskData={formData}
+              tasks={[]}
+            />
 
             {/* Tags */}
             <div className="space-y-2">
