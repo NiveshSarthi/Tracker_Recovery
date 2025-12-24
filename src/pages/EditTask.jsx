@@ -485,17 +485,17 @@ export default function EditTask() {
             {/* AI Assignee Suggestions */}
             {user?.role === 'admin' && (
               <AIAssigneeSuggestions
-              taskData={{
-                ...formData,
-                project_name: projects.find(p => p.id === formData.project_id)?.name
-              }}
-              teamMembers={users}
-              tasks={projectTasks}
-              onSelectAssignee={(email) => {
-                setFormData(prev => ({ ...prev, assignee_email: email }));
-              }}
-              selectedAssignees={formData.assignee_email ? [formData.assignee_email] : []}
-            />
+                taskData={{
+                  ...formData,
+                  project_name: projects.find(p => p.id === formData.project_id)?.name
+                }}
+                teamMembers={users}
+                tasks={projectTasks}
+                onSelectAssignee={(email) => {
+                  setFormData(prev => ({ ...prev, assignee_email: email }));
+                }}
+                selectedAssignees={formData.assignee_email ? [formData.assignee_email] : []}
+              />
             )}
 
             {/* Assignee */}
@@ -651,9 +651,9 @@ export default function EditTask() {
             {/* AI Completion Time Prediction */}
             {user?.role === 'admin' && (
               <AICompletionPredictor
-              taskData={formData}
-              tasks={projectTasks}
-            />
+                taskData={formData}
+                tasks={projectTasks}
+              />
             )}
 
             {/* Tags */}
