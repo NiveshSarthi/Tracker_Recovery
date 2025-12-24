@@ -91,7 +91,6 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
     { name: 'Backlog', icon: Layers, page: 'Backlog' },
     { name: 'Calendar', icon: Calendar, page: 'TaskCalendar' },
     { name: 'Meetings', icon: Video, page: 'Meetings' },
-    { name: 'Collaboration', icon: MessageSquare, page: 'TeamCollaboration' },
     { name: 'Sprints', icon: Zap, page: 'Sprints' },
     { name: 'Reports', icon: BarChart3, page: 'Reports', hiddenForSalesExec: true },
   ];
