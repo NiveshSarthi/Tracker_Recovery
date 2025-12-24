@@ -242,10 +242,8 @@ export default function EditTask() {
   }
 
   return (
-    <>
-      {/* Header */}
-      <div className="max-w-5xl mx-auto p-4 sm:p-6 lg:p-8">
-        <div className="flex items-center gap-4 mb-6">
+    <div className="max-w-5xl mx-auto p-4 sm:p-6 lg:p-8 pb-8">
+      <div className="flex items-center gap-4 mb-6">
         <Link to={createPageUrl(`TaskDetail?id=${taskId}`)}>
           <Button variant="ghost" size="icon">
             <ArrowLeft className="w-5 h-5" />
@@ -622,7 +620,6 @@ export default function EditTask() {
             </Button>
           </div>
         </form>
-      </div>
-    </>
+    </div>
   );
 }

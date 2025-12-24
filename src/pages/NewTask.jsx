@@ -221,10 +221,8 @@ export default function NewTask() {
   };
 
   return (
-    <>
-      {/* Header */}
-      <div className="max-w-5xl mx-auto p-4 sm:p-6 lg:p-8">
-        <div className="flex items-center gap-4 mb-6">
+    <div className="max-w-5xl mx-auto p-4 sm:p-6 lg:p-8 pb-8">
+      <div className="flex items-center gap-4 mb-6">
         <Link to={presetProjectId ? createPageUrl(`ProjectBoard?id=${presetProjectId}`) : createPageUrl('MyTasks')}>
           <Button variant="ghost" size="icon">
             <ArrowLeft className="w-5 h-5" />
@@ -594,7 +592,6 @@ export default function NewTask() {
             </Button>
           </div>
         </form>
-      </div>
-    </>
+    </div>
   );
 }
