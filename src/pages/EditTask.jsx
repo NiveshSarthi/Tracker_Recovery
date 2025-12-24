@@ -265,35 +265,50 @@ export default function EditTask() {
       </div>
 
         <form onSubmit={handleSubmit} className="space-y-5">
-          <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-6 space-y-5">
-            {/* Title */}
-            <div className="space-y-2">
-              <Label htmlFor="title" className="text-sm font-medium">
-                Task Title <span className="text-red-500">*</span>
-              </Label>
-              <Input
-                id="title"
-                placeholder="Enter task title..."
-                value={formData.title}
-                onChange={(e) => setFormData(prev => ({ ...prev, title: e.target.value }))}
-                className="text-lg"
-                required
-              />
+          {/* Main Form Card */}
+          <div className="bg-white/80 backdrop-blur-sm rounded-3xl shadow-xl border border-slate-200/50 overflow-hidden">
+            {/* Header Section */}
+            <div className="bg-gradient-to-r from-indigo-500 to-purple-600 p-6 sm:p-8">
+              <h2 className="text-xl font-bold text-white mb-2">Task Details</h2>
+              <p className="text-indigo-100 text-sm">Core information about your task</p>
             </div>
 
-            {/* Description */}
-            <div className="space-y-2">
-              <Label htmlFor="description" className="text-sm font-medium">Description</Label>
-              <Textarea
-                id="description"
-                placeholder="Add a detailed description..."
-                value={formData.description}
-                onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
-                rows={4}
-              />
-            </div>
+            <div className="p-6 sm:p-8 space-y-6">
+              {/* Title */}
+              <div className="space-y-3">
+                <div className="flex items-center gap-2">
+                  <div className="w-1 h-6 bg-gradient-to-b from-indigo-500 to-purple-600 rounded-full"></div>
+                  <Label htmlFor="title" className="text-base font-semibold text-slate-900">
+                    Task Title <span className="text-red-500">*</span>
+                  </Label>
+                </div>
+                <Input
+                  id="title"
+                  placeholder="What needs to be done?"
+                  value={formData.title}
+                  onChange={(e) => setFormData(prev => ({ ...prev, title: e.target.value }))}
+                  className="text-lg border-2 border-slate-200 focus:border-indigo-500 rounded-xl h-12 px-4 transition-all"
+                  required
+                />
+              </div>
 
-            {/* AI Task Suggestions */}
+              {/* Description */}
+              <div className="space-y-3">
+                <div className="flex items-center gap-2">
+                  <div className="w-1 h-6 bg-gradient-to-b from-indigo-500 to-purple-600 rounded-full"></div>
+                  <Label htmlFor="description" className="text-base font-semibold text-slate-900">Description</Label>
+                </div>
+                <Textarea
+                  id="description"
+                  placeholder="Describe the task in detail..."
+                  value={formData.description}
+                  onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
+                  rows={4}
+                  className="border-2 border-slate-200 focus:border-indigo-500 rounded-xl px-4 py-3 transition-all resize-none"
+                />
+              </div>
+
+              {/* AI Task Suggestions */}
             {formData.project_id && (
               <AITaskSuggestions
                 projectData={projects.find(p => p.id === formData.project_id)}
