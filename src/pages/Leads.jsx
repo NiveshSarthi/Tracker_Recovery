@@ -584,6 +584,7 @@ export default function Leads() {
                 <SelectContent>
                   <SelectItem value="all">All Status</SelectItem>
                   <SelectItem value="not_contacted">Not Contacted</SelectItem>
+                  <SelectItem value="contacted">Contacted</SelectItem>
                   <SelectItem value="not_interested">Not Interested</SelectItem>
                   <SelectItem value="not_picked">Not Picked</SelectItem>
                   <SelectItem value="switched_off">Switched Off</SelectItem>
@@ -1213,6 +1214,7 @@ export default function Leads() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="not_contacted">Not Contacted</SelectItem>
+                  <SelectItem value="contacted">Contacted</SelectItem>
                   <SelectItem value="not_interested">Not Interested</SelectItem>
                   <SelectItem value="not_picked">Not Picked</SelectItem>
                   <SelectItem value="switched_off">Switched Off</SelectItem>
