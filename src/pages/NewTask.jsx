@@ -228,391 +228,496 @@ export default function NewTask() {
   };
 
   return (
-    <div className="max-w-5xl mx-auto p-4 sm:p-6 lg:p-8">
-      <div className="flex items-center gap-4 mb-6">
-        <Link to={presetProjectId ? createPageUrl(`ProjectBoard?id=${presetProjectId}`) : createPageUrl('MyTasks')}>
-          <Button variant="ghost" size="icon">
-            <ArrowLeft className="w-5 h-5" />
-          </Button>
-        </Link>
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Create New Task</h1>
-          <p className="text-slate-500 mt-1">Fill in the details below to create a new task</p>
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-indigo-50/30 to-purple-50/20">
+      <div className="max-w-6xl mx-auto p-4 sm:p-6 lg:p-8">
+        {/* Header */}
+        <div className="mb-8">
+          <Link to={presetProjectId ? createPageUrl(`ProjectBoard?id=${presetProjectId}`) : createPageUrl('MyTasks')}>
+            <Button variant="ghost" className="mb-4 hover:bg-white/50">
+              <ArrowLeft className="w-4 h-4 mr-2" />
+              Back
+            </Button>
+          </Link>
+          <div className="flex items-center gap-4">
+            <div className="p-3 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-2xl shadow-lg">
+              <Plus className="w-8 h-8 text-white" />
+            </div>
+            <div>
+              <h1 className="text-3xl font-bold text-slate-900 bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
+                Create New Task
+              </h1>
+              <p className="text-slate-600 mt-1">Build something amazing, one task at a time</p>
+            </div>
+          </div>
         </div>
-      </div>
 
-        <form onSubmit={handleSubmit} className="space-y-5">
-          <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-6 space-y-5">
-            {/* Title */}
-            <div className="space-y-2">
-              <Label htmlFor="title" className="text-sm font-medium">
-                Task Title <span className="text-red-500">*</span>
-              </Label>
-              <Input
-                id="title"
-                placeholder="Enter task title..."
-                value={formData.title}
-                onChange={(e) => setFormData(prev => ({ ...prev, title: e.target.value }))}
-                className="text-lg"
-                required
-              />
+        <form onSubmit={handleSubmit} className="space-y-6">
+          {/* Main Form Card */}
+          <div className="bg-white/80 backdrop-blur-sm rounded-3xl shadow-xl border border-slate-200/50 overflow-hidden">
+            {/* Header Section */}
+            <div className="bg-gradient-to-r from-indigo-500 to-purple-600 p-6 sm:p-8">
+              <h2 className="text-xl font-bold text-white mb-2">Task Details</h2>
+              <p className="text-indigo-100 text-sm">Essential information about your task</p>
             </div>
 
-            {/* Description */}
-            <div className="space-y-2">
-              <Label htmlFor="description" className="text-sm font-medium">Description</Label>
-              <Textarea
-                id="description"
-                placeholder="Add a detailed description..."
-                value={formData.description}
-                onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
-                rows={4}
-              />
-            </div>
-
-            {/* AI Task Suggestions */}
-            {formData.project_id && (
-              <AITaskSuggestions
-                projectData={projects.find(p => p.id === formData.project_id)}
-                currentTitle={formData.title}
-                currentDescription={formData.description}
-                currentTags={formData.tags}
-                onApplyTitle={(title) => setFormData(prev => ({ ...prev, title }))}
-                onApplyDescription={(desc) => setFormData(prev => ({ ...prev, description: desc }))}
-                onApplyTag={(tag) => setFormData(prev => ({ ...prev, tags: [...prev.tags, tag] }))}
-                existingTasks={projectTasks}
-              />
-            )}
-
-            {/* Row: Project & Group */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="space-y-2">
-                <Label className="text-sm font-medium">Project</Label>
-                <Select 
-                  value={formData.project_id} 
-                  onValueChange={(value) => setFormData(prev => ({ ...prev, project_id: value, group_id: '' }))}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select project" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {projects.map(project => (
-                      <SelectItem key={project.id} value={project.id}>
-                        <div className="flex items-center gap-2">
-                          <div 
-                            className="w-2 h-2 rounded-full"
-                            style={{ backgroundColor: project.color || '#6366F1' }}
-                          />
-                          {project.name}
-                        </div>
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+            <div className="p-6 sm:p-8 space-y-6">
+              {/* Title */}
+              <div className="space-y-3">
+                <div className="flex items-center gap-2">
+                  <div className="w-1 h-6 bg-gradient-to-b from-indigo-500 to-purple-600 rounded-full"></div>
+                  <Label htmlFor="title" className="text-base font-semibold text-slate-900">
+                    Task Title <span className="text-red-500">*</span>
+                  </Label>
+                </div>
+                <Input
+                  id="title"
+                  placeholder="What needs to be done?"
+                  value={formData.title}
+                  onChange={(e) => setFormData(prev => ({ ...prev, title: e.target.value }))}
+                  className="text-lg border-2 border-slate-200 focus:border-indigo-500 rounded-xl h-12 px-4 transition-all"
+                  required
+                />
               </div>
 
-              <div className="space-y-2">
-                <Label className="text-sm font-medium">Group (Optional)</Label>
-                <Select 
-                  value={formData.assigned_group_id || "none"} 
-                  onValueChange={(value) => setFormData(prev => ({ ...prev, assigned_group_id: value === "none" ? '' : value }))}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select group" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">No Group</SelectItem>
-                    {userGroups.map(group => (
-                      <SelectItem key={group.id} value={group.id}>
-                        <div className="flex items-center gap-2">
-                          <div 
-                            className="w-2 h-2 rounded-full"
-                            style={{ backgroundColor: group.color || '#6366F1' }}
-                          />
-                          {group.name}
-                        </div>
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+              {/* Description */}
+              <div className="space-y-3">
+                <div className="flex items-center gap-2">
+                  <div className="w-1 h-6 bg-gradient-to-b from-indigo-500 to-purple-600 rounded-full"></div>
+                  <Label htmlFor="description" className="text-base font-semibold text-slate-900">Description</Label>
+                </div>
+                <Textarea
+                  id="description"
+                  placeholder="Describe the task in detail..."
+                  value={formData.description}
+                  onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
+                  rows={4}
+                  className="border-2 border-slate-200 focus:border-indigo-500 rounded-xl px-4 py-3 transition-all resize-none"
+                />
               </div>
+
+              {/* AI Task Suggestions */}
+              {formData.project_id && (
+                <AITaskSuggestions
+                  projectData={projects.find(p => p.id === formData.project_id)}
+                  currentTitle={formData.title}
+                  currentDescription={formData.description}
+                  currentTags={formData.tags}
+                  onApplyTitle={(title) => setFormData(prev => ({ ...prev, title }))}
+                  onApplyDescription={(desc) => setFormData(prev => ({ ...prev, description: desc }))}
+                  onApplyTag={(tag) => setFormData(prev => ({ ...prev, tags: [...prev.tags, tag] }))}
+                  existingTasks={projectTasks}
+                />
+              )}
+            </div>
+          </div>
+
+          {/* Project & Classification Section */}
+          <div className="bg-white/80 backdrop-blur-sm rounded-3xl shadow-xl border border-slate-200/50 overflow-hidden">
+            <div className="bg-gradient-to-r from-blue-500 to-cyan-600 p-6 sm:p-8">
+              <h2 className="text-xl font-bold text-white mb-2">Project & Classification</h2>
+              <p className="text-blue-100 text-sm">Organize and categorize your task</p>
             </div>
 
-            {/* Row: Type */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="space-y-2">
-                <Label className="text-sm font-medium">Task Type</Label>
+            <div className="p-6 sm:p-8 space-y-6">
+              {/* Row: Project & Group */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-3">
+                  <Label className="text-base font-semibold text-slate-900 flex items-center gap-2">
+                    <div className="w-1 h-5 bg-gradient-to-b from-blue-500 to-cyan-600 rounded-full"></div>
+                    Project
+                  </Label>
+                  <Select 
+                    value={formData.project_id} 
+                    onValueChange={(value) => setFormData(prev => ({ ...prev, project_id: value, group_id: '' }))}
+                  >
+                    <SelectTrigger className="border-2 border-slate-200 focus:border-blue-500 rounded-xl h-12 transition-all">
+                      <SelectValue placeholder="Choose a project" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {projects.map(project => (
+                        <SelectItem key={project.id} value={project.id}>
+                          <div className="flex items-center gap-2">
+                            <div 
+                              className="w-3 h-3 rounded-full shadow-sm"
+                              style={{ backgroundColor: project.color || '#6366F1' }}
+                            />
+                            {project.name}
+                          </div>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-3">
+                  <Label className="text-base font-semibold text-slate-900 flex items-center gap-2">
+                    <div className="w-1 h-5 bg-gradient-to-b from-blue-500 to-cyan-600 rounded-full"></div>
+                    Group (Optional)
+                  </Label>
+                  <Select 
+                    value={formData.assigned_group_id || "none"} 
+                    onValueChange={(value) => setFormData(prev => ({ ...prev, assigned_group_id: value === "none" ? '' : value }))}
+                  >
+                    <SelectTrigger className="border-2 border-slate-200 focus:border-blue-500 rounded-xl h-12 transition-all">
+                      <SelectValue placeholder="Choose a group" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">No Group</SelectItem>
+                      {userGroups.map(group => (
+                        <SelectItem key={group.id} value={group.id}>
+                          <div className="flex items-center gap-2">
+                            <div 
+                              className="w-3 h-3 rounded-full shadow-sm"
+                              style={{ backgroundColor: group.color || '#6366F1' }}
+                            />
+                            {group.name}
+                          </div>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              {/* Task Type */}
+              <div className="space-y-3">
+                <Label className="text-base font-semibold text-slate-900 flex items-center gap-2">
+                  <div className="w-1 h-5 bg-gradient-to-b from-blue-500 to-cyan-600 rounded-full"></div>
+                  Task Type
+                </Label>
                 <Select 
                   value={formData.task_type} 
                   onValueChange={(value) => setFormData(prev => ({ ...prev, task_type: value }))}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger className="border-2 border-slate-200 focus:border-blue-500 rounded-xl h-12 transition-all">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="epic">Epic</SelectItem>
-                    <SelectItem value="story">Story</SelectItem>
-                    <SelectItem value="task">Task</SelectItem>
-                    <SelectItem value="bug">Bug</SelectItem>
-                    <SelectItem value="feature">Feature</SelectItem>
-                    <SelectItem value="improvement">Improvement</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div></div>
-            </div>
-
-            {/* Row: Status & Priority */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="space-y-2">
-                <Label className="text-sm font-medium">Status</Label>
-                <Select 
-                  value={formData.status} 
-                  onValueChange={(value) => setFormData(prev => ({ ...prev, status: value }))}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="backlog">Backlog</SelectItem>
-                    <SelectItem value="todo">To Do</SelectItem>
-                    <SelectItem value="in_progress">In Progress</SelectItem>
-                    <SelectItem value="review">Review</SelectItem>
-                    <SelectItem value="done">Done</SelectItem>
+                    <SelectItem value="epic">🎯 Epic</SelectItem>
+                    <SelectItem value="story">📖 Story</SelectItem>
+                    <SelectItem value="task">✅ Task</SelectItem>
+                    <SelectItem value="bug">🐛 Bug</SelectItem>
+                    <SelectItem value="feature">⭐ Feature</SelectItem>
+                    <SelectItem value="improvement">🚀 Improvement</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
 
-              <div className="space-y-2">
-                <Label className="text-sm font-medium">Priority</Label>
-                <Select 
-                  value={formData.priority} 
-                  onValueChange={(value) => setFormData(prev => ({ ...prev, priority: value }))}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="critical">
-                      <div className="flex items-center gap-2">
-                        <Flag className="w-4 h-4 text-red-500" />
-                        Critical
-                      </div>
-                    </SelectItem>
-                    <SelectItem value="high">
-                      <div className="flex items-center gap-2">
-                        <Flag className="w-4 h-4 text-orange-500" />
-                        High
-                      </div>
-                    </SelectItem>
-                    <SelectItem value="medium">
-                      <div className="flex items-center gap-2">
-                        <Flag className="w-4 h-4 text-blue-500" />
-                        Medium
-                      </div>
-                    </SelectItem>
-                    <SelectItem value="low">
-                      <div className="flex items-center gap-2">
-                        <Flag className="w-4 h-4 text-slate-400" />
-                        Low
-                      </div>
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
+              {/* Status & Priority */}
+              <div className="grid grid-cols-2 gap-6">
+                <div className="space-y-3">
+                  <Label className="text-base font-semibold text-slate-900 flex items-center gap-2">
+                    <div className="w-1 h-5 bg-gradient-to-b from-blue-500 to-cyan-600 rounded-full"></div>
+                    Status
+                  </Label>
+                  <Select 
+                    value={formData.status} 
+                    onValueChange={(value) => setFormData(prev => ({ ...prev, status: value }))}
+                  >
+                    <SelectTrigger className="border-2 border-slate-200 focus:border-blue-500 rounded-xl h-12 transition-all">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="backlog">📋 Backlog</SelectItem>
+                      <SelectItem value="todo">📝 To Do</SelectItem>
+                      <SelectItem value="in_progress">🚧 In Progress</SelectItem>
+                      <SelectItem value="review">👀 Review</SelectItem>
+                      <SelectItem value="done">✅ Done</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-3">
+                  <Label className="text-base font-semibold text-slate-900 flex items-center gap-2">
+                    <div className="w-1 h-5 bg-gradient-to-b from-blue-500 to-cyan-600 rounded-full"></div>
+                    Priority
+                  </Label>
+                  <Select 
+                    value={formData.priority} 
+                    onValueChange={(value) => setFormData(prev => ({ ...prev, priority: value }))}
+                  >
+                    <SelectTrigger className="border-2 border-slate-200 focus:border-blue-500 rounded-xl h-12 transition-all">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="critical">
+                        <div className="flex items-center gap-2">
+                          <Flag className="w-4 h-4 text-red-500" />
+                          Critical
+                        </div>
+                      </SelectItem>
+                      <SelectItem value="high">
+                        <div className="flex items-center gap-2">
+                          <Flag className="w-4 h-4 text-orange-500" />
+                          High
+                        </div>
+                      </SelectItem>
+                      <SelectItem value="medium">
+                        <div className="flex items-center gap-2">
+                          <Flag className="w-4 h-4 text-blue-500" />
+                          Medium
+                        </div>
+                      </SelectItem>
+                      <SelectItem value="low">
+                        <div className="flex items-center gap-2">
+                          <Flag className="w-4 h-4 text-slate-400" />
+                          Low
+                        </div>
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
             </div>
-
-            {/* Row: Assignees */}
-            <div className="space-y-2">
-              <Label className="text-sm font-medium">Assignees</Label>
-              <UserMultiSelect
-                users={users}
-                departments={departments}
-                selectedEmails={formData.assignees}
-                onChange={(newAssignees) => setFormData(prev => ({ ...prev, assignees: newAssignees }))}
-                placeholder="Select assignees..."
-              />
-            </div>
-
-            {/* AI Assignee Suggestions */}
-            <AIAssigneeSuggestions
-              taskData={{
-                ...formData,
-                project_name: projects.find(p => p.id === formData.project_id)?.name
-              }}
-              teamMembers={users}
-              tasks={[]}
-              onSelectAssignee={(email) => {
-                if (!formData.assignees.includes(email)) {
-                  setFormData(prev => ({ ...prev, assignees: [...prev.assignees, email] }));
-                }
-              }}
-              selectedAssignees={formData.assignees}
-            />
-
-            {/* Row: Dates */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="space-y-2">
-                <Label className="text-sm font-medium">Start Date</Label>
-                <Popover open={startDateOpen} onOpenChange={setStartDateOpen}>
-                  <PopoverTrigger asChild>
-                    <Button
-                      variant="outline"
-                      className={cn(
-                        "w-full justify-start text-left font-normal",
-                        !formData.start_date && "text-slate-500"
-                      )}
-                    >
-                      <CalendarIcon className="mr-2 h-4 w-4" />
-                      {formData.start_date ? format(new Date(formData.start_date), 'PPP') : 'Pick a date'}
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0">
-                    <Calendar
-                      mode="single"
-                      selected={formData.start_date ? new Date(formData.start_date) : undefined}
-                      onSelect={(date) => {
-                        setFormData(prev => ({ 
-                          ...prev, 
-                          start_date: date ? format(date, 'yyyy-MM-dd') : '' 
-                        }));
-                        setStartDateOpen(false);
-                      }}
-                    />
-                  </PopoverContent>
-                </Popover>
-              </div>
-
-              <div className="space-y-2">
-                <Label className="text-sm font-medium">Due Date</Label>
-                <Popover open={dueDateOpen} onOpenChange={setDueDateOpen}>
-                  <PopoverTrigger asChild>
-                    <Button
-                      variant="outline"
-                      className={cn(
-                        "w-full justify-start text-left font-normal",
-                        !formData.due_date && "text-slate-500"
-                      )}
-                    >
-                      <CalendarIcon className="mr-2 h-4 w-4" />
-                      {formData.due_date ? format(new Date(formData.due_date), 'PPP') : 'Pick a date'}
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0">
-                    <Calendar
-                      mode="single"
-                      selected={formData.due_date ? new Date(formData.due_date) : undefined}
-                      onSelect={(date) => {
-                        setFormData(prev => ({ 
-                          ...prev, 
-                          due_date: date ? format(date, 'yyyy-MM-dd') : '' 
-                        }));
-                        setDueDateOpen(false);
-                      }}
-                    />
-                  </PopoverContent>
-                </Popover>
-              </div>
-            </div>
-
-            {/* Row: Estimates */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="space-y-2">
-                <Label htmlFor="estimated_hours" className="text-sm font-medium">Estimated Hours</Label>
-                <Input
-                  id="estimated_hours"
-                  type="number"
-                  min="0"
-                  step="0.5"
-                  placeholder="e.g., 4"
-                  value={formData.estimated_hours}
-                  onChange={(e) => setFormData(prev => ({ ...prev, estimated_hours: e.target.value }))}
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="story_points" className="text-sm font-medium">Story Points</Label>
-                <Input
-                  id="story_points"
-                  type="number"
-                  min="0"
-                  placeholder="e.g., 3"
-                  value={formData.story_points}
-                  onChange={(e) => setFormData(prev => ({ ...prev, story_points: e.target.value }))}
-                />
-              </div>
-            </div>
-
-            {/* AI Completion Time Prediction */}
-            <AICompletionPredictor
-              taskData={formData}
-              tasks={[]}
-            />
-
-            {/* Tags */}
-            <div className="space-y-2">
-              <Label className="text-sm font-medium">Tags</Label>
-              <StandardTagSelect
-                selectedTags={formData.tags}
-                onChange={(tags) => setFormData(prev => ({ ...prev, tags }))}
-              />
-            </div>
-
-            {/* Attachments */}
-            <div className="space-y-2">
-              <Label className="text-sm font-medium">Attachments</Label>
-              <FileUpload
-                files={formData.attachments}
-                onUpload={(file) => setFormData(prev => ({
-                  ...prev,
-                  attachments: [...prev.attachments, file]
-                }))}
-                onRemove={(i) => setFormData(prev => ({
-                  ...prev,
-                  attachments: prev.attachments.filter((_, idx) => idx !== i)
-                }))}
-              />
-            </div>
-
-            {/* Custom Fields */}
-            {relevantCustomFields.length > 0 && (
-              <CustomFieldsForm
-                fields={relevantCustomFields}
-                values={formData.custom_fields}
-                onChange={(values) => setFormData(prev => ({ ...prev, custom_fields: values }))}
-                taskStatus={formData.status}
-              />
-            )}
-
-            {/* Recurring Task Options */}
-            <RecurringTaskForm formData={formData} setFormData={setFormData} />
           </div>
 
-          <div className="flex justify-end gap-3">
-            <Link to={presetProjectId ? createPageUrl(`ProjectBoard?id=${presetProjectId}`) : createPageUrl('MyTasks')}>
-              <Button type="button" variant="outline">
+          {/* Team & Assignment Section */}
+          <div className="bg-white/80 backdrop-blur-sm rounded-3xl shadow-xl border border-slate-200/50 overflow-hidden">
+            <div className="bg-gradient-to-r from-emerald-500 to-teal-600 p-6 sm:p-8">
+              <h2 className="text-xl font-bold text-white mb-2">Team & Assignment</h2>
+              <p className="text-emerald-100 text-sm">Who will work on this task</p>
+            </div>
+
+            <div className="p-6 sm:p-8 space-y-6">
+              {/* Assignees */}
+              <div className="space-y-3">
+                <Label className="text-base font-semibold text-slate-900 flex items-center gap-2">
+                  <div className="w-1 h-5 bg-gradient-to-b from-emerald-500 to-teal-600 rounded-full"></div>
+                  Assignees
+                </Label>
+                <UserMultiSelect
+                  users={users}
+                  departments={departments}
+                  selectedEmails={formData.assignees}
+                  onChange={(newAssignees) => setFormData(prev => ({ ...prev, assignees: newAssignees }))}
+                  placeholder="Select team members..."
+                />
+              </div>
+
+              {/* AI Assignee Suggestions */}
+              <AIAssigneeSuggestions
+                taskData={{
+                  ...formData,
+                  project_name: projects.find(p => p.id === formData.project_id)?.name
+                }}
+                teamMembers={users}
+                tasks={[]}
+                onSelectAssignee={(email) => {
+                  if (!formData.assignees.includes(email)) {
+                    setFormData(prev => ({ ...prev, assignees: [...prev.assignees, email] }));
+                  }
+                }}
+                selectedAssignees={formData.assignees}
+              />
+            </div>
+          </div>
+
+          {/* Timeline & Estimation Section */}
+          <div className="bg-white/80 backdrop-blur-sm rounded-3xl shadow-xl border border-slate-200/50 overflow-hidden">
+            <div className="bg-gradient-to-r from-amber-500 to-orange-600 p-6 sm:p-8">
+              <h2 className="text-xl font-bold text-white mb-2">Timeline & Estimation</h2>
+              <p className="text-amber-100 text-sm">Schedule and time estimates</p>
+            </div>
+
+            <div className="p-6 sm:p-8 space-y-6">
+              {/* Row: Dates */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-3">
+                  <Label className="text-base font-semibold text-slate-900 flex items-center gap-2">
+                    <div className="w-1 h-5 bg-gradient-to-b from-amber-500 to-orange-600 rounded-full"></div>
+                    Start Date
+                  </Label>
+                  <Popover open={startDateOpen} onOpenChange={setStartDateOpen}>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        className={cn(
+                          "w-full justify-start text-left font-normal border-2 border-slate-200 hover:border-amber-500 rounded-xl h-12 transition-all",
+                          !formData.start_date && "text-slate-500"
+                        )}
+                      >
+                        <CalendarIcon className="mr-2 h-5 w-5" />
+                        {formData.start_date ? format(new Date(formData.start_date), 'PPP') : 'Pick a date'}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0">
+                      <Calendar
+                        mode="single"
+                        selected={formData.start_date ? new Date(formData.start_date) : undefined}
+                        onSelect={(date) => {
+                          setFormData(prev => ({ 
+                            ...prev, 
+                            start_date: date ? format(date, 'yyyy-MM-dd') : '' 
+                          }));
+                          setStartDateOpen(false);
+                        }}
+                      />
+                    </PopoverContent>
+                  </Popover>
+                </div>
+
+                <div className="space-y-3">
+                  <Label className="text-base font-semibold text-slate-900 flex items-center gap-2">
+                    <div className="w-1 h-5 bg-gradient-to-b from-amber-500 to-orange-600 rounded-full"></div>
+                    Due Date
+                  </Label>
+                  <Popover open={dueDateOpen} onOpenChange={setDueDateOpen}>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        className={cn(
+                          "w-full justify-start text-left font-normal border-2 border-slate-200 hover:border-amber-500 rounded-xl h-12 transition-all",
+                          !formData.due_date && "text-slate-500"
+                        )}
+                      >
+                        <CalendarIcon className="mr-2 h-5 w-5" />
+                        {formData.due_date ? format(new Date(formData.due_date), 'PPP') : 'Pick a date'}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0">
+                      <Calendar
+                        mode="single"
+                        selected={formData.due_date ? new Date(formData.due_date) : undefined}
+                        onSelect={(date) => {
+                          setFormData(prev => ({ 
+                            ...prev, 
+                            due_date: date ? format(date, 'yyyy-MM-dd') : '' 
+                          }));
+                          setDueDateOpen(false);
+                        }}
+                      />
+                    </PopoverContent>
+                  </Popover>
+                </div>
+              </div>
+
+              {/* Row: Estimates */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-3">
+                  <Label htmlFor="estimated_hours" className="text-base font-semibold text-slate-900 flex items-center gap-2">
+                    <div className="w-1 h-5 bg-gradient-to-b from-amber-500 to-orange-600 rounded-full"></div>
+                    Estimated Hours
+                  </Label>
+                  <Input
+                    id="estimated_hours"
+                    type="number"
+                    min="0"
+                    step="0.5"
+                    placeholder="e.g., 4"
+                    value={formData.estimated_hours}
+                    onChange={(e) => setFormData(prev => ({ ...prev, estimated_hours: e.target.value }))}
+                    className="border-2 border-slate-200 focus:border-amber-500 rounded-xl h-12 px-4 transition-all"
+                  />
+                </div>
+
+                <div className="space-y-3">
+                  <Label htmlFor="story_points" className="text-base font-semibold text-slate-900 flex items-center gap-2">
+                    <div className="w-1 h-5 bg-gradient-to-b from-amber-500 to-orange-600 rounded-full"></div>
+                    Story Points
+                  </Label>
+                  <Input
+                    id="story_points"
+                    type="number"
+                    min="0"
+                    placeholder="e.g., 3"
+                    value={formData.story_points}
+                    onChange={(e) => setFormData(prev => ({ ...prev, story_points: e.target.value }))}
+                    className="border-2 border-slate-200 focus:border-amber-500 rounded-xl h-12 px-4 transition-all"
+                  />
+                </div>
+              </div>
+
+              {/* AI Completion Time Prediction */}
+              <AICompletionPredictor
+                taskData={formData}
+                tasks={[]}
+              />
+            </div>
+          </div>
+
+          {/* Additional Details Section */}
+          <div className="bg-white/80 backdrop-blur-sm rounded-3xl shadow-xl border border-slate-200/50 overflow-hidden">
+            <div className="bg-gradient-to-r from-rose-500 to-pink-600 p-6 sm:p-8">
+              <h2 className="text-xl font-bold text-white mb-2">Additional Details</h2>
+              <p className="text-rose-100 text-sm">Tags, attachments, and custom fields</p>
+            </div>
+
+            <div className="p-6 sm:p-8 space-y-6">
+              {/* Tags */}
+              <div className="space-y-3">
+                <Label className="text-base font-semibold text-slate-900 flex items-center gap-2">
+                  <div className="w-1 h-5 bg-gradient-to-b from-rose-500 to-pink-600 rounded-full"></div>
+                  Tags
+                </Label>
+                <StandardTagSelect
+                  selectedTags={formData.tags}
+                  onChange={(tags) => setFormData(prev => ({ ...prev, tags }))}
+                />
+              </div>
+
+              {/* Attachments */}
+              <div className="space-y-3">
+                <Label className="text-base font-semibold text-slate-900 flex items-center gap-2">
+                  <div className="w-1 h-5 bg-gradient-to-b from-rose-500 to-pink-600 rounded-full"></div>
+                  Attachments
+                </Label>
+                <FileUpload
+                  files={formData.attachments}
+                  onUpload={(file) => setFormData(prev => ({
+                    ...prev,
+                    attachments: [...prev.attachments, file]
+                  }))}
+                  onRemove={(i) => setFormData(prev => ({
+                    ...prev,
+                    attachments: prev.attachments.filter((_, idx) => idx !== i)
+                  }))}
+                />
+              </div>
+
+              {/* Custom Fields */}
+              {relevantCustomFields.length > 0 && (
+                <CustomFieldsForm
+                  fields={relevantCustomFields}
+                  values={formData.custom_fields}
+                  onChange={(values) => setFormData(prev => ({ ...prev, custom_fields: values }))}
+                  taskStatus={formData.status}
+                />
+              )}
+
+              {/* Recurring Task Options */}
+              <RecurringTaskForm formData={formData} setFormData={setFormData} />
+            </div>
+          </div>
+
+          {/* Action Buttons */}
+          <div className="flex flex-col sm:flex-row justify-end gap-3 pt-4">
+            <Link to={presetProjectId ? createPageUrl(`ProjectBoard?id=${presetProjectId}`) : createPageUrl('MyTasks')} className="w-full sm:w-auto">
+              <Button type="button" variant="outline" className="w-full sm:w-auto border-2 rounded-xl h-12">
+                <X className="w-4 h-4 mr-2" />
                 Cancel
               </Button>
             </Link>
             <Button 
               type="submit" 
-              className="bg-indigo-600 hover:bg-indigo-700"
+              className="w-full sm:w-auto bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white shadow-lg hover:shadow-xl transition-all rounded-xl h-12 px-8"
               disabled={createTaskMutation.isPending || !formData.title}
             >
               {createTaskMutation.isPending ? (
                 <>
-                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  Creating...
+                  <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+                  Creating Task...
                 </>
               ) : (
                 <>
-                  <Save className="w-4 h-4 mr-2" />
+                  <Save className="w-5 h-5 mr-2" />
                   Create Task
                 </>
               )}
             </Button>
           </div>
         </form>
+      </div>
+    </div>
     </div>
   );
 }
