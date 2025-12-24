@@ -67,13 +67,13 @@ export default function Layout({ children, currentPageName }) {
               departments={departments}
             />
             
-            <div className="flex-1 flex flex-col h-full overflow-hidden">
+            <div className="flex-1 flex flex-col min-h-0">
               <Header 
                 user={user} 
                 onToggleSidebar={toggleSidebar}
               />
               
-              <main className="flex-1 overflow-auto">
+              <main className="flex-1 overflow-y-auto min-h-0">
                 {children}
               </main>
             </div>
