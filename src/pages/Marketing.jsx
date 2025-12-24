@@ -59,10 +59,12 @@ export default function MarketingPage() {
         if (currentUser.role === 'admin') {
           setIsAuthorized(true);
         } else {
-          // Fetch departments to check if user's department is Marketing
+          // Fetch departments to check if user's department is Marketing or IT
           const departments = await base44.entities.Department.list();
           const marketingDept = departments.find(d => d.name.toLowerCase().includes('marketing'));
-          if (marketingDept && currentUser.department_id === marketingDept.id) {
+          const itDept = departments.find(d => d.name.toLowerCase().includes('it'));
+          if ((marketingDept && currentUser.department_id === marketingDept.id) ||
+              (itDept && currentUser.department_id === itDept.id)) {
             setIsAuthorized(true);
           }
         }
@@ -289,7 +291,7 @@ export default function MarketingPage() {
         </div>
         <h1 className="text-2xl font-bold text-slate-900 mb-2">Access Restricted</h1>
         <p className="text-slate-500 max-w-md">
-          This module is restricted to the Marketing Department and Administrators only. 
+          This module is restricted to the Marketing and IT Departments, and Administrators only. 
           Please contact your administrator if you believe you should have access.
         </p>
       </div>

@@ -18,6 +18,7 @@ import LeadDetail from './pages/LeadDetail';
 import LeadManagement from './pages/LeadManagement';
 import Leads from './pages/Leads';
 import LogSalesActivity from './pages/LogSalesActivity';
+import Marketing from './pages/Marketing';
 import MarketingExpenses from './pages/MarketingExpenses';
 import MarketingKPITracking from './pages/MarketingKPITracking';
 import MarketingReports from './pages/MarketingReports';
@@ -56,7 +57,6 @@ import Team from './pages/Team';
 import TeamCostRevenue from './pages/TeamCostRevenue';
 import TeamTasks from './pages/TeamTasks';
 import UserManagement from './pages/UserManagement';
-import Marketing from './pages/Marketing';
 import __Layout from './Layout.jsx';
 
 
@@ -81,6 +81,7 @@ export const PAGES = {
     "LeadManagement": LeadManagement,
     "Leads": Leads,
     "LogSalesActivity": LogSalesActivity,
+    "Marketing": Marketing,
     "MarketingExpenses": MarketingExpenses,
     "MarketingKPITracking": MarketingKPITracking,
     "MarketingReports": MarketingReports,
@@ -119,7 +120,6 @@ export const PAGES = {
     "TeamCostRevenue": TeamCostRevenue,
     "TeamTasks": TeamTasks,
     "UserManagement": UserManagement,
-    "Marketing": Marketing,
 }
 
 export const pagesConfig = {
