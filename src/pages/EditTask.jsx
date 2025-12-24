@@ -599,29 +599,30 @@ export default function EditTask() {
             <RecurringTaskForm formData={formData} setFormData={setFormData} isEditing={true} />
           </div>
 
-        <div className="flex justify-end gap-3">
-          <Link to={createPageUrl(`TaskDetail?id=${taskId}`)}>
-            <Button type="button" variant="outline">Cancel</Button>
-          </Link>
-          <Button 
-            type="submit" 
-            className="bg-indigo-600 hover:bg-indigo-700"
-            disabled={updateTaskMutation.isPending || !formData.title}
-          >
-            {updateTaskMutation.isPending ? (
-              <>
-                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                Saving...
-              </>
-            ) : (
-              <>
-                <Save className="w-4 h-4 mr-2" />
-                Save Changes
-              </>
-            )}
-          </Button>
-        </div>
-      </form>
-    </div>
+          <div className="flex justify-end gap-3">
+            <Link to={createPageUrl(`TaskDetail?id=${taskId}`)}>
+              <Button type="button" variant="outline">Cancel</Button>
+            </Link>
+            <Button 
+              type="submit" 
+              className="bg-indigo-600 hover:bg-indigo-700"
+              disabled={updateTaskMutation.isPending || !formData.title}
+            >
+              {updateTaskMutation.isPending ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Saving...
+                </>
+              ) : (
+                <>
+                  <Save className="w-4 h-4 mr-2" />
+                  Save Changes
+                </>
+              )}
+            </Button>
+          </div>
+        </form>
+      </div>
+    </>
   );
 }
