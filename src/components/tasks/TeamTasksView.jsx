@@ -59,6 +59,7 @@ export default function TeamTasksView() {
     search: ''
   });
   const [exportDept, setExportDept] = useState('all');
+  const [exportMember, setExportMember] = useState('all');
   const [collapsedParents, setCollapsedParents] = useState(new Set());
   const [sortField, setSortField] = useState(null);
   const [sortDirection, setSortDirection] = useState('asc');
@@ -482,11 +483,18 @@ export default function TeamTasksView() {
       }
     });
 
-    // Filter parent tasks by department, but keep ALL their subtasks
+    // Filter parent tasks by member or department
     const parentTasks = allParentTasks.filter(task => {
-      if (exportDept === 'all') return true;
-      const assignee = users.find(u => u.email === task.assignee_email);
-      return assignee?.department_id === exportDept;
+      // Member filter takes priority
+      if (exportMember !== 'all') {
+        return task.assignee_email === exportMember || (task.assignees && task.assignees.includes(exportMember));
+      }
+      // Then department filter
+      if (exportDept !== 'all') {
+        const assignee = users.find(u => u.email === task.assignee_email);
+        return assignee?.department_id === exportDept;
+      }
+      return true;
     });
 
     // Count all tasks including subtasks for stats
@@ -511,9 +519,17 @@ export default function TeamTasksView() {
 
     const filteredByDept = allFilteredTasks;
 
-    const deptName = exportDept === 'all' 
-      ? 'All Departments' 
-      : departments.find(d => d.id === exportDept)?.name || 'Unknown';
+    // Generate report title
+    let reportTitle = '';
+    if (exportMember !== 'all') {
+      const member = users.find(u => u.email === exportMember);
+      reportTitle = member?.full_name || member?.email || 'Selected Member';
+    } else if (exportDept !== 'all') {
+      reportTitle = departments.find(d => d.id === exportDept)?.name || 'Unknown Department';
+    } else {
+      reportTitle = 'All Departments';
+    }
+    const deptName = reportTitle;
 
     // Calculate stats
     const totalExport = filteredByDept.length;
@@ -826,9 +842,46 @@ export default function TeamTasksView() {
           <Download className="w-5 h-5 text-emerald-600" />
           <span className="font-semibold text-emerald-900">Export Tasks to PDF</span>
         </div>
-        <Select value={exportDept} onValueChange={setExportDept}>
+        <Select 
+          value={exportMember} 
+          onValueChange={(v) => {
+            setExportMember(v);
+            // Auto-select department when member is selected
+            if (v !== 'all') {
+              const selectedUser = users.find(u => u.email === v);
+              if (selectedUser?.department_id) {
+                setExportDept(selectedUser.department_id);
+              }
+            } else {
+              // Reset to all departments when member is cleared
+              setExportDept('all');
+            }
+          }}
+        >
           <SelectTrigger className="w-full sm:w-56 bg-white border-emerald-300">
-            <SelectValue placeholder="Select Department" />
+            <SelectValue placeholder="Member" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Members</SelectItem>
+            {users
+              .filter(u => u.active !== false && u.status !== 'inactive')
+              .map(u => (
+                <SelectItem key={u.email} value={u.email}>
+                  {u.full_name || u.email}
+                </SelectItem>
+              ))}
+          </SelectContent>
+        </Select>
+        <Select 
+          value={exportDept} 
+          onValueChange={setExportDept}
+          disabled={exportMember !== 'all'}
+        >
+          <SelectTrigger className={cn(
+            "w-full sm:w-56 bg-white border-emerald-300",
+            exportMember !== 'all' && "opacity-60 cursor-not-allowed"
+          )}>
+            <SelectValue placeholder="Department" />
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All Departments</SelectItem>
