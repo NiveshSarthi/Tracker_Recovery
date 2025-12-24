@@ -43,6 +43,7 @@ import { cn } from '@/lib/utils';
 import { notifyMultipleAssignees, MODULES } from '@/components/utils/notificationService';
 import AIAssigneeSuggestions from '@/components/tasks/AIAssigneeSuggestions';
 import AICompletionPredictor from '@/components/tasks/AICompletionPredictor';
+import AITaskSuggestions from '@/components/tasks/AITaskSuggestions';
 
 export default function NewTask() {
   const urlParams = new URLSearchParams(window.location.search);
@@ -94,6 +95,12 @@ export default function NewTask() {
   const { data: projects = [] } = useQuery({
     queryKey: ['projects'],
     queryFn: () => base44.entities.Project.list('-updated_date'),
+  });
+
+  const { data: projectTasks = [] } = useQuery({
+    queryKey: ['project-tasks-for-ai', formData.project_id],
+    queryFn: () => base44.entities.Task.filter({ project_id: formData.project_id }, '-created_date', 20),
+    enabled: !!formData.project_id,
   });
 
   const { data: dashboardData } = useQuery({
@@ -262,6 +269,20 @@ export default function NewTask() {
                 rows={4}
               />
             </div>
+
+            {/* AI Task Suggestions */}
+            {formData.project_id && (
+              <AITaskSuggestions
+                projectData={projects.find(p => p.id === formData.project_id)}
+                currentTitle={formData.title}
+                currentDescription={formData.description}
+                currentTags={formData.tags}
+                onApplyTitle={(title) => setFormData(prev => ({ ...prev, title }))}
+                onApplyDescription={(desc) => setFormData(prev => ({ ...prev, description: desc }))}
+                onApplyTag={(tag) => setFormData(prev => ({ ...prev, tags: [...prev.tags, tag] }))}
+                existingTasks={projectTasks}
+              />
+            )}
 
             {/* Row: Project & Group */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

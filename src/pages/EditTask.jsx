@@ -35,6 +35,9 @@ import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
 import RecurringTaskForm from '@/components/tasks/RecurringTaskForm';
 import StandardTagSelect from '@/components/tasks/StandardTagSelect';
+import AITaskSuggestions from '@/components/tasks/AITaskSuggestions';
+import AIAssigneeSuggestions from '@/components/tasks/AIAssigneeSuggestions';
+import AICompletionPredictor from '@/components/tasks/AICompletionPredictor';
 
 export default function EditTask() {
   const urlParams = new URLSearchParams(window.location.search);
@@ -134,6 +137,12 @@ export default function EditTask() {
       const groups = await base44.entities.TaskGroup.filter({ project_id: formData.project_id });
       return groups;
     },
+    enabled: !!formData?.project_id,
+  });
+
+  const { data: projectTasks = [] } = useQuery({
+    queryKey: ['project-tasks-for-ai', formData?.project_id],
+    queryFn: () => base44.entities.Task.filter({ project_id: formData.project_id }, '-created_date', 20),
     enabled: !!formData?.project_id,
   });
 
@@ -283,6 +292,20 @@ export default function EditTask() {
                 rows={4}
               />
             </div>
+
+            {/* AI Task Suggestions */}
+            {formData.project_id && (
+              <AITaskSuggestions
+                projectData={projects.find(p => p.id === formData.project_id)}
+                currentTitle={formData.title}
+                currentDescription={formData.description}
+                currentTags={formData.tags}
+                onApplyTitle={(title) => setFormData(prev => ({ ...prev, title }))}
+                onApplyDescription={(desc) => setFormData(prev => ({ ...prev, description: desc }))}
+                onApplyTag={(tag) => setFormData(prev => ({ ...prev, tags: [...prev.tags, tag] }))}
+                existingTasks={projectTasks}
+              />
+            )}
 
             {/* Row: Project & Task Section */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -434,6 +457,20 @@ export default function EditTask() {
               </div>
             )}
 
+            {/* AI Assignee Suggestions */}
+            <AIAssigneeSuggestions
+              taskData={{
+                ...formData,
+                project_name: projects.find(p => p.id === formData.project_id)?.name
+              }}
+              teamMembers={users}
+              tasks={projectTasks}
+              onSelectAssignee={(email) => {
+                setFormData(prev => ({ ...prev, assignee_email: email }));
+              }}
+              selectedAssignees={formData.assignee_email ? [formData.assignee_email] : []}
+            />
+
             {/* Assignee */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
@@ -540,6 +577,27 @@ export default function EditTask() {
               </div>
             </div>
 
+            {/* Sprint Assignment */}
+            <div className="space-y-2">
+              <Label className="text-sm font-medium">Sprint</Label>
+              <Select 
+                value={formData.sprint_id || "none"} 
+                onValueChange={(val) => setFormData(prev => ({ ...prev, sprint_id: val === "none" ? null : val }))}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select Sprint" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">No Sprint</SelectItem>
+                  {sprints.map(s => (
+                    <SelectItem key={s.id} value={s.id}>
+                      {s.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
             {/* Estimates */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
@@ -563,26 +621,11 @@ export default function EditTask() {
               </div>
             </div>
 
-            {/* Sprint Assignment */}
-            <div className="space-y-2">
-              <Label className="text-sm font-medium">Sprint</Label>
-              <Select 
-                value={formData.sprint_id || "none"} 
-                onValueChange={(val) => setFormData(prev => ({ ...prev, sprint_id: val === "none" ? null : val }))}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Select Sprint" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="none">No Sprint</SelectItem>
-                  {sprints.map(s => (
-                    <SelectItem key={s.id} value={s.id}>
-                      {s.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+            {/* AI Completion Time Prediction */}
+            <AICompletionPredictor
+              taskData={formData}
+              tasks={projectTasks}
+            />
 
             {/* Tags */}
             <div className="space-y-2">
