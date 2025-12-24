@@ -299,8 +299,16 @@ export default function TeamTasksView() {
       // Apply advanced filters first
       if (!applyAdvancedFilters(task)) return false;
 
-      // View filter - My Tasks
-      if (filters.view === 'my_tasks' && user) {
+      // Role-based filtering: Non-admins only see their own tasks
+      if (user && user.role !== 'admin') {
+        const isMyTask = task.assignee_email === user.email || 
+                         (task.assignees && task.assignees.includes(user.email)) ||
+                         (task.created_by === user.email && !task.assignee_email && (!task.assignees || task.assignees.length === 0));
+        if (!isMyTask) return false;
+      }
+
+      // View filter - My Tasks (for admins)
+      if (filters.view === 'my_tasks' && user && user.role === 'admin') {
         const isMyTask = task.assignee_email === user.email || 
                          (task.assignees && task.assignees.includes(user.email)) ||
                          (task.created_by === user.email && !task.assignee_email && (!task.assignees || task.assignees.length === 0));
@@ -406,8 +414,19 @@ export default function TeamTasksView() {
     return result;
   }, [flattenedTasks, filters, users, sortField, sortDirection, advancedFilters, user]);
 
-  // Calculate statistics based on view
+  // Calculate statistics based on view and role
   const viewTasks = useMemo(() => {
+    // Non-admins always see only their tasks
+    if (user && user.role !== 'admin') {
+      return tasks.filter(t => {
+        const isMyTask = t.assignee_email === user.email || 
+                         (t.assignees && t.assignees.includes(user.email)) ||
+                         (t.created_by === user.email && !t.assignee_email && (!t.assignees || t.assignees.length === 0));
+        return isMyTask;
+      });
+    }
+    
+    // Admins can toggle between "All Tasks" and "My Tasks"
     if (filters.view === 'my_tasks' && user) {
       return tasks.filter(t => {
         const isMyTask = t.assignee_email === user.email || 
@@ -425,8 +444,17 @@ export default function TeamTasksView() {
   const overdueTasks = viewTasks.filter(t => t.due_date && t.status !== 'done' && isPast(new Date(t.due_date)) && !isToday(new Date(t.due_date))).length;
   const todayTasks = viewTasks.filter(t => t.due_date && isToday(new Date(t.due_date))).length;
   
-  // Calculate assigned tasks - for "My Tasks" view show tasks assigned to me, for "All Tasks" show all assigned tasks
+  // Calculate assigned tasks
   const assignedTasks = useMemo(() => {
+    // Non-admins: show tasks assigned to them
+    if (user && user.role !== 'admin') {
+      return tasks.filter(t => 
+        t.assignee_email === user.email || 
+        (t.assignees && t.assignees.includes(user.email))
+      ).length;
+    }
+    
+    // Admins: depends on view
     if (filters.view === 'my_tasks' && user) {
       return tasks.filter(t => 
         t.assignee_email === user.email || 
@@ -836,15 +864,17 @@ export default function TeamTasksView() {
 
       {/* Filters */}
       <div className="flex flex-col lg:flex-row gap-4 p-5 bg-white/80 backdrop-blur-sm rounded-2xl border-2 border-slate-200/50 shadow-lg">
-        <Select value={filters.view} onValueChange={(v) => setFilters(prev => ({ ...prev, view: v }))}>
-          <SelectTrigger className="w-full lg:w-48 bg-white border-2 border-indigo-200">
-            <SelectValue placeholder="View" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Tasks</SelectItem>
-            <SelectItem value="my_tasks">My Tasks</SelectItem>
-          </SelectContent>
-        </Select>
+        {user?.role === 'admin' && (
+          <Select value={filters.view} onValueChange={(v) => setFilters(prev => ({ ...prev, view: v }))}>
+            <SelectTrigger className="w-full lg:w-48 bg-white border-2 border-indigo-200">
+              <SelectValue placeholder="View" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Tasks</SelectItem>
+              <SelectItem value="my_tasks">My Tasks</SelectItem>
+            </SelectContent>
+          </Select>
+        )}
 
         <div className="flex-1 relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
