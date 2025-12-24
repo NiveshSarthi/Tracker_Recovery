@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
+import FollowUpReminderWidget from '@/components/sales/FollowUpReminderWidget';
 import { format, isToday, isTomorrow, isYesterday, isThisWeek, startOfDay, endOfDay, addDays, isPast, isFuture } from 'date-fns';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
@@ -423,6 +424,11 @@ export default function Dashboard() {
             </Link>
           </div>
         )}
+
+      {/* Follow-up Reminders Widget - Sales Team Only */}
+      {(isSalesUser || isSalesExec) && (
+        <FollowUpReminderWidget user={user} />
+      )}
 
       {/* Main Content Grid - Prioritized Info */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 items-start">
