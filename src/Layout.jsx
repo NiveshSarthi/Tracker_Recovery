@@ -57,7 +57,7 @@ export default function Layout({ children, currentPageName }) {
     <AuthGuard>
       <PermissionsProvider>
         <KeyboardShortcuts>
-          <div className="h-screen bg-slate-50 flex dark:bg-slate-900 overflow-hidden">
+          <div className="h-screen bg-slate-50 flex dark:bg-slate-900 overflow-hidden relative">
             <Sidebar 
               projects={projects} 
               currentPage={currentPageName} 
