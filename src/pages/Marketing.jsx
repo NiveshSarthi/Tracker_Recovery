@@ -265,7 +265,8 @@ export default function MarketingPage() {
   }
 
   return (
-    <div className="p-6 lg:p-8 max-w-[1800px] mx-auto h-[calc(100vh-64px)] flex flex-col bg-gradient-to-br from-slate-50 via-white to-indigo-50/30">
+    <div className="fixed inset-0 top-[64px] overflow-auto bg-gradient-to-br from-slate-50 via-white to-indigo-50/30">
+      <div className="p-6 lg:p-8 max-w-[1800px] mx-auto min-h-full">
       {/* Enhanced Header with Gradient Background */}
       <div className="relative mb-8">
         <div className="absolute inset-0 bg-gradient-to-r from-indigo-500/10 via-purple-500/10 to-pink-500/10 rounded-3xl blur-3xl -z-10" />
@@ -351,7 +352,7 @@ export default function MarketingPage() {
       </div>
 
       {/* Enhanced Tabs */}
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col">
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="flex flex-col">
         <TabsList className="mb-6 bg-white/80 backdrop-blur-xl rounded-xl p-1.5 border border-slate-200 shadow-sm inline-flex w-fit">
           <TabsTrigger 
             value="workflow"
@@ -378,7 +379,7 @@ export default function MarketingPage() {
           )}
         </TabsList>
 
-        <TabsContent value="workflow" className="flex-1 flex flex-col data-[state=active]:flex mt-0 space-y-6">
+        <TabsContent value="workflow" className="flex flex-col data-[state=active]:flex mt-0 space-y-6">
           {/* Basic Filters */}
           <div className="flex flex-wrap gap-3 bg-white/80 backdrop-blur-sm rounded-xl p-4 border border-slate-200 shadow-sm">
             <Select value={statusFilter} onValueChange={setStatusFilter}>
@@ -441,7 +442,7 @@ export default function MarketingPage() {
           <MarketingStats tasks={tasks} />
 
           {/* Content with Enhanced Container */}
-          <div className={`flex-1 overflow-hidden transition-all ${viewMode === 'calendar' ? 'p-0' : 'bg-white/80 backdrop-blur-xl rounded-2xl border border-white/20 shadow-lg p-6'}`}>
+          <div className={`overflow-auto transition-all ${viewMode === 'calendar' ? 'p-0' : 'bg-white/80 backdrop-blur-xl rounded-2xl border border-white/20 shadow-lg p-6'}`}>
             {viewMode === 'kanban' && (
               <MarketingKanban 
                 tasks={filteredTasks} 
@@ -499,6 +500,7 @@ export default function MarketingPage() {
         onLoadFilter={handleLoadFilter}
         onDeleteFilter={handleDeleteFilter}
       />
+      </div>
     </div>
   );
 }
