@@ -41,6 +41,7 @@ import WorkHoursBreakdown from '@/components/attendance/WorkHoursBreakdown';
 import AttendanceInsights from '@/components/attendance/AttendanceInsights';
 import RecentAttendanceHistory from '@/components/attendance/RecentAttendanceHistory';
 import TeamAttendanceView from '@/components/attendance/TeamAttendanceView';
+import AIAttendanceInsights from '@/components/attendance/AIAttendanceInsights';
 
 const statusConfig = {
   present: { label: 'Present', color: 'bg-green-100 text-green-700 border-green-200' },
@@ -516,6 +517,18 @@ export default function AttendancePage() {
           <AttendanceDashboard 
             todayRecords={todayAllRecords}
             allUsers={allUsers}
+          />
+        </div>
+      )}
+
+      {/* AI Insights */}
+      {isAdmin && (
+        <div className="mb-6">
+          <AIAttendanceInsights
+            records={filteredRecords}
+            selectedMonth={selectedMonth}
+            allUsers={allUsers}
+            isAdmin={isAdmin}
           />
         </div>
       )}
