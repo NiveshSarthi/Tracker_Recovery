@@ -4,9 +4,17 @@ import { UserCheck, UserX, Clock, TrendingUp } from 'lucide-react';
 
 export default function AttendanceStats({ records, selectedMonth, isAdmin, allUsers, selectedUser }) {
   const totalDays = records.length;
-  const presentDays = records.filter(r => r.status === 'present' || r.status === 'work_from_home').length;
+  const presentDays = records.filter(r => 
+    r.status === 'present' || 
+    r.status === 'checked_out' || 
+    r.status === 'work_from_home'
+  ).length;
   const absentDays = records.filter(r => r.status === 'absent').length;
-  const leaveDays = records.filter(r => r.status === 'leave' || r.status === 'sick_leave' || r.status === 'casual_leave').length;
+  const leaveDays = records.filter(r => 
+    r.status === 'leave' || 
+    r.status === 'sick_leave' || 
+    r.status === 'casual_leave'
+  ).length;
   
   const attendanceRate = totalDays > 0 ? ((presentDays / totalDays) * 100).toFixed(1) : 0;
 
