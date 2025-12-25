@@ -246,17 +246,22 @@ export default function CheckInOutWidget({ user, todayRecord, onUpdate }) {
   const isWeekOff = settings && !isWorkDay(new Date(), settings);
 
   return (
-    <Card className="bg-gradient-to-br from-indigo-50 to-white border-indigo-100">
-      <CardHeader>
+    <Card className="border-0 shadow-none bg-transparent">
+      <CardHeader className="pb-4">
         <CardTitle className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Clock className="w-5 h-5 text-indigo-600" />
-            <span>Today's Attendance</span>
+          <div className="flex items-center gap-3">
+            <div className="p-3 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-2xl shadow-lg">
+              <Clock className="w-6 h-6 text-white" />
+            </div>
+            <div>
+              <span className="text-2xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">Today's Attendance</span>
+              <p className="text-sm text-slate-500 mt-0.5">Track your presence</p>
+            </div>
           </div>
           {getStatusBadge()}
         </CardTitle>
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent className="space-y-6">
         
         {isWeekOff && (
           <div className="flex items-center gap-2 p-3 bg-amber-50 border border-amber-200 rounded-lg">
