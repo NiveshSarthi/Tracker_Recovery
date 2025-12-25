@@ -299,7 +299,7 @@ export default function MarketingPage() {
   }
 
   return (
-    <div className="p-3 sm:p-4 md:p-6 lg:p-8 max-w-[1800px] mx-auto min-h-[calc(100vh-64px)] flex flex-col bg-gradient-to-br from-slate-50 via-white to-indigo-50/30">
+    <div className="p-3 sm:p-4 md:p-6 lg:p-8 w-full max-w-[1800px] mx-auto min-h-[calc(100vh-64px)] flex flex-col bg-gradient-to-br from-slate-50 via-white to-indigo-50/30 overflow-x-hidden">
       {/* Enhanced Header with Gradient Background */}
       <div className="relative mb-4 sm:mb-6 md:mb-8">
         <div className="absolute inset-0 bg-gradient-to-r from-indigo-500/10 via-purple-500/10 to-pink-500/10 rounded-3xl blur-3xl -z-10" />
