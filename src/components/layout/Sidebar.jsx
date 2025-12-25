@@ -69,7 +69,10 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
   const isMarketingUser = user?.department_id && marketingDeptIds.includes(user.department_id);
 
   const itDeptIds = departments
-    .filter(d => d.name?.toLowerCase().includes('it'))
+    .filter(d => {
+      const name = d.name?.toLowerCase() || '';
+      return name.includes('it') || name.includes('information technology') || name.includes('tech');
+    })
     .map(d => d.id);
   const isITUser = user?.department_id && itDeptIds.includes(user.department_id);
 
