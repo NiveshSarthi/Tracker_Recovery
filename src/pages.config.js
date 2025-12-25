@@ -59,6 +59,9 @@ import Team from './pages/Team';
 import TeamCostRevenue from './pages/TeamCostRevenue';
 import TeamTasks from './pages/TeamTasks';
 import UserManagement from './pages/UserManagement';
+import LeaveManagement from './pages/LeaveManagement';
+import LeaveApprovals from './pages/LeaveApprovals';
+import LeaveSettings from './pages/LeaveSettings';
 import __Layout from './Layout.jsx';
 
 
@@ -124,6 +127,9 @@ export const PAGES = {
     "TeamCostRevenue": TeamCostRevenue,
     "TeamTasks": TeamTasks,
     "UserManagement": UserManagement,
+    "LeaveManagement": LeaveManagement,
+    "LeaveApprovals": LeaveApprovals,
+    "LeaveSettings": LeaveSettings,
 }
 
 export const pagesConfig = {
