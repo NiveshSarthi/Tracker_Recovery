@@ -489,10 +489,12 @@ export default function AttendancePage() {
                   </Link>
                 </>
               )}
-              <Button onClick={() => handleMarkAttendance(new Date())} className="bg-white text-indigo-600 hover:bg-white/90 shadow-lg">
-                <Clock className="w-4 h-4 mr-2" />
-                Mark Attendance
-              </Button>
+              {isAdmin && (
+                <Button onClick={() => handleMarkAttendance(new Date())} className="bg-white text-indigo-600 hover:bg-white/90 shadow-lg">
+                  <Clock className="w-4 h-4 mr-2" />
+                  Mark Attendance
+                </Button>
+              )}
             </div>
           </div>
 

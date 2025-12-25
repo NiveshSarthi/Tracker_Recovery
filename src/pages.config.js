@@ -1,5 +1,6 @@
 import AIFinanceInsights from './pages/AIFinanceInsights';
 import Analytics from './pages/Analytics';
+import Attendance from './pages/Attendance';
 import AttendanceRules from './pages/AttendanceRules';
 import AuditLogs from './pages/AuditLogs';
 import Backlog from './pages/Backlog';
@@ -18,6 +19,9 @@ import Home from './pages/Home';
 import LeadDetail from './pages/LeadDetail';
 import LeadManagement from './pages/LeadManagement';
 import Leads from './pages/Leads';
+import LeaveApprovals from './pages/LeaveApprovals';
+import LeaveManagement from './pages/LeaveManagement';
+import LeaveSettings from './pages/LeaveSettings';
 import LogSalesActivity from './pages/LogSalesActivity';
 import Marketing from './pages/Marketing';
 import MarketingExpenses from './pages/MarketingExpenses';
@@ -58,16 +62,13 @@ import Team from './pages/Team';
 import TeamCostRevenue from './pages/TeamCostRevenue';
 import TeamTasks from './pages/TeamTasks';
 import UserManagement from './pages/UserManagement';
-import LeaveManagement from './pages/LeaveManagement';
-import LeaveApprovals from './pages/LeaveApprovals';
-import LeaveSettings from './pages/LeaveSettings';
-import Attendance from './pages/Attendance';
 import __Layout from './Layout.jsx';
 
 
 export const PAGES = {
     "AIFinanceInsights": AIFinanceInsights,
     "Analytics": Analytics,
+    "Attendance": Attendance,
     "AttendanceRules": AttendanceRules,
     "AuditLogs": AuditLogs,
     "Backlog": Backlog,
@@ -86,6 +87,9 @@ export const PAGES = {
     "LeadDetail": LeadDetail,
     "LeadManagement": LeadManagement,
     "Leads": Leads,
+    "LeaveApprovals": LeaveApprovals,
+    "LeaveManagement": LeaveManagement,
+    "LeaveSettings": LeaveSettings,
     "LogSalesActivity": LogSalesActivity,
     "Marketing": Marketing,
     "MarketingExpenses": MarketingExpenses,
@@ -126,10 +130,6 @@ export const PAGES = {
     "TeamCostRevenue": TeamCostRevenue,
     "TeamTasks": TeamTasks,
     "UserManagement": UserManagement,
-    "LeaveManagement": LeaveManagement,
-    "LeaveApprovals": LeaveApprovals,
-    "LeaveSettings": LeaveSettings,
-    "Attendance": Attendance,
 }
 
 export const pagesConfig = {
