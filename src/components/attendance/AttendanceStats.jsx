@@ -1,21 +1,35 @@
 import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { UserCheck, UserX, Clock, TrendingUp } from 'lucide-react';
+import { startOfMonth, endOfMonth, eachDayOfInterval } from 'date-fns';
 
-export default function AttendanceStats({ records, selectedMonth, isAdmin, allUsers, selectedUser }) {
-  const totalDays = records.length;
+export default function AttendanceStats({ records, selectedMonth, isAdmin, allUsers, selectedUser, approvedLeaves = [] }) {
+  const monthStart = startOfMonth(selectedMonth);
+  const monthEnd = endOfMonth(selectedMonth);
+  const allDaysInMonth = eachDayOfInterval({ start: monthStart, end: monthEnd });
+  
+  // Count leave days from approved leave requests
+  let leaveDaysCount = 0;
+  approvedLeaves.forEach(leave => {
+    const leaveStart = new Date(leave.start_date);
+    const leaveEnd = new Date(leave.end_date);
+    
+    allDaysInMonth.forEach(day => {
+      if (day >= leaveStart && day <= leaveEnd) {
+        leaveDaysCount++;
+      }
+    });
+  });
+  
   const presentDays = records.filter(r => 
     r.status === 'present' || 
     r.status === 'checked_out' || 
     r.status === 'work_from_home'
   ).length;
   const absentDays = records.filter(r => r.status === 'absent').length;
-  const leaveDays = records.filter(r => 
-    r.status === 'leave' || 
-    r.status === 'sick_leave' || 
-    r.status === 'casual_leave'
-  ).length;
+  const leaveDays = leaveDaysCount;
   
+  const totalDays = presentDays + absentDays + leaveDays;
   const attendanceRate = totalDays > 0 ? ((presentDays / totalDays) * 100).toFixed(1) : 0;
 
   const stats = [

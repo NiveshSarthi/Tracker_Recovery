@@ -698,6 +698,7 @@ export default function AttendancePage() {
                 selectedMonth={selectedMonth}
                 isAdmin={isAdmin}
                 allUsers={allUsers}
+                approvedLeaves={approvedLeaves}
               />
             </div>
           </div>
