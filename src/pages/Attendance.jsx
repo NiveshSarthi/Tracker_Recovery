@@ -40,6 +40,7 @@ import MemberAttendanceSummary from '@/components/attendance/MemberAttendanceSum
 import WorkHoursBreakdown from '@/components/attendance/WorkHoursBreakdown';
 import AttendanceInsights from '@/components/attendance/AttendanceInsights';
 import RecentAttendanceHistory from '@/components/attendance/RecentAttendanceHistory';
+import TeamAttendanceView from '@/components/attendance/TeamAttendanceView';
 
 const statusConfig = {
   present: { label: 'Present', color: 'bg-green-100 text-green-700 border-green-200' },
@@ -528,6 +529,7 @@ export default function AttendancePage() {
         <TabsList>
           <TabsTrigger value="calendar">Calendar View</TabsTrigger>
           <TabsTrigger value="table">Table View</TabsTrigger>
+          {isAdmin && <TabsTrigger value="realtime">Real-Time Team</TabsTrigger>}
         </TabsList>
 
         <TabsContent value="calendar" className="mt-6">
@@ -548,6 +550,15 @@ export default function AttendancePage() {
             currentUserEmail={user?.email}
           />
         </TabsContent>
+
+        {isAdmin && (
+          <TabsContent value="realtime" className="mt-6">
+            <TeamAttendanceView
+              allUsers={allUsers}
+              todayRecords={todayAllRecords}
+            />
+          </TabsContent>
+        )}
       </Tabs>
 
       {/* Mark Attendance Dialog */}

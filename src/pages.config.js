@@ -1,5 +1,7 @@
 import AIFinanceInsights from './pages/AIFinanceInsights';
 import Analytics from './pages/Analytics';
+import Attendance from './pages/Attendance';
+import AttendanceRules from './pages/AttendanceRules';
 import AuditLogs from './pages/AuditLogs';
 import Backlog from './pages/Backlog';
 import BudgetComparison from './pages/BudgetComparison';
@@ -57,14 +59,14 @@ import Team from './pages/Team';
 import TeamCostRevenue from './pages/TeamCostRevenue';
 import TeamTasks from './pages/TeamTasks';
 import UserManagement from './pages/UserManagement';
-import Attendance from './pages/Attendance';
-import AttendanceRules from './pages/AttendanceRules';
 import __Layout from './Layout.jsx';
 
 
 export const PAGES = {
     "AIFinanceInsights": AIFinanceInsights,
     "Analytics": Analytics,
+    "Attendance": Attendance,
+    "AttendanceRules": AttendanceRules,
     "AuditLogs": AuditLogs,
     "Backlog": Backlog,
     "BudgetComparison": BudgetComparison,
@@ -122,8 +124,6 @@ export const PAGES = {
     "TeamCostRevenue": TeamCostRevenue,
     "TeamTasks": TeamTasks,
     "UserManagement": UserManagement,
-    "Attendance": Attendance,
-    "AttendanceRules": AttendanceRules,
 }
 
 export const pagesConfig = {
