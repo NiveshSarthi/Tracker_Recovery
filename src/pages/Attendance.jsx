@@ -19,8 +19,10 @@ import {
   Download,
   AlertCircle,
   BarChart3,
-  Filter
+  Filter,
+  FileText
 } from 'lucide-react';
+import { jsPDF } from 'jspdf';
 import { toast } from 'sonner';
 import AttendanceCalendar from '@/components/attendance/AttendanceCalendar';
 import MarkAttendanceDialog from '@/components/attendance/MarkAttendanceDialog';
@@ -188,7 +190,7 @@ export default function AttendancePage() {
 
   const filteredRecords = attendanceRecords.filter(applyAdvancedFilters);
 
-  const handleExport = async () => {
+  const handleExportCSV = async () => {
     const csvContent = [
       ['Date', 'User', 'Name', 'Department', 'Status', 'Check In', 'Check Out', 'Total Hours', 'Late', 'Early Checkout', 'Source', 'IP Address', 'Notes'].join(','),
       ...filteredRecords.map(record => [
@@ -217,7 +219,80 @@ export default function AttendancePage() {
     a.click();
     document.body.removeChild(a);
     window.URL.revokeObjectURL(url);
-    toast.success('Attendance exported successfully');
+    toast.success('Attendance exported to CSV');
+  };
+
+  const handleExportPDF = () => {
+    const doc = new jsPDF();
+    
+    // Title
+    doc.setFontSize(18);
+    doc.text('Attendance Report', 14, 20);
+    
+    // Subtitle
+    doc.setFontSize(10);
+    doc.text(`Period: ${format(selectedMonth, 'MMMM yyyy')}`, 14, 28);
+    doc.text(`Generated: ${format(new Date(), 'MMM dd, yyyy hh:mm a')}`, 14, 34);
+    doc.text(`Total Records: ${filteredRecords.length}`, 14, 40);
+    
+    // Table setup
+    let y = 50;
+    doc.setFontSize(9);
+    doc.setFont(undefined, 'bold');
+    
+    // Headers
+    const headers = ['Date', 'Employee', 'Status', 'Check In', 'Check Out', 'Hours'];
+    const colWidths = [25, 45, 25, 22, 22, 18];
+    let x = 14;
+    
+    headers.forEach((header, i) => {
+      doc.text(header, x, y);
+      x += colWidths[i];
+    });
+    
+    y += 7;
+    doc.setFont(undefined, 'normal');
+    doc.setFontSize(8);
+    
+    // Data rows
+    filteredRecords.slice(0, 60).forEach(record => {
+      if (y > 275) {
+        doc.addPage();
+        y = 20;
+      }
+      
+      x = 14;
+      const userName = allUsers.find(u => u.email === record.user_email)?.full_name || record.user_email;
+      const rowData = [
+        record.date ? format(new Date(record.date), 'MMM dd') : '-',
+        userName.substring(0, 20),
+        record.status?.replace('_', ' ').substring(0, 10) || '-',
+        record.check_in_time && !isNaN(new Date(record.check_in_time)) 
+          ? format(new Date(record.check_in_time), 'HH:mm') 
+          : '-',
+        record.check_out_time && !isNaN(new Date(record.check_out_time))
+          ? format(new Date(record.check_out_time), 'HH:mm')
+          : '-',
+        record.total_hours ? record.total_hours.toFixed(1) + 'h' : '-'
+      ];
+      
+      rowData.forEach((cell, i) => {
+        doc.text(String(cell), x, y);
+        x += colWidths[i];
+      });
+      
+      y += 6;
+    });
+    
+    // Footer note
+    if (filteredRecords.length > 60) {
+      doc.setFontSize(8);
+      doc.setTextColor(100);
+      doc.text(`Showing first 60 of ${filteredRecords.length} records`, 14, y + 10);
+    }
+    
+    doc.save(`attendance-${format(selectedMonth, 'yyyy-MM')}.pdf`);
+    toast.success('Attendance exported to PDF');
   };
 
   const handleRemoveFilter = (field) => {
@@ -318,9 +393,13 @@ export default function AttendancePage() {
                   <Filter className="w-4 h-4 mr-2" />
                   Filters
                 </Button>
-                <Button variant="outline" onClick={handleExport}>
+                <Button variant="outline" onClick={handleExportCSV}>
                   <Download className="w-4 h-4 mr-2" />
-                  Export
+                  CSV
+                </Button>
+                <Button variant="outline" onClick={handleExportPDF}>
+                  <FileText className="w-4 h-4 mr-2" />
+                  PDF
                 </Button>
               </>
             )}
