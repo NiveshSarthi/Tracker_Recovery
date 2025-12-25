@@ -199,7 +199,7 @@ export default function CheckInOutWidget({ user, todayRecord, onUpdate }) {
             <div className="p-3 bg-white rounded-lg border">
               <div className="text-xs text-slate-500 mb-1">Check In</div>
               <div className="text-sm font-semibold text-slate-900">
-                {todayRecord.check_in_time 
+                {todayRecord.check_in_time && !isNaN(new Date(todayRecord.check_in_time))
                   ? format(new Date(todayRecord.check_in_time), 'hh:mm a')
                   : '-'}
               </div>
@@ -210,7 +210,7 @@ export default function CheckInOutWidget({ user, todayRecord, onUpdate }) {
             <div className="p-3 bg-white rounded-lg border">
               <div className="text-xs text-slate-500 mb-1">Check Out</div>
               <div className="text-sm font-semibold text-slate-900">
-                {todayRecord.check_out_time 
+                {todayRecord.check_out_time && !isNaN(new Date(todayRecord.check_out_time))
                   ? format(new Date(todayRecord.check_out_time), 'hh:mm a')
                   : '-'}
               </div>
