@@ -504,8 +504,16 @@ export default function AttendancePage() {
               checked_in: 'CI'
             };
             
-            const displayText = statusCode[record.status] || '-';
-            doc.text(displayText, x - 1, y);
+            const statusText = statusCode[record.status] || '-';
+            const hours = record.total_hours ? record.total_hours.toFixed(1) : '0';
+            
+            // Display status
+            doc.setFontSize(6);
+            doc.text(statusText, x - 1, y - 1);
+            
+            // Display hours below status
+            doc.setFontSize(5);
+            doc.text(hours + 'h', x - 1, y + 1.5);
           } else {
             doc.setTextColor(203, 213, 225); // Light gray for no data
             doc.text('-', x - 1, y);
