@@ -272,13 +272,19 @@ export default function CheckInOutWidget({ user, todayRecord, onUpdate }) {
           </div>
         )}
 
-        {/* Current Date & Time */}
-        <div className="text-center p-4 bg-white rounded-lg border border-indigo-100">
-          <div className="text-sm text-slate-500 mb-1">
-            {format(currentTime, 'EEEE, MMMM d, yyyy')}
-          </div>
-          <div className="text-3xl font-bold text-slate-900">
-            {format(currentTime, 'hh:mm:ss a')}
+        {/* Current Date & Time - Hero Style */}
+        <div className="text-center p-8 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-3xl shadow-2xl relative overflow-hidden">
+          <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGRlZnM+PHBhdHRlcm4gaWQ9ImdyaWQiIHdpZHRoPSI2MCIgaGVpZ2h0PSI2MCIgcGF0dGVyblVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+PHBhdGggZD0iTSAxMCAwIEwgMCAwIDAgMTAiIGZpbGw9Im5vbmUiIHN0cm9rZT0id2hpdGUiIHN0cm9rZS1vcGFjaXR5PSIwLjEiIHN0cm9rZS13aWR0aD0iMSIvPjwvcGF0dGVybj48L2RlZnM+PHJlY3Qgd2lkdGg9IjEwMCUiIGhlaWdodD0iMTAwJSIgZmlsbD0idXJsKCNncmlkKSIvPjwvc3ZnPg==')] opacity-20"></div>
+          <div className="relative">
+            <div className="text-sm text-white/80 mb-2 font-medium">
+              {format(currentTime, 'EEEE, MMMM d, yyyy')}
+            </div>
+            <div className="text-5xl font-bold text-white mb-1 tracking-tight">
+              {format(currentTime, 'hh:mm:ss')}
+            </div>
+            <div className="text-lg text-white/90 font-semibold">
+              {format(currentTime, 'a')}
+            </div>
           </div>
         </div>
 
