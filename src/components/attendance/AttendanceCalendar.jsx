@@ -28,18 +28,18 @@ export default function AttendanceCalendar({ selectedMonth, records, onMarkAtten
   const weekDays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
   return (
-    <div className="bg-white rounded-xl border border-slate-200 p-6">
-      {/* Week Days Header */}
-      <div className="grid grid-cols-7 gap-2 mb-2">
+    <div className="rounded-2xl overflow-hidden">
+      {/* Week Days Header - Gradient */}
+      <div className="grid grid-cols-7 gap-3 mb-3 bg-gradient-to-r from-indigo-500 to-purple-600 p-4 rounded-t-2xl">
         {weekDays.map(day => (
-          <div key={day} className="text-center font-semibold text-sm text-slate-600 py-2">
+          <div key={day} className="text-center font-bold text-sm text-white py-2">
             {day}
           </div>
         ))}
       </div>
 
-      {/* Calendar Grid */}
-      <div className="grid grid-cols-7 gap-2">
+      {/* Calendar Grid - Modern Cards */}
+      <div className="grid grid-cols-7 gap-3 p-4 bg-white/50 rounded-b-2xl">
         {calendarDays.map(day => {
           const dayRecords = getRecordsForDay(day);
           const isCurrentMonth = isSameMonth(day, selectedMonth);
@@ -49,26 +49,33 @@ export default function AttendanceCalendar({ selectedMonth, records, onMarkAtten
             <div
               key={day.toString()}
               className={cn(
-                "min-h-[100px] p-2 rounded-lg border transition-colors cursor-pointer hover:border-indigo-400",
-                isCurrentMonth ? "bg-white border-slate-200" : "bg-slate-50 border-slate-100",
-                isToday && "border-indigo-600 border-2"
+                "min-h-[110px] p-3 rounded-2xl border-2 transition-all cursor-pointer transform hover:scale-105 hover:shadow-xl",
+                isCurrentMonth 
+                  ? "bg-white border-slate-200 hover:border-indigo-400 shadow-sm" 
+                  : "bg-slate-50/50 border-slate-100 hover:border-slate-300",
+                isToday && "border-indigo-600 bg-gradient-to-br from-indigo-50 to-purple-50 ring-2 ring-indigo-300 shadow-lg"
               )}
               onClick={() => onMarkAttendance(day)}
             >
-              <div className="text-sm font-medium text-slate-700 mb-2">
+              <div className={cn(
+                "text-sm font-bold mb-2 flex items-center justify-center w-8 h-8 rounded-full",
+                isToday 
+                  ? "bg-gradient-to-br from-indigo-600 to-purple-600 text-white shadow-md" 
+                  : "text-slate-700"
+              )}>
                 {format(day, 'd')}
               </div>
 
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 {dayRecords.map(record => {
                   const config = statusConfig[record.status] || statusConfig.present;
                   return (
                     <div key={record.id} className="text-xs">
-                      <Badge className={cn("text-[10px] px-1 py-0", config.color)}>
+                      <Badge className={cn("text-[10px] px-2 py-0.5 rounded-full shadow-sm", config.color)}>
                         {config.label}
                       </Badge>
                       {isAdmin && (
-                        <div className="text-[9px] text-slate-500 truncate mt-0.5">
+                        <div className="text-[9px] text-slate-500 truncate mt-1 font-medium">
                           {record.user_email?.split('@')[0]}
                         </div>
                       )}
