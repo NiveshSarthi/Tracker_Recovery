@@ -19,7 +19,6 @@ import {
   Download,
   AlertCircle,
   BarChart3,
-  Filter,
   FileText,
   Settings
 } from 'lucide-react';
@@ -34,8 +33,7 @@ import AttendanceTable from '@/components/attendance/AttendanceTable';
 import CheckInOutWidget from '@/components/attendance/CheckInOutWidget';
 import AttendanceDashboard from '@/components/attendance/AttendanceDashboard';
 import AttendanceTrendChart from '@/components/attendance/AttendanceTrendChart';
-import AdvancedFilterPanel from '@/components/filters/AdvancedFilterPanel';
-import FilterChips from '@/components/filters/FilterChips';
+
 import MemberAttendanceSummary from '@/components/attendance/MemberAttendanceSummary';
 import WorkHoursBreakdown from '@/components/attendance/WorkHoursBreakdown';
 import AttendanceInsights from '@/components/attendance/AttendanceInsights';
@@ -57,12 +55,9 @@ export default function AttendancePage() {
   const [user, setUser] = useState(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [selectedMonth, setSelectedMonth] = useState(new Date());
-  const [selectedUser, setSelectedUser] = useState('all');
   const [markDialogOpen, setMarkDialogOpen] = useState(false);
   const [selectedDate, setSelectedDate] = useState(null);
   const [viewMode, setViewMode] = useState('calendar');
-  const [showAdvancedFilter, setShowAdvancedFilter] = useState(false);
-  const [advancedFilters, setAdvancedFilters] = useState({});
   const queryClient = useQueryClient();
 
   useEffect(() => {
@@ -117,17 +112,12 @@ export default function AttendancePage() {
   ];
 
   const { data: attendanceRecords = [] } = useQuery({
-    queryKey: ['attendance', format(selectedMonth, 'yyyy-MM'), selectedUser],
+    queryKey: ['attendance', format(selectedMonth, 'yyyy-MM')],
     queryFn: async () => {
       const start = format(startOfMonth(selectedMonth), 'yyyy-MM-dd');
       const end = format(endOfMonth(selectedMonth), 'yyyy-MM-dd');
       
-      if (isAdmin && selectedUser !== 'all') {
-        return await base44.entities.Attendance.filter({
-          user_email: selectedUser,
-          date: { $gte: start, $lte: end }
-        });
-      } else if (isAdmin) {
+      if (isAdmin) {
         return await base44.entities.Attendance.filter({
           date: { $gte: start, $lte: end }
         });
@@ -191,26 +181,7 @@ export default function AttendancePage() {
     setMarkDialogOpen(true);
   };
 
-  const applyAdvancedFilters = (record) => {
-    if (advancedFilters.status?.length > 0 && !advancedFilters.status.includes(record.status)) {
-      return false;
-    }
-    if (advancedFilters.department_id?.length > 0 && !advancedFilters.department_id.includes(record.department_id)) {
-      return false;
-    }
-    if (advancedFilters.user_email?.length > 0 && !advancedFilters.user_email.includes(record.user_email)) {
-      return false;
-    }
-    if (advancedFilters.is_late && !record.is_late) {
-      return false;
-    }
-    if (advancedFilters.is_early_checkout && !record.is_early_checkout) {
-      return false;
-    }
-    return true;
-  };
 
-  const filteredRecords = attendanceRecords.filter(applyAdvancedFilters);
 
   const handleExportCSV = async () => {
     // Get all days in the selected month
@@ -375,17 +346,7 @@ export default function AttendancePage() {
     }
   };
 
-  const handleRemoveFilter = (field) => {
-    setAdvancedFilters(prev => {
-      const newFilters = { ...prev };
-      delete newFilters[field];
-      return newFilters;
-    });
-  };
 
-  const handleClearAllFilters = () => {
-    setAdvancedFilters({});
-  };
 
   if (!user) {
     return (
@@ -405,40 +366,7 @@ export default function AttendancePage() {
     );
   }
 
-  const ATTENDANCE_FILTERS = {
-    status: {
-      type: 'multi-select',
-      label: 'Status',
-      options: [
-        { value: 'checked_in', label: 'Checked In' },
-        { value: 'checked_out', label: 'Checked Out' },
-        { value: 'present', label: 'Present' },
-        { value: 'absent', label: 'Absent' },
-        { value: 'half_day', label: 'Half Day' },
-        { value: 'leave', label: 'Leave' },
-        { value: 'work_from_home', label: 'Work From Home' },
-        { value: 'sick_leave', label: 'Sick Leave' },
-        { value: 'casual_leave', label: 'Casual Leave' }
-      ]
-    },
-    department_id: {
-      type: 'multi-select',
-      label: 'Department',
-      options: departments.map(d => ({ value: d.id, label: d.name }))
-    },
-    user_email: {
-      type: 'user-select',
-      label: 'Employee'
-    },
-    is_late: {
-      type: 'checkbox',
-      label: 'Late Check-In Only'
-    },
-    is_early_checkout: {
-      type: 'checkbox',
-      label: 'Early Check-Out Only'
-    }
-  };
+
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-purple-50 to-pink-50">
@@ -464,23 +392,6 @@ export default function AttendancePage() {
             <div className="flex flex-wrap items-center gap-3">
               {isAdmin && (
                 <>
-                  <Select value={selectedUser} onValueChange={setSelectedUser}>
-                    <SelectTrigger className="w-[200px] bg-white/20 backdrop-blur-lg border-white/30 text-white">
-                      <SelectValue placeholder="All Users" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">All Users</SelectItem>
-                      {allUsers.map(u => (
-                        <SelectItem key={u.email} value={u.email}>
-                          {u.full_name || u.email}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <Button variant="outline" onClick={() => setShowAdvancedFilter(true)} className="bg-white/20 backdrop-blur-lg border-white/30 text-white hover:bg-white/30">
-                    <Filter className="w-4 h-4 mr-2" />
-                    Filters
-                  </Button>
                   <Button variant="outline" onClick={handleExportCSV} className="bg-white/20 backdrop-blur-lg border-white/30 text-white hover:bg-white/30">
                     <Download className="w-4 h-4 mr-2" />
                     CSV
@@ -495,13 +406,11 @@ export default function AttendancePage() {
                       Rules
                     </Button>
                   </Link>
+                  <Button onClick={() => handleMarkAttendance(new Date())} className="bg-white text-indigo-600 hover:bg-white/90 shadow-lg">
+                    <Clock className="w-4 h-4 mr-2" />
+                    Mark Attendance
+                  </Button>
                 </>
-              )}
-              {isAdmin && (
-                <Button onClick={() => handleMarkAttendance(new Date())} className="bg-white text-indigo-600 hover:bg-white/90 shadow-lg">
-                  <Clock className="w-4 h-4 mr-2" />
-                  Mark Attendance
-                </Button>
               )}
             </div>
           </div>
@@ -523,18 +432,6 @@ export default function AttendancePage() {
 
       {/* Main Content */}
       <div className="max-w-[1800px] mx-auto px-6 lg:px-8 py-8 -mt-8 relative z-10">
-
-        {/* Filter Chips */}
-        {Object.keys(advancedFilters).length > 0 && (
-          <div className="mb-6">
-            <FilterChips
-              filters={advancedFilters}
-              onRemoveFilter={handleRemoveFilter}
-              onClearAll={handleClearAllFilters}
-              moduleConfig={ATTENDANCE_FILTERS}
-            />
-          </div>
-        )}
 
         {/* Check-In/Out Widget - Featured with Shadow */}
         <div className="mb-8">
@@ -564,7 +461,7 @@ export default function AttendancePage() {
           <div className="mb-8">
             <div className="bg-gradient-to-br from-purple-50 to-pink-50 rounded-3xl shadow-xl border border-purple-100 overflow-hidden">
               <AIAttendanceInsights
-                records={filteredRecords}
+                records={attendanceRecords}
                 selectedMonth={selectedMonth}
                 allUsers={allUsers}
                 isAdmin={isAdmin}
@@ -578,7 +475,7 @@ export default function AttendancePage() {
           <div className="mb-8">
             <div className="bg-white/80 backdrop-blur-xl rounded-3xl shadow-xl border border-white/50 overflow-hidden">
               <MemberAttendanceSummary 
-                records={filteredRecords}
+                records={attendanceRecords}
                 selectedMonth={selectedMonth}
               />
             </div>
@@ -590,11 +487,10 @@ export default function AttendancePage() {
           <div className="mb-8">
             <div className="bg-white/80 backdrop-blur-xl rounded-3xl shadow-xl border border-white/50 overflow-hidden p-6">
               <AttendanceStats 
-                records={filteredRecords}
+                records={attendanceRecords}
                 selectedMonth={selectedMonth}
                 isAdmin={isAdmin}
                 allUsers={allUsers}
-                selectedUser={selectedUser}
               />
             </div>
           </div>
@@ -605,13 +501,13 @@ export default function AttendancePage() {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
             <div className="bg-white/80 backdrop-blur-xl rounded-3xl shadow-xl border border-white/50 overflow-hidden">
               <WorkHoursBreakdown 
-                records={filteredRecords}
+                records={attendanceRecords}
                 selectedMonth={selectedMonth}
               />
             </div>
             <div className="bg-gradient-to-br from-indigo-50 to-purple-50 rounded-3xl shadow-xl border border-indigo-100 overflow-hidden">
               <AttendanceInsights 
-                records={filteredRecords}
+                records={attendanceRecords}
                 selectedMonth={selectedMonth}
                 todayRecord={todayRecord}
               />
@@ -623,7 +519,7 @@ export default function AttendancePage() {
         {!isAdmin && (
           <div className="mb-8">
             <div className="bg-white/80 backdrop-blur-xl rounded-3xl shadow-xl border border-white/50 overflow-hidden">
-              <RecentAttendanceHistory records={filteredRecords} />
+              <RecentAttendanceHistory records={attendanceRecords} />
             </div>
           </div>
         )}
@@ -633,7 +529,7 @@ export default function AttendancePage() {
           <div className="mb-8">
             <div className="bg-white/80 backdrop-blur-xl rounded-3xl shadow-xl border border-white/50 overflow-hidden p-6">
               <AttendanceTrendChart 
-                records={filteredRecords}
+                records={attendanceRecords}
                 selectedMonth={selectedMonth}
               />
             </div>
@@ -663,7 +559,7 @@ export default function AttendancePage() {
             <TabsContent value="calendar" className="mt-6">
               <AttendanceCalendar
                 selectedMonth={selectedMonth}
-                records={filteredRecords}
+                records={attendanceRecords}
                 onMarkAttendance={handleMarkAttendance}
                 isAdmin={isAdmin}
                 currentUserEmail={user?.email}
@@ -672,7 +568,7 @@ export default function AttendancePage() {
 
             <TabsContent value="table" className="mt-6">
               <AttendanceTable
-                records={filteredRecords}
+                records={attendanceRecords}
                 users={allUsers}
                 isAdmin={isAdmin}
                 currentUserEmail={user?.email}
@@ -703,17 +599,6 @@ export default function AttendancePage() {
         isAdmin={isAdmin}
         allUsers={allUsers}
       />
-
-      {/* Advanced Filter Panel */}
-      {isAdmin && (
-        <AdvancedFilterPanel
-          isOpen={showAdvancedFilter}
-          onClose={() => setShowAdvancedFilter(false)}
-          filters={advancedFilters}
-          onApplyFilters={setAdvancedFilters}
-          moduleConfig={ATTENDANCE_FILTERS}
-        />
-      )}
     </div>
   );
 }
