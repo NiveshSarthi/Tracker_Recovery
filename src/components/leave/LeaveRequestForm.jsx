@@ -39,11 +39,18 @@ export default function LeaveRequestForm({ isOpen, onClose, leaveTypes, balances
       // Create leave request
       const request = await base44.entities.LeaveRequest.create(data);
 
-      // Update pending balance
-      if (balance) {
-        await base44.entities.LeaveBalance.update(balance.id, {
-          pending: (balance.pending || 0) + totalDays,
-          available: balance.available - totalDays
+      // Get the latest balance (might have been just created)
+      const latestBalances = await base44.entities.LeaveBalance.filter({
+        user_email: currentUser.email,
+        leave_type_id: formData.leave_type_id,
+        year: new Date().getFullYear()
+      });
+
+      if (latestBalances.length > 0) {
+        const latestBalance = latestBalances[0];
+        await base44.entities.LeaveBalance.update(latestBalance.id, {
+          pending: (latestBalance.pending || 0) + totalDays,
+          available: latestBalance.available - totalDays
         });
       }
 
@@ -78,16 +85,42 @@ export default function LeaveRequestForm({ isOpen, onClose, leaveTypes, balances
     }
   });
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-
-    if (!balance || balance.available < totalDays) {
-      toast.error('Insufficient leave balance');
-      return;
-    }
 
     if (totalDays <= 0) {
       toast.error('Invalid date range');
+      return;
+    }
+
+    if (!formData.leave_type_id) {
+      toast.error('Please select a leave type');
+      return;
+    }
+
+    // Create balance if it doesn't exist
+    let userBalance = balance;
+    if (!userBalance && selectedLeaveType) {
+      try {
+        userBalance = await base44.entities.LeaveBalance.create({
+          user_email: currentUser.email,
+          leave_type_id: formData.leave_type_id,
+          year: new Date().getFullYear(),
+          total_allocated: selectedLeaveType.annual_quota,
+          used: 0,
+          pending: 0,
+          available: selectedLeaveType.annual_quota,
+          carried_forward: 0
+        });
+        queryClient.invalidateQueries(['my-leave-balances']);
+      } catch (error) {
+        toast.error('Failed to initialize leave balance');
+        return;
+      }
+    }
+
+    if (userBalance && userBalance.available < totalDays) {
+      toast.error('Insufficient leave balance');
       return;
     }
 
