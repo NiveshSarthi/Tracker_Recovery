@@ -314,7 +314,14 @@ export default function AttendancePage() {
     doc.setFont(undefined, 'normal');
     doc.setFontSize(6);
     
-    // Data rows
+    // Data rows - Get records for all users in the selected month
+    const monthStart = startOfMonth(selectedMonth);
+    const monthEnd = endOfMonth(selectedMonth);
+    const allMonthRecords = attendanceRecords.filter(r => {
+      const recordDate = new Date(r.date);
+      return recordDate >= monthStart && recordDate <= monthEnd;
+    });
+    
     uniqueUsers.slice(0, 15).forEach(userEmail => {
       if (y > 185) {
         doc.addPage('landscape');
@@ -331,10 +338,10 @@ export default function AttendancePage() {
       // Daily attendance
       allDaysInMonth.forEach(day => {
         const dayStr = format(day, 'yyyy-MM-dd');
-        const record = attendanceRecords.find(r => r.user_email === userEmail && r.date === dayStr);
+        const record = allMonthRecords.find(r => r.user_email === userEmail && r.date === dayStr);
         
         if (record && record.total_hours) {
-          doc.text(record.total_hours.toFixed(1), x, y);
+          doc.text(record.total_hours.toFixed(1) + 'h', x, y);
         } else {
           doc.text('-', x, y);
         }
