@@ -275,7 +275,7 @@ export default function AttendancePage() {
     toast.success('Attendance exported to CSV');
   };
 
-  const handleExportPDF = () => {
+  const handleExportPDF = async () => {
     const doc = new jsPDF('landscape');
     
     // Title
@@ -295,6 +295,14 @@ export default function AttendancePage() {
     // Get ALL users from allUsers list
     const uniqueUsers = allUsers.map(u => u.email);
     
+    // Fetch all attendance records for the month (not filtered)
+    const allMonthRecords = await base44.entities.Attendance.filter({
+      date: { 
+        $gte: format(monthStart, 'yyyy-MM-dd'), 
+        $lte: format(monthEnd, 'yyyy-MM-dd') 
+      }
+    });
+    
     // Table setup
     let y = 45;
     doc.setFontSize(7);
@@ -313,9 +321,6 @@ export default function AttendancePage() {
     y += 5;
     doc.setFont(undefined, 'normal');
     doc.setFontSize(6);
-    
-    // Data rows - Filter records for the selected month (reuse monthStart/monthEnd already declared above)
-    const allMonthRecords = attendanceRecords;
     
     uniqueUsers.slice(0, 15).forEach(userEmail => {
       if (y > 185) {
