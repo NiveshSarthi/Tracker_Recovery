@@ -44,6 +44,31 @@ export default function MarkAttendanceDialog({ isOpen, onClose, selectedDate, cu
 
   const markAttendanceMutation = useMutation({
     mutationFn: async (data) => {
+      // Convert time strings to ISO timestamps
+      const attendanceData = { ...data };
+      
+      if (data.check_in_time && data.check_in_time.includes(':')) {
+        const [hours, minutes] = data.check_in_time.split(':');
+        const checkInDate = new Date(data.date);
+        checkInDate.setHours(parseInt(hours), parseInt(minutes), 0, 0);
+        attendanceData.check_in_time = checkInDate.toISOString();
+      }
+      
+      if (data.check_out_time && data.check_out_time.includes(':')) {
+        const [hours, minutes] = data.check_out_time.split(':');
+        const checkOutDate = new Date(data.date);
+        checkOutDate.setHours(parseInt(hours), parseInt(minutes), 0, 0);
+        attendanceData.check_out_time = checkOutDate.toISOString();
+      }
+
+      // Calculate total hours if both times are provided
+      if (attendanceData.check_in_time && attendanceData.check_out_time) {
+        const checkIn = new Date(attendanceData.check_in_time);
+        const checkOut = new Date(attendanceData.check_out_time);
+        const diffMs = checkOut - checkIn;
+        attendanceData.total_hours = Math.round((diffMs / (1000 * 60 * 60)) * 100) / 100;
+      }
+
       const existing = await base44.entities.Attendance.filter({
         user_email: data.user_email,
         date: data.date
@@ -51,12 +76,12 @@ export default function MarkAttendanceDialog({ isOpen, onClose, selectedDate, cu
 
       if (existing.length > 0) {
         return await base44.entities.Attendance.update(existing[0].id, {
-          ...data,
+          ...attendanceData,
           marked_by: currentUser?.email
         });
       } else {
         return await base44.entities.Attendance.create({
-          ...data,
+          ...attendanceData,
           marked_by: currentUser?.email
         });
       }
