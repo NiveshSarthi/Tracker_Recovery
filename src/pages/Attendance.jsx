@@ -514,140 +514,172 @@ export default function AttendancePage() {
       {/* Main Content */}
       <div className="max-w-[1800px] mx-auto px-6 lg:px-8 py-8 -mt-8 relative z-10">
 
-      {/* Filter Chips */}
-      {Object.keys(advancedFilters).length > 0 && (
-        <div className="mb-6">
-          <FilterChips
-            filters={advancedFilters}
-            onRemoveFilter={handleRemoveFilter}
-            onClearAll={handleClearAllFilters}
-            moduleConfig={ATTENDANCE_FILTERS}
-          />
-        </div>
-      )}
-
-      {/* Check-In/Out Widget for All Users */}
-      <div className="mb-6">
-        <CheckInOutWidget 
-          user={user}
-          todayRecord={todayRecord}
-          onUpdate={() => queryClient.invalidateQueries(['today-attendance'])}
-        />
-      </div>
-
-      {/* Admin Dashboard */}
-      {isAdmin && (
-        <div className="mb-6">
-          <AttendanceDashboard 
-            todayRecords={todayAllRecords}
-            allUsers={allUsers}
-          />
-        </div>
-      )}
-
-      {/* AI Insights */}
-      {isAdmin && (
-        <div className="mb-6">
-          <AIAttendanceInsights
-            records={filteredRecords}
-            selectedMonth={selectedMonth}
-            allUsers={allUsers}
-            isAdmin={isAdmin}
-          />
-        </div>
-      )}
-
-      {/* Member-specific Summary */}
-      {!isAdmin && (
-        <div className="mb-6">
-          <MemberAttendanceSummary 
-            records={filteredRecords}
-            selectedMonth={selectedMonth}
-          />
-        </div>
-      )}
-
-      {/* Stats */}
-      {isAdmin && (
-        <div className="mb-6">
-          <AttendanceStats 
-            records={filteredRecords}
-            selectedMonth={selectedMonth}
-            isAdmin={isAdmin}
-            allUsers={allUsers}
-            selectedUser={selectedUser}
-          />
-        </div>
-      )}
-
-      {/* Member Analytics */}
-      {!isAdmin && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-          <WorkHoursBreakdown 
-            records={filteredRecords}
-            selectedMonth={selectedMonth}
-          />
-          <AttendanceInsights 
-            records={filteredRecords}
-            selectedMonth={selectedMonth}
-            todayRecord={todayRecord}
-          />
-        </div>
-      )}
-
-      {/* Recent History for Members */}
-      {!isAdmin && (
-        <div className="mb-6">
-          <RecentAttendanceHistory records={filteredRecords} />
-        </div>
-      )}
-
-      {/* Trend Charts (Admin Only) */}
-      {isAdmin && (
-        <div className="mb-6">
-          <AttendanceTrendChart 
-            records={filteredRecords}
-            selectedMonth={selectedMonth}
-          />
-        </div>
-      )}
-
-      {/* View Tabs */}
-      <Tabs value={viewMode} onValueChange={setViewMode} className="mt-6">
-        <TabsList>
-          <TabsTrigger value="calendar">Calendar View</TabsTrigger>
-          <TabsTrigger value="table">Table View</TabsTrigger>
-          {isAdmin && <TabsTrigger value="realtime">Real-Time Team</TabsTrigger>}
-        </TabsList>
-
-        <TabsContent value="calendar" className="mt-6">
-          <AttendanceCalendar
-            selectedMonth={selectedMonth}
-            records={filteredRecords}
-            onMarkAttendance={handleMarkAttendance}
-            isAdmin={isAdmin}
-            currentUserEmail={user?.email}
-          />
-        </TabsContent>
-
-        <TabsContent value="table" className="mt-6">
-          <AttendanceTable
-            records={filteredRecords}
-            users={allUsers}
-            isAdmin={isAdmin}
-            currentUserEmail={user?.email}
-          />
-        </TabsContent>
-
-        {isAdmin && (
-          <TabsContent value="realtime" className="mt-6">
-            <TeamAttendanceView
-              allUsers={allUsers}
-              todayRecords={allAttendanceRecords}
+        {/* Filter Chips */}
+        {Object.keys(advancedFilters).length > 0 && (
+          <div className="mb-6">
+            <FilterChips
+              filters={advancedFilters}
+              onRemoveFilter={handleRemoveFilter}
+              onClearAll={handleClearAllFilters}
+              moduleConfig={ATTENDANCE_FILTERS}
             />
-          </TabsContent>
+          </div>
         )}
-      </Tabs>
+
+        {/* Check-In/Out Widget - Featured with Shadow */}
+        <div className="mb-8">
+          <div className="bg-gradient-to-br from-white to-indigo-50 rounded-3xl shadow-2xl border border-indigo-100 overflow-hidden transform transition-all hover:shadow-3xl hover:scale-[1.01]">
+            <CheckInOutWidget 
+              user={user}
+              todayRecord={todayRecord}
+              onUpdate={() => queryClient.invalidateQueries(['today-attendance'])}
+            />
+          </div>
+        </div>
+
+        {/* Admin Dashboard */}
+        {isAdmin && (
+          <div className="mb-8">
+            <div className="bg-white/80 backdrop-blur-xl rounded-3xl shadow-xl border border-white/50 overflow-hidden">
+              <AttendanceDashboard 
+                todayRecords={todayAllRecords}
+                allUsers={allUsers}
+              />
+            </div>
+          </div>
+        )}
+
+        {/* AI Insights */}
+        {isAdmin && (
+          <div className="mb-8">
+            <div className="bg-gradient-to-br from-purple-50 to-pink-50 rounded-3xl shadow-xl border border-purple-100 overflow-hidden">
+              <AIAttendanceInsights
+                records={filteredRecords}
+                selectedMonth={selectedMonth}
+                allUsers={allUsers}
+                isAdmin={isAdmin}
+              />
+            </div>
+          </div>
+        )}
+
+        {/* Member-specific Summary */}
+        {!isAdmin && (
+          <div className="mb-8">
+            <div className="bg-white/80 backdrop-blur-xl rounded-3xl shadow-xl border border-white/50 overflow-hidden">
+              <MemberAttendanceSummary 
+                records={filteredRecords}
+                selectedMonth={selectedMonth}
+              />
+            </div>
+          </div>
+        )}
+
+        {/* Stats with Card Grid */}
+        {isAdmin && (
+          <div className="mb-8">
+            <div className="bg-white/80 backdrop-blur-xl rounded-3xl shadow-xl border border-white/50 overflow-hidden p-6">
+              <AttendanceStats 
+                records={filteredRecords}
+                selectedMonth={selectedMonth}
+                isAdmin={isAdmin}
+                allUsers={allUsers}
+                selectedUser={selectedUser}
+              />
+            </div>
+          </div>
+        )}
+
+        {/* Member Analytics - Glass Cards */}
+        {!isAdmin && (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+            <div className="bg-white/80 backdrop-blur-xl rounded-3xl shadow-xl border border-white/50 overflow-hidden">
+              <WorkHoursBreakdown 
+                records={filteredRecords}
+                selectedMonth={selectedMonth}
+              />
+            </div>
+            <div className="bg-gradient-to-br from-indigo-50 to-purple-50 rounded-3xl shadow-xl border border-indigo-100 overflow-hidden">
+              <AttendanceInsights 
+                records={filteredRecords}
+                selectedMonth={selectedMonth}
+                todayRecord={todayRecord}
+              />
+            </div>
+          </div>
+        )}
+
+        {/* Recent History for Members */}
+        {!isAdmin && (
+          <div className="mb-8">
+            <div className="bg-white/80 backdrop-blur-xl rounded-3xl shadow-xl border border-white/50 overflow-hidden">
+              <RecentAttendanceHistory records={filteredRecords} />
+            </div>
+          </div>
+        )}
+
+        {/* Trend Charts (Admin Only) */}
+        {isAdmin && (
+          <div className="mb-8">
+            <div className="bg-white/80 backdrop-blur-xl rounded-3xl shadow-xl border border-white/50 overflow-hidden p-6">
+              <AttendanceTrendChart 
+                records={filteredRecords}
+                selectedMonth={selectedMonth}
+              />
+            </div>
+          </div>
+        )}
+
+        {/* View Tabs - Modern Design */}
+        <div className="bg-white/80 backdrop-blur-xl rounded-3xl shadow-xl border border-white/50 overflow-hidden">
+          <Tabs value={viewMode} onValueChange={setViewMode} className="p-6">
+            <TabsList className="bg-gradient-to-r from-indigo-100 to-purple-100 p-1 rounded-2xl">
+              <TabsTrigger value="calendar" className="rounded-xl data-[state=active]:bg-white data-[state=active]:shadow-lg">
+                <CalendarIcon className="w-4 h-4 mr-2" />
+                Calendar
+              </TabsTrigger>
+              <TabsTrigger value="table" className="rounded-xl data-[state=active]:bg-white data-[state=active]:shadow-lg">
+                <BarChart3 className="w-4 h-4 mr-2" />
+                Table
+              </TabsTrigger>
+              {isAdmin && (
+                <TabsTrigger value="realtime" className="rounded-xl data-[state=active]:bg-white data-[state=active]:shadow-lg">
+                  <Users className="w-4 h-4 mr-2" />
+                  Live Team
+                </TabsTrigger>
+              )}
+            </TabsList>
+
+            <TabsContent value="calendar" className="mt-6">
+              <AttendanceCalendar
+                selectedMonth={selectedMonth}
+                records={filteredRecords}
+                onMarkAttendance={handleMarkAttendance}
+                isAdmin={isAdmin}
+                currentUserEmail={user?.email}
+              />
+            </TabsContent>
+
+            <TabsContent value="table" className="mt-6">
+              <AttendanceTable
+                records={filteredRecords}
+                users={allUsers}
+                isAdmin={isAdmin}
+                currentUserEmail={user?.email}
+              />
+            </TabsContent>
+
+            {isAdmin && (
+              <TabsContent value="realtime" className="mt-6">
+                <TeamAttendanceView
+                  allUsers={allUsers}
+                  todayRecords={allAttendanceRecords}
+                />
+              </TabsContent>
+            )}
+          </Tabs>
+        </div>
+      </div>
 
       {/* Mark Attendance Dialog */}
       <MarkAttendanceDialog
