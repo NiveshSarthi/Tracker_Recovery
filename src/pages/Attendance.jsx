@@ -154,6 +154,19 @@ export default function AttendancePage() {
     refetchInterval: 30000, // Refetch every 30 seconds
   });
 
+  const { data: allAttendanceRecords = [] } = useQuery({
+    queryKey: ['all-attendance-records'],
+    queryFn: async () => {
+      const start = format(startOfMonth(selectedMonth), 'yyyy-MM-dd');
+      const end = format(new Date(), 'yyyy-MM-dd');
+      return await base44.entities.Attendance.filter({
+        date: { $gte: start, $lte: end }
+      });
+    },
+    enabled: isAdmin,
+    refetchInterval: 60000,
+  });
+
   const { data: todayAllRecords = [] } = useQuery({
     queryKey: ['today-all-attendance', format(new Date(), 'yyyy-MM-dd')],
     queryFn: async () => {
@@ -161,7 +174,7 @@ export default function AttendancePage() {
       return await base44.entities.Attendance.filter({ date: today });
     },
     enabled: isAdmin,
-    refetchInterval: 60000, // Refetch every minute for dashboard
+    refetchInterval: 60000,
   });
 
   const handleMonthChange = (direction) => {
@@ -555,7 +568,7 @@ export default function AttendancePage() {
           <TabsContent value="realtime" className="mt-6">
             <TeamAttendanceView
               allUsers={allUsers}
-              todayRecords={todayAllRecords}
+              todayRecords={allAttendanceRecords}
             />
           </TabsContent>
         )}

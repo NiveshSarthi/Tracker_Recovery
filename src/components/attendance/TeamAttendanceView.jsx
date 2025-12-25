@@ -1,10 +1,13 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { format } from 'date-fns';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
-import { Clock, CheckCircle2, XCircle, AlertCircle } from 'lucide-react';
+import { Clock, CheckCircle2, XCircle, AlertCircle, Filter, X } from 'lucide-react';
 
 const statusConfig = {
   checked_in: { 
@@ -32,10 +35,12 @@ const statusConfig = {
 };
 
 export default function TeamAttendanceView({ allUsers, todayRecords }) {
-  const today = format(new Date(), 'yyyy-MM-dd');
+  const [selectedDate, setSelectedDate] = useState(format(new Date(), 'yyyy-MM-dd'));
+  const [selectedUsers, setSelectedUsers] = useState([]);
+  const [searchTerm, setSearchTerm] = useState('');
 
   const teamAttendance = allUsers.map(user => {
-    const record = todayRecords.find(r => r.user_email === user.email && r.date === today);
+    const record = todayRecords.find(r => r.user_email === user.email && r.date === selectedDate);
     
     return {
       user,
@@ -51,8 +56,28 @@ export default function TeamAttendanceView({ allUsers, todayRecords }) {
     };
   });
 
+  // Apply filters
+  let filteredTeam = teamAttendance;
+
+  // Filter by selected users
+  if (selectedUsers.length > 0) {
+    filteredTeam = filteredTeam.filter(item => 
+      selectedUsers.includes(item.user.email)
+    );
+  }
+
+  // Filter by search term
+  if (searchTerm) {
+    filteredTeam = filteredTeam.filter(item => {
+      const name = (item.user.full_name || item.user.email).toLowerCase();
+      const email = item.user.email.toLowerCase();
+      const search = searchTerm.toLowerCase();
+      return name.includes(search) || email.includes(search);
+    });
+  }
+
   // Sort: Checked in first, then not checked in, then checked out
-  const sortedTeam = [...teamAttendance].sort((a, b) => {
+  const sortedTeam = [...filteredTeam].sort((a, b) => {
     const order = { 'checked_in': 1, 'not_checked_in': 2, 'checked_out': 3 };
     const aOrder = order[a.status] || 4;
     const bOrder = order[b.status] || 4;
@@ -64,20 +89,122 @@ export default function TeamAttendanceView({ allUsers, todayRecords }) {
     return name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase();
   };
 
+  const handleUserToggle = (userEmail) => {
+    setSelectedUsers(prev => 
+      prev.includes(userEmail)
+        ? prev.filter(e => e !== userEmail)
+        : [...prev, userEmail]
+    );
+  };
+
+  const clearFilters = () => {
+    setSelectedUsers([]);
+    setSearchTerm('');
+    setSelectedDate(format(new Date(), 'yyyy-MM-dd'));
+  };
+
+  const hasActiveFilters = selectedUsers.length > 0 || searchTerm || selectedDate !== format(new Date(), 'yyyy-MM-dd');
+
   return (
-    <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
-      <div className="p-4 bg-slate-50 border-b border-slate-200">
-        <h3 className="font-semibold text-slate-900 flex items-center gap-2">
-          <Clock className="w-5 h-5 text-indigo-600" />
-          Real-Time Team Attendance ({format(new Date(), 'MMMM d, yyyy')})
-        </h3>
-        <p className="text-sm text-slate-500 mt-1">
-          Total: {teamAttendance.length} | 
-          Checked In: {teamAttendance.filter(t => t.status === 'checked_in').length} | 
-          Checked Out: {teamAttendance.filter(t => t.status === 'checked_out').length} | 
-          Not Checked In: {teamAttendance.filter(t => t.status === 'not_checked_in').length}
-        </p>
+    <div className="space-y-4">
+      {/* Filters */}
+      <div className="bg-white rounded-xl border border-slate-200 p-4">
+        <div className="flex items-center gap-2 mb-4">
+          <Filter className="w-4 h-4 text-slate-600" />
+          <h3 className="font-semibold text-slate-900">Filters</h3>
+          {hasActiveFilters && (
+            <Button variant="ghost" size="sm" onClick={clearFilters}>
+              <X className="w-4 h-4 mr-1" />
+              Clear All
+            </Button>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {/* Date Filter */}
+          <div>
+            <label className="text-sm font-medium text-slate-700 mb-2 block">Date</label>
+            <Input
+              type="date"
+              value={selectedDate}
+              onChange={(e) => setSelectedDate(e.target.value)}
+              max={format(new Date(), 'yyyy-MM-dd')}
+            />
+          </div>
+
+          {/* Search Filter */}
+          <div>
+            <label className="text-sm font-medium text-slate-700 mb-2 block">Search Employee</label>
+            <Input
+              placeholder="Search by name or email..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
+
+          {/* User Multi-Select */}
+          <div>
+            <label className="text-sm font-medium text-slate-700 mb-2 block">
+              Select Members ({selectedUsers.length} selected)
+            </label>
+            <Select>
+              <SelectTrigger>
+                <SelectValue placeholder="Select members..." />
+              </SelectTrigger>
+              <SelectContent>
+                {allUsers.map(user => (
+                  <div
+                    key={user.email}
+                    className="flex items-center gap-2 px-2 py-1.5 hover:bg-slate-100 cursor-pointer"
+                    onClick={() => handleUserToggle(user.email)}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={selectedUsers.includes(user.email)}
+                      onChange={() => {}}
+                      className="w-4 h-4"
+                    />
+                    <span className="text-sm">{user.full_name || user.email}</span>
+                  </div>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+
+        {/* Selected Users Pills */}
+        {selectedUsers.length > 0 && (
+          <div className="flex flex-wrap gap-2 mt-3">
+            {selectedUsers.map(email => {
+              const user = allUsers.find(u => u.email === email);
+              return (
+                <Badge key={email} variant="secondary" className="flex items-center gap-1">
+                  {user?.full_name || email}
+                  <X 
+                    className="w-3 h-3 cursor-pointer" 
+                    onClick={() => handleUserToggle(email)}
+                  />
+                </Badge>
+              );
+            })}
+          </div>
+        )}
       </div>
+
+      {/* Attendance Table */}
+      <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+        <div className="p-4 bg-slate-50 border-b border-slate-200">
+          <h3 className="font-semibold text-slate-900 flex items-center gap-2">
+            <Clock className="w-5 h-5 text-indigo-600" />
+            Team Attendance ({format(new Date(selectedDate), 'MMMM d, yyyy')})
+          </h3>
+          <p className="text-sm text-slate-500 mt-1">
+            Showing: {sortedTeam.length} of {teamAttendance.length} | 
+            Checked In: {sortedTeam.filter(t => t.status === 'checked_in').length} | 
+            Checked Out: {sortedTeam.filter(t => t.status === 'checked_out').length} | 
+            Not Checked In: {sortedTeam.filter(t => t.status === 'not_checked_in').length}
+          </p>
+        </div>
 
       <Table>
         <TableHeader>
@@ -192,6 +319,7 @@ export default function TeamAttendanceView({ allUsers, todayRecords }) {
           )}
         </TableBody>
       </Table>
+      </div>
     </div>
   );
 }
