@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
-import { formatDistanceToNow } from 'date-fns';
+import { formatDistanceToNow, parseISO } from 'date-fns';
 import { cn } from '@/lib/utils';
 import {
   Plus,
@@ -94,7 +94,7 @@ export default function RecentActivities({ activities = [], users = [] }) {
                       </Link>
                     )}
                     <p className="text-[10px] text-slate-400 dark:text-slate-500 mt-1">
-                      {formatDistanceToNow(new Date(activity.created_date), { addSuffix: true })}
+                      {formatDistanceToNow(parseISO(activity.created_date + 'Z'), { addSuffix: true })}
                     </p>
                   </div>
                 </div>
