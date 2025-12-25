@@ -17,13 +17,20 @@ import {
   ChevronLeft,
   ChevronRight,
   Download,
-  AlertCircle
+  AlertCircle,
+  BarChart3,
+  Filter
 } from 'lucide-react';
 import { toast } from 'sonner';
 import AttendanceCalendar from '@/components/attendance/AttendanceCalendar';
 import MarkAttendanceDialog from '@/components/attendance/MarkAttendanceDialog';
 import AttendanceStats from '@/components/attendance/AttendanceStats';
 import AttendanceTable from '@/components/attendance/AttendanceTable';
+import CheckInOutWidget from '@/components/attendance/CheckInOutWidget';
+import AttendanceDashboard from '@/components/attendance/AttendanceDashboard';
+import AttendanceTrendChart from '@/components/attendance/AttendanceTrendChart';
+import AdvancedFilterPanel from '@/components/filters/AdvancedFilterPanel';
+import FilterChips from '@/components/filters/FilterChips';
 
 const statusConfig = {
   present: { label: 'Present', color: 'bg-green-100 text-green-700 border-green-200' },
@@ -43,6 +50,8 @@ export default function AttendancePage() {
   const [markDialogOpen, setMarkDialogOpen] = useState(false);
   const [selectedDate, setSelectedDate] = useState(null);
   const [viewMode, setViewMode] = useState('calendar');
+  const [showAdvancedFilter, setShowAdvancedFilter] = useState(false);
+  const [advancedFilters, setAdvancedFilters] = useState({});
   const queryClient = useQueryClient();
 
   useEffect(() => {
@@ -121,6 +130,30 @@ export default function AttendancePage() {
     enabled: !!user,
   });
 
+  const { data: todayRecord } = useQuery({
+    queryKey: ['today-attendance', user?.email],
+    queryFn: async () => {
+      const today = format(new Date(), 'yyyy-MM-dd');
+      const records = await base44.entities.Attendance.filter({
+        user_email: user?.email,
+        date: today
+      });
+      return records[0] || null;
+    },
+    enabled: !!user,
+    refetchInterval: 30000, // Refetch every 30 seconds
+  });
+
+  const { data: todayAllRecords = [] } = useQuery({
+    queryKey: ['today-all-attendance', format(new Date(), 'yyyy-MM-dd')],
+    queryFn: async () => {
+      const today = format(new Date(), 'yyyy-MM-dd');
+      return await base44.entities.Attendance.filter({ date: today });
+    },
+    enabled: isAdmin,
+    refetchInterval: 60000, // Refetch every minute for dashboard
+  });
+
   const handleMonthChange = (direction) => {
     setSelectedMonth(prev => {
       const newDate = new Date(prev);
@@ -134,15 +167,43 @@ export default function AttendancePage() {
     setMarkDialogOpen(true);
   };
 
+  const applyAdvancedFilters = (record) => {
+    if (advancedFilters.status?.length > 0 && !advancedFilters.status.includes(record.status)) {
+      return false;
+    }
+    if (advancedFilters.department_id?.length > 0 && !advancedFilters.department_id.includes(record.department_id)) {
+      return false;
+    }
+    if (advancedFilters.user_email?.length > 0 && !advancedFilters.user_email.includes(record.user_email)) {
+      return false;
+    }
+    if (advancedFilters.is_late && !record.is_late) {
+      return false;
+    }
+    if (advancedFilters.is_early_checkout && !record.is_early_checkout) {
+      return false;
+    }
+    return true;
+  };
+
+  const filteredRecords = attendanceRecords.filter(applyAdvancedFilters);
+
   const handleExport = async () => {
     const csvContent = [
-      ['Date', 'User', 'Status', 'Check In', 'Check Out', 'Notes'].join(','),
-      ...attendanceRecords.map(record => [
+      ['Date', 'User', 'Name', 'Department', 'Status', 'Check In', 'Check Out', 'Total Hours', 'Late', 'Early Checkout', 'Source', 'IP Address', 'Notes'].join(','),
+      ...filteredRecords.map(record => [
         record.date,
         record.user_email,
+        record.user_name || '-',
+        record.department_id || '-',
         record.status,
-        record.check_in_time || '-',
-        record.check_out_time || '-',
+        record.check_in_time ? format(new Date(record.check_in_time), 'hh:mm a') : '-',
+        record.check_out_time ? format(new Date(record.check_out_time), 'hh:mm a') : '-',
+        record.total_hours || '-',
+        record.is_late ? 'Yes' : 'No',
+        record.is_early_checkout ? 'Yes' : 'No',
+        record.source || '-',
+        record.ip_address || '-',
         record.notes || '-'
       ].join(','))
     ].join('\n');
@@ -157,6 +218,18 @@ export default function AttendancePage() {
     document.body.removeChild(a);
     window.URL.revokeObjectURL(url);
     toast.success('Attendance exported successfully');
+  };
+
+  const handleRemoveFilter = (field) => {
+    setAdvancedFilters(prev => {
+      const newFilters = { ...prev };
+      delete newFilters[field];
+      return newFilters;
+    });
+  };
+
+  const handleClearAllFilters = () => {
+    setAdvancedFilters({});
   };
 
   if (!user) {
@@ -177,8 +250,43 @@ export default function AttendancePage() {
     );
   }
 
+  const ATTENDANCE_FILTERS = {
+    status: {
+      type: 'multi-select',
+      label: 'Status',
+      options: [
+        { value: 'checked_in', label: 'Checked In' },
+        { value: 'checked_out', label: 'Checked Out' },
+        { value: 'present', label: 'Present' },
+        { value: 'absent', label: 'Absent' },
+        { value: 'half_day', label: 'Half Day' },
+        { value: 'leave', label: 'Leave' },
+        { value: 'work_from_home', label: 'Work From Home' },
+        { value: 'sick_leave', label: 'Sick Leave' },
+        { value: 'casual_leave', label: 'Casual Leave' }
+      ]
+    },
+    department_id: {
+      type: 'multi-select',
+      label: 'Department',
+      options: departments.map(d => ({ value: d.id, label: d.name }))
+    },
+    user_email: {
+      type: 'user-select',
+      label: 'Employee'
+    },
+    is_late: {
+      type: 'checkbox',
+      label: 'Late Check-In Only'
+    },
+    is_early_checkout: {
+      type: 'checkbox',
+      label: 'Early Check-Out Only'
+    }
+  };
+
   return (
-    <div className="p-6 lg:p-8 max-w-7xl mx-auto">
+    <div className="p-6 lg:p-8 max-w-[1800px] mx-auto">
       {/* Header */}
       <div className="mb-8">
         <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 mb-6">
@@ -206,6 +314,10 @@ export default function AttendancePage() {
                     ))}
                   </SelectContent>
                 </Select>
+                <Button variant="outline" onClick={() => setShowAdvancedFilter(true)}>
+                  <Filter className="w-4 h-4 mr-2" />
+                  Filters
+                </Button>
                 <Button variant="outline" onClick={handleExport}>
                   <Download className="w-4 h-4 mr-2" />
                   Export
@@ -233,14 +345,59 @@ export default function AttendancePage() {
         </div>
       </div>
 
+      {/* Filter Chips */}
+      {Object.keys(advancedFilters).length > 0 && (
+        <div className="mb-6">
+          <FilterChips
+            filters={advancedFilters}
+            onRemoveFilter={handleRemoveFilter}
+            onClearAll={handleClearAllFilters}
+            moduleConfig={ATTENDANCE_FILTERS}
+          />
+        </div>
+      )}
+
+      {/* Check-In/Out Widget for Regular Users */}
+      {!isAdmin && (
+        <div className="mb-6">
+          <CheckInOutWidget 
+            user={user}
+            todayRecord={todayRecord}
+            onUpdate={() => queryClient.invalidateQueries(['today-attendance'])}
+          />
+        </div>
+      )}
+
+      {/* Admin Dashboard */}
+      {isAdmin && (
+        <div className="mb-6">
+          <AttendanceDashboard 
+            todayRecords={todayAllRecords}
+            allUsers={allUsers}
+          />
+        </div>
+      )}
+
       {/* Stats */}
-      <AttendanceStats 
-        records={attendanceRecords}
-        selectedMonth={selectedMonth}
-        isAdmin={isAdmin}
-        allUsers={allUsers}
-        selectedUser={selectedUser}
-      />
+      <div className="mb-6">
+        <AttendanceStats 
+          records={filteredRecords}
+          selectedMonth={selectedMonth}
+          isAdmin={isAdmin}
+          allUsers={allUsers}
+          selectedUser={selectedUser}
+        />
+      </div>
+
+      {/* Trend Charts (Admin Only) */}
+      {isAdmin && (
+        <div className="mb-6">
+          <AttendanceTrendChart 
+            records={filteredRecords}
+            selectedMonth={selectedMonth}
+          />
+        </div>
+      )}
 
       {/* View Tabs */}
       <Tabs value={viewMode} onValueChange={setViewMode} className="mt-6">
@@ -252,7 +409,7 @@ export default function AttendancePage() {
         <TabsContent value="calendar" className="mt-6">
           <AttendanceCalendar
             selectedMonth={selectedMonth}
-            records={attendanceRecords}
+            records={filteredRecords}
             onMarkAttendance={handleMarkAttendance}
             isAdmin={isAdmin}
             currentUserEmail={user?.email}
@@ -261,7 +418,7 @@ export default function AttendancePage() {
 
         <TabsContent value="table" className="mt-6">
           <AttendanceTable
-            records={attendanceRecords}
+            records={filteredRecords}
             users={allUsers}
             isAdmin={isAdmin}
             currentUserEmail={user?.email}
@@ -281,6 +438,17 @@ export default function AttendancePage() {
         isAdmin={isAdmin}
         allUsers={allUsers}
       />
+
+      {/* Advanced Filter Panel */}
+      {isAdmin && (
+        <AdvancedFilterPanel
+          isOpen={showAdvancedFilter}
+          onClose={() => setShowAdvancedFilter(false)}
+          filters={advancedFilters}
+          onApplyFilters={setAdvancedFilters}
+          moduleConfig={ATTENDANCE_FILTERS}
+        />
+      )}
     </div>
   );
 }

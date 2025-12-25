@@ -1,0 +1,271 @@
+import React, { useState, useEffect } from 'react';
+import { base44 } from '@/api/base44Client';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { format } from 'date-fns';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Clock, LogIn, LogOut, MapPin, CheckCircle2, AlertCircle } from 'lucide-react';
+import { toast } from 'sonner';
+import { cn } from '@/lib/utils';
+
+export default function CheckInOutWidget({ user, todayRecord, onUpdate }) {
+  const [currentTime, setCurrentTime] = useState(new Date());
+  const [gettingLocation, setGettingLocation] = useState(false);
+  const queryClient = useQueryClient();
+
+  useEffect(() => {
+    const timer = setInterval(() => setCurrentTime(new Date()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const getDeviceInfo = () => {
+    const ua = navigator.userAgent;
+    let browser = "Unknown";
+    if (ua.includes("Firefox")) browser = "Firefox";
+    else if (ua.includes("Chrome")) browser = "Chrome";
+    else if (ua.includes("Safari")) browser = "Safari";
+    else if (ua.includes("Edge")) browser = "Edge";
+    
+    return `${browser} - ${navigator.platform}`;
+  };
+
+  const getLocation = () => {
+    return new Promise((resolve) => {
+      if (!navigator.geolocation) {
+        resolve(null);
+        return;
+      }
+
+      setGettingLocation(true);
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          setGettingLocation(false);
+          resolve({
+            latitude: position.coords.latitude,
+            longitude: position.coords.longitude,
+            accuracy: position.coords.accuracy
+          });
+        },
+        () => {
+          setGettingLocation(false);
+          resolve(null);
+        },
+        { timeout: 5000 }
+      );
+    });
+  };
+
+  const getIPAddress = async () => {
+    try {
+      const response = await fetch('https://api.ipify.org?format=json');
+      const data = await response.json();
+      return data.ip;
+    } catch (error) {
+      return null;
+    }
+  };
+
+  const checkInMutation = useMutation({
+    mutationFn: async () => {
+      const now = new Date();
+      const today = format(now, 'yyyy-MM-dd');
+      const [location, ip] = await Promise.all([getLocation(), getIPAddress()]);
+
+      // Check if office start time is 10:00 AM
+      const checkInHour = now.getHours();
+      const checkInMinute = now.getMinutes();
+      const isLate = checkInHour > 10 || (checkInHour === 10 && checkInMinute > 15);
+
+      const attendanceData = {
+        user_email: user.email,
+        user_name: user.full_name || user.email,
+        department_id: user.department_id,
+        role_id: user.role_id,
+        date: today,
+        check_in_time: now.toISOString(),
+        status: 'checked_in',
+        source: 'web',
+        ip_address: ip,
+        location: location,
+        device_info: getDeviceInfo(),
+        is_late: isLate,
+        marked_by: user.email
+      };
+
+      if (todayRecord) {
+        await base44.entities.Attendance.update(todayRecord.id, attendanceData);
+      } else {
+        await base44.entities.Attendance.create(attendanceData);
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries(['attendance']);
+      queryClient.invalidateQueries(['today-attendance']);
+      toast.success('✅ Checked in successfully!');
+      if (onUpdate) onUpdate();
+    },
+    onError: () => {
+      toast.error('Failed to check in');
+    }
+  });
+
+  const checkOutMutation = useMutation({
+    mutationFn: async () => {
+      if (!todayRecord) throw new Error('No check-in record found');
+
+      const now = new Date();
+      const checkInTime = new Date(todayRecord.check_in_time);
+      const diffMs = now - checkInTime;
+      const totalHours = Math.round((diffMs / (1000 * 60 * 60)) * 100) / 100;
+
+      // Check if early checkout (before 6:00 PM)
+      const checkOutHour = now.getHours();
+      const isEarlyCheckout = checkOutHour < 18;
+
+      await base44.entities.Attendance.update(todayRecord.id, {
+        check_out_time: now.toISOString(),
+        total_hours: totalHours,
+        status: 'checked_out',
+        is_early_checkout: isEarlyCheckout
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries(['attendance']);
+      queryClient.invalidateQueries(['today-attendance']);
+      toast.success('✅ Checked out successfully!');
+      if (onUpdate) onUpdate();
+    },
+    onError: () => {
+      toast.error('Failed to check out');
+    }
+  });
+
+  const getStatusBadge = () => {
+    if (!todayRecord) {
+      return (
+        <Badge className="bg-slate-100 text-slate-700 border-slate-200">
+          <AlertCircle className="w-3 h-3 mr-1" />
+          Not Checked In
+        </Badge>
+      );
+    }
+
+    if (todayRecord.status === 'checked_out') {
+      return (
+        <Badge className="bg-green-100 text-green-700 border-green-200">
+          <CheckCircle2 className="w-3 h-3 mr-1" />
+          Checked Out
+        </Badge>
+      );
+    }
+
+    return (
+      <Badge className="bg-blue-100 text-blue-700 border-blue-200">
+        <Clock className="w-3 h-3 mr-1" />
+        Checked In
+      </Badge>
+    );
+  };
+
+  const canCheckIn = !todayRecord || todayRecord.status === 'not_checked_in';
+  const canCheckOut = todayRecord && todayRecord.status === 'checked_in';
+
+  return (
+    <Card className="bg-gradient-to-br from-indigo-50 to-white border-indigo-100">
+      <CardHeader>
+        <CardTitle className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Clock className="w-5 h-5 text-indigo-600" />
+            <span>Today's Attendance</span>
+          </div>
+          {getStatusBadge()}
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        {/* Current Date & Time */}
+        <div className="text-center p-4 bg-white rounded-lg border border-indigo-100">
+          <div className="text-sm text-slate-500 mb-1">
+            {format(currentTime, 'EEEE, MMMM d, yyyy')}
+          </div>
+          <div className="text-3xl font-bold text-slate-900">
+            {format(currentTime, 'hh:mm:ss a')}
+          </div>
+        </div>
+
+        {/* Check-in/out Times */}
+        {todayRecord && (
+          <div className="grid grid-cols-2 gap-3">
+            <div className="p-3 bg-white rounded-lg border">
+              <div className="text-xs text-slate-500 mb-1">Check In</div>
+              <div className="text-sm font-semibold text-slate-900">
+                {todayRecord.check_in_time 
+                  ? format(new Date(todayRecord.check_in_time), 'hh:mm a')
+                  : '-'}
+              </div>
+              {todayRecord.is_late && (
+                <Badge variant="destructive" className="mt-1 text-[10px]">Late</Badge>
+              )}
+            </div>
+            <div className="p-3 bg-white rounded-lg border">
+              <div className="text-xs text-slate-500 mb-1">Check Out</div>
+              <div className="text-sm font-semibold text-slate-900">
+                {todayRecord.check_out_time 
+                  ? format(new Date(todayRecord.check_out_time), 'hh:mm a')
+                  : '-'}
+              </div>
+              {todayRecord.is_early_checkout && (
+                <Badge variant="warning" className="mt-1 text-[10px]">Early</Badge>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Total Hours */}
+        {todayRecord?.total_hours && (
+          <div className="p-3 bg-indigo-50 rounded-lg border border-indigo-100">
+            <div className="text-xs text-indigo-600 mb-1">Total Working Hours</div>
+            <div className="text-2xl font-bold text-indigo-900">
+              {todayRecord.total_hours}h
+            </div>
+          </div>
+        )}
+
+        {/* Action Buttons */}
+        <div className="flex gap-3">
+          <Button
+            onClick={() => checkInMutation.mutate()}
+            disabled={!canCheckIn || checkInMutation.isPending || gettingLocation}
+            className={cn(
+              "flex-1",
+              canCheckIn && "bg-green-600 hover:bg-green-700"
+            )}
+          >
+            <LogIn className="w-4 h-4 mr-2" />
+            {gettingLocation ? 'Getting Location...' : 'Check In'}
+          </Button>
+
+          <Button
+            onClick={() => checkOutMutation.mutate()}
+            disabled={!canCheckOut || checkOutMutation.isPending}
+            className={cn(
+              "flex-1",
+              canCheckOut && "bg-red-600 hover:bg-red-700"
+            )}
+          >
+            <LogOut className="w-4 h-4 mr-2" />
+            Check Out
+          </Button>
+        </div>
+
+        {/* Location Info */}
+        {todayRecord?.location && (
+          <div className="flex items-center gap-2 text-xs text-slate-500 p-2 bg-white rounded border">
+            <MapPin className="w-3 h-3" />
+            Location tracked (±{Math.round(todayRecord.location.accuracy)}m)
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
