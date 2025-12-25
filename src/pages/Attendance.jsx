@@ -81,8 +81,10 @@ export default function AttendancePage() {
   useEffect(() => {
     if (user && departments.length > 0) {
       const hrDept = departments.find(d => d.name?.toLowerCase().includes('hr'));
+      const itDept = departments.find(d => d.name?.toLowerCase().includes('it'));
       const isHR = user.department_id && hrDept && user.department_id === hrDept.id;
-      setIsAdmin(user.role === 'admin' || isHR);
+      const isIT = user.department_id && itDept && user.department_id === itDept.id;
+      setIsAdmin(user.role === 'admin' || isHR || isIT);
     }
   }, [user, departments]);
 
