@@ -1,11 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Clock, LogIn, LogOut, MapPin, CheckCircle2, AlertCircle } from 'lucide-react';
+import { Clock, LogIn, LogOut, MapPin, CheckCircle2, AlertCircle, AlertTriangle } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 
@@ -13,6 +13,14 @@ export default function CheckInOutWidget({ user, todayRecord, onUpdate }) {
   const [currentTime, setCurrentTime] = useState(new Date());
   const [gettingLocation, setGettingLocation] = useState(false);
   const queryClient = useQueryClient();
+
+  const { data: settings } = useQuery({
+    queryKey: ['attendance-settings'],
+    queryFn: async () => {
+      const result = await base44.entities.AttendanceSettings.list();
+      return result[0] || null;
+    },
+  });
 
   useEffect(() => {
     const timer = setInterval(() => setCurrentTime(new Date()), 1000);
@@ -66,16 +74,79 @@ export default function CheckInOutWidget({ user, todayRecord, onUpdate }) {
     }
   };
 
+  const calculateDistance = (lat1, lon1, lat2, lon2) => {
+    const R = 6371e3;
+    const φ1 = lat1 * Math.PI/180;
+    const φ2 = lat2 * Math.PI/180;
+    const Δφ = (lat2-lat1) * Math.PI/180;
+    const Δλ = (lon2-lon1) * Math.PI/180;
+
+    const a = Math.sin(Δφ/2) * Math.sin(Δφ/2) +
+            Math.cos(φ1) * Math.cos(φ2) *
+            Math.sin(Δλ/2) * Math.sin(Δλ/2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+
+    return R * c;
+  };
+
+  const isWorkDay = (date, settings) => {
+    if (!settings) return true;
+    
+    const dayOfWeek = date.getDay();
+    if (settings.week_off_days && settings.week_off_days.includes(dayOfWeek)) {
+      return false;
+    }
+
+    const dateStr = format(date, 'yyyy-MM-dd');
+    if (settings.holidays && settings.holidays.some(h => h.date === dateStr)) {
+      return false;
+    }
+
+    return true;
+  };
+
+  const isLateCheckIn = (checkInTime, settings) => {
+    if (!settings || !settings.work_start_time) return false;
+    
+    const [hours, minutes] = settings.work_start_time.split(':').map(Number);
+    const workStartTime = new Date(checkInTime);
+    workStartTime.setHours(hours, minutes, 0, 0);
+    
+    const lateThreshold = settings.late_threshold_minutes || 1;
+    const lateTime = new Date(workStartTime.getTime() + lateThreshold * 60000);
+    
+    return checkInTime > lateTime;
+  };
+
   const checkInMutation = useMutation({
     mutationFn: async () => {
       const now = new Date();
+      
+      if (settings && !isWorkDay(now, settings)) {
+        throw new Error('Today is a week-off or holiday. Attendance not required.');
+      }
+
+      if (todayRecord && todayRecord.check_in_time && settings && !settings.allow_multiple_checkins) {
+        throw new Error('You have already checked in today');
+      }
+
       const today = format(now, 'yyyy-MM-dd');
       const [location, ip] = await Promise.all([getLocation(), getIPAddress()]);
 
-      // Check if office start time is 10:00 AM
-      const checkInHour = now.getHours();
-      const checkInMinute = now.getMinutes();
-      const isLate = checkInHour > 10 || (checkInHour === 10 && checkInMinute > 15);
+      if (settings && settings.enable_geofencing && location) {
+        const distance = calculateDistance(
+          location.latitude,
+          location.longitude,
+          settings.office_latitude,
+          settings.office_longitude
+        );
+
+        if (distance > settings.geofence_radius_meters) {
+          throw new Error(`You are ${Math.round(distance)}m away. Must be within ${settings.geofence_radius_meters}m.`);
+        }
+      }
+
+      const isLate = isLateCheckIn(now, settings);
 
       const attendanceData = {
         user_email: user.email,
@@ -105,23 +176,25 @@ export default function CheckInOutWidget({ user, todayRecord, onUpdate }) {
       toast.success('✅ Checked in successfully!');
       if (onUpdate) onUpdate();
     },
-    onError: () => {
-      toast.error('Failed to check in');
+    onError: (error) => {
+      toast.error(error.message);
     }
   });
 
   const checkOutMutation = useMutation({
     mutationFn: async () => {
-      if (!todayRecord) throw new Error('No check-in record found');
+      if (!todayRecord || !todayRecord.check_in_time) {
+        throw new Error('Please check in first');
+      }
 
       const now = new Date();
       const checkInTime = new Date(todayRecord.check_in_time);
       const diffMs = now - checkInTime;
       const totalHours = Math.round((diffMs / (1000 * 60 * 60)) * 100) / 100;
 
-      // Check if early checkout (before 6:00 PM)
-      const checkOutHour = now.getHours();
-      const isEarlyCheckout = checkOutHour < 18;
+      const isEarlyCheckout = settings && settings.early_checkout_threshold_hours 
+        ? totalHours < settings.early_checkout_threshold_hours 
+        : false;
 
       await base44.entities.Attendance.update(todayRecord.id, {
         check_out_time: now.toISOString(),
@@ -136,8 +209,8 @@ export default function CheckInOutWidget({ user, todayRecord, onUpdate }) {
       toast.success('✅ Checked out successfully!');
       if (onUpdate) onUpdate();
     },
-    onError: () => {
-      toast.error('Failed to check out');
+    onError: (error) => {
+      toast.error(error.message);
     }
   });
 
@@ -168,8 +241,9 @@ export default function CheckInOutWidget({ user, todayRecord, onUpdate }) {
     );
   };
 
-  const canCheckIn = !todayRecord || todayRecord.status === 'not_checked_in';
+  const canCheckIn = !todayRecord || todayRecord.status === 'not_checked_in' || (settings && settings.allow_multiple_checkins);
   const canCheckOut = todayRecord && todayRecord.status === 'checked_in';
+  const isWeekOff = settings && !isWorkDay(new Date(), settings);
 
   return (
     <Card className="bg-gradient-to-br from-indigo-50 to-white border-indigo-100">
@@ -183,6 +257,16 @@ export default function CheckInOutWidget({ user, todayRecord, onUpdate }) {
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
+        
+        {isWeekOff && (
+          <div className="flex items-center gap-2 p-3 bg-amber-50 border border-amber-200 rounded-lg">
+            <AlertTriangle className="w-5 h-5 text-amber-600" />
+            <span className="text-sm text-amber-800 font-medium">
+              Today is a week-off/holiday. Attendance not required.
+            </span>
+          </div>
+        )}
+
         {/* Current Date & Time */}
         <div className="text-center p-4 bg-white rounded-lg border border-indigo-100">
           <div className="text-sm text-slate-500 mb-1">
