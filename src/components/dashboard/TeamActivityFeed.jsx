@@ -118,7 +118,12 @@ export default function TeamActivityFeed({ activities = [], users = [], tasks = 
                 )}
                 
                 <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">
-                  {formatDistanceToNow(parseISO(activity.created_date + 'Z'), { addSuffix: true })}
+                  {(() => {
+                    const dateStr = activity.created_date.includes('Z') || activity.created_date.includes('+') 
+                      ? activity.created_date 
+                      : activity.created_date + 'Z';
+                    return formatDistanceToNow(parseISO(dateStr), { addSuffix: true });
+                  })()}
                 </p>
               </div>
             </div>
