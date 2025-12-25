@@ -221,6 +221,14 @@ export default function AttendancePage() {
     // Get ALL users from allUsers list
     const uniqueUsers = allUsers.map(u => u.email);
     
+    // Fetch all attendance records for the month (not filtered)
+    const allMonthRecords = await base44.entities.Attendance.filter({
+      date: { 
+        $gte: format(monthStart, 'yyyy-MM-dd'), 
+        $lte: format(monthEnd, 'yyyy-MM-dd') 
+      }
+    });
+    
     // Build header row: Name, Email, then all dates
     const dateHeaders = allDaysInMonth.map(day => format(day, 'dd-MMM'));
     const headers = ['Employee Name', 'Email', ...dateHeaders];
@@ -233,7 +241,7 @@ export default function AttendancePage() {
       // Get attendance for each day
       const dailyAttendance = allDaysInMonth.map(day => {
         const dayStr = format(day, 'yyyy-MM-dd');
-        const record = attendanceRecords.find(r => r.user_email === userEmail && r.date === dayStr);
+        const record = allMonthRecords.find(r => r.user_email === userEmail && r.date === dayStr);
         
         if (!record) return '-';
         
