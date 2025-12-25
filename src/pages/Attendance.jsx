@@ -212,23 +212,52 @@ export default function AttendancePage() {
   const filteredRecords = attendanceRecords.filter(applyAdvancedFilters);
 
   const handleExportCSV = async () => {
+    // Get all days in the selected month
+    const monthStart = startOfMonth(selectedMonth);
+    const monthEnd = endOfMonth(selectedMonth);
+    const allDaysInMonth = eachDayOfInterval({ start: monthStart, end: monthEnd });
+
+    // Get unique users from filtered records
+    const uniqueUsers = [...new Set(filteredRecords.map(r => r.user_email))];
+    
+    // Build header row: Name, Email, then all dates
+    const dateHeaders = allDaysInMonth.map(day => format(day, 'dd-MMM'));
+    const headers = ['Employee Name', 'Email', ...dateHeaders];
+
+    // Build data rows - one row per employee
+    const dataRows = uniqueUsers.map(userEmail => {
+      const user = allUsers.find(u => u.email === userEmail);
+      const userName = user?.full_name || userEmail;
+      
+      // Get attendance for each day
+      const dailyAttendance = allDaysInMonth.map(day => {
+        const dayStr = format(day, 'yyyy-MM-dd');
+        const record = filteredRecords.find(r => r.user_email === userEmail && r.date === dayStr);
+        
+        if (!record) return '-';
+        
+        // Return status code (P=Present, A=Absent, L=Leave, HD=Half Day, etc.)
+        const statusCode = {
+          present: 'P',
+          absent: 'A',
+          half_day: 'HD',
+          leave: 'L',
+          work_from_home: 'WFH',
+          sick_leave: 'SL',
+          casual_leave: 'CL',
+          checked_in: 'CI',
+          checked_out: 'CO'
+        };
+        return statusCode[record.status] || record.status;
+      });
+      
+      return [userName, userEmail, ...dailyAttendance];
+    });
+
+    // Combine headers and data
     const csvContent = [
-      ['Date', 'User', 'Name', 'Department', 'Status', 'Check In', 'Check Out', 'Total Hours', 'Late', 'Early Checkout', 'Source', 'IP Address', 'Notes'].join(','),
-      ...filteredRecords.map(record => [
-        record.date,
-        record.user_email,
-        record.user_name || '-',
-        record.department_id || '-',
-        record.status,
-        record.check_in_time ? format(new Date(record.check_in_time), 'hh:mm a') : '-',
-        record.check_out_time ? format(new Date(record.check_out_time), 'hh:mm a') : '-',
-        record.total_hours || '-',
-        record.is_late ? 'Yes' : 'No',
-        record.is_early_checkout ? 'Yes' : 'No',
-        record.source || '-',
-        record.ip_address || '-',
-        record.notes || '-'
-      ].join(','))
+      headers.join(','),
+      ...dataRows.map(row => row.join(','))
     ].join('\n');
 
     const blob = new Blob([csvContent], { type: 'text/csv' });
