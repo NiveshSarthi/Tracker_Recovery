@@ -453,23 +453,21 @@ export default function AttendancePage() {
                   <Filter className="w-4 h-4 mr-2" />
                   Filters
                 </Button>
-              </>
-            )}
-            <Button variant="outline" onClick={handleExportCSV}>
-              <Download className="w-4 h-4 mr-2" />
-              CSV
-            </Button>
-            <Button variant="outline" onClick={handleExportPDF}>
-              <FileText className="w-4 h-4 mr-2" />
-              PDF
-            </Button>
-            {isAdmin && (
-              <Link to={createPageUrl('AttendanceRules')}>
-                <Button variant="outline">
-                  <Settings className="w-4 h-4 mr-2" />
-                  Rules
+                <Button variant="outline" onClick={handleExportCSV}>
+                  <Download className="w-4 h-4 mr-2" />
+                  CSV
                 </Button>
-              </Link>
+                <Button variant="outline" onClick={handleExportPDF}>
+                  <FileText className="w-4 h-4 mr-2" />
+                  PDF
+                </Button>
+                <Link to={createPageUrl('AttendanceRules')}>
+                  <Button variant="outline">
+                    <Settings className="w-4 h-4 mr-2" />
+                    Rules
+                  </Button>
+                </Link>
+              </>
             )}
             <Button onClick={() => handleMarkAttendance(new Date())}>
               <Clock className="w-4 h-4 mr-2" />
