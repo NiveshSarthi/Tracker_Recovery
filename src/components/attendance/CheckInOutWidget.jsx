@@ -283,9 +283,12 @@ export default function CheckInOutWidget({ user, todayRecord, onUpdate }) {
             <div className="p-3 bg-white rounded-lg border">
               <div className="text-xs text-slate-500 mb-1">Check In</div>
               <div className="text-sm font-semibold text-slate-900">
-                {todayRecord.check_in_time && !isNaN(new Date(todayRecord.check_in_time))
-                  ? format(new Date(todayRecord.check_in_time), 'hh:mm a')
-                  : '-'}
+                {todayRecord.check_in_time ? (
+                  // Handle both ISO timestamps and simple time strings
+                  todayRecord.check_in_time.includes('T') || todayRecord.check_in_time.includes('Z')
+                    ? format(new Date(todayRecord.check_in_time), 'hh:mm a')
+                    : todayRecord.check_in_time
+                ) : '-'}
               </div>
               {todayRecord.is_late && (
                 <Badge variant="destructive" className="mt-1 text-[10px]">Late</Badge>
@@ -294,9 +297,12 @@ export default function CheckInOutWidget({ user, todayRecord, onUpdate }) {
             <div className="p-3 bg-white rounded-lg border">
               <div className="text-xs text-slate-500 mb-1">Check Out</div>
               <div className="text-sm font-semibold text-slate-900">
-                {todayRecord.check_out_time && !isNaN(new Date(todayRecord.check_out_time))
-                  ? format(new Date(todayRecord.check_out_time), 'hh:mm a')
-                  : '-'}
+                {todayRecord.check_out_time ? (
+                  // Handle both ISO timestamps and simple time strings
+                  todayRecord.check_out_time.includes('T') || todayRecord.check_out_time.includes('Z')
+                    ? format(new Date(todayRecord.check_out_time), 'hh:mm a')
+                    : todayRecord.check_out_time
+                ) : '-'}
               </div>
               {todayRecord.is_early_checkout && (
                 <Badge variant="warning" className="mt-1 text-[10px]">Early</Badge>
