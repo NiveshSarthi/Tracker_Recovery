@@ -234,24 +234,18 @@ export default function AttendancePage() {
       const dailyAttendance = allDaysInMonth.map(day => {
         const dayStr = format(day, 'yyyy-MM-dd');
         const record = attendanceRecords.find(r => r.user_email === userEmail && r.date === dayStr);
-        
+
         if (!record) return '-';
-        
-        // Return status code with working hours
-        const statusCode = {
-          present: 'P',
-          absent: 'A',
-          half_day: 'HD',
-          leave: 'L',
-          work_from_home: 'WFH',
-          sick_leave: 'SL',
-          casual_leave: 'CL',
-          checked_in: 'CI',
-          checked_out: 'CO'
-        };
-        const status = statusCode[record.status] || record.status;
+
+        // Return check-in, check-out, and hours
+        const checkIn = record.check_in_time 
+          ? format(new Date(record.check_in_time), 'HH:mm') 
+          : '-';
+        const checkOut = record.check_out_time 
+          ? format(new Date(record.check_out_time), 'HH:mm') 
+          : '-';
         const hours = record.total_hours ? `${record.total_hours}h` : '-';
-        return `${status} (${hours})`;
+        return `${checkIn} - ${checkOut} (${hours})`;
       });
       
       return [userName, userEmail, ...dailyAttendance];
