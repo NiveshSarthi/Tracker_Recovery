@@ -1,6 +1,5 @@
 import AIFinanceInsights from './pages/AIFinanceInsights';
 import Analytics from './pages/Analytics';
-import Attendance from './pages/Attendance';
 import AttendanceRules from './pages/AttendanceRules';
 import AuditLogs from './pages/AuditLogs';
 import Backlog from './pages/Backlog';
@@ -62,13 +61,13 @@ import UserManagement from './pages/UserManagement';
 import LeaveManagement from './pages/LeaveManagement';
 import LeaveApprovals from './pages/LeaveApprovals';
 import LeaveSettings from './pages/LeaveSettings';
+import Attendance from './pages/Attendance';
 import __Layout from './Layout.jsx';
 
 
 export const PAGES = {
     "AIFinanceInsights": AIFinanceInsights,
     "Analytics": Analytics,
-    "Attendance": Attendance,
     "AttendanceRules": AttendanceRules,
     "AuditLogs": AuditLogs,
     "Backlog": Backlog,
@@ -130,6 +129,7 @@ export const PAGES = {
     "LeaveManagement": LeaveManagement,
     "LeaveApprovals": LeaveApprovals,
     "LeaveSettings": LeaveSettings,
+    "Attendance": Attendance,
 }
 
 export const pagesConfig = {

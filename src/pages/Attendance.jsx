@@ -292,8 +292,8 @@ export default function AttendancePage() {
     const monthEnd = endOfMonth(selectedMonth);
     const allDaysInMonth = eachDayOfInterval({ start: monthStart, end: monthEnd });
     
-    // Get unique users
-    const uniqueUsers = [...new Set(filteredRecords.map(r => r.user_email))];
+    // Get ALL users from allUsers list
+    const uniqueUsers = allUsers.map(u => u.email);
     
     // Table setup
     let y = 45;
@@ -331,7 +331,7 @@ export default function AttendancePage() {
       // Daily attendance
       allDaysInMonth.forEach(day => {
         const dayStr = format(day, 'yyyy-MM-dd');
-        const record = filteredRecords.find(r => r.user_email === userEmail && r.date === dayStr);
+        const record = allRecords.find(r => r.user_email === userEmail && r.date === dayStr);
         
         if (record && record.total_hours) {
           doc.text(record.total_hours.toFixed(1), x, y);
