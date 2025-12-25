@@ -33,6 +33,10 @@ import AttendanceDashboard from '@/components/attendance/AttendanceDashboard';
 import AttendanceTrendChart from '@/components/attendance/AttendanceTrendChart';
 import AdvancedFilterPanel from '@/components/filters/AdvancedFilterPanel';
 import FilterChips from '@/components/filters/FilterChips';
+import MemberAttendanceSummary from '@/components/attendance/MemberAttendanceSummary';
+import WorkHoursBreakdown from '@/components/attendance/WorkHoursBreakdown';
+import AttendanceInsights from '@/components/attendance/AttendanceInsights';
+import RecentAttendanceHistory from '@/components/attendance/RecentAttendanceHistory';
 
 const statusConfig = {
   present: { label: 'Present', color: 'bg-green-100 text-green-700 border-green-200' },
@@ -455,16 +459,50 @@ export default function AttendancePage() {
         </div>
       )}
 
+      {/* Member-specific Summary */}
+      {!isAdmin && (
+        <div className="mb-6">
+          <MemberAttendanceSummary 
+            records={filteredRecords}
+            selectedMonth={selectedMonth}
+          />
+        </div>
+      )}
+
       {/* Stats */}
-      <div className="mb-6">
-        <AttendanceStats 
-          records={filteredRecords}
-          selectedMonth={selectedMonth}
-          isAdmin={isAdmin}
-          allUsers={allUsers}
-          selectedUser={selectedUser}
-        />
-      </div>
+      {isAdmin && (
+        <div className="mb-6">
+          <AttendanceStats 
+            records={filteredRecords}
+            selectedMonth={selectedMonth}
+            isAdmin={isAdmin}
+            allUsers={allUsers}
+            selectedUser={selectedUser}
+          />
+        </div>
+      )}
+
+      {/* Member Analytics */}
+      {!isAdmin && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+          <WorkHoursBreakdown 
+            records={filteredRecords}
+            selectedMonth={selectedMonth}
+          />
+          <AttendanceInsights 
+            records={filteredRecords}
+            selectedMonth={selectedMonth}
+            todayRecord={todayRecord}
+          />
+        </div>
+      )}
+
+      {/* Recent History for Members */}
+      {!isAdmin && (
+        <div className="mb-6">
+          <RecentAttendanceHistory records={filteredRecords} />
+        </div>
+      )}
 
       {/* Trend Charts (Admin Only) */}
       {isAdmin && (
