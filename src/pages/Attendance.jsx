@@ -433,74 +433,86 @@ export default function AttendancePage() {
   };
 
   return (
-    <div className="p-6 lg:p-8 max-w-[1800px] mx-auto">
-      {/* Header */}
-      <div className="mb-8">
-        <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 mb-6">
-          <div>
-            <h1 className="text-3xl font-bold text-slate-900 flex items-center gap-3">
-              <UserCheck className="w-8 h-8 text-indigo-600" />
-              Attendance Management
-            </h1>
-            <p className="text-slate-500 mt-1">Track and manage team attendance</p>
+    <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-purple-50 to-pink-50">
+      {/* Hero Section with Gradient */}
+      <div className="relative overflow-hidden bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 text-white">
+        <div className="absolute inset-0 bg-black/10"></div>
+        <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGRlZnM+PHBhdHRlcm4gaWQ9ImdyaWQiIHdpZHRoPSI2MCIgaGVpZ2h0PSI2MCIgcGF0dGVyblVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+PHBhdGggZD0iTSAxMCAwIEwgMCAwIDAgMTAiIGZpbGw9Im5vbmUiIHN0cm9rZT0id2hpdGUiIHN0cm9rZS1vcGFjaXR5PSIwLjEiIHN0cm9rZS13aWR0aD0iMSIvPjwvcGF0dGVybj48L2RlZnM+PHJlY3Qgd2lkdGg9IjEwMCUiIGhlaWdodD0iMTAwJSIgZmlsbD0idXJsKCNncmlkKSIvPjwvc3ZnPg==')] opacity-20"></div>
+        
+        <div className="relative max-w-[1800px] mx-auto px-6 lg:px-8 py-8 lg:py-12">
+          <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
+            <div>
+              <div className="flex items-center gap-3 mb-3">
+                <div className="p-3 bg-white/20 backdrop-blur-lg rounded-2xl">
+                  <UserCheck className="w-8 h-8" />
+                </div>
+                <div>
+                  <h1 className="text-3xl lg:text-4xl font-bold">Attendance Hub</h1>
+                  <p className="text-white/80 mt-1">Track, manage, and analyze team presence</p>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3">
+              {isAdmin && (
+                <>
+                  <Select value={selectedUser} onValueChange={setSelectedUser}>
+                    <SelectTrigger className="w-[200px] bg-white/20 backdrop-blur-lg border-white/30 text-white">
+                      <SelectValue placeholder="All Users" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Users</SelectItem>
+                      {allUsers.map(u => (
+                        <SelectItem key={u.email} value={u.email}>
+                          {u.full_name || u.email}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Button variant="outline" onClick={() => setShowAdvancedFilter(true)} className="bg-white/20 backdrop-blur-lg border-white/30 text-white hover:bg-white/30">
+                    <Filter className="w-4 h-4 mr-2" />
+                    Filters
+                  </Button>
+                  <Button variant="outline" onClick={handleExportCSV} className="bg-white/20 backdrop-blur-lg border-white/30 text-white hover:bg-white/30">
+                    <Download className="w-4 h-4 mr-2" />
+                    CSV
+                  </Button>
+                  <Button variant="outline" onClick={handleExportPDF} className="bg-white/20 backdrop-blur-lg border-white/30 text-white hover:bg-white/30">
+                    <FileText className="w-4 h-4 mr-2" />
+                    PDF
+                  </Button>
+                  <Link to={createPageUrl('AttendanceRules')}>
+                    <Button variant="outline" className="bg-white/20 backdrop-blur-lg border-white/30 text-white hover:bg-white/30">
+                      <Settings className="w-4 h-4 mr-2" />
+                      Rules
+                    </Button>
+                  </Link>
+                </>
+              )}
+              <Button onClick={() => handleMarkAttendance(new Date())} className="bg-white text-indigo-600 hover:bg-white/90 shadow-lg">
+                <Clock className="w-4 h-4 mr-2" />
+                Mark Attendance
+              </Button>
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
-            {isAdmin && (
-              <>
-                <Select value={selectedUser} onValueChange={setSelectedUser}>
-                  <SelectTrigger className="w-[200px]">
-                    <SelectValue placeholder="All Users" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All Users</SelectItem>
-                    {allUsers.map(u => (
-                      <SelectItem key={u.email} value={u.email}>
-                        {u.full_name || u.email}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <Button variant="outline" onClick={() => setShowAdvancedFilter(true)}>
-                  <Filter className="w-4 h-4 mr-2" />
-                  Filters
-                </Button>
-                <Button variant="outline" onClick={handleExportCSV}>
-                  <Download className="w-4 h-4 mr-2" />
-                  CSV
-                </Button>
-                <Button variant="outline" onClick={handleExportPDF}>
-                  <FileText className="w-4 h-4 mr-2" />
-                  PDF
-                </Button>
-                <Link to={createPageUrl('AttendanceRules')}>
-                  <Button variant="outline">
-                    <Settings className="w-4 h-4 mr-2" />
-                    Rules
-                  </Button>
-                </Link>
-              </>
-            )}
-            <Button onClick={() => handleMarkAttendance(new Date())}>
-              <Clock className="w-4 h-4 mr-2" />
-              Mark Attendance
+          {/* Month Navigation - Glassmorphism Style */}
+          <div className="mt-6 flex items-center justify-between bg-white/20 backdrop-blur-lg rounded-2xl border border-white/30 p-4 shadow-xl">
+            <Button variant="ghost" onClick={() => handleMonthChange(-1)} className="text-white hover:bg-white/20">
+              <ChevronLeft className="w-5 h-5" />
+            </Button>
+            <h2 className="text-xl lg:text-2xl font-bold">
+              {format(selectedMonth, 'MMMM yyyy')}
+            </h2>
+            <Button variant="ghost" onClick={() => handleMonthChange(1)} className="text-white hover:bg-white/20">
+              <ChevronRight className="w-5 h-5" />
             </Button>
           </div>
         </div>
-
-        {/* Month Navigation */}
-        <div className="flex items-center justify-between bg-white rounded-xl border border-slate-200 p-4">
-          <Button variant="ghost" onClick={() => handleMonthChange(-1)}>
-            <ChevronLeft className="w-5 h-5" />
-          </Button>
-          <h2 className="text-xl font-semibold text-slate-900">
-            {format(selectedMonth, 'MMMM yyyy')}
-          </h2>
-          <Button variant="ghost" onClick={() => handleMonthChange(1)}>
-            <ChevronRight className="w-5 h-5" />
-          </Button>
-        </div>
       </div>
+
+      {/* Main Content */}
+      <div className="max-w-[1800px] mx-auto px-6 lg:px-8 py-8 -mt-8 relative z-10">
 
       {/* Filter Chips */}
       {Object.keys(advancedFilters).length > 0 && (
