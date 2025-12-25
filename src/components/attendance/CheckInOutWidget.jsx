@@ -342,17 +342,17 @@ export default function CheckInOutWidget({ user, todayRecord, onUpdate }) {
           </div>
         )}
 
-        {/* Action Buttons */}
-        <div className="flex gap-3">
+        {/* Action Buttons - Modern Style */}
+        <div className="flex gap-4">
           <Button
             onClick={() => checkInMutation.mutate()}
             disabled={!canCheckIn || checkInMutation.isPending || gettingLocation}
             className={cn(
-              "flex-1",
-              canCheckIn && "bg-green-600 hover:bg-green-700"
+              "flex-1 h-14 rounded-2xl font-semibold shadow-lg transition-all",
+              canCheckIn && "bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 hover:shadow-xl hover:scale-105"
             )}
           >
-            <LogIn className="w-4 h-4 mr-2" />
+            <LogIn className="w-5 h-5 mr-2" />
             {gettingLocation ? 'Getting Location...' : 'Check In'}
           </Button>
 
@@ -360,11 +360,11 @@ export default function CheckInOutWidget({ user, todayRecord, onUpdate }) {
             onClick={() => checkOutMutation.mutate()}
             disabled={!canCheckOut || checkOutMutation.isPending}
             className={cn(
-              "flex-1",
-              canCheckOut && "bg-red-600 hover:bg-red-700"
+              "flex-1 h-14 rounded-2xl font-semibold shadow-lg transition-all",
+              canCheckOut && "bg-gradient-to-r from-red-500 to-orange-600 hover:from-red-600 hover:to-orange-700 hover:shadow-xl hover:scale-105"
             )}
           >
-            <LogOut className="w-4 h-4 mr-2" />
+            <LogOut className="w-5 h-5 mr-2" />
             Check Out
           </Button>
         </div>
