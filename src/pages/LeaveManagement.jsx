@@ -3,8 +3,10 @@ import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { Calendar, Plus, Clock, CheckCircle2, XCircle } from 'lucide-react';
+import { Calendar, Plus, Clock, CheckCircle2, XCircle, Settings } from 'lucide-react';
 import { toast } from 'sonner';
+import { Link } from 'react-router-dom';
+import { createPageUrl } from '@/utils';
 import LeaveRequestForm from '@/components/leave/LeaveRequestForm';
 import LeaveBalanceWidget from '@/components/leave/LeaveBalanceWidget';
 import MyLeaveRequests from '@/components/leave/MyLeaveRequests';
@@ -13,6 +15,7 @@ import LeaveCalendar from '@/components/leave/LeaveCalendar';
 export default function LeaveManagementPage() {
   const [user, setUser] = useState(null);
   const [showRequestForm, setShowRequestForm] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
   const queryClient = useQueryClient();
 
   useEffect(() => {
@@ -26,6 +29,20 @@ export default function LeaveManagementPage() {
     };
     fetchUser();
   }, []);
+
+  const { data: departments = [] } = useQuery({
+    queryKey: ['departments'],
+    queryFn: () => base44.entities.Department.list(),
+    enabled: !!user,
+  });
+
+  useEffect(() => {
+    if (user && departments.length > 0) {
+      const hrDept = departments.find(d => d.name?.toLowerCase().includes('hr'));
+      const isHR = user.department_id && hrDept && user.department_id === hrDept.id;
+      setIsAdmin(user.role === 'admin' || isHR);
+    }
+  }, [user, departments]);
 
   const { data: leaveTypes = [] } = useQuery({
     queryKey: ['leave-types'],
@@ -77,10 +94,28 @@ export default function LeaveManagementPage() {
             <p className="text-slate-500 mt-1">Request and track your leaves</p>
           </div>
 
-          <Button onClick={() => setShowRequestForm(true)} size="lg">
-            <Plus className="w-4 h-4 mr-2" />
-            Request Leave
-          </Button>
+          <div className="flex gap-3">
+            {isAdmin && (
+              <Link to={createPageUrl('LeaveApprovals')}>
+                <Button variant="outline" size="lg">
+                  <CheckCircle2 className="w-4 h-4 mr-2" />
+                  Approvals
+                </Button>
+              </Link>
+            )}
+            {isAdmin && (
+              <Link to={createPageUrl('LeaveSettings')}>
+                <Button variant="outline" size="lg">
+                  <Settings className="w-4 h-4 mr-2" />
+                  Settings
+                </Button>
+              </Link>
+            )}
+            <Button onClick={() => setShowRequestForm(true)} size="lg">
+              <Plus className="w-4 h-4 mr-2" />
+              Request Leave
+            </Button>
+          </div>
         </div>
       </div>
 
