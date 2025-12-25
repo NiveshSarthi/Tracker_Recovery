@@ -326,12 +326,18 @@ export default function CheckInOutWidget({ user, todayRecord, onUpdate }) {
           </div>
         )}
 
-        {/* Total Hours */}
+        {/* Total Hours - Highlight Card */}
         {todayRecord?.total_hours && (
-          <div className="p-3 bg-indigo-50 rounded-lg border border-indigo-100">
-            <div className="text-xs text-indigo-600 mb-1">Total Working Hours</div>
-            <div className="text-2xl font-bold text-indigo-900">
-              {todayRecord.total_hours}h
+          <div className="p-6 bg-gradient-to-br from-amber-50 to-yellow-50 rounded-2xl border-2 border-amber-200 shadow-lg relative overflow-hidden">
+            <div className="absolute top-0 right-0 w-24 h-24 bg-amber-200/30 rounded-full -mr-12 -mt-12"></div>
+            <div className="relative">
+              <div className="flex items-center gap-2 mb-2">
+                <Clock className="w-5 h-5 text-amber-600" />
+                <div className="text-sm font-semibold text-amber-700">Total Working Hours</div>
+              </div>
+              <div className="text-4xl font-bold text-amber-900">
+                {todayRecord.total_hours}<span className="text-2xl">h</span>
+              </div>
             </div>
           </div>
         )}
