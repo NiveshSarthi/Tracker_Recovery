@@ -275,7 +275,7 @@ export default function AttendancePage() {
   };
 
   const handleExportPDF = () => {
-    const doc = new jsPDF();
+    const doc = new jsPDF('landscape');
     
     // Title
     doc.setFontSize(18);
@@ -285,62 +285,69 @@ export default function AttendancePage() {
     doc.setFontSize(10);
     doc.text(`Period: ${format(selectedMonth, 'MMMM yyyy')}`, 14, 28);
     doc.text(`Generated: ${format(new Date(), 'MMM dd, yyyy hh:mm a')}`, 14, 34);
-    doc.text(`Total Records: ${filteredRecords.length}`, 14, 40);
+    
+    // Get all days in month
+    const monthStart = startOfMonth(selectedMonth);
+    const monthEnd = endOfMonth(selectedMonth);
+    const allDaysInMonth = eachDayOfInterval({ start: monthStart, end: monthEnd });
+    
+    // Get unique users
+    const uniqueUsers = [...new Set(filteredRecords.map(r => r.user_email))];
     
     // Table setup
-    let y = 50;
-    doc.setFontSize(9);
+    let y = 45;
+    doc.setFontSize(7);
     doc.setFont(undefined, 'bold');
     
-    // Headers
-    const headers = ['Date', 'Employee', 'Status', 'Check In', 'Check Out', 'Hours'];
-    const colWidths = [25, 45, 25, 22, 22, 18];
+    // Headers - Name + all dates
     let x = 14;
+    doc.text('Employee', x, y);
+    x += 50;
     
-    headers.forEach((header, i) => {
-      doc.text(header, x, y);
-      x += colWidths[i];
+    allDaysInMonth.forEach(day => {
+      doc.text(format(day, 'dd'), x, y);
+      x += 8;
     });
     
-    y += 7;
+    y += 5;
     doc.setFont(undefined, 'normal');
-    doc.setFontSize(8);
+    doc.setFontSize(6);
     
     // Data rows
-    filteredRecords.slice(0, 60).forEach(record => {
-      if (y > 275) {
-        doc.addPage();
+    uniqueUsers.slice(0, 15).forEach(userEmail => {
+      if (y > 185) {
+        doc.addPage('landscape');
         y = 20;
       }
       
-      x = 14;
-      const userName = allUsers.find(u => u.email === record.user_email)?.full_name || record.user_email;
-      const rowData = [
-        record.date ? format(new Date(record.date), 'MMM dd') : '-',
-        userName.substring(0, 20),
-        record.status?.replace('_', ' ').substring(0, 10) || '-',
-        record.check_in_time && !isNaN(new Date(record.check_in_time)) 
-          ? format(new Date(record.check_in_time), 'HH:mm') 
-          : '-',
-        record.check_out_time && !isNaN(new Date(record.check_out_time))
-          ? format(new Date(record.check_out_time), 'HH:mm')
-          : '-',
-        record.total_hours ? record.total_hours.toFixed(1) + 'h' : '-'
-      ];
+      const user = allUsers.find(u => u.email === userEmail);
+      const userName = user?.full_name || userEmail;
       
-      rowData.forEach((cell, i) => {
-        doc.text(String(cell), x, y);
-        x += colWidths[i];
+      x = 14;
+      doc.text(userName.substring(0, 25), x, y);
+      x += 50;
+      
+      // Daily attendance
+      allDaysInMonth.forEach(day => {
+        const dayStr = format(day, 'yyyy-MM-dd');
+        const record = filteredRecords.find(r => r.user_email === userEmail && r.date === dayStr);
+        
+        if (record && record.total_hours) {
+          doc.text(record.total_hours.toFixed(1), x, y);
+        } else {
+          doc.text('-', x, y);
+        }
+        x += 8;
       });
       
-      y += 6;
+      y += 5;
     });
     
-    // Footer note
-    if (filteredRecords.length > 60) {
-      doc.setFontSize(8);
+    // Footer
+    if (uniqueUsers.length > 15) {
+      doc.setFontSize(7);
       doc.setTextColor(100);
-      doc.text(`Showing first 60 of ${filteredRecords.length} records`, 14, y + 10);
+      doc.text(`Showing first 15 of ${uniqueUsers.length} employees`, 14, y + 5);
     }
     
     doc.save(`attendance-${format(selectedMonth, 'yyyy-MM')}.pdf`);
