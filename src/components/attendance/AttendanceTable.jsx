@@ -66,14 +66,18 @@ export default function AttendanceTable({ records, users, isAdmin, currentUserEm
                     </Badge>
                   </TableCell>
                   <TableCell>
-                    {record.check_in_time && !isNaN(new Date(record.check_in_time))
-                      ? format(new Date(record.check_in_time), 'hh:mm a')
-                      : '-'}
+                    {record.check_in_time ? (
+                      (record.check_in_time.includes('T') || record.check_in_time.includes('Z'))
+                        ? format(new Date(record.check_in_time), 'hh:mm a')
+                        : record.check_in_time
+                    ) : '-'}
                   </TableCell>
                   <TableCell>
-                    {record.check_out_time && !isNaN(new Date(record.check_out_time))
-                      ? format(new Date(record.check_out_time), 'hh:mm a')
-                      : '-'}
+                    {record.check_out_time ? (
+                      (record.check_out_time.includes('T') || record.check_out_time.includes('Z'))
+                        ? format(new Date(record.check_out_time), 'hh:mm a')
+                        : record.check_out_time
+                    ) : '-'}
                   </TableCell>
                   <TableCell className="max-w-xs truncate">
                     {record.notes || '-'}
