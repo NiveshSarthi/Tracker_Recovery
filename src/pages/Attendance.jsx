@@ -357,16 +357,14 @@ export default function AttendancePage() {
         </div>
       )}
 
-      {/* Check-In/Out Widget for Regular Users */}
-      {!isAdmin && (
-        <div className="mb-6">
-          <CheckInOutWidget 
-            user={user}
-            todayRecord={todayRecord}
-            onUpdate={() => queryClient.invalidateQueries(['today-attendance'])}
-          />
-        </div>
-      )}
+      {/* Check-In/Out Widget for All Users */}
+      <div className="mb-6">
+        <CheckInOutWidget 
+          user={user}
+          todayRecord={todayRecord}
+          onUpdate={() => queryClient.invalidateQueries(['today-attendance'])}
+        />
+      </div>
 
       {/* Admin Dashboard */}
       {isAdmin && (
