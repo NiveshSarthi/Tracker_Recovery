@@ -47,6 +47,16 @@ export default function LeaveRequestForm({ isOpen, onClose, leaveTypes, balances
         });
       }
 
+      // Send notifications
+      try {
+        await base44.functions.invoke('sendLeaveNotifications', {
+          leaveRequestId: request.id,
+          action: 'request'
+        });
+      } catch (e) {
+        console.error('Failed to send notifications:', e);
+      }
+
       return request;
     },
     onSuccess: () => {
