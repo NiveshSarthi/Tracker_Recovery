@@ -13,7 +13,7 @@ const statusConfig = {
   casual_leave: { label: 'CL', color: 'bg-indigo-500 text-white' }
 };
 
-export default function AttendanceCalendar({ selectedMonth, records, onMarkAttendance, isAdmin, currentUserEmail }) {
+export default function AttendanceCalendar({ selectedMonth, records, onMarkAttendance, isAdmin, currentUserEmail, approvedLeaves = [] }) {
   const monthStart = startOfMonth(selectedMonth);
   const monthEnd = endOfMonth(selectedMonth);
   const calendarStart = startOfWeek(monthStart);
@@ -23,6 +23,16 @@ export default function AttendanceCalendar({ selectedMonth, records, onMarkAtten
 
   const getRecordsForDay = (day) => {
     return records.filter(record => isSameDay(new Date(record.date), day));
+  };
+
+  const getLeavesForDay = (day) => {
+    const dayStr = format(day, 'yyyy-MM-dd');
+    return approvedLeaves.filter(leave => {
+      const start = new Date(leave.start_date);
+      const end = new Date(leave.end_date);
+      const current = new Date(dayStr);
+      return current >= start && current <= end;
+    });
   };
 
   const weekDays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -82,6 +92,18 @@ export default function AttendanceCalendar({ selectedMonth, records, onMarkAtten
                     </div>
                   );
                 })}
+                {getLeavesForDay(day).map(leave => (
+                  <div key={leave.id} className="text-xs">
+                    <Badge className="text-[10px] px-2 py-0.5 rounded-full shadow-sm bg-purple-500 text-white">
+                      🏖️ Leave
+                    </Badge>
+                    {isAdmin && (
+                      <div className="text-[9px] text-slate-500 truncate mt-1 font-medium">
+                        {leave.user_email?.split('@')[0]}
+                      </div>
+                    )}
+                  </div>
+                ))}
               </div>
             </div>
           );

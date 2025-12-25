@@ -160,6 +160,19 @@ export default function AttendancePage() {
     refetchInterval: 60000,
   });
 
+  const { data: approvedLeaves = [] } = useQuery({
+    queryKey: ['approved-leaves', format(selectedMonth, 'yyyy-MM')],
+    queryFn: async () => {
+      const start = format(startOfMonth(selectedMonth), 'yyyy-MM-dd');
+      const end = format(endOfMonth(selectedMonth), 'yyyy-MM-dd');
+      return await base44.entities.LeaveRequest.filter({
+        status: 'approved',
+        start_date: { $lte: end },
+        end_date: { $gte: start }
+      });
+    },
+  });
+
   const { data: todayAllRecords = [] } = useQuery({
     queryKey: ['today-all-attendance', format(new Date(), 'yyyy-MM-dd')],
     queryFn: async () => {
@@ -757,6 +770,7 @@ export default function AttendancePage() {
                 onMarkAttendance={handleMarkAttendance}
                 isAdmin={isAdmin}
                 currentUserEmail={user?.email}
+                approvedLeaves={approvedLeaves}
               />
             </TabsContent>
 
