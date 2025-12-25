@@ -20,9 +20,12 @@ import {
   AlertCircle,
   BarChart3,
   Filter,
-  FileText
+  FileText,
+  Settings
 } from 'lucide-react';
 import { jsPDF } from 'jspdf';
+import { Link } from 'react-router-dom';
+import { createPageUrl } from '@/utils';
 import { toast } from 'sonner';
 import AttendanceCalendar from '@/components/attendance/AttendanceCalendar';
 import MarkAttendanceDialog from '@/components/attendance/MarkAttendanceDialog';
@@ -377,7 +380,7 @@ export default function AttendancePage() {
             <p className="text-slate-500 mt-1">Track and manage team attendance</p>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             {isAdmin && (
               <>
                 <Select value={selectedUser} onValueChange={setSelectedUser}>
@@ -405,6 +408,12 @@ export default function AttendancePage() {
                   <FileText className="w-4 h-4 mr-2" />
                   PDF
                 </Button>
+                <Link to={createPageUrl('AttendanceRules')}>
+                  <Button variant="outline">
+                    <Settings className="w-4 h-4 mr-2" />
+                    Rules
+                  </Button>
+                </Link>
               </>
             )}
             <Button onClick={() => handleMarkAttendance(new Date())}>
