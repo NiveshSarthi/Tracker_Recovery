@@ -15,9 +15,12 @@ const statusConfig = {
 };
 
 export default function AttendanceTable({ records, users, isAdmin, currentUserEmail }) {
-  const sortedRecords = [...records].sort((a, b) => 
-    new Date(b.date).getTime() - new Date(a.date).getTime()
-  );
+  const sortedRecords = [...records].sort((a, b) => {
+    const dateA = new Date(a.date);
+    const dateB = new Date(b.date);
+    if (isNaN(dateA) || isNaN(dateB)) return 0;
+    return dateB.getTime() - dateA.getTime();
+  });
 
   const getUserName = (email) => {
     const user = users.find(u => u.email === email);
@@ -50,7 +53,9 @@ export default function AttendanceTable({ records, users, isAdmin, currentUserEm
               return (
                 <TableRow key={record.id}>
                   <TableCell className="font-medium">
-                    {format(parseISO(record.date), 'MMM dd, yyyy')}
+                    {record.date && !isNaN(new Date(record.date))
+                      ? format(parseISO(record.date), 'MMM dd, yyyy')
+                      : record.date || '-'}
                   </TableCell>
                   {isAdmin && (
                     <TableCell>{getUserName(record.user_email)}</TableCell>
@@ -60,8 +65,16 @@ export default function AttendanceTable({ records, users, isAdmin, currentUserEm
                       {config.label}
                     </Badge>
                   </TableCell>
-                  <TableCell>{record.check_in_time || '-'}</TableCell>
-                  <TableCell>{record.check_out_time || '-'}</TableCell>
+                  <TableCell>
+                    {record.check_in_time && !isNaN(new Date(record.check_in_time))
+                      ? format(new Date(record.check_in_time), 'hh:mm a')
+                      : '-'}
+                  </TableCell>
+                  <TableCell>
+                    {record.check_out_time && !isNaN(new Date(record.check_out_time))
+                      ? format(new Date(record.check_out_time), 'hh:mm a')
+                      : '-'}
+                  </TableCell>
                   <TableCell className="max-w-xs truncate">
                     {record.notes || '-'}
                   </TableCell>
