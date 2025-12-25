@@ -236,7 +236,7 @@ export default function AttendancePage() {
         
         if (!record) return '-';
         
-        // Return status code (P=Present, A=Absent, L=Leave, HD=Half Day, etc.)
+        // Return status code with working hours
         const statusCode = {
           present: 'P',
           absent: 'A',
@@ -248,7 +248,9 @@ export default function AttendancePage() {
           checked_in: 'CI',
           checked_out: 'CO'
         };
-        return statusCode[record.status] || record.status;
+        const status = statusCode[record.status] || record.status;
+        const hours = record.total_hours ? `${record.total_hours}h` : '-';
+        return `${status} (${hours})`;
       });
       
       return [userName, userEmail, ...dailyAttendance];
