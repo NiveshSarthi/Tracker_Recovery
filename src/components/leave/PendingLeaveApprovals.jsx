@@ -52,10 +52,23 @@ export default function PendingLeaveApprovals({ requests, leaveTypes, currentUse
           });
         }
       }
+
+      // Send notifications
+      try {
+        await base44.functions.invoke('sendLeaveNotifications', {
+          leaveRequestId: requestId,
+          action: status,
+          reviewerEmail: currentUser.email,
+          comments: comments
+        });
+      } catch (e) {
+        console.error('Failed to send notifications:', e);
+      }
     },
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries(['pending-leave-requests']);
       queryClient.invalidateQueries(['all-leave-requests']);
+      queryClient.invalidateQueries(['approved-leaves']);
       toast.success(`Leave ${variables.status} successfully`);
       setSelectedRequest(null);
       setReviewComments('');
