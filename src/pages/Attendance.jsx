@@ -276,90 +276,95 @@ export default function AttendancePage() {
   };
 
   const handleExportPDF = async () => {
-    const doc = new jsPDF('landscape');
-    
-    // Title
-    doc.setFontSize(18);
-    doc.text('Attendance Report', 14, 20);
-    
-    // Subtitle
-    doc.setFontSize(10);
-    doc.text(`Period: ${format(selectedMonth, 'MMMM yyyy')}`, 14, 28);
-    doc.text(`Generated: ${format(new Date(), 'MMM dd, yyyy hh:mm a')}`, 14, 34);
-    
-    // Get all days in month
-    const monthStart = startOfMonth(selectedMonth);
-    const monthEnd = endOfMonth(selectedMonth);
-    const allDaysInMonth = eachDayOfInterval({ start: monthStart, end: monthEnd });
-    
-    // Get ALL users from allUsers list
-    const uniqueUsers = allUsers.map(u => u.email);
-    
-    // Fetch all attendance records for the month (not filtered)
-    const allMonthRecords = await base44.entities.Attendance.filter({
-      date: { 
-        $gte: format(monthStart, 'yyyy-MM-dd'), 
-        $lte: format(monthEnd, 'yyyy-MM-dd') 
-      }
-    });
-    
-    // Table setup
-    let y = 45;
-    doc.setFontSize(7);
-    doc.setFont(undefined, 'bold');
-    
-    // Headers - Name + all dates
-    let x = 14;
-    doc.text('Employee', x, y);
-    x += 50;
-    
-    allDaysInMonth.forEach(day => {
-      doc.text(format(day, 'dd'), x, y);
-      x += 8;
-    });
-    
-    y += 5;
-    doc.setFont(undefined, 'normal');
-    doc.setFontSize(6);
-    
-    uniqueUsers.slice(0, 15).forEach(userEmail => {
-      if (y > 185) {
-        doc.addPage('landscape');
-        y = 20;
-      }
+    try {
+      const doc = new jsPDF('landscape');
       
-      const user = allUsers.find(u => u.email === userEmail);
-      const userName = user?.full_name || userEmail;
+      // Title
+      doc.setFontSize(18);
+      doc.text('Attendance Report', 14, 20);
       
-      x = 14;
-      doc.text(userName.substring(0, 25), x, y);
+      // Subtitle
+      doc.setFontSize(10);
+      doc.text(`Period: ${format(selectedMonth, 'MMMM yyyy')}`, 14, 28);
+      doc.text(`Generated: ${format(new Date(), 'MMM dd, yyyy hh:mm a')}`, 14, 34);
+      
+      // Get all days in month
+      const pdfMonthStart = startOfMonth(selectedMonth);
+      const pdfMonthEnd = endOfMonth(selectedMonth);
+      const allDaysInMonth = eachDayOfInterval({ start: pdfMonthStart, end: pdfMonthEnd });
+      
+      // Get ALL users from allUsers list
+      const uniqueUsers = allUsers.map(u => u.email);
+      
+      // Fetch all attendance records for the month (not filtered)
+      const allMonthRecords = await base44.entities.Attendance.filter({
+        date: { 
+          $gte: format(pdfMonthStart, 'yyyy-MM-dd'), 
+          $lte: format(pdfMonthEnd, 'yyyy-MM-dd') 
+        }
+      });
+      
+      // Table setup
+      let y = 45;
+      doc.setFontSize(7);
+      doc.setFont(undefined, 'bold');
+      
+      // Headers - Name + all dates
+      let x = 14;
+      doc.text('Employee', x, y);
       x += 50;
       
-      // Daily attendance
       allDaysInMonth.forEach(day => {
-        const dayStr = format(day, 'yyyy-MM-dd');
-        const record = allMonthRecords.find(r => r.user_email === userEmail && r.date === dayStr);
-        
-        if (record && record.total_hours) {
-          doc.text(record.total_hours.toFixed(1) + 'h', x, y);
-        } else {
-          doc.text('-', x, y);
-        }
+        doc.text(format(day, 'dd'), x, y);
         x += 8;
       });
       
       y += 5;
-    });
-    
-    // Footer
-    if (uniqueUsers.length > 15) {
-      doc.setFontSize(7);
-      doc.setTextColor(100);
-      doc.text(`Showing first 15 of ${uniqueUsers.length} employees`, 14, y + 5);
+      doc.setFont(undefined, 'normal');
+      doc.setFontSize(6);
+      
+      uniqueUsers.slice(0, 15).forEach(userEmail => {
+        if (y > 185) {
+          doc.addPage('landscape');
+          y = 20;
+        }
+        
+        const userObj = allUsers.find(u => u.email === userEmail);
+        const userName = userObj?.full_name || userEmail;
+        
+        x = 14;
+        doc.text(userName.substring(0, 25), x, y);
+        x += 50;
+        
+        // Daily attendance
+        allDaysInMonth.forEach(day => {
+          const dayStr = format(day, 'yyyy-MM-dd');
+          const record = allMonthRecords.find(r => r.user_email === userEmail && r.date === dayStr);
+          
+          if (record && record.total_hours) {
+            doc.text(record.total_hours.toFixed(1) + 'h', x, y);
+          } else {
+            doc.text('-', x, y);
+          }
+          x += 8;
+        });
+        
+        y += 5;
+      });
+      
+      // Footer
+      if (uniqueUsers.length > 15) {
+        doc.setFontSize(7);
+        doc.setTextColor(100);
+        doc.text(`Showing first 15 of ${uniqueUsers.length} employees`, 14, y + 5);
+      }
+      
+      doc.save(`attendance-${format(selectedMonth, 'yyyy-MM')}.pdf`);
+      toast.success('Attendance exported to PDF');
+    } catch (error) {
+      console.error('PDF export error:', error);
+      toast.error('Failed to export PDF: ' + error.message);
     }
-    
-    doc.save(`attendance-${format(selectedMonth, 'yyyy-MM')}.pdf`);
-    toast.success('Attendance exported to PDF');
   };
 
   const handleRemoveFilter = (field) => {
