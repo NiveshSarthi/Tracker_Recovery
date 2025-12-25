@@ -680,7 +680,7 @@ export default function AttendancePage() {
           </Tabs>
         </div>
       </div>
-
+      
       {/* Mark Attendance Dialog */}
       <MarkAttendanceDialog
         isOpen={markDialogOpen}
