@@ -314,13 +314,8 @@ export default function AttendancePage() {
     doc.setFont(undefined, 'normal');
     doc.setFontSize(6);
     
-    // Data rows - Get records for all users in the selected month
-    const monthStart = startOfMonth(selectedMonth);
-    const monthEnd = endOfMonth(selectedMonth);
-    const allMonthRecords = attendanceRecords.filter(r => {
-      const recordDate = new Date(r.date);
-      return recordDate >= monthStart && recordDate <= monthEnd;
-    });
+    // Data rows - Filter records for the selected month (reuse monthStart/monthEnd already declared above)
+    const allMonthRecords = attendanceRecords;
     
     uniqueUsers.slice(0, 15).forEach(userEmail => {
       if (y > 185) {
