@@ -288,35 +288,39 @@ export default function CheckInOutWidget({ user, todayRecord, onUpdate }) {
           </div>
         </div>
 
-        {/* Check-in/out Times */}
+        {/* Check-in/out Times - Modern Cards */}
         {todayRecord && (
-          <div className="grid grid-cols-2 gap-3">
-            <div className="p-3 bg-white rounded-lg border">
-              <div className="text-xs text-slate-500 mb-1">Check In</div>
-              <div className="text-sm font-semibold text-slate-900">
+          <div className="grid grid-cols-2 gap-4">
+            <div className="p-4 bg-gradient-to-br from-green-50 to-emerald-50 rounded-2xl border border-green-200 shadow-sm">
+              <div className="flex items-center gap-2 mb-2">
+                <LogIn className="w-4 h-4 text-green-600" />
+                <div className="text-xs font-semibold text-green-700">Check In</div>
+              </div>
+              <div className="text-xl font-bold text-green-900">
                 {todayRecord.check_in_time ? (
-                  // Handle both ISO timestamps and simple time strings
                   todayRecord.check_in_time.includes('T') || todayRecord.check_in_time.includes('Z')
                     ? format(new Date(todayRecord.check_in_time), 'hh:mm a')
                     : todayRecord.check_in_time
                 ) : '-'}
               </div>
               {todayRecord.is_late && (
-                <Badge variant="destructive" className="mt-1 text-[10px]">Late</Badge>
+                <Badge variant="destructive" className="mt-2 text-[10px]">⚠️ Late</Badge>
               )}
             </div>
-            <div className="p-3 bg-white rounded-lg border">
-              <div className="text-xs text-slate-500 mb-1">Check Out</div>
-              <div className="text-sm font-semibold text-slate-900">
+            <div className="p-4 bg-gradient-to-br from-red-50 to-orange-50 rounded-2xl border border-red-200 shadow-sm">
+              <div className="flex items-center gap-2 mb-2">
+                <LogOut className="w-4 h-4 text-red-600" />
+                <div className="text-xs font-semibold text-red-700">Check Out</div>
+              </div>
+              <div className="text-xl font-bold text-red-900">
                 {todayRecord.check_out_time ? (
-                  // Handle both ISO timestamps and simple time strings
                   todayRecord.check_out_time.includes('T') || todayRecord.check_out_time.includes('Z')
                     ? format(new Date(todayRecord.check_out_time), 'hh:mm a')
                     : todayRecord.check_out_time
                 ) : '-'}
               </div>
               {todayRecord.is_early_checkout && (
-                <Badge variant="warning" className="mt-1 text-[10px]">Early</Badge>
+                <Badge variant="warning" className="mt-2 text-[10px]">⚡ Early</Badge>
               )}
             </div>
           </div>
