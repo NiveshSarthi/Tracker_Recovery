@@ -33,6 +33,16 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import {
   Select,
   SelectContent,
   SelectItem,
@@ -53,6 +63,7 @@ export default function SprintBoard() {
   const [filterUser, setFilterUser] = useState('all');
   const [filterTags, setFilterTags] = useState([]);
   const [viewMode, setViewMode] = useState('kanban');
+  const [showCompleteDialog, setShowCompleteDialog] = useState(false);
 
   const { data: sprint, isLoading: sprintLoading } = useQuery({
     queryKey: ['sprint', sprintId],
@@ -155,6 +166,7 @@ export default function SprintBoard() {
       status: 'completed',
       velocity: completedPoints
     });
+    setShowCompleteDialog(false);
   };
 
   const handleTaskMove = (taskId, newStatus) => {
@@ -378,17 +390,19 @@ export default function SprintBoard() {
             )}
             {sprint.status === 'active' && (
               <Button 
-                onClick={handleCompleteSprint}
+                onClick={() => setShowCompleteDialog(true)}
                 variant="outline"
               >
                 <CheckCircle2 className="w-4 h-4 mr-2" />
                 Complete Sprint
               </Button>
             )}
-            <Button onClick={() => setShowAddTask(true)}>
-              <Plus className="w-4 h-4 mr-2" />
-              Add Tasks
-            </Button>
+            {sprint.status !== 'completed' && (
+              <Button onClick={() => setShowAddTask(true)}>
+                <Plus className="w-4 h-4 mr-2" />
+                Add Tasks
+              </Button>
+            )}
           </div>
         </div>
 
@@ -574,6 +588,29 @@ export default function SprintBoard() {
         users={users}
         departments={departments}
       />
+
+      {/* Complete Sprint Confirmation Dialog */}
+      <AlertDialog open={showCompleteDialog} onOpenChange={setShowCompleteDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Complete Sprint?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to complete this sprint? This action will mark the sprint as completed and calculate the final velocity based on completed story points.
+              {sprintTasks.filter(t => t.status !== 'done').length > 0 && (
+                <div className="mt-2 p-3 bg-amber-50 border border-amber-200 rounded-md text-amber-800">
+                  <strong>Note:</strong> There are {sprintTasks.filter(t => t.status !== 'done').length} incomplete task(s) in this sprint.
+                </div>
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleCompleteSprint}>
+              Complete Sprint
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
