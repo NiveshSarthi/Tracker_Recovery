@@ -258,24 +258,11 @@ export default function AttendancePage() {
     try {
       const doc = new jsPDF('landscape');
       
-      // Title
-      doc.setFontSize(18);
-      doc.text('Attendance Report', 14, 20);
-      
-      // Subtitle
-      doc.setFontSize(10);
-      doc.text(`Period: ${format(selectedMonth, 'MMMM yyyy')}`, 14, 28);
-      doc.text(`Generated: ${format(new Date(), 'MMM dd, yyyy hh:mm a')}`, 14, 34);
-      
-      // Get all days in month
+      // Fetch all attendance records for the month
       const pdfMonthStart = startOfMonth(selectedMonth);
       const pdfMonthEnd = endOfMonth(selectedMonth);
       const allDaysInMonth = eachDayOfInterval({ start: pdfMonthStart, end: pdfMonthEnd });
       
-      // Get ALL users from allUsers list
-      const uniqueUsers = allUsers.map(u => u.email);
-      
-      // Fetch all attendance records for the month (not filtered)
       const allMonthRecords = await base44.entities.Attendance.filter({
         date: { 
           $gte: format(pdfMonthStart, 'yyyy-MM-dd'), 
@@ -283,62 +270,259 @@ export default function AttendancePage() {
         }
       });
       
-      // Table setup
-      let y = 45;
-      doc.setFontSize(7);
+      // Calculate summary statistics
+      const totalEmployees = allUsers.length;
+      const totalWorkingDays = allDaysInMonth.length;
+      const totalAttendanceRecords = allMonthRecords.filter(r => r.status === 'checked_out' || r.status === 'present').length;
+      const averageAttendanceRate = ((totalAttendanceRecords / (totalEmployees * totalWorkingDays)) * 100).toFixed(1);
+      const totalHoursWorked = allMonthRecords.reduce((sum, r) => sum + (r.total_hours || 0), 0).toFixed(1);
+      const lateCheckIns = allMonthRecords.filter(r => r.is_late).length;
+      const earlyCheckouts = allMonthRecords.filter(r => r.is_early_checkout).length;
+      
+      // ===== COVER PAGE =====
+      // Gradient header background
+      doc.setFillColor(79, 70, 229); // Indigo
+      doc.rect(0, 0, 297, 50, 'F');
+      
+      doc.setFillColor(147, 51, 234); // Purple gradient
+      doc.rect(0, 0, 297, 45, 'F');
+      
+      // Title
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(32);
       doc.setFont(undefined, 'bold');
+      doc.text('ATTENDANCE REPORT', 148.5, 25, { align: 'center' });
       
-      // Headers - Name + all dates
-      let x = 14;
-      doc.text('Employee', x, y);
-      x += 50;
+      doc.setFontSize(14);
+      doc.setFont(undefined, 'normal');
+      doc.text(format(selectedMonth, 'MMMM yyyy'), 148.5, 35, { align: 'center' });
       
-      allDaysInMonth.forEach(day => {
-        doc.text(format(day, 'dd'), x, y);
-        x += 8;
+      // Summary Cards Section
+      doc.setTextColor(0, 0, 0);
+      doc.setFontSize(16);
+      doc.setFont(undefined, 'bold');
+      doc.text('SUMMARY OVERVIEW', 14, 65);
+      
+      // Card 1 - Total Employees
+      doc.setFillColor(239, 246, 255); // Blue background
+      doc.roundedRect(14, 72, 60, 35, 3, 3, 'F');
+      doc.setDrawColor(59, 130, 246);
+      doc.roundedRect(14, 72, 60, 35, 3, 3, 'S');
+      doc.setFontSize(10);
+      doc.setTextColor(59, 130, 246);
+      doc.text('Total Employees', 44, 80, { align: 'center' });
+      doc.setFontSize(24);
+      doc.setFont(undefined, 'bold');
+      doc.text(String(totalEmployees), 44, 95, { align: 'center' });
+      
+      // Card 2 - Attendance Rate
+      doc.setFillColor(240, 253, 244); // Green background
+      doc.roundedRect(80, 72, 60, 35, 3, 3, 'F');
+      doc.setDrawColor(34, 197, 94);
+      doc.roundedRect(80, 72, 60, 35, 3, 3, 'S');
+      doc.setFontSize(10);
+      doc.setTextColor(34, 197, 94);
+      doc.text('Attendance Rate', 110, 80, { align: 'center' });
+      doc.setFontSize(24);
+      doc.setFont(undefined, 'bold');
+      doc.text(`${averageAttendanceRate}%`, 110, 95, { align: 'center' });
+      
+      // Card 3 - Total Hours
+      doc.setFillColor(254, 243, 199); // Amber background
+      doc.roundedRect(146, 72, 60, 35, 3, 3, 'F');
+      doc.setDrawColor(245, 158, 11);
+      doc.roundedRect(146, 72, 60, 35, 3, 3, 'S');
+      doc.setFontSize(10);
+      doc.setTextColor(245, 158, 11);
+      doc.text('Total Hours', 176, 80, { align: 'center' });
+      doc.setFontSize(24);
+      doc.setFont(undefined, 'bold');
+      doc.text(`${totalHoursWorked}h`, 176, 95, { align: 'center' });
+      
+      // Card 4 - Late Check-ins
+      doc.setFillColor(254, 242, 242); // Red background
+      doc.roundedRect(212, 72, 60, 35, 3, 3, 'F');
+      doc.setDrawColor(239, 68, 68);
+      doc.roundedRect(212, 72, 60, 35, 3, 3, 'S');
+      doc.setFontSize(10);
+      doc.setTextColor(239, 68, 68);
+      doc.text('Late Check-ins', 242, 80, { align: 'center' });
+      doc.setFontSize(24);
+      doc.setFont(undefined, 'bold');
+      doc.text(String(lateCheckIns), 242, 95, { align: 'center' });
+      
+      // Legend Section
+      doc.setTextColor(0, 0, 0);
+      doc.setFontSize(12);
+      doc.setFont(undefined, 'bold');
+      doc.text('LEGEND', 14, 120);
+      
+      const legendY = 128;
+      const legendItems = [
+        { label: 'Present (P)', color: [34, 197, 94] },
+        { label: 'Absent (A)', color: [239, 68, 68] },
+        { label: 'Half Day (HD)', color: [234, 179, 8] },
+        { label: 'Leave (L)', color: [168, 85, 247] },
+        { label: 'WFH', color: [59, 130, 246] },
+        { label: 'Late ⚠️', color: [249, 115, 22] }
+      ];
+      
+      legendItems.forEach((item, index) => {
+        const x = 14 + (index * 45);
+        doc.setFillColor(...item.color);
+        doc.circle(x + 2, legendY - 1, 2, 'F');
+        doc.setFontSize(8);
+        doc.setTextColor(60, 60, 60);
+        doc.setFont(undefined, 'normal');
+        doc.text(item.label, x + 6, legendY);
       });
       
-      y += 5;
-      doc.setFont(undefined, 'normal');
-      doc.setFontSize(6);
+      // Footer
+      doc.setFontSize(8);
+      doc.setTextColor(120, 120, 120);
+      doc.text(`Generated: ${format(new Date(), 'MMM dd, yyyy hh:mm a')}`, 14, 195);
+      doc.text('Attendance Management System', 297 - 14, 195, { align: 'right' });
       
-      uniqueUsers.slice(0, 15).forEach(userEmail => {
+      // ===== DETAILED ATTENDANCE PAGES =====
+      doc.addPage('landscape');
+      
+      const uniqueUsers = allUsers.map(u => u.email);
+      let y = 20;
+      let pageNum = 2;
+      
+      // Page header with gradient
+      const drawPageHeader = () => {
+        doc.setFillColor(79, 70, 229);
+        doc.rect(0, 0, 297, 15, 'F');
+        doc.setTextColor(255, 255, 255);
+        doc.setFontSize(12);
+        doc.setFont(undefined, 'bold');
+        doc.text(`${format(selectedMonth, 'MMMM yyyy')} - Detailed Attendance`, 14, 10);
+        doc.setFontSize(8);
+        doc.text(`Page ${pageNum}`, 297 - 14, 10, { align: 'right' });
+      };
+      
+      drawPageHeader();
+      y = 25;
+      
+      // Table headers
+      doc.setFillColor(241, 245, 249); // Light gray background
+      doc.rect(14, y - 5, 270, 8, 'F');
+      doc.setFont(undefined, 'bold');
+      doc.setFontSize(8);
+      doc.setTextColor(51, 65, 85);
+      
+      let x = 16;
+      doc.text('Employee', x, y);
+      x += 55;
+      
+      // Date headers
+      allDaysInMonth.forEach(day => {
+        const dateText = format(day, 'dd');
+        doc.text(dateText, x, y);
+        x += 6.5;
+      });
+      
+      y += 8;
+      doc.setFont(undefined, 'normal');
+      
+      // Employee rows
+      uniqueUsers.forEach((userEmail, userIndex) => {
         if (y > 185) {
           doc.addPage('landscape');
-          y = 20;
+          pageNum++;
+          drawPageHeader();
+          y = 25;
+          
+          // Redraw headers
+          doc.setFillColor(241, 245, 249);
+          doc.rect(14, y - 5, 270, 8, 'F');
+          doc.setFont(undefined, 'bold');
+          doc.setFontSize(8);
+          doc.setTextColor(51, 65, 85);
+          
+          x = 16;
+          doc.text('Employee', x, y);
+          x += 55;
+          
+          allDaysInMonth.forEach(day => {
+            doc.text(format(day, 'dd'), x, y);
+            x += 6.5;
+          });
+          
+          y += 8;
+          doc.setFont(undefined, 'normal');
+        }
+        
+        // Alternate row colors
+        if (userIndex % 2 === 0) {
+          doc.setFillColor(248, 250, 252);
+          doc.rect(14, y - 5, 270, 7, 'F');
         }
         
         const userObj = allUsers.find(u => u.email === userEmail);
         const userName = userObj?.full_name || userEmail;
         
-        x = 14;
-        doc.text(userName.substring(0, 25), x, y);
-        x += 50;
+        doc.setTextColor(30, 41, 59);
+        doc.setFontSize(7);
+        x = 16;
+        doc.text(userName.substring(0, 28), x, y);
+        x += 55;
         
-        // Daily attendance
+        // Daily attendance with colors
         allDaysInMonth.forEach(day => {
           const dayStr = format(day, 'yyyy-MM-dd');
           const record = allMonthRecords.find(r => r.user_email === userEmail && r.date === dayStr);
           
-          if (record && record.total_hours) {
-            doc.text(record.total_hours.toFixed(1) + 'h', x, y);
+          if (record) {
+            // Color code based on status
+            if (record.status === 'present' || record.status === 'checked_out') {
+              doc.setTextColor(34, 197, 94); // Green
+            } else if (record.status === 'absent') {
+              doc.setTextColor(239, 68, 68); // Red
+            } else if (record.status === 'leave') {
+              doc.setTextColor(168, 85, 247); // Purple
+            } else if (record.status === 'work_from_home') {
+              doc.setTextColor(59, 130, 246); // Blue
+            } else if (record.status === 'half_day') {
+              doc.setTextColor(234, 179, 8); // Yellow
+            }
+            
+            if (record.is_late) {
+              doc.setTextColor(249, 115, 22); // Orange for late
+            }
+            
+            const statusCode = {
+              present: 'P',
+              checked_out: 'P',
+              absent: 'A',
+              half_day: 'HD',
+              leave: 'L',
+              work_from_home: 'W',
+              sick_leave: 'SL',
+              casual_leave: 'CL',
+              checked_in: 'CI'
+            };
+            
+            const displayText = statusCode[record.status] || '-';
+            doc.text(displayText, x - 1, y);
           } else {
-            doc.text('-', x, y);
+            doc.setTextColor(203, 213, 225); // Light gray for no data
+            doc.text('-', x - 1, y);
           }
-          x += 8;
+          x += 6.5;
         });
         
-        y += 5;
+        y += 7;
+        doc.setTextColor(0, 0, 0);
       });
       
-      // Footer
-      if (uniqueUsers.length > 15) {
-        doc.setFontSize(7);
-        doc.setTextColor(100);
-        doc.text(`Showing first 15 of ${uniqueUsers.length} employees`, 14, y + 5);
-      }
+      // Final footer
+      doc.setFontSize(7);
+      doc.setTextColor(120, 120, 120);
+      doc.text('End of Report', 148.5, y + 10, { align: 'center' });
       
-      doc.save(`attendance-${format(selectedMonth, 'yyyy-MM')}.pdf`);
+      doc.save(`attendance-report-${format(selectedMonth, 'yyyy-MM')}.pdf`);
       toast.success('Attendance exported to PDF');
     } catch (error) {
       console.error('PDF export error:', error);
