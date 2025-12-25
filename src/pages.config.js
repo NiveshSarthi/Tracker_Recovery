@@ -57,6 +57,7 @@ import Team from './pages/Team';
 import TeamCostRevenue from './pages/TeamCostRevenue';
 import TeamTasks from './pages/TeamTasks';
 import UserManagement from './pages/UserManagement';
+import Attendance from './pages/Attendance';
 import __Layout from './Layout.jsx';
 
 
@@ -120,6 +121,7 @@ export const PAGES = {
     "TeamCostRevenue": TeamCostRevenue,
     "TeamTasks": TeamTasks,
     "UserManagement": UserManagement,
+    "Attendance": Attendance,
 }
 
 export const pagesConfig = {
