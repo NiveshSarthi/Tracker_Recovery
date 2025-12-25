@@ -88,6 +88,7 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
     { name: 'Marketing Collateral', icon: Video, page: 'Marketing', marketingOnly: true },
     { name: 'Finance', icon: Wallet, page: 'FinanceDashboard', financeOnly: true },
     { name: 'Petty Cash', icon: Wallet, page: 'PettyCashReimbursement', hrOnly: true },
+    { name: 'Attendance', icon: UserCheck, page: 'Attendance' },
     { name: 'Backlog', icon: Layers, page: 'Backlog' },
     { name: 'Calendar', icon: Calendar, page: 'TaskCalendar' },
     { name: 'Meetings', icon: Video, page: 'Meetings' },
