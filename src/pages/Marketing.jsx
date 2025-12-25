@@ -299,34 +299,36 @@ export default function MarketingPage() {
   }
 
   return (
-    <div className="p-6 lg:p-8 max-w-[1800px] mx-auto h-[calc(100vh-64px)] flex flex-col bg-gradient-to-br from-slate-50 via-white to-indigo-50/30">
+    <div className="p-3 sm:p-4 md:p-6 lg:p-8 max-w-[1800px] mx-auto h-[calc(100vh-64px)] flex flex-col bg-gradient-to-br from-slate-50 via-white to-indigo-50/30">
       {/* Enhanced Header with Gradient Background */}
-      <div className="relative mb-8">
+      <div className="relative mb-4 sm:mb-6 md:mb-8">
         <div className="absolute inset-0 bg-gradient-to-r from-indigo-500/10 via-purple-500/10 to-pink-500/10 rounded-3xl blur-3xl -z-10" />
-        <div className="bg-white/80 backdrop-blur-xl rounded-2xl shadow-lg border border-white/20 p-6">
-          <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
+        <div className="bg-white/80 backdrop-blur-xl rounded-xl sm:rounded-2xl shadow-lg border border-white/20 p-4 sm:p-5 md:p-6">
+          <div className="flex flex-col gap-4 sm:gap-5 md:gap-6">
+            {/* Title Section */}
             <div className="space-y-2">
-              <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/30">
-                  <Video className="w-6 h-6 text-white" />
+              <div className="flex items-center gap-2 sm:gap-3">
+                <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-lg sm:rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/30">
+                  <Video className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
                 </div>
-                <div>
-                  <h1 className="text-3xl font-bold bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 bg-clip-text text-transparent">
+                <div className="flex-1 min-w-0">
+                  <h1 className="text-xl sm:text-2xl md:text-3xl font-bold bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 bg-clip-text text-transparent truncate">
                     Marketing Collateral
                   </h1>
-                  <p className="text-sm text-slate-600 mt-0.5">Content creation • Performance tracking • Team collaboration</p>
+                  <p className="text-xs sm:text-sm text-slate-600 mt-0.5 hidden sm:block">Content creation • Performance tracking • Team collaboration</p>
                 </div>
               </div>
             </div>
             
-            <div className="flex items-center gap-3 w-full lg:w-auto">
+            {/* Action Buttons Section */}
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3">
               {activeTab === 'workflow' && (
                 <>
-                  <div className="relative flex-1 lg:w-80 group">
-                    <Search className="absolute left-3 top-3 h-5 w-5 text-slate-400 group-hover:text-indigo-500 transition-colors" />
+                  <div className="relative flex-1 group">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 sm:h-5 sm:w-5 text-slate-400 group-hover:text-indigo-500 transition-colors" />
                     <Input 
-                      placeholder="Search campaigns, videos, content..." 
-                      className="pl-10 h-11 bg-white/90 backdrop-blur-sm border-slate-200 focus:border-indigo-400 focus:ring-2 focus:ring-indigo-200 rounded-xl shadow-sm transition-all"
+                      placeholder="Search campaigns..." 
+                      className="pl-9 sm:pl-10 h-10 sm:h-11 bg-white/90 backdrop-blur-sm border-slate-200 focus:border-indigo-400 focus:ring-2 focus:ring-indigo-200 rounded-lg sm:rounded-xl shadow-sm transition-all text-sm"
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                     />
@@ -335,44 +337,49 @@ export default function MarketingPage() {
                   <Button 
                     variant="outline" 
                     onClick={() => setShowAdvancedFilter(true)}
-                    className="h-11 px-4 border-slate-200 hover:bg-slate-50"
+                    className="h-10 sm:h-11 px-3 sm:px-4 border-slate-200 hover:bg-slate-50 text-sm"
                   >
-                    <Filter className="w-4 h-4 mr-2" />
-                    Filters
+                    <Filter className="w-4 h-4 sm:mr-2" />
+                    <span className="hidden sm:inline">Filters</span>
                   </Button>
                   
-                  <div className="flex items-center bg-white/90 backdrop-blur-sm rounded-xl border border-slate-200 p-1 shadow-sm">
+                  <div className="flex items-center bg-white/90 backdrop-blur-sm rounded-lg sm:rounded-xl border border-slate-200 p-0.5 sm:p-1 shadow-sm">
                     <Button 
                       variant={viewMode === 'kanban' ? 'default' : 'ghost'} 
                       size="sm" 
                       onClick={() => setViewMode('kanban')}
-                      className={`h-9 px-3 rounded-lg transition-all ${viewMode === 'kanban' ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-md' : 'hover:bg-slate-100'}`}
+                      className={`h-8 sm:h-9 px-2 sm:px-3 rounded-md sm:rounded-lg transition-all text-xs sm:text-sm ${viewMode === 'kanban' ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-md' : 'hover:bg-slate-100'}`}
                     >
-                      <LayoutGrid className="w-4 h-4 mr-1.5" /> Board
+                      <LayoutGrid className="w-4 h-4 sm:mr-1.5" />
+                      <span className="hidden sm:inline">Board</span>
                     </Button>
                     <Button 
                       variant={viewMode === 'list' ? 'default' : 'ghost'} 
                       size="sm" 
                       onClick={() => setViewMode('list')}
-                      className={`h-9 px-3 rounded-lg transition-all ${viewMode === 'list' ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-md' : 'hover:bg-slate-100'}`}
+                      className={`h-8 sm:h-9 px-2 sm:px-3 rounded-md sm:rounded-lg transition-all text-xs sm:text-sm ${viewMode === 'list' ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-md' : 'hover:bg-slate-100'}`}
                     >
-                      <ListIcon className="w-4 h-4 mr-1.5" /> List
+                      <ListIcon className="w-4 h-4 sm:mr-1.5" />
+                      <span className="hidden sm:inline">List</span>
                     </Button>
                     <Button 
                       variant={viewMode === 'calendar' ? 'default' : 'ghost'} 
                       size="sm" 
                       onClick={() => setViewMode('calendar')}
-                      className={`h-9 px-3 rounded-lg transition-all ${viewMode === 'calendar' ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-md' : 'hover:bg-slate-100'}`}
+                      className={`h-8 sm:h-9 px-2 sm:px-3 rounded-md sm:rounded-lg transition-all text-xs sm:text-sm ${viewMode === 'calendar' ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-md' : 'hover:bg-slate-100'}`}
                     >
-                      <CalendarIcon className="w-4 h-4 mr-1.5" /> Calendar
+                      <CalendarIcon className="w-4 h-4 sm:mr-1.5" />
+                      <span className="hidden sm:inline">Calendar</span>
                     </Button>
                   </div>
 
                   <Button 
                     onClick={handleCreateTask} 
-                    className="h-11 px-6 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white shadow-lg shadow-indigo-500/30 hover:shadow-xl hover:shadow-indigo-500/40 transition-all rounded-xl font-semibold"
+                    className="h-10 sm:h-11 px-4 sm:px-6 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white shadow-lg shadow-indigo-500/30 hover:shadow-xl hover:shadow-indigo-500/40 transition-all rounded-lg sm:rounded-xl font-semibold text-sm whitespace-nowrap"
                   >
-                    <Plus className="w-5 h-5 mr-2" /> Create Campaign
+                    <Plus className="w-4 h-4 sm:w-5 sm:h-5 sm:mr-2" />
+                    <span className="hidden sm:inline">Create Campaign</span>
+                    <span className="sm:hidden">Create</span>
                   </Button>
                 </>
               )}
@@ -385,38 +392,41 @@ export default function MarketingPage() {
       </div>
 
       {/* Enhanced Tabs */}
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col">
-        <TabsList className="mb-6 bg-white/80 backdrop-blur-xl rounded-xl p-1.5 border border-slate-200 shadow-sm inline-flex w-fit">
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col min-h-0">
+        <TabsList className="mb-4 sm:mb-6 bg-white/80 backdrop-blur-xl rounded-lg sm:rounded-xl p-1 sm:p-1.5 border border-slate-200 shadow-sm inline-flex w-full sm:w-fit overflow-x-auto">
           <TabsTrigger 
             value="workflow"
-            className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-indigo-600 data-[state=active]:to-purple-600 data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-indigo-500/30 rounded-lg px-6 py-2.5 font-medium transition-all"
+            className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-indigo-600 data-[state=active]:to-purple-600 data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-indigo-500/30 rounded-md sm:rounded-lg px-3 sm:px-6 py-2 sm:py-2.5 font-medium transition-all text-xs sm:text-sm whitespace-nowrap flex-1 sm:flex-none"
           >
-            <Video className="w-4 h-4 mr-2" />
-            Content Workflow
+            <Video className="w-3 h-3 sm:w-4 sm:h-4 sm:mr-2" />
+            <span className="hidden sm:inline">Content Workflow</span>
+            <span className="sm:hidden">Workflow</span>
           </TabsTrigger>
           <TabsTrigger 
             value="kpi"
-            className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-indigo-600 data-[state=active]:to-purple-600 data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-indigo-500/30 rounded-lg px-6 py-2.5 font-medium transition-all"
+            className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-indigo-600 data-[state=active]:to-purple-600 data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-indigo-500/30 rounded-md sm:rounded-lg px-3 sm:px-6 py-2 sm:py-2.5 font-medium transition-all text-xs sm:text-sm whitespace-nowrap flex-1 sm:flex-none"
           >
-            <TrendingUp className="w-4 h-4 mr-2" />
-            Performance KPIs
+            <TrendingUp className="w-3 h-3 sm:w-4 sm:h-4 sm:mr-2" />
+            <span className="hidden sm:inline">Performance KPIs</span>
+            <span className="sm:hidden">KPIs</span>
           </TabsTrigger>
           {user?.role === 'admin' && (
             <TabsTrigger 
               value="settings"
-              className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-indigo-600 data-[state=active]:to-purple-600 data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-indigo-500/30 rounded-lg px-6 py-2.5 font-medium transition-all"
+              className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-indigo-600 data-[state=active]:to-purple-600 data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-indigo-500/30 rounded-md sm:rounded-lg px-3 sm:px-6 py-2 sm:py-2.5 font-medium transition-all text-xs sm:text-sm whitespace-nowrap flex-1 sm:flex-none"
             >
-              <Target className="w-4 h-4 mr-2" />
-              Target Settings
+              <Target className="w-3 h-3 sm:w-4 sm:h-4 sm:mr-2" />
+              <span className="hidden sm:inline">Target Settings</span>
+              <span className="sm:hidden">Settings</span>
             </TabsTrigger>
           )}
         </TabsList>
 
-        <TabsContent value="workflow" className="flex-1 flex flex-col data-[state=active]:flex mt-0 space-y-6">
+        <TabsContent value="workflow" className="flex-1 flex flex-col data-[state=active]:flex mt-0 space-y-3 sm:space-y-4 md:space-y-6 min-h-0 overflow-hidden">
           {/* Basic Filters */}
-          <div className="flex flex-wrap gap-3 bg-white/80 backdrop-blur-sm rounded-xl p-4 border border-slate-200 shadow-sm">
+          <div className="flex flex-wrap gap-2 sm:gap-3 bg-white/80 backdrop-blur-sm rounded-lg sm:rounded-xl p-3 sm:p-4 border border-slate-200 shadow-sm">
             <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className="w-[180px] bg-white">
+              <SelectTrigger className="w-full sm:w-[160px] md:w-[180px] bg-white text-sm">
                 <SelectValue placeholder="Status" />
               </SelectTrigger>
               <SelectContent>
@@ -435,7 +445,7 @@ export default function MarketingPage() {
             </Select>
 
             <Select value={assigneeFilter} onValueChange={setAssigneeFilter}>
-              <SelectTrigger className="w-[200px] bg-white">
+              <SelectTrigger className="w-full sm:w-[180px] md:w-[200px] bg-white text-sm">
                 <SelectValue placeholder="Team Member" />
               </SelectTrigger>
               <SelectContent>
@@ -449,7 +459,7 @@ export default function MarketingPage() {
             </Select>
 
             <Select value={tagFilter} onValueChange={setTagFilter}>
-              <SelectTrigger className="w-[180px] bg-white">
+              <SelectTrigger className="w-full sm:w-[160px] md:w-[180px] bg-white text-sm">
                 <SelectValue placeholder="Filter by Tag" />
               </SelectTrigger>
               <SelectContent>
@@ -473,13 +483,14 @@ export default function MarketingPage() {
 
           {/* Bulk Actions Bar */}
           {selectedTasks.length > 0 && (
-            <div className="bg-indigo-600 text-white rounded-xl p-4 shadow-lg flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <span className="font-semibold">{selectedTasks.length} task{selectedTasks.length > 1 ? 's' : ''} selected</span>
+            <div className="bg-indigo-600 text-white rounded-lg sm:rounded-xl p-3 sm:p-4 shadow-lg flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-2 sm:gap-3">
+                <span className="font-semibold text-sm sm:text-base">{selectedTasks.length} task{selectedTasks.length > 1 ? 's' : ''} selected</span>
                 <Button
                   variant="secondary"
                   size="sm"
                   onClick={() => setSelectedTasks([])}
+                  className="text-xs sm:text-sm"
                 >
                   Clear Selection
                 </Button>
@@ -487,7 +498,7 @@ export default function MarketingPage() {
               <Button
                 variant="secondary"
                 onClick={handleBulkMoveToNext}
-                className="bg-white text-indigo-600 hover:bg-indigo-50"
+                className="bg-white text-indigo-600 hover:bg-indigo-50 text-sm w-full sm:w-auto"
               >
                 Move All to Next Stage
               </Button>
@@ -498,7 +509,7 @@ export default function MarketingPage() {
           <MarketingStats tasks={tasks} />
 
           {/* Content with Enhanced Container */}
-          <div className={`flex-1 overflow-hidden transition-all ${viewMode === 'calendar' ? 'p-0' : 'bg-white/80 backdrop-blur-xl rounded-2xl border border-white/20 shadow-lg p-6'}`}>
+          <div className={`flex-1 overflow-auto transition-all ${viewMode === 'calendar' ? 'p-0' : 'bg-white/80 backdrop-blur-xl rounded-xl sm:rounded-2xl border border-white/20 shadow-lg p-3 sm:p-4 md:p-6'}`}>
             {viewMode === 'kanban' && (
               <MarketingKanban 
                 tasks={filteredTasks} 
@@ -539,12 +550,12 @@ export default function MarketingPage() {
           </div>
         </TabsContent>
 
-        <TabsContent value="kpi" className="overflow-auto mt-0 data-[state=active]:block">
+        <TabsContent value="kpi" className="overflow-auto mt-0 data-[state=active]:block flex-1 min-h-0">
           <MarketingKPIDashboard users={allUsers} departments={departments} />
         </TabsContent>
 
         {user?.role === 'admin' && (
-          <TabsContent value="settings" className="overflow-auto mt-0 data-[state=active]:block">
+          <TabsContent value="settings" className="overflow-auto mt-0 data-[state=active]:block flex-1 min-h-0">
             <MarketingKPIManager />
           </TabsContent>
         )}
