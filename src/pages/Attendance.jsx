@@ -148,7 +148,7 @@ export default function AttendancePage() {
       const records = await base44.entities.Attendance.filter({
         user_email: user?.email,
         date: today
-      });
+      }, '-updated_date', 1);
       return records[0] || null;
     },
     enabled: !!user,
