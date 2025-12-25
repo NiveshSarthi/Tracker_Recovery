@@ -124,11 +124,15 @@ export default function LeaveRequestForm({ isOpen, onClose, leaveTypes, balances
                 <SelectValue placeholder="Select leave type" />
               </SelectTrigger>
               <SelectContent>
-                {leaveTypes.map(type => (
-                  <SelectItem key={type.id} value={type.id}>
-                    {type.name} ({type.code})
-                  </SelectItem>
-                ))}
+                {leaveTypes && leaveTypes.length > 0 ? (
+                  leaveTypes.map(type => (
+                    <SelectItem key={type.id} value={type.id}>
+                      {type.name} ({type.code})
+                    </SelectItem>
+                  ))
+                ) : (
+                  <SelectItem value="none" disabled>No leave types available</SelectItem>
+                )}
               </SelectContent>
             </Select>
           </div>
