@@ -299,7 +299,7 @@ export default function MarketingPage() {
   }
 
   return (
-    <div className="p-3 sm:p-4 md:p-6 lg:p-8 max-w-[1800px] mx-auto h-[calc(100vh-64px)] flex flex-col bg-gradient-to-br from-slate-50 via-white to-indigo-50/30">
+    <div className="p-3 sm:p-4 md:p-6 lg:p-8 max-w-[1800px] mx-auto min-h-[calc(100vh-64px)] flex flex-col bg-gradient-to-br from-slate-50 via-white to-indigo-50/30">
       {/* Enhanced Header with Gradient Background */}
       <div className="relative mb-4 sm:mb-6 md:mb-8">
         <div className="absolute inset-0 bg-gradient-to-r from-indigo-500/10 via-purple-500/10 to-pink-500/10 rounded-3xl blur-3xl -z-10" />
@@ -392,7 +392,7 @@ export default function MarketingPage() {
       </div>
 
       {/* Enhanced Tabs */}
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col min-h-0">
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col pb-6">
         <TabsList className="mb-4 sm:mb-6 bg-white/80 backdrop-blur-xl rounded-lg sm:rounded-xl p-1 sm:p-1.5 border border-slate-200 shadow-sm inline-flex w-full sm:w-fit overflow-x-auto">
           <TabsTrigger 
             value="workflow"
@@ -422,7 +422,7 @@ export default function MarketingPage() {
           )}
         </TabsList>
 
-        <TabsContent value="workflow" className="flex-1 flex flex-col data-[state=active]:flex mt-0 space-y-3 sm:space-y-4 md:space-y-6 min-h-0 overflow-hidden">
+        <TabsContent value="workflow" className="flex-1 flex flex-col data-[state=active]:flex mt-0 space-y-3 sm:space-y-4 md:space-y-6">
           {/* Basic Filters */}
           <div className="flex flex-wrap gap-2 sm:gap-3 bg-white/80 backdrop-blur-sm rounded-lg sm:rounded-xl p-3 sm:p-4 border border-slate-200 shadow-sm">
             <Select value={statusFilter} onValueChange={setStatusFilter}>
@@ -509,7 +509,7 @@ export default function MarketingPage() {
           <MarketingStats tasks={tasks} />
 
           {/* Content with Enhanced Container */}
-          <div className={`flex-1 overflow-auto transition-all ${viewMode === 'calendar' ? 'p-0' : 'bg-white/80 backdrop-blur-xl rounded-xl sm:rounded-2xl border border-white/20 shadow-lg p-3 sm:p-4 md:p-6'}`}>
+          <div className={`flex-1 min-h-[500px] transition-all ${viewMode === 'calendar' ? 'p-0' : 'bg-white/80 backdrop-blur-xl rounded-xl sm:rounded-2xl border border-white/20 shadow-lg p-3 sm:p-4 md:p-6'}`}>
             {viewMode === 'kanban' && (
               <MarketingKanban 
                 tasks={filteredTasks} 
@@ -550,12 +550,12 @@ export default function MarketingPage() {
           </div>
         </TabsContent>
 
-        <TabsContent value="kpi" className="overflow-auto mt-0 data-[state=active]:block flex-1 min-h-0">
+        <TabsContent value="kpi" className="mt-0 data-[state=active]:block pb-6">
           <MarketingKPIDashboard users={allUsers} departments={departments} />
         </TabsContent>
 
         {user?.role === 'admin' && (
-          <TabsContent value="settings" className="overflow-auto mt-0 data-[state=active]:block flex-1 min-h-0">
+          <TabsContent value="settings" className="mt-0 data-[state=active]:block pb-6">
             <MarketingKPIManager />
           </TabsContent>
         )}
