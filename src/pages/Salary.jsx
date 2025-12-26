@@ -234,75 +234,111 @@ export default function SalaryPage() {
     }
   });
 
-  const exportToExcel = () => {
-    const headers = [
-      'Employee Name',
-      'Email',
-      'Month',
-      'Working Days',
-      'Present',
-      'Absent',
-      'Paid Leave',
-      'Unpaid Leave',
-      'Half Days',
-      'Late Count',
-      'OT Hours',
-      'Base Salary',
-      'Bonus',
-      'Incentive',
-      'Reimbursement',
-      'Gross Salary',
-      'Late Deductions',
-      'Absence Deductions',
-      'Advance Deduction',
-      'Other Deductions',
-      'Total Deductions',
-      'Net Salary',
-      'Status'
-    ];
+  const exportReportMutation = useMutation({
+    mutationFn: async ({ format }) => {
+      if (format === 'csv') {
+        const headers = [
+          'Employee Name',
+          'Email',
+          'Month',
+          'Working Days',
+          'Present',
+          'Absent',
+          'Paid Leave',
+          'Unpaid Leave',
+          'Half Days',
+          'Late Count',
+          'OT Hours',
+          'Base Salary',
+          'Bonus',
+          'Incentive',
+          'Reimbursement',
+          'Gross Salary',
+          'Late Penalty',
+          'Absent Deduction',
+          'Advance Recovery',
+          'Other Deductions',
+          'Total Deductions',
+          'Net Salary',
+          'Status'
+        ];
 
-    const rows = filteredSalaries.map(s => [
-      s.employee_name,
-      s.employee_email,
-      s.month,
-      s.working_days || 0,
-      s.present_days || 0,
-      s.absent_days || 0,
-      s.paid_leave_days || 0,
-      s.unpaid_leave_days || 0,
-      s.half_days || 0,
-      s.late_count || 0,
-      s.overtime_hours || 0,
-      s.base_salary || 0,
-      s.bonus || 0,
-      s.incentive || 0,
-      s.reimbursement || 0,
-      s.gross_salary || 0,
-      s.late_deductions || 0,
-      s.absence_deductions || 0,
-      s.advance_deduction || 0,
-      s.other_deductions || 0,
-      s.total_deductions || 0,
-      s.net_salary || 0,
-      s.status
-    ]);
+        const rows = filteredSalaries.map(s => [
+          s.employee_name,
+          s.employee_email,
+          s.month,
+          s.total_working_days || 0,
+          s.present_days || 0,
+          s.absent_days || 0,
+          s.paid_leave_days || 0,
+          s.unpaid_leave_days || 0,
+          s.half_days || 0,
+          s.late_count || 0,
+          s.overtime_hours || 0,
+          s.base_salary || 0,
+          s.bonus || 0,
+          s.incentive || 0,
+          s.reimbursement || 0,
+          s.gross_salary || 0,
+          s.late_penalty || 0,
+          s.absent_deduction || 0,
+          s.advance_recovery || 0,
+          s.other_deductions || 0,
+          s.total_deductions || 0,
+          s.net_salary || 0,
+          s.status
+        ]);
 
-    const csvContent = [
-      headers.join(','),
-      ...rows.map(row => row.map(cell => `"${cell}"`).join(','))
-    ].join('\n');
+        const csvContent = [
+          headers.join(','),
+          ...rows.map(row => row.map(cell => `"${cell}"`).join(','))
+        ].join('\n');
 
-    const blob = new Blob([csvContent], { type: 'text/csv' });
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `salary_report_${selectedMonth}.csv`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    window.URL.revokeObjectURL(url);
-    toast.success('Exported to CSV');
-  };
+        const blob = new Blob([csvContent], { type: 'text/csv' });
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `salary_report_${selectedMonth}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        window.URL.revokeObjectURL(url);
+        
+        return { format: 'csv' };
+      } else if (format === 'pdf') {
+        const response = await base44.functions.invoke('generateSalaryReport', { 
+          month: selectedMonth,
+          status: statusFilter
+        });
+        return response.data;
+      }
+    },
+    onSuccess: (data) => {
+      if (data.format === 'csv') {
+        toast.success('CSV report exported');
+      } else if (data.pdf_base64) {
+        const byteCharacters = atob(data.pdf_base64);
+        const byteNumbers = new Array(byteCharacters.length);
+        for (let i = 0; i < byteCharacters.length; i++) {
+          byteNumbers[i] = byteCharacters.charCodeAt(i);
+        }
+        const byteArray = new Uint8Array(byteNumbers);
+        const blob = new Blob([byteArray], { type: 'application/pdf' });
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = data.filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        window.URL.revokeObjectURL(url);
+        toast.success('PDF report downloaded');
+      }
+    },
+    onError: (error) => {
+      toast.error(`Export failed: ${error?.message || 'Unknown error'}`);
+    }
+  });
 
   const deletePolicyMutation = useMutation({
     mutationFn: (id) => base44.entities.SalaryPolicy.delete(id),
@@ -424,14 +460,24 @@ export default function SalaryPage() {
                   <SelectItem value="paid">Paid</SelectItem>
                 </SelectContent>
               </Select>
-              <Button 
-                variant="outline"
-                onClick={exportToExcel}
-                className="gap-2"
+              <Select 
+                value="export" 
+                onValueChange={(format) => {
+                  if (format !== 'export') {
+                    exportReportMutation.mutate({ format });
+                  }
+                }}
               >
-                <Download className="w-4 h-4" />
-                Export
-              </Button>
+                <SelectTrigger className="w-32 gap-2">
+                  <Download className="w-4 h-4" />
+                  <SelectValue placeholder="Export" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="export" disabled>Export</SelectItem>
+                  <SelectItem value="pdf">📄 PDF Report</SelectItem>
+                  <SelectItem value="csv">📊 CSV Data</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
             <Button 
               onClick={() => syncMutation.mutate()}
