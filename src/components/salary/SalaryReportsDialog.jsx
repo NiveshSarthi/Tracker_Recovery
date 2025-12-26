@@ -40,11 +40,14 @@ export default function SalaryReportsDialog({ isOpen, onClose }) {
 
   // Deduction reasons breakdown
   const deductionReasons = [
-    { name: 'Late Penalties', value: salaries.reduce((sum, s) => sum + (s.late_deductions || 0), 0) },
-    { name: 'Absence', value: salaries.reduce((sum, s) => sum + (s.absence_deductions || 0), 0) },
-    { name: 'Advance', value: salaries.reduce((sum, s) => sum + (s.advance_deduction || 0), 0) },
+    { name: 'Late Penalties', value: salaries.reduce((sum, s) => sum + (s.late_penalty || 0), 0) },
+    { name: 'Absent Deduction', value: salaries.reduce((sum, s) => sum + (s.absent_deduction || 0), 0) },
+    { name: 'Unpaid Leave', value: salaries.reduce((sum, s) => sum + (s.unpaid_leave_deduction || 0), 0) },
+    { name: 'Advance Recovery', value: salaries.reduce((sum, s) => sum + (s.advance_recovery || 0), 0) },
     { name: 'PF', value: salaries.reduce((sum, s) => sum + (s.pf_amount || 0), 0) },
-    { name: 'TDS', value: salaries.reduce((sum, s) => sum + (s.tds_amount || 0), 0) }
+    { name: 'ESI', value: salaries.reduce((sum, s) => sum + (s.esi_amount || 0), 0) },
+    { name: 'TDS', value: salaries.reduce((sum, s) => sum + (s.tds_amount || 0), 0) },
+    { name: 'Other', value: salaries.reduce((sum, s) => sum + (s.other_deductions || 0), 0) }
   ].filter(d => d.value > 0);
 
   // Status distribution
@@ -229,11 +232,14 @@ export default function SalaryReportsDialog({ isOpen, onClose }) {
                       <div>
                         <h4 className="font-semibold">{salary.employee_name}</h4>
                         <div className="text-xs text-slate-500 space-y-1 mt-2">
-                          {salary.late_deductions > 0 && <div>Late: ₹{salary.late_deductions}</div>}
-                          {salary.absence_deductions > 0 && <div>Absence: ₹{salary.absence_deductions}</div>}
-                          {salary.advance_deduction > 0 && <div>Advance: ₹{salary.advance_deduction}</div>}
-                          {salary.pf_amount > 0 && <div>PF: ₹{salary.pf_amount}</div>}
-                          {salary.tds_amount > 0 && <div>TDS: ₹{salary.tds_amount}</div>}
+                          {(salary.late_penalty || 0) > 0 && <div>Late: ₹{salary.late_penalty.toLocaleString()}</div>}
+                          {(salary.absent_deduction || 0) > 0 && <div>Absent: ₹{salary.absent_deduction.toLocaleString()}</div>}
+                          {(salary.unpaid_leave_deduction || 0) > 0 && <div>Unpaid Leave: ₹{salary.unpaid_leave_deduction.toLocaleString()}</div>}
+                          {(salary.advance_recovery || 0) > 0 && <div>Advance: ₹{salary.advance_recovery.toLocaleString()}</div>}
+                          {(salary.pf_amount || 0) > 0 && <div>PF: ₹{salary.pf_amount.toLocaleString()}</div>}
+                          {(salary.esi_amount || 0) > 0 && <div>ESI: ₹{salary.esi_amount.toLocaleString()}</div>}
+                          {(salary.tds_amount || 0) > 0 && <div>TDS: ₹{salary.tds_amount.toLocaleString()}</div>}
+                          {(salary.other_deductions || 0) > 0 && <div>Other: ₹{salary.other_deductions.toLocaleString()}</div>}
                         </div>
                       </div>
                       <Badge className="bg-red-100 text-red-700">
