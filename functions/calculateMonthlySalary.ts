@@ -33,20 +33,32 @@ Deno.serve(async (req) => {
     }
     const workDays = await base44.asServiceRole.entities.WorkDay.filter(workDayFilter);
 
-    // Fetch all users with salary policies to ensure we process everyone
+    // Fetch all existing salary records for this month to ensure we update everyone
+    const existingSalaryFilter = { month };
+    if (employee_email) {
+      existingSalaryFilter.employee_email = employee_email;
+    }
+    const existingSalaryRecords = await base44.asServiceRole.entities.SalaryRecord.filter(existingSalaryFilter);
+
+    // Fetch all users with salary policies
     const allPolicies = await base44.asServiceRole.entities.SalaryPolicy.filter({ is_active: true });
-    const policyUserEmails = allPolicies.map(p => p.user_email);
 
     // Group by employee
     const employeeSalaries = {};
     
-    // Initialize salary records for all users with policies (even if no WorkDay data)
-    policyUserEmails.forEach(email => {
+    // Initialize from existing salary records AND policies
+    const allUserEmails = new Set();
+    existingSalaryRecords.forEach(sr => allUserEmails.add(sr.employee_email));
+    allPolicies.forEach(p => allUserEmails.add(p.user_email));
+
+    allUserEmails.forEach(email => {
       if (!employee_email || email === employee_email) {
+        const existingRecord = existingSalaryRecords.find(sr => sr.employee_email === email);
         const policy = allPolicies.find(p => p.user_email === email);
+        
         employeeSalaries[email] = {
           employee_email: email,
-          employee_name: policy?.user_name || email.split('@')[0],
+          employee_name: existingRecord?.employee_name || policy?.user_name || email.split('@')[0],
           month,
           total_working_days: 0,
           total_paid_days: 0,
