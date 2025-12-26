@@ -258,32 +258,62 @@ Deno.serve(async (req) => {
       currentDate.setDate(currentDate.getDate() + 1);
     }
 
-    // Upsert WorkDay records (check if exists, update or create)
+    // Fetch all existing WorkDay records for the date range at once
+    const existingWorkDays = await base44.asServiceRole.entities.WorkDay.filter({
+      date: { $gte: startDate, $lte: endDate }
+    });
+
+    // Build a map for quick lookup: key = user_email + date
+    const existingMap = {};
+    existingWorkDays.forEach(wd => {
+      existingMap[`${wd.user_email}_${wd.date}`] = wd;
+    });
+
+    // Separate into creates and updates
+    const toCreate = [];
+    const toUpdate = [];
+
+    workDaysToSync.forEach(wd => {
+      const key = `${wd.user_email}_${wd.date}`;
+      const existing = existingMap[key];
+
+      if (existing) {
+        // Don't update if locked
+        if (!existing.locked) {
+          toUpdate.push({ id: existing.id, data: wd });
+        }
+      } else {
+        toCreate.push(wd);
+      }
+    });
+
     const results = {
       created: 0,
       updated: 0,
       errors: []
     };
 
-    for (const wd of workDaysToSync) {
+    // Batch create
+    if (toCreate.length > 0) {
       try {
-        const existing = await base44.asServiceRole.entities.WorkDay.filter({
-          user_email: wd.user_email,
-          date: wd.date
-        });
-
-        if (existing.length > 0) {
-          // Don't update if locked
-          if (!existing[0].locked) {
-            await base44.asServiceRole.entities.WorkDay.update(existing[0].id, wd);
-            results.updated++;
-          }
-        } else {
-          await base44.asServiceRole.entities.WorkDay.create(wd);
-          results.created++;
-        }
+        await base44.asServiceRole.entities.WorkDay.bulkCreate(toCreate);
+        results.created = toCreate.length;
       } catch (error) {
-        results.errors.push({ record: wd, error: error.message });
+        results.errors.push({ operation: 'bulk_create', error: error.message });
+      }
+    }
+
+    // Batch update (in chunks of 10 to avoid rate limits)
+    const updateChunkSize = 10;
+    for (let i = 0; i < toUpdate.length; i += updateChunkSize) {
+      const chunk = toUpdate.slice(i, i + updateChunkSize);
+      try {
+        await Promise.all(chunk.map(({ id, data }) => 
+          base44.asServiceRole.entities.WorkDay.update(id, data)
+        ));
+        results.updated += chunk.length;
+      } catch (error) {
+        results.errors.push({ chunk: i, error: error.message });
       }
     }
 
