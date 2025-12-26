@@ -88,7 +88,20 @@ Deno.serve(async (req) => {
         });
 
         const policy = policyMap[userEmail];
-        const perDayRate = policy?.per_day_salary || 0;
+        
+        // Calculate per day rate based on salary type
+        let perDayRate = 0;
+        if (policy) {
+          if (policy.salary_type === 'fixed_monthly' && policy.monthly_salary) {
+            perDayRate = policy.monthly_salary / 30; // Assume 30 days per month
+          } else if (policy.salary_type === 'per_day' && policy.per_day_salary) {
+            perDayRate = policy.per_day_salary;
+          } else if (policy.salary_type === 'per_hour' && policy.per_hour_salary) {
+            perDayRate = policy.per_hour_salary * 8; // Assume 8 hours per day
+          } else {
+            perDayRate = policy.per_day_salary || 0;
+          }
+        }
 
         let workDay = {
           user_email: userEmail,
@@ -141,7 +154,19 @@ Deno.serve(async (req) => {
           workDay.source = 'leave';
           
           const leaveType = leaveTypeMap[leave.leave_type_id];
-          const isPaidLeave = leaveType?.is_paid !== false; // Default to paid
+          
+          // Check policy-specific leave configuration first
+          let isPaidLeave = leaveType?.is_paid !== false; // Default to paid
+          if (policy) {
+            const paidTypes = policy.paid_leave_types || [];
+            const unpaidTypes = policy.unpaid_leave_types || [];
+            
+            if (unpaidTypes.includes(leave.leave_type_id)) {
+              isPaidLeave = false;
+            } else if (paidTypes.includes(leave.leave_type_id)) {
+              isPaidLeave = true;
+            }
+          }
           
           workDay.is_paid_day = isPaidLeave;
           if (isPaidLeave) {
@@ -149,17 +174,34 @@ Deno.serve(async (req) => {
           }
         }
 
-        // Calculate salary
-        if (workDay.is_paid_day) {
-          if (workDay.attendance_status === 'half_day') {
+        // Calculate salary based on policy configuration
+        if (workDay.is_paid_day && policy) {
+          // For hourly salary type, calculate based on actual hours
+          if (policy.salary_type === 'per_hour' && policy.per_hour_salary && workDay.work_hours > 0) {
+            workDay.salary_earned = workDay.work_hours * policy.per_hour_salary;
+          } 
+          // For half-day threshold
+          else if (policy.half_day_threshold_hours && workDay.work_hours > 0 && workDay.work_hours < policy.half_day_threshold_hours) {
+            workDay.salary_earned = perDayRate * 0.5;
+            workDay.attendance_status = 'half_day';
+          }
+          // For full day
+          else if (workDay.attendance_status === 'half_day') {
             workDay.salary_earned = perDayRate * 0.5;
           } else {
             workDay.salary_earned = perDayRate;
           }
           
           // Apply late penalty if configured
-          if (policy?.late_penalty_enabled && workDay.late_minutes > 0) {
-            workDay.salary_deducted = workDay.late_minutes * (policy.late_penalty_per_minute || 0);
+          if (policy.late_penalty_enabled && workDay.late_minutes > 0) {
+            workDay.salary_deducted += workDay.late_minutes * (policy.late_penalty_per_minute || 0);
+          }
+        } else if (workDay.is_paid_day) {
+          // Fallback if no policy
+          if (workDay.attendance_status === 'half_day') {
+            workDay.salary_earned = perDayRate * 0.5;
+          } else {
+            workDay.salary_earned = perDayRate;
           }
         }
         
