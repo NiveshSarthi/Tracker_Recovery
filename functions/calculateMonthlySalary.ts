@@ -77,6 +77,7 @@ Deno.serve(async (req) => {
       }
     });
     workDays.forEach(wd => {
+      // Initialize if not already done (for users without policies)
       if (!employeeSalaries[wd.user_email]) {
         employeeSalaries[wd.user_email] = {
           employee_email: wd.user_email,
@@ -111,6 +112,11 @@ Deno.serve(async (req) => {
       }
 
       const emp = employeeSalaries[wd.user_email];
+      
+      // Update per_day_rate if available from WorkDay
+      if (wd.salary_unit_value && emp.per_day_rate === 0) {
+        emp.per_day_rate = wd.salary_unit_value;
+      }
       emp.total_working_days++;
 
       // Count attendance properly
