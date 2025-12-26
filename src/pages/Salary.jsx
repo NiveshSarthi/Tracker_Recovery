@@ -695,20 +695,22 @@ export default function SalaryPage() {
                             {salary.incentive > 0 && <div className="text-green-600">+₹{salary.incentive.toLocaleString()} (I)</div>}
                             {salary.bonus > 0 && <div className="text-green-600">+₹{salary.bonus.toLocaleString()} (B)</div>}
                             {salary.overtime_amount > 0 && <div className="text-green-600">+₹{salary.overtime_amount.toLocaleString()} (OT)</div>}
-                            {totalCredits > 0 && <div className="text-green-600">+₹{totalCredits.toLocaleString()} (Adj)</div>}
-                            {!salary.incentive && !salary.bonus && !salary.overtime_amount && totalCredits === 0 && '-'}
+                            {salary.reimbursement > 0 && <div className="text-green-600">+₹{salary.reimbursement.toLocaleString()} (R)</div>}
+                            {salary.allowances > 0 && <div className="text-green-600">+₹{salary.allowances.toLocaleString()} (A)</div>}
+                            {!salary.incentive && !salary.bonus && !salary.overtime_amount && !salary.reimbursement && !salary.allowances && '-'}
                           </div>
                         </TableCell>
                         <TableCell>
                           <div className="text-xs space-y-1">
                             {salary.late_penalty > 0 && <div className="text-red-600">-₹{salary.late_penalty.toLocaleString()} (Late)</div>}
                             {salary.absent_deduction > 0 && <div className="text-red-600">-₹{salary.absent_deduction.toLocaleString()} (Abs)</div>}
+                            {salary.unpaid_leave_deduction > 0 && <div className="text-red-600">-₹{salary.unpaid_leave_deduction.toLocaleString()} (UL)</div>}
                             {salary.advance_recovery > 0 && <div className="text-orange-600">-₹{salary.advance_recovery.toLocaleString()} (Adv)</div>}
-                            {totalDeductionAdj > 0 && <div className="text-red-600">-₹{totalDeductionAdj.toLocaleString()} (Adj)</div>}
-                            {(salary.total_deductions || 0) - (salary.late_penalty || 0) - (salary.absent_deduction || 0) - (salary.advance_recovery || 0) - totalDeductionAdj > 0 && (
-                              <div className="text-red-600">-₹{((salary.total_deductions || 0) - (salary.late_penalty || 0) - (salary.absent_deduction || 0) - (salary.advance_recovery || 0) - totalDeductionAdj).toLocaleString()} (Oth)</div>
-                            )}
-                            {(salary.total_deductions || 0) === 0 && totalDeductionAdj === 0 && '-'}
+                            {salary.pf_amount > 0 && <div className="text-red-600">-₹{salary.pf_amount.toLocaleString()} (PF)</div>}
+                            {salary.esi_amount > 0 && <div className="text-red-600">-₹{salary.esi_amount.toLocaleString()} (ESI)</div>}
+                            {salary.tds_amount > 0 && <div className="text-red-600">-₹{salary.tds_amount.toLocaleString()} (TDS)</div>}
+                            {salary.other_deductions > 0 && <div className="text-red-600">-₹{salary.other_deductions.toLocaleString()} (Oth)</div>}
+                            {(salary.total_deductions || 0) === 0 && '-'}
                           </div>
                         </TableCell>
                         <TableCell className="font-semibold">₹{(salary.net_salary || 0).toLocaleString()}</TableCell>
