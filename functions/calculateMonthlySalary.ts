@@ -45,12 +45,16 @@ Deno.serve(async (req) => {
 
     // Group by employee - ONLY initialize from WorkDay data, NOT from old salary records
     const employeeSalaries = {};
+    // Process WorkDay records
     workDays.forEach(wd => {
-      // Initialize if not already done (for users without policies)
+      // Initialize employee salary record from WorkDay data only
       if (!employeeSalaries[wd.user_email]) {
+        const existingRecord = existingSalaryRecords.find(sr => sr.employee_email === wd.user_email);
+        const policy = allPolicies.find(p => p.user_email === wd.user_email);
+        
         employeeSalaries[wd.user_email] = {
           employee_email: wd.user_email,
-          employee_name: wd.user_name,
+          employee_name: wd.user_name || existingRecord?.employee_name || policy?.user_name || wd.user_email.split('@')[0],
           month,
           total_working_days: 0,
           total_paid_days: 0,
