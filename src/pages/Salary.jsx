@@ -19,7 +19,8 @@ import {
   Search,
   Mail,
   History,
-  Filter
+  Filter,
+  Wallet
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -41,6 +42,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import SalaryAdjustmentDialog from '@/components/salary/SalaryAdjustmentDialog';
 import SalaryLockDialog from '@/components/salary/SalaryLockDialog';
 import SalaryPolicyForm from '@/components/salary/SalaryPolicyForm';
+import AdvanceManagementDialog from '@/components/salary/AdvanceManagementDialog';
 
 export default function SalaryPage() {
   const [activeTab, setActiveTab] = useState('management');
@@ -56,6 +58,7 @@ export default function SalaryPage() {
   const [statusFilter, setStatusFilter] = useState('all');
   const [historyDialogOpen, setHistoryDialogOpen] = useState(false);
   const [selectedEmployee, setSelectedEmployee] = useState(null);
+  const [advanceDialogOpen, setAdvanceDialogOpen] = useState(false);
 
   const queryClient = useQueryClient();
 
@@ -609,25 +612,49 @@ export default function SalaryPage() {
                         </TableCell>
                         <TableCell>
                           <div className="text-xs space-y-1">
-                            <div>P: {salary.present_days || 0} | A: {salary.absent_days || 0}</div>
-                            <div>PL: {salary.paid_leave_days || 0} | UL: {salary.unpaid_leave_days || 0}</div>
+                            <div className="flex gap-2">
+                              <span className="text-green-600">P: {salary.total_paid_days || salary.present_days || 0}</span>
+                              <span className="text-red-600">A: {salary.absent_days || 0}</span>
+                            </div>
+                            <div className="flex gap-2">
+                              <span className="text-purple-600">PL: {salary.paid_leave_days || 0}</span>
+                              <span className="text-orange-600">UL: {salary.unpaid_leave_days || 0}</span>
+                            </div>
+                            {salary.half_days > 0 && (
+                              <Badge variant="outline" className="text-xs">HD: {salary.half_days}</Badge>
+                            )}
                             {salary.overtime_hours > 0 && (
                               <Badge variant="outline" className="text-xs">OT: {salary.overtime_hours}h</Badge>
                             )}
                           </div>
                         </TableCell>
-                        <TableCell>₹{(salary.base_salary || 0).toLocaleString()}</TableCell>
                         <TableCell>
-                          <div className="text-xs">
-                            {totalAdjustments > 0 ? (
-                              <span className="text-green-600">+₹{totalAdjustments.toLocaleString()}</span>
-                            ) : totalAdjustments < 0 ? (
-                              <span className="text-red-600">-₹{Math.abs(totalAdjustments).toLocaleString()}</span>
-                            ) : '-'}
+                          <div className="text-sm">
+                            <div className="font-semibold">₹{((salary.base_earned_salary || salary.base_salary) || 0).toLocaleString()}</div>
+                            {salary.per_day_rate && (
+                              <div className="text-xs text-slate-500">@₹{salary.per_day_rate.toLocaleString()}/day</div>
+                            )}
                           </div>
                         </TableCell>
                         <TableCell>
-                          <span className="text-red-600">₹{(salary.total_deductions || 0).toLocaleString()}</span>
+                          <div className="text-xs space-y-1">
+                            {salary.incentive > 0 && <div className="text-green-600">+₹{salary.incentive.toLocaleString()} (I)</div>}
+                            {salary.bonus > 0 && <div className="text-green-600">+₹{salary.bonus.toLocaleString()} (B)</div>}
+                            {salary.overtime_amount > 0 && <div className="text-green-600">+₹{salary.overtime_amount.toLocaleString()} (OT)</div>}
+                            {totalAdjustments > 0 && <div className="text-green-600">+₹{totalAdjustments.toLocaleString()}</div>}
+                            {!salary.incentive && !salary.bonus && !salary.overtime_amount && totalAdjustments === 0 && '-'}
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="text-xs space-y-1">
+                            {salary.late_penalty > 0 && <div className="text-red-600">-₹{salary.late_penalty.toLocaleString()} (Late)</div>}
+                            {salary.absent_deduction > 0 && <div className="text-red-600">-₹{salary.absent_deduction.toLocaleString()} (Abs)</div>}
+                            {salary.advance_recovery > 0 && <div className="text-orange-600">-₹{salary.advance_recovery.toLocaleString()} (Adv)</div>}
+                            {(salary.total_deductions || 0) - (salary.late_penalty || 0) - (salary.absent_deduction || 0) - (salary.advance_recovery || 0) > 0 && (
+                              <div className="text-red-600">-₹{((salary.total_deductions || 0) - (salary.late_penalty || 0) - (salary.absent_deduction || 0) - (salary.advance_recovery || 0)).toLocaleString()} (Oth)</div>
+                            )}
+                            {(salary.total_deductions || 0) === 0 && '-'}
+                          </div>
                         </TableCell>
                         <TableCell className="font-semibold">₹{(salary.net_salary || 0).toLocaleString()}</TableCell>
                         <TableCell>
@@ -688,6 +715,17 @@ export default function SalaryPage() {
                               title="Add Adjustment"
                             >
                               <Plus className="w-4 h-4" />
+                            </Button>
+                            <Button 
+                              variant="ghost" 
+                              size="sm"
+                              onClick={() => {
+                                setSelectedEmployee(salary.employee_email);
+                                setAdvanceDialogOpen(true);
+                              }}
+                              title="Manage Advance"
+                            >
+                              <Wallet className="w-4 h-4" />
                             </Button>
                             <Button 
                               variant="ghost" 
@@ -997,6 +1035,18 @@ export default function SalaryPage() {
           <SalaryHistoryView employeeEmail={selectedEmployee} />
         </DialogContent>
       </Dialog>
+
+      {/* Advance Management Dialog */}
+      <AdvanceManagementDialog
+        isOpen={advanceDialogOpen}
+        onClose={() => {
+          setAdvanceDialogOpen(false);
+          setSelectedEmployee(null);
+        }}
+        employeeEmail={selectedEmployee}
+        currentUser={user}
+        allUsers={allUsers}
+      />
     </div>
   );
 }
