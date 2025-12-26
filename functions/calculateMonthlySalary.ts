@@ -1,0 +1,149 @@
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.6';
+
+Deno.serve(async (req) => {
+  try {
+    const base44 = createClientFromRequest(req);
+    const user = await base44.auth.me();
+
+    if (!user || user.role !== 'admin') {
+      return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const { month, employee_email } = await req.json();
+
+    if (!month) {
+      return Response.json({ error: 'Month required (YYYY-MM)' }, { status: 400 });
+    }
+
+    // Parse month
+    const [year, monthNum] = month.split('-');
+    const startDate = `${year}-${monthNum}-01`;
+    const lastDay = new Date(year, monthNum, 0).getDate();
+    const endDate = `${year}-${monthNum}-${lastDay}`;
+
+    // Fetch WorkDay records
+    const workDayFilter = {
+      date: { $gte: startDate, $lte: endDate }
+    };
+    if (employee_email) {
+      workDayFilter.user_email = employee_email;
+    }
+    const workDays = await base44.asServiceRole.entities.WorkDay.filter(workDayFilter);
+
+    // Group by employee
+    const employeeSalaries = {};
+    workDays.forEach(wd => {
+      if (!employeeSalaries[wd.user_email]) {
+        employeeSalaries[wd.user_email] = {
+          employee_email: wd.user_email,
+          employee_name: wd.user_name,
+          month,
+          working_days: 0,
+          present_days: 0,
+          paid_leave_days: 0,
+          unpaid_leave_days: 0,
+          absent_days: 0,
+          half_days: 0,
+          late_count: 0,
+          overtime_hours: 0,
+          base_salary: 0,
+          overtime_amount: 0,
+          late_deductions: 0,
+          absence_deductions: 0,
+          gross_salary: 0,
+          total_deductions: 0,
+          net_salary: 0
+        };
+      }
+
+      const emp = employeeSalaries[wd.user_email];
+      emp.working_days++;
+      
+      if (wd.attendance_status === 'present') emp.present_days++;
+      if (wd.attendance_status === 'absent') emp.absent_days++;
+      if (wd.attendance_status === 'half_day') emp.half_days++;
+      if (wd.leave_status === 'approved' && wd.is_paid_day) emp.paid_leave_days++;
+      if (wd.leave_status === 'approved' && !wd.is_paid_day) emp.unpaid_leave_days++;
+      if (wd.late_minutes > 0) emp.late_count++;
+      
+      // Check for overtime in notes
+      if (wd.notes?.includes('OT:')) {
+        const otMatch = wd.notes.match(/OT:\s*([\d.]+)h/);
+        if (otMatch) {
+          emp.overtime_hours += parseFloat(otMatch[1]);
+        }
+      }
+      
+      emp.base_salary += wd.salary_earned;
+      emp.late_deductions += wd.salary_deducted;
+      emp.absence_deductions += wd.attendance_status === 'absent' ? wd.salary_unit_value : 0;
+    });
+
+    // Calculate totals and create/update salary records
+    const results = [];
+    for (const empEmail in employeeSalaries) {
+      const emp = employeeSalaries[empEmail];
+      
+      // Calculate overtime separately if needed
+      const regularSalary = emp.base_salary - (emp.overtime_amount || 0);
+      
+      // Fetch adjustments
+      const adjustments = await base44.asServiceRole.entities.SalaryAdjustment.filter({
+        employee_email: empEmail,
+        month,
+        status: 'approved'
+      });
+      
+      let bonus = 0, incentive = 0, reimbursement = 0, other_deductions = 0;
+      adjustments.forEach(adj => {
+        if (adj.adjustment_type === 'bonus') bonus += adj.amount;
+        else if (adj.adjustment_type === 'incentive') incentive += adj.amount;
+        else if (adj.adjustment_type === 'reimbursement') reimbursement += adj.amount;
+        else if (adj.adjustment_type === 'advance_deduction') other_deductions += Math.abs(adj.amount);
+        else if (adj.adjustment_type === 'penalty') other_deductions += Math.abs(adj.amount);
+      });
+      
+      emp.bonus = bonus;
+      emp.incentive = incentive;
+      emp.reimbursement = reimbursement;
+      emp.advance_deduction = other_deductions;
+      emp.gross_salary = emp.base_salary + bonus + incentive + reimbursement;
+      emp.total_deductions = emp.late_deductions + emp.absence_deductions + emp.advance_deduction + 
+                            (emp.pf_amount || 0) + (emp.esi_amount || 0) + (emp.tds_amount || 0);
+      emp.net_salary = emp.gross_salary - emp.total_deductions;
+      
+      // Check if record exists
+      const existing = await base44.asServiceRole.entities.SalaryRecord.filter({
+        employee_email: empEmail,
+        month
+      });
+      
+      if (existing.length > 0 && !existing[0].locked) {
+        // Update existing
+        await base44.asServiceRole.entities.SalaryRecord.update(existing[0].id, emp);
+        results.push({ ...emp, id: existing[0].id, action: 'updated' });
+      } else if (existing.length === 0) {
+        // Create new
+        const created = await base44.asServiceRole.entities.SalaryRecord.create({
+          ...emp,
+          status: 'draft'
+        });
+        results.push({ ...created, action: 'created' });
+      } else {
+        results.push({ ...existing[0], action: 'skipped_locked' });
+      }
+    }
+
+    return Response.json({
+      success: true,
+      results,
+      total_processed: results.length
+    });
+
+  } catch (error) {
+    return Response.json({ 
+      error: error.message,
+      stack: error.stack 
+    }, { status: 500 });
+  }
+});
