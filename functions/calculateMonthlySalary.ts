@@ -59,11 +59,26 @@ Deno.serve(async (req) => {
       const emp = employeeSalaries[wd.user_email];
       emp.working_days++;
       
-      if (wd.attendance_status === 'present') emp.present_days++;
-      if (wd.attendance_status === 'absent') emp.absent_days++;
-      if (wd.attendance_status === 'half_day') emp.half_days++;
-      if (wd.leave_status === 'approved' && wd.is_paid_day) emp.paid_leave_days++;
-      if (wd.leave_status === 'approved' && !wd.is_paid_day) emp.unpaid_leave_days++;
+      // Count attendance properly
+      if (wd.attendance_status === 'present') {
+        emp.present_days++;
+      } else if (wd.attendance_status === 'absent') {
+        emp.absent_days++;
+      } else if (wd.attendance_status === 'half_day') {
+        emp.half_days++;
+      }
+      
+      // Count leaves separately
+      if (wd.leave_status === 'approved') {
+        if (wd.is_paid_day) {
+          emp.paid_leave_days++;
+          // Also count as present for display
+          emp.present_days++;
+        } else {
+          emp.unpaid_leave_days++;
+        }
+      }
+      
       if (wd.late_minutes > 0) emp.late_count++;
       
       // Check for overtime in notes
@@ -74,9 +89,9 @@ Deno.serve(async (req) => {
         }
       }
       
-      emp.base_salary += wd.salary_earned;
-      emp.late_deductions += wd.salary_deducted;
-      emp.absence_deductions += wd.attendance_status === 'absent' ? wd.salary_unit_value : 0;
+      emp.base_salary += wd.salary_earned || 0;
+      emp.late_deductions += wd.salary_deducted || 0;
+      emp.absence_deductions += wd.attendance_status === 'absent' ? (wd.salary_unit_value || 0) : 0;
     });
 
     // Calculate totals and create/update salary records
