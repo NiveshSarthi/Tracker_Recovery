@@ -199,10 +199,10 @@ export default function SalaryManagement() {
           </Button>
           <Button 
             onClick={() => syncMutation.mutate()}
-            disabled={syncMutation.isLoading}
+            disabled={syncMutation.isPending}
             className="bg-indigo-600 hover:bg-indigo-700 gap-2"
           >
-            <RefreshCw className={`w-4 h-4 ${syncMutation.isLoading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-4 h-4 ${syncMutation.isPending ? 'animate-spin' : ''}`} />
             Sync & Calculate
           </Button>
         </div>
