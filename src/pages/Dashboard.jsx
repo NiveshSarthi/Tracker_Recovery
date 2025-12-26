@@ -40,7 +40,6 @@ import AdminTeamOverview from '@/components/dashboard/AdminTeamOverview';
 import LogActivityDialog from '@/components/sales/LogActivityDialog';
 import { isSalesExecutive } from '@/components/utils/salesPermissions';
 import AIStandupSummary from '@/components/dashboard/AIStandupSummary';
-import HolidaySetupWidget from '@/components/dashboard/HolidaySetupWidget';
 import {
   Select,
   SelectContent,
@@ -434,11 +433,6 @@ export default function Dashboard() {
 
       {/* AI Standup Summary - Admin Only */}
       {isAdmin && <AIStandupSummary user={user} />}
-
-      {/* Admin Quick Setup Widget */}
-      {isAdmin && (
-        <HolidaySetupWidget />
-      )}
 
       {/* Main Content Grid - Prioritized Info */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 items-start">
