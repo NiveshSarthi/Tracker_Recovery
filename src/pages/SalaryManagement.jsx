@@ -362,12 +362,32 @@ export default function SalaryManagement() {
                     </TableCell>
                     <TableCell>₹{(salary.base_salary || 0).toLocaleString()}</TableCell>
                     <TableCell>
-                      <div className="text-xs">
-                        {totalAdjustments > 0 ? (
-                          <span className="text-green-600">+₹{totalAdjustments.toLocaleString()}</span>
-                        ) : totalAdjustments < 0 ? (
-                          <span className="text-red-600">-₹{Math.abs(totalAdjustments).toLocaleString()}</span>
-                        ) : '-'}
+                      <div className="text-xs space-y-1">
+                        {(salary.incentive || 0) > 0 && (
+                          <div className="text-green-600">+₹{salary.incentive.toLocaleString()} (I)</div>
+                        )}
+                        {(salary.bonus || 0) > 0 && (
+                          <div className="text-green-600">+₹{salary.bonus.toLocaleString()} (B)</div>
+                        )}
+                        {(salary.overtime_amount || 0) > 0 && (
+                          <div className="text-green-600">+₹{salary.overtime_amount.toLocaleString()} (OT)</div>
+                        )}
+                        {(salary.reimbursement || 0) > 0 && (
+                          <div className="text-green-600">+₹{salary.reimbursement.toLocaleString()} (R)</div>
+                        )}
+                        {(salary.allowances || 0) > 0 && (
+                          <div className="text-green-600">+₹{salary.allowances.toLocaleString()} (A)</div>
+                        )}
+                        {totalAdjustments !== 0 && (
+                          <div className={totalAdjustments > 0 ? "text-green-600" : "text-red-600"}>
+                            {totalAdjustments > 0 ? '+' : '-'}₹{Math.abs(totalAdjustments).toLocaleString()} (Adj)
+                          </div>
+                        )}
+                        {(salary.incentive || 0) === 0 && (salary.bonus || 0) === 0 && 
+                         (salary.overtime_amount || 0) === 0 && (salary.reimbursement || 0) === 0 && 
+                         (salary.allowances || 0) === 0 && totalAdjustments === 0 && (
+                          <div className="text-slate-400">-</div>
+                        )}
                       </div>
                     </TableCell>
                     <TableCell>
