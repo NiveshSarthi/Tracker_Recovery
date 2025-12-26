@@ -305,25 +305,25 @@ export default function UnifiedAssignedLeadsReport({ user, allUsers, departments
   }, [roleFilteredLeads, searchQuery, dateRange, customStartDate, customEndDate, 
       filterSource, filterAssignee, filterStatus, filterContactStatus, filterBuilder, filterFollowUp]);
 
-  // Calculate summary stats
+  // Calculate summary stats - based on filtered leads
   const stats = useMemo(() => {
     const now = new Date();
     now.setHours(0, 0, 0, 0);
 
-    const total = roleFilteredLeads.length;
-    const active = roleFilteredLeads.filter(l => !['closed_won', 'closed_lost', 'lost'].includes(l.lead_status.toLowerCase())).length;
-    const closed = roleFilteredLeads.filter(l => ['closed_won', 'closed_lost', 'lost'].includes(l.lead_status.toLowerCase())).length;
-    const unfollowed = roleFilteredLeads.filter(l => !l.last_activity_date).length;
-    const notContacted = roleFilteredLeads.filter(l => l.contact_status === 'not_contacted').length;
-    const hot = roleFilteredLeads.filter(l => ['qualified', 'proposal', 'negotiation', 'agreement'].includes(l.lead_status.toLowerCase())).length;
-    const overdueFollowUps = roleFilteredLeads.filter(l => {
+    const total = filteredLeads.length;
+    const active = filteredLeads.filter(l => !['closed_won', 'closed_lost', 'lost'].includes(l.lead_status.toLowerCase())).length;
+    const closed = filteredLeads.filter(l => ['closed_won', 'closed_lost', 'lost'].includes(l.lead_status.toLowerCase())).length;
+    const unfollowed = filteredLeads.filter(l => !l.last_activity_date).length;
+    const notContacted = filteredLeads.filter(l => l.contact_status === 'not_contacted').length;
+    const hot = filteredLeads.filter(l => ['qualified', 'proposal', 'negotiation', 'agreement'].includes(l.lead_status.toLowerCase())).length;
+    const overdueFollowUps = filteredLeads.filter(l => {
       if (!l.follow_up_date) return false;
       const followUpDate = new Date(l.follow_up_date);
       return followUpDate < now;
     }).length;
     
     return { total, active, closed, unfollowed, notContacted, hot, overdueFollowUps };
-  }, [roleFilteredLeads]);
+  }, [filteredLeads]);
 
   // Export to PDF
   const exportToPDF = () => {
