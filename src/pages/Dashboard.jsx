@@ -19,7 +19,10 @@ import {
   ArrowRight,
   Zap,
   Eye,
-  Video
+  Video,
+  Bell,
+  AtSign,
+  UserCheck
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -140,6 +143,24 @@ export default function Dashboard() {
     enabled: !!user,
   });
 
+  const { data: myLeads = [] } = useQuery({
+    queryKey: ['my-leads', user?.email],
+    queryFn: () => base44.entities.Lead.filter({ assigned_to: user?.email }),
+    enabled: !!user?.email,
+  });
+
+  const { data: notifications = [] } = useQuery({
+    queryKey: ['user-notifications', user?.email],
+    queryFn: () => base44.entities.Notification.filter({ user_email: user?.email }),
+    enabled: !!user?.email,
+  });
+
+  const { data: comments = [] } = useQuery({
+    queryKey: ['user-mentions', user?.email],
+    queryFn: () => base44.entities.Comment.list('-created_date', 100),
+    enabled: !!user?.email,
+  });
+
   // Calculate stats - filter by group if selected
   const isAdmin = user?.role === 'admin';
   
@@ -218,6 +239,10 @@ export default function Dashboard() {
     const nextWeek = addDays(new Date(), 7);
     return isFuture(dueDate) && dueDate <= nextWeek;
   });
+
+  const unreadNotifications = notifications.filter(n => !n.read).length;
+  const myMentions = comments.filter(c => c.mentions?.includes(user?.email)).length;
+  const activeLeads = myLeads.filter(l => l.stage !== 'closed' && l.stage !== 'lost').length;
 
   const isLoading = tasksLoading || projectsLoading || groupsLoading || activitiesLoading || usersLoading || meetingsLoading;
 
@@ -411,27 +436,27 @@ export default function Dashboard() {
                 </div>
 
                 <StatsCard
-                  title="Blocked"
-                  value={blockedTasks.length}
-                  subtitle={blockedTasks.length > 0 ? "Needs resolution" : "All clear!"}
-                  icon={Zap}
-                  color={blockedTasks.length > 0 ? "orange" : "gray"}
-                />
-
-                <StatsCard
-                  title="Upcoming"
-                  value={upcomingTasks.length}
-                  subtitle="Next 7 days"
-                  icon={Clock}
-                  color="purple"
-                />
-
-                <StatsCard
-                  title="Active Projects"
-                  value={projects.filter(p => p.status === 'active').length}
-                  subtitle={`${projects.length} total`}
-                  icon={FolderKanban}
+                  title="My Leads"
+                  value={activeLeads}
+                  subtitle={activeLeads > 0 ? "Active leads" : "No active leads"}
+                  icon={UserCheck}
                   color="cyan"
+                />
+
+                <StatsCard
+                  title="Notifications"
+                  value={unreadNotifications}
+                  subtitle={unreadNotifications > 0 ? "Unread" : "All caught up!"}
+                  icon={Bell}
+                  color={unreadNotifications > 0 ? "yellow" : "gray"}
+                />
+
+                <StatsCard
+                  title="Mentions"
+                  value={myMentions}
+                  subtitle="In comments"
+                  icon={AtSign}
+                  color="pink"
                 />
               </div>
             </div>
