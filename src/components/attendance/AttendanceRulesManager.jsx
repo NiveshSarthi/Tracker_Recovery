@@ -106,6 +106,34 @@ export default function AttendanceRulesManager() {
     }
   };
 
+  const addIndianHolidays2026 = () => {
+    const indianHolidays = [
+      { date: '2026-01-26', name: 'Republic Day' },
+      { date: '2026-03-14', name: 'Holi' },
+      { date: '2026-04-01', name: 'Eid ul-Fitr' },
+      { date: '2026-04-03', name: 'Good Friday' },
+      { date: '2026-04-06', name: 'Mahavir Jayanti' },
+      { date: '2026-05-05', name: 'Buddha Purnima' },
+      { date: '2026-08-15', name: 'Independence Day' },
+      { date: '2026-08-15', name: 'Janmashtami' },
+      { date: '2026-10-02', name: 'Gandhi Jayanti' },
+      { date: '2026-10-21', name: 'Dussehra' },
+      { date: '2026-11-08', name: 'Diwali' },
+      { date: '2026-11-27', name: 'Guru Nanak Jayanti' },
+      { date: '2026-12-25', name: 'Christmas' }
+    ];
+    
+    // Filter out holidays that already exist
+    const existingDates = formData.holidays.map(h => h.date);
+    const newHolidays = indianHolidays.filter(h => !existingDates.includes(h.date));
+    
+    setFormData(prev => ({
+      ...prev,
+      holidays: [...prev.holidays, ...newHolidays]
+    }));
+    toast.success(`Added ${newHolidays.length} Indian national holidays for 2026`);
+  };
+
   const removeHoliday = (index) => {
     setFormData(prev => ({
       ...prev,
@@ -300,7 +328,12 @@ export default function AttendanceRulesManager() {
 
       <Card>
         <CardHeader>
-          <CardTitle>National Holidays</CardTitle>
+          <div className="flex items-center justify-between">
+            <CardTitle>National Holidays</CardTitle>
+            <Button variant="outline" size="sm" onClick={addIndianHolidays2026}>
+              Add Indian Holidays 2026
+            </Button>
+          </div>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex gap-3">
