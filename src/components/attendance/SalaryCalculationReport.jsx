@@ -22,7 +22,6 @@ import { jsPDF } from 'jspdf';
 
 export default function SalaryCalculationReport({ isOpen, onClose, selectedMonth, attendanceRecords, allUsers, approvedLeaves }) {
   const [perDaySalary, setPerDaySalary] = useState({});
-  const [deductionPerAbsent, setDeductionPerAbsent] = useState({});
 
   const { data: existingSalaries = [] } = useQuery({
     queryKey: ['salary-records', format(selectedMonth, 'yyyy-MM')],
@@ -66,11 +65,11 @@ export default function SalaryCalculationReport({ isOpen, onClose, selectedMonth
       });
     
     const dailyRate = parseFloat(perDaySalary[userEmail] || 0);
-    const deductionRate = parseFloat(deductionPerAbsent[userEmail] || dailyRate);
     
-    // Calculate salary: (present days + leave days) * daily rate - (absent days * deduction)
+    // Calculate salary: (present days + leave days) * daily rate
+    // Deduction: absent days * daily rate (automatic)
     const earnedSalary = (presentDays + leaveDays) * dailyRate;
-    const deductions = absentDays * deductionRate;
+    const deductions = absentDays * dailyRate;
     const netSalary = earnedSalary - deductions;
     
     return {
@@ -94,8 +93,7 @@ export default function SalaryCalculationReport({ isOpen, onClose, selectedMonth
         employee: user,
         calculation: calc,
         existingSalary,
-        perDay: parseFloat(perDaySalary[user.email] || 0),
-        deduction: parseFloat(deductionPerAbsent[user.email] || perDaySalary[user.email] || 0)
+        perDay: parseFloat(perDaySalary[user.email] || 0)
       };
     }).filter(data => data.perDay > 0);
 
@@ -262,9 +260,9 @@ export default function SalaryCalculationReport({ isOpen, onClose, selectedMonth
                   <p className="font-semibold mb-1">How it works:</p>
                   <ul className="list-disc list-inside space-y-1">
                     <li>Enter per day salary for each employee</li>
-                    <li>Salary = (Present Days + Leave Days) × Per Day Rate</li>
-                    <li>Deduction = Absent Days × Deduction Rate</li>
-                    <li>Net Salary = Earned Salary - Deductions</li>
+                    <li>Earned = (Present Days + Leave Days) × Per Day Rate</li>
+                    <li>Deduction = Absent Days × Per Day Rate (automatic)</li>
+                    <li>Net Salary = Earned - Deductions</li>
                   </ul>
                 </div>
               </div>
@@ -284,33 +282,21 @@ export default function SalaryCalculationReport({ isOpen, onClose, selectedMonth
                         <p className="text-xs text-slate-500">{user.email}</p>
                       </div>
                       
-                      <div className="grid grid-cols-2 gap-2">
-                        <div>
-                          <Label className="text-xs">Per Day Salary (₹)</Label>
-                          <Input
-                            type="number"
-                            placeholder="0"
-                            value={perDaySalary[user.email] || ''}
-                            onChange={(e) => setPerDaySalary({
-                              ...perDaySalary,
-                              [user.email]: e.target.value
-                            })}
-                            className="mt-1"
-                          />
-                        </div>
-                        <div>
-                          <Label className="text-xs">Deduction/Absent (₹)</Label>
-                          <Input
-                            type="number"
-                            placeholder="0"
-                            value={deductionPerAbsent[user.email] || ''}
-                            onChange={(e) => setDeductionPerAbsent({
-                              ...deductionPerAbsent,
-                              [user.email]: e.target.value
-                            })}
-                            className="mt-1"
-                          />
-                        </div>
+                      <div>
+                        <Label className="text-xs">Per Day Salary (₹)</Label>
+                        <Input
+                          type="number"
+                          placeholder="Enter daily rate"
+                          value={perDaySalary[user.email] || ''}
+                          onChange={(e) => setPerDaySalary({
+                            ...perDaySalary,
+                            [user.email]: e.target.value
+                          })}
+                          className="mt-1"
+                        />
+                        <p className="text-xs text-slate-500 mt-1">
+                          Deduction per absent: ₹{perDaySalary[user.email] || 0}
+                        </p>
                       </div>
                     </div>
                   </CardContent>
