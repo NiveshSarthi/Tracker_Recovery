@@ -22,17 +22,27 @@ export default function AttendanceCalendar({ selectedMonth, records, onMarkAtten
   const calendarDays = eachDayOfInterval({ start: calendarStart, end: calendarEnd });
 
   const getRecordsForDay = (day) => {
-    return records.filter(record => isSameDay(new Date(record.date), day));
+    const dayRecords = records.filter(record => isSameDay(new Date(record.date), day));
+    // Non-admin users only see their own records
+    if (!isAdmin) {
+      return dayRecords.filter(record => record.user_email === currentUserEmail);
+    }
+    return dayRecords;
   };
 
   const getLeavesForDay = (day) => {
     const dayStr = format(day, 'yyyy-MM-dd');
-    return approvedLeaves.filter(leave => {
+    const dayLeaves = approvedLeaves.filter(leave => {
       const start = new Date(leave.start_date);
       const end = new Date(leave.end_date);
       const current = new Date(dayStr);
       return current >= start && current <= end;
     });
+    // Non-admin users only see their own leaves
+    if (!isAdmin) {
+      return dayLeaves.filter(leave => leave.user_email === currentUserEmail);
+    }
+    return dayLeaves;
   };
 
   const weekDays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
