@@ -22,6 +22,7 @@ import {
   Filter,
   Wallet
 } from 'lucide-react';
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
@@ -924,120 +925,352 @@ export default function SalaryPage() {
 
         {/* Reports Tab */}
         <TabsContent value="reports" className="space-y-6">
-          <div className="flex items-center gap-4">
+          <div className="flex items-center justify-between">
             <Input
               type="month"
               value={selectedMonth}
               onChange={(e) => setSelectedMonth(e.target.value)}
               className="w-48"
             />
+            <Button
+              variant="outline"
+              onClick={() => exportReportMutation.mutate({ format: 'pdf' })}
+              disabled={exportReportMutation.isPending}
+              className="gap-2"
+            >
+              <Download className="w-4 h-4" />
+              Export Report
+            </Button>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <Card>
+          {/* Summary Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+            <Card className="bg-gradient-to-br from-blue-50 to-blue-100 border-blue-200">
               <CardContent className="p-6">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-sm text-slate-600">Total Employees</p>
-                    <p className="text-2xl font-bold text-slate-900">{reportSalaries.length}</p>
+                    <p className="text-xs text-blue-600 font-medium">Total Employees</p>
+                    <p className="text-3xl font-bold text-blue-900 mt-1">{reportSalaries.length}</p>
                   </div>
-                  <Users className="w-8 h-8 text-blue-600" />
+                  <Users className="w-10 h-10 text-blue-600 opacity-80" />
                 </div>
               </CardContent>
             </Card>
 
-            <Card>
+            <Card className="bg-gradient-to-br from-green-50 to-green-100 border-green-200">
               <CardContent className="p-6">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-sm text-slate-600">Total Payroll</p>
-                    <p className="text-2xl font-bold text-green-600">
+                    <p className="text-xs text-green-600 font-medium">Gross Payroll</p>
+                    <p className="text-3xl font-bold text-green-900 mt-1">
+                      ₹{(reportSalaries.reduce((sum, s) => sum + (s.gross_salary || 0), 0) / 100000).toFixed(2)}L
+                    </p>
+                  </div>
+                  <DollarSign className="w-10 h-10 text-green-600 opacity-80" />
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="bg-gradient-to-br from-red-50 to-red-100 border-red-200">
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-xs text-red-600 font-medium">Total Deductions</p>
+                    <p className="text-3xl font-bold text-red-900 mt-1">
+                      ₹{(reportSalaries.reduce((sum, s) => sum + (s.total_deductions || 0), 0) / 100000).toFixed(2)}L
+                    </p>
+                  </div>
+                  <FileText className="w-10 h-10 text-red-600 opacity-80" />
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="bg-gradient-to-br from-purple-50 to-purple-100 border-purple-200">
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-xs text-purple-600 font-medium">Net Payable</p>
+                    <p className="text-3xl font-bold text-purple-900 mt-1">
                       ₹{(reportSalaries.reduce((sum, s) => sum + (s.net_salary || 0), 0) / 100000).toFixed(2)}L
                     </p>
                   </div>
-                  <DollarSign className="w-8 h-8 text-green-600" />
+                  <CheckCircle className="w-10 h-10 text-purple-600 opacity-80" />
                 </div>
               </CardContent>
             </Card>
 
-            <Card>
+            <Card className="bg-gradient-to-br from-amber-50 to-amber-100 border-amber-200">
               <CardContent className="p-6">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-sm text-slate-600">Approved</p>
-                    <p className="text-2xl font-bold text-blue-600">{statusCounts.approved || 0}</p>
-                  </div>
-                  <CheckCircle className="w-8 h-8 text-blue-600" />
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm text-slate-600">Pending</p>
-                    <p className="text-2xl font-bold text-orange-600">
-                      {(statusCounts.draft || 0) + (statusCounts.locked || 0)}
+                    <p className="text-xs text-amber-600 font-medium">Avg Salary</p>
+                    <p className="text-3xl font-bold text-amber-900 mt-1">
+                      ₹{reportSalaries.length > 0 ? ((reportSalaries.reduce((sum, s) => sum + (s.net_salary || 0), 0) / reportSalaries.length) / 1000).toFixed(0) : 0}K
                     </p>
                   </div>
-                  <Calendar className="w-8 h-8 text-orange-600" />
+                  <BarChart3 className="w-10 h-10 text-amber-600 opacity-80" />
                 </div>
               </CardContent>
             </Card>
           </div>
 
+          {/* Charts Section */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Department-wise Bar Chart */}
             <Card>
               <CardContent className="p-6">
-                <h3 className="font-semibold mb-4">Department-wise Salary Cost</h3>
-                <div className="space-y-3">
-                  {Object.entries(deptSalaries).map(([dept, amount]) => (
-                    <div key={dept} className="flex justify-between items-center">
-                      <span className="text-sm text-slate-600">{dept}</span>
-                      <span className="font-semibold">₹{(amount / 1000).toFixed(1)}K</span>
-                    </div>
-                  ))}
-                  {Object.keys(deptSalaries).length === 0 && (
-                    <p className="text-sm text-slate-500">No department data available</p>
-                  )}
-                </div>
+                <h3 className="font-semibold text-lg mb-4 flex items-center gap-2">
+                  <BarChart3 className="w-5 h-5 text-indigo-600" />
+                  Department-wise Salary Cost
+                </h3>
+                {Object.keys(deptSalaries).length > 0 ? (
+                  <ResponsiveContainer width="100%" height={250}>
+                    <BarChart data={Object.entries(deptSalaries).map(([name, total]) => ({ name, total }))}>
+                      <XAxis dataKey="name" tick={{ fontSize: 12 }} />
+                      <YAxis tick={{ fontSize: 12 }} />
+                      <Tooltip 
+                        formatter={(value) => `₹${(value / 1000).toFixed(1)}K`}
+                        contentStyle={{ backgroundColor: 'white', border: '1px solid #e2e8f0', borderRadius: '8px' }}
+                      />
+                      <Bar dataKey="total" fill="#4F46E5" radius={[8, 8, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                ) : (
+                  <div className="h-64 flex items-center justify-center text-slate-400">
+                    No department data available
+                  </div>
+                )}
               </CardContent>
             </Card>
 
+            {/* Status Distribution Pie Chart */}
             <Card>
               <CardContent className="p-6">
-                <h3 className="font-semibold mb-4">Status Distribution</h3>
-                <div className="space-y-3">
-                  {Object.entries(statusCounts).map(([status, count]) => (
-                    <div key={status} className="flex justify-between items-center">
-                      <Badge className={getStatusColor(status)}>{status}</Badge>
-                      <span className="font-semibold">{count}</span>
-                    </div>
-                  ))}
-                  {Object.keys(statusCounts).length === 0 && (
-                    <p className="text-sm text-slate-500">No status data available</p>
-                  )}
-                </div>
+                <h3 className="font-semibold text-lg mb-4 flex items-center gap-2">
+                  <CheckCircle className="w-5 h-5 text-indigo-600" />
+                  Status Distribution
+                </h3>
+                {Object.keys(statusCounts).length > 0 ? (
+                  <ResponsiveContainer width="100%" height={250}>
+                    <PieChart>
+                      <Pie
+                        data={Object.entries(statusCounts).map(([name, value]) => ({ name, value }))}
+                        dataKey="value"
+                        nameKey="name"
+                        cx="50%"
+                        cy="50%"
+                        outerRadius={90}
+                        label={({ name, value }) => `${name}: ${value}`}
+                      >
+                        {Object.entries(statusCounts).map((entry, index) => (
+                          <Cell key={`cell-${index}`} fill={['#4F46E5', '#10B981', '#F59E0B', '#EF4444'][index % 4]} />
+                        ))}
+                      </Pie>
+                      <Tooltip />
+                    </PieChart>
+                  </ResponsiveContainer>
+                ) : (
+                  <div className="h-64 flex items-center justify-center text-slate-400">
+                    No status data available
+                  </div>
+                )}
               </CardContent>
             </Card>
           </div>
 
+          {/* Salary Range Distribution */}
           <Card>
             <CardContent className="p-6">
-              <h3 className="font-semibold mb-4">Salaries with Deductions</h3>
-              {deductionSalaries.length > 0 ? (
-                <div className="space-y-2">
-                  {deductionSalaries.slice(0, 10).map((salary) => (
-                    <div key={salary.id} className="flex justify-between items-center text-sm">
-                      <span>{salary.employee_name}</span>
-                      <span className="text-red-600">-₹{(salary.total_deductions || 0).toLocaleString()}</span>
+              <h3 className="font-semibold text-lg mb-4 flex items-center gap-2">
+                <DollarSign className="w-5 h-5 text-indigo-600" />
+                Salary Range Distribution
+              </h3>
+              {(() => {
+                const ranges = [
+                  { label: '< ₹10K', min: 0, max: 10000 },
+                  { label: '₹10K - ₹25K', min: 10000, max: 25000 },
+                  { label: '₹25K - ₹50K', min: 25000, max: 50000 },
+                  { label: '₹50K - ₹75K', min: 50000, max: 75000 },
+                  { label: '> ₹75K', min: 75000, max: Infinity }
+                ];
+                const distribution = ranges.map(range => ({
+                  range: range.label,
+                  count: reportSalaries.filter(s => 
+                    (s.net_salary || 0) >= range.min && (s.net_salary || 0) < range.max
+                  ).length
+                })).filter(d => d.count > 0);
+                
+                return distribution.length > 0 ? (
+                  <ResponsiveContainer width="100%" height={250}>
+                    <BarChart data={distribution} layout="vertical">
+                      <XAxis type="number" />
+                      <YAxis type="category" dataKey="range" width={120} tick={{ fontSize: 12 }} />
+                      <Tooltip 
+                        formatter={(value) => `${value} employees`}
+                        contentStyle={{ backgroundColor: 'white', border: '1px solid #e2e8f0', borderRadius: '8px' }}
+                      />
+                      <Bar dataKey="count" fill="#8B5CF6" radius={[0, 8, 8, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                ) : (
+                  <div className="h-64 flex items-center justify-center text-slate-400">
+                    No salary data available
+                  </div>
+                );
+              })()}
+            </CardContent>
+          </Card>
+
+          {/* Deductions Breakdown & Top Employees */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Deductions Breakdown */}
+            <Card>
+              <CardContent className="p-6">
+                <h3 className="font-semibold text-lg mb-4 flex items-center gap-2">
+                  <FileText className="w-5 h-5 text-red-600" />
+                  Deductions Breakdown
+                </h3>
+                {(() => {
+                  const deductionTypes = [
+                    { name: 'Late Penalty', value: reportSalaries.reduce((s, r) => s + (r.late_penalty || 0), 0) },
+                    { name: 'Absent', value: reportSalaries.reduce((s, r) => s + (r.absent_deduction || 0), 0) },
+                    { name: 'Unpaid Leave', value: reportSalaries.reduce((s, r) => s + (r.unpaid_leave_deduction || 0), 0) },
+                    { name: 'Advance', value: reportSalaries.reduce((s, r) => s + (r.advance_recovery || 0), 0) },
+                    { name: 'PF', value: reportSalaries.reduce((s, r) => s + (r.pf_amount || 0), 0) },
+                    { name: 'ESI', value: reportSalaries.reduce((s, r) => s + (r.esi_amount || 0), 0) },
+                    { name: 'TDS', value: reportSalaries.reduce((s, r) => s + (r.tds_amount || 0), 0) },
+                    { name: 'Other', value: reportSalaries.reduce((s, r) => s + (r.other_deductions || 0), 0) }
+                  ].filter(d => d.value > 0);
+
+                  return deductionTypes.length > 0 ? (
+                    <ResponsiveContainer width="100%" height={250}>
+                      <PieChart>
+                        <Pie
+                          data={deductionTypes}
+                          dataKey="value"
+                          nameKey="name"
+                          cx="50%"
+                          cy="50%"
+                          outerRadius={80}
+                          label={({ name, value }) => `${name}: ₹${(value / 1000).toFixed(1)}K`}
+                        >
+                          {deductionTypes.map((entry, index) => (
+                            <Cell key={`cell-${index}`} fill={['#EF4444', '#F97316', '#F59E0B', '#EAB308', '#84CC16', '#22C55E', '#10B981', '#14B8A6'][index % 8]} />
+                          ))}
+                        </Pie>
+                        <Tooltip formatter={(value) => `₹${value.toLocaleString()}`} />
+                      </PieChart>
+                    </ResponsiveContainer>
+                  ) : (
+                    <div className="h-64 flex items-center justify-center text-slate-400">
+                      No deductions this month
                     </div>
-                  ))}
+                  );
+                })()}
+              </CardContent>
+            </Card>
+
+            {/* Top Earners & High Deductions */}
+            <Card>
+              <CardContent className="p-6">
+                <h3 className="font-semibold text-lg mb-4 flex items-center gap-2">
+                  <Users className="w-5 h-5 text-green-600" />
+                  Top 5 Earners
+                </h3>
+                <div className="space-y-3 mb-6">
+                  {reportSalaries
+                    .sort((a, b) => (b.net_salary || 0) - (a.net_salary || 0))
+                    .slice(0, 5)
+                    .map((salary, idx) => (
+                      <div key={salary.id} className="flex items-center justify-between p-3 bg-green-50 rounded-lg">
+                        <div className="flex items-center gap-3">
+                          <div className="w-8 h-8 rounded-full bg-green-600 text-white flex items-center justify-center font-bold text-sm">
+                            {idx + 1}
+                          </div>
+                          <div>
+                            <div className="font-medium text-sm">{salary.employee_name}</div>
+                            <div className="text-xs text-slate-500">{salary.employee_email}</div>
+                          </div>
+                        </div>
+                        <div className="font-bold text-green-600">
+                          ₹{(salary.net_salary || 0).toLocaleString()}
+                        </div>
+                      </div>
+                    ))}
                 </div>
-              ) : (
-                <p className="text-sm text-slate-500">No deductions this month</p>
-              )}
+
+                <h3 className="font-semibold text-lg mb-4 flex items-center gap-2 mt-6">
+                  <FileText className="w-5 h-5 text-red-600" />
+                  Highest Deductions
+                </h3>
+                <div className="space-y-3">
+                  {reportSalaries
+                    .filter(s => (s.total_deductions || 0) > 0)
+                    .sort((a, b) => (b.total_deductions || 0) - (a.total_deductions || 0))
+                    .slice(0, 5)
+                    .map((salary, idx) => (
+                      <div key={salary.id} className="flex items-center justify-between p-3 bg-red-50 rounded-lg">
+                        <div className="flex items-center gap-3">
+                          <div className="w-8 h-8 rounded-full bg-red-600 text-white flex items-center justify-center font-bold text-sm">
+                            {idx + 1}
+                          </div>
+                          <div>
+                            <div className="font-medium text-sm">{salary.employee_name}</div>
+                            <div className="text-xs text-slate-500">{salary.employee_email}</div>
+                          </div>
+                        </div>
+                        <div className="font-bold text-red-600">
+                          -₹{(salary.total_deductions || 0).toLocaleString()}
+                        </div>
+                      </div>
+                    ))}
+                  {reportSalaries.filter(s => (s.total_deductions || 0) > 0).length === 0 && (
+                    <div className="text-center py-4 text-slate-400">No deductions this month</div>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Attendance Impact */}
+          <Card>
+            <CardContent className="p-6">
+              <h3 className="font-semibold text-lg mb-4 flex items-center gap-2">
+                <Calendar className="w-5 h-5 text-indigo-600" />
+                Attendance Impact Analysis
+              </h3>
+              <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+                <div className="text-center p-4 bg-green-50 rounded-lg">
+                  <div className="text-2xl font-bold text-green-600">
+                    {reportSalaries.reduce((sum, s) => sum + (s.present_days || 0), 0)}
+                  </div>
+                  <div className="text-xs text-slate-600 mt-1">Total Present Days</div>
+                </div>
+                <div className="text-center p-4 bg-red-50 rounded-lg">
+                  <div className="text-2xl font-bold text-red-600">
+                    {reportSalaries.reduce((sum, s) => sum + (s.absent_days || 0), 0)}
+                  </div>
+                  <div className="text-xs text-slate-600 mt-1">Total Absent Days</div>
+                </div>
+                <div className="text-center p-4 bg-blue-50 rounded-lg">
+                  <div className="text-2xl font-bold text-blue-600">
+                    {reportSalaries.reduce((sum, s) => sum + (s.paid_leave_days || 0), 0)}
+                  </div>
+                  <div className="text-xs text-slate-600 mt-1">Paid Leaves</div>
+                </div>
+                <div className="text-center p-4 bg-orange-50 rounded-lg">
+                  <div className="text-2xl font-bold text-orange-600">
+                    {reportSalaries.reduce((sum, s) => sum + (s.unpaid_leave_days || 0), 0)}
+                  </div>
+                  <div className="text-xs text-slate-600 mt-1">Unpaid Leaves</div>
+                </div>
+                <div className="text-center p-4 bg-purple-50 rounded-lg">
+                  <div className="text-2xl font-bold text-purple-600">
+                    {reportSalaries.reduce((sum, s) => sum + (s.overtime_hours || 0), 0)}h
+                  </div>
+                  <div className="text-xs text-slate-600 mt-1">Total Overtime</div>
+                </div>
+              </div>
             </CardContent>
           </Card>
         </TabsContent>
