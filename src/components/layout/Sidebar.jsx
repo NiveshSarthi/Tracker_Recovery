@@ -95,6 +95,7 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
     { name: 'Attendance', icon: UserCheck, page: 'Attendance' },
     { name: 'Leave', icon: Calendar, page: 'LeaveManagement' },
     { name: 'Salary Policies', icon: DollarSign, page: 'SalaryPolicyManagement', hrOnly: true },
+    { name: 'Salary Management', icon: DollarSign, page: 'SalaryManagement', hrOnly: true },
     { name: 'Backlog', icon: Layers, page: 'Backlog' },
     { name: 'Calendar', icon: Calendar, page: 'TaskCalendar' },
     { name: 'Meetings', icon: Video, page: 'Meetings' },
