@@ -64,19 +64,29 @@ export default function SalaryManagement() {
 
   const syncMutation = useMutation({
     mutationFn: async () => {
-      // First sync WorkDay ledger
-      await base44.functions.invoke('syncWorkDayLedger', { month: selectedMonth });
-      // Then calculate salaries
-      const response = await base44.functions.invoke('calculateMonthlySalary', { month: selectedMonth });
-      return response.data;
+      try {
+        toast.info('Syncing WorkDay ledger...');
+        // First sync WorkDay ledger
+        const syncResponse = await base44.functions.invoke('syncWorkDayLedger', { month: selectedMonth });
+        
+        toast.info('Calculating salaries...');
+        // Then calculate salaries
+        const calcResponse = await base44.functions.invoke('calculateMonthlySalary', { month: selectedMonth });
+        
+        return calcResponse.data;
+      } catch (error) {
+        console.error('Sync error:', error);
+        throw error;
+      }
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries(['salary-records']);
       queryClient.invalidateQueries(['workday']);
-      toast.success(`Synced ${data.total_processed} salary records`);
+      toast.success(`✅ Synced ${data?.total_processed || 0} salary records`);
     },
     onError: (error) => {
-      toast.error('Sync failed: ' + error.message);
+      console.error('Sync mutation error:', error);
+      toast.error(`Sync failed: ${error?.message || 'Unknown error'}`);
     }
   });
 
