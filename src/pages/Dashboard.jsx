@@ -318,10 +318,10 @@ export default function Dashboard() {
       {/* Sales KPI Dashboard - Moved to SalesPerformance page */}
 
         {/* Stats Cards with Attendance Widget */}
-        <div className="grid grid-cols-1 xl:grid-cols-4 gap-6">
-          {/* Stats Cards */}
-          <div className="xl:col-span-3">
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Left side - Stats Cards */}
+          <div className="lg:col-span-2">
+            <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-6">
           <StatsCard
             title={viewAllTasks && isAdmin ? "Team Tasks" : "My Tasks"}
             value={myTasks.length}
@@ -406,9 +406,9 @@ export default function Dashboard() {
             </div>
             </div>
 
-            {/* Today's Attendance */}
-            <div className="xl:col-span-1">
-              <TodayAttendanceWidget user={user} />
+            {/* Right side - Today's Attendance */}
+            <div className="lg:col-span-1">
+            <TodayAttendanceWidget user={user} />
             </div>
             </div>
 
