@@ -42,6 +42,7 @@ import RecentAttendanceHistory from '@/components/attendance/RecentAttendanceHis
 import TeamAttendanceView from '@/components/attendance/TeamAttendanceView';
 import AIAttendanceInsights from '@/components/attendance/AIAttendanceInsights';
 import SalaryCalculationReport from '@/components/attendance/SalaryCalculationReport';
+import EnhancedSalaryReport from '@/components/attendance/EnhancedSalaryReport';
 
 const statusConfig = {
   present: { label: 'Present', color: 'bg-green-100 text-green-700 border-green-200' },
@@ -61,6 +62,7 @@ export default function AttendancePage() {
   const [selectedDate, setSelectedDate] = useState(null);
   const [viewMode, setViewMode] = useState('calendar');
   const [salaryReportOpen, setSalaryReportOpen] = useState(false);
+  const [enhancedSalaryOpen, setEnhancedSalaryOpen] = useState(false);
   const queryClient = useQueryClient();
 
   useEffect(() => {
@@ -610,7 +612,7 @@ export default function AttendancePage() {
                     <FileText className="w-4 h-4 mr-2" />
                     PDF
                   </Button>
-                  <Button variant="outline" onClick={() => setSalaryReportOpen(true)} className="bg-green-500/20 backdrop-blur-lg border-green-300/50 text-white hover:bg-green-500/30">
+                  <Button variant="outline" onClick={() => setEnhancedSalaryOpen(true)} className="bg-green-500/20 backdrop-blur-lg border-green-300/50 text-white hover:bg-green-500/30">
                     <DollarSign className="w-4 h-4 mr-2" />
                     Salary Report
                   </Button>
@@ -816,14 +818,12 @@ export default function AttendancePage() {
         allUsers={allUsers}
       />
 
-      {/* Salary Calculation Report Dialog */}
-      <SalaryCalculationReport
-        isOpen={salaryReportOpen}
-        onClose={() => setSalaryReportOpen(false)}
+      {/* Enhanced Salary Report Dialog */}
+      <EnhancedSalaryReport
+        isOpen={enhancedSalaryOpen}
+        onClose={() => setEnhancedSalaryOpen(false)}
         selectedMonth={selectedMonth}
-        attendanceRecords={attendanceRecords}
         allUsers={allUsers}
-        approvedLeaves={approvedLeaves}
       />
     </div>
   );
