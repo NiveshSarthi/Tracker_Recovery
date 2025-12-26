@@ -154,8 +154,8 @@ Deno.serve(async (req) => {
             workDay.work_hours = attendance.total_hours || 0;
             workDay.is_paid_day = true;
             
-            // Calculate late minutes with grace period
-            if (attendance.is_late) {
+            // Calculate late minutes with grace period (only for present employees)
+            if (attendance.is_late && (attendance.status === 'present' || attendance.status === 'checked_out' || attendance.status === 'work_from_home')) {
               const gracePeriod = policy?.late_grace_minutes || 10;
               // Simplified - in real scenario, calculate from check-in time
               workDay.late_minutes = Math.max(0, 15 - gracePeriod);
