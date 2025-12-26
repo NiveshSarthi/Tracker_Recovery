@@ -678,7 +678,7 @@ export default function SalaryPage() {
                         <TableCell>
                           <div className="text-xs space-y-1">
                             <div className="flex gap-2">
-                              <span className="text-green-600">P: {salary.total_paid_days || salary.present_days || 0}</span>
+                              <span className="text-green-600">P: {salary.present_days || 0}</span>
                               <span className="text-red-600">A: {salary.absent_days || 0}</span>
                             </div>
                             <div className="flex gap-2">
