@@ -140,6 +140,43 @@ Deno.serve(async (req) => {
       emp.unpaid_leave_deduction += !wd.is_paid_day && wd.leave_status === 'approved' ? (wd.salary_unit_value || 0) : 0;
     });
 
+    // For employees with existing salary records but NO WorkDay data, reset them to 0
+    existingSalaryRecords.forEach(existingRecord => {
+      if (!employeeSalaries[existingRecord.employee_email]) {
+        const policy = allPolicies.find(p => p.user_email === existingRecord.employee_email);
+        employeeSalaries[existingRecord.employee_email] = {
+          employee_email: existingRecord.employee_email,
+          employee_name: existingRecord.employee_name,
+          month,
+          total_working_days: 0,
+          total_paid_days: 0,
+          present_days: 0,
+          paid_leave_days: 0,
+          unpaid_leave_days: 0,
+          absent_days: 0,
+          half_days: 0,
+          paid_half_days: 0,
+          unpaid_half_days: 0,
+          wfh_days: 0,
+          late_count: 0,
+          early_checkout_count: 0,
+          overtime_hours: 0,
+          base_salary: 0,
+          per_day_rate: 0,
+          base_earned_salary: 0,
+          overtime_amount: 0,
+          late_penalty: 0,
+          early_checkout_penalty: 0,
+          absent_deduction: 0,
+          unpaid_leave_deduction: 0,
+          total_credits: 0,
+          gross_salary: 0,
+          total_deductions: 0,
+          net_salary: 0
+        };
+      }
+    });
+
     // Calculate totals and create/update salary records
     const results = [];
     for (const empEmail in employeeSalaries) {
