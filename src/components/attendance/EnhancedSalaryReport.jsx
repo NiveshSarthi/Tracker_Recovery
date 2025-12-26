@@ -63,11 +63,12 @@ export default function EnhancedSalaryReport({ isOpen, onClose, selectedMonth, a
       if (wd.leave_status === 'approved') {
         emp.leave_days++;
       } else if (wd.attendance_status === 'present') {
-        emp.present_days++;
+        emp.present_days += 1;
       } else if (wd.attendance_status === 'absent') {
         emp.absent_days++;
       } else if (wd.attendance_status === 'half_day') {
         emp.half_days++;
+        emp.present_days += 0.5; // Half days count as 0.5 present
       }
     });
     
@@ -265,7 +266,9 @@ export default function EnhancedSalaryReport({ isOpen, onClose, selectedMonth, a
                       <div className="text-xs text-slate-500">{emp.user_email}</div>
                     </td>
                     <td className="px-4 py-3 text-center">
-                      <Badge className="bg-green-100 text-green-700">{emp.present_days}</Badge>
+                      <Badge className="bg-green-100 text-green-700">
+                        {emp.present_days % 1 === 0 ? emp.present_days : emp.present_days.toFixed(1)}
+                      </Badge>
                     </td>
                     <td className="px-4 py-3 text-center">
                       <Badge className="bg-red-100 text-red-700">{emp.absent_days}</Badge>
