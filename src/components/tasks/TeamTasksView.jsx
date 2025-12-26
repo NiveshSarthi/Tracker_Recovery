@@ -60,6 +60,7 @@ export default function TeamTasksView() {
   });
   const [exportDept, setExportDept] = useState('all');
   const [exportMember, setExportMember] = useState('all');
+  const [exportSprint, setExportSprint] = useState('all');
   const [collapsedParents, setCollapsedParents] = useState(new Set());
   const [sortField, setSortField] = useState(null);
   const [sortDirection, setSortDirection] = useState('asc');
@@ -483,11 +484,18 @@ export default function TeamTasksView() {
       }
     });
 
-    // Filter parent tasks by member or department
+    // Filter parent tasks by member, department, or sprint
     const parentTasks = allParentTasks.filter(task => {
       // Member filter takes priority
       if (exportMember !== 'all') {
         return task.assignee_email === exportMember || (task.assignees && task.assignees.includes(exportMember));
+      }
+      // Sprint filter
+      if (exportSprint !== 'all') {
+        if (exportSprint === 'no_sprint') {
+          return !task.sprint_id;
+        }
+        return task.sprint_id === exportSprint;
       }
       // Then department filter
       if (exportDept !== 'all') {
@@ -524,6 +532,9 @@ export default function TeamTasksView() {
     if (exportMember !== 'all') {
       const member = users.find(u => u.email === exportMember);
       reportTitle = member?.full_name || member?.email || 'Selected Member';
+    } else if (exportSprint !== 'all') {
+      const sprint = sprints.find(s => s.id === exportSprint);
+      reportTitle = exportSprint === 'no_sprint' ? 'Tasks without Sprint' : (sprint?.name || 'Selected Sprint');
     } else if (exportDept !== 'all') {
       reportTitle = departments.find(d => d.id === exportDept)?.name || 'Unknown Department';
     } else {
@@ -873,13 +884,37 @@ export default function TeamTasksView() {
           </SelectContent>
         </Select>
         <Select 
-          value={exportDept} 
-          onValueChange={setExportDept}
+          value={exportSprint} 
+          onValueChange={(v) => {
+            setExportSprint(v);
+            if (v !== 'all') {
+              setExportDept('all');
+            }
+          }}
           disabled={exportMember !== 'all'}
         >
           <SelectTrigger className={cn(
             "w-full sm:w-56 bg-white border-emerald-300",
             exportMember !== 'all' && "opacity-60 cursor-not-allowed"
+          )}>
+            <SelectValue placeholder="Sprint" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Sprints</SelectItem>
+            <SelectItem value="no_sprint">No Sprint</SelectItem>
+            {sprints.map(s => (
+              <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Select 
+          value={exportDept} 
+          onValueChange={setExportDept}
+          disabled={exportMember !== 'all' || exportSprint !== 'all'}
+        >
+          <SelectTrigger className={cn(
+            "w-full sm:w-56 bg-white border-emerald-300",
+            (exportMember !== 'all' || exportSprint !== 'all') && "opacity-60 cursor-not-allowed"
           )}>
             <SelectValue placeholder="Department" />
           </SelectTrigger>
