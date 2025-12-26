@@ -269,9 +269,16 @@ Deno.serve(async (req) => {
       existingMap[`${wd.user_email}_${wd.date}`] = wd;
     });
 
-    // Separate into creates and updates
+    // Build a map of synced work days
+    const syncedMap = {};
+    workDaysToSync.forEach(wd => {
+      syncedMap[`${wd.user_email}_${wd.date}`] = true;
+    });
+
+    // Separate into creates, updates, and deletes
     const toCreate = [];
     const toUpdate = [];
+    const toDelete = [];
 
     workDaysToSync.forEach(wd => {
       const key = `${wd.user_email}_${wd.date}`;
@@ -284,6 +291,14 @@ Deno.serve(async (req) => {
         }
       } else {
         toCreate.push(wd);
+      }
+    });
+
+    // Find WorkDay records that no longer have attendance/leave data and should be deleted
+    existingWorkDays.forEach(existing => {
+      const key = `${existing.user_email}_${existing.date}`;
+      if (!syncedMap[key] && !existing.locked) {
+        toDelete.push(existing.id);
       }
     });
 
