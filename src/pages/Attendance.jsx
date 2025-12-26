@@ -166,16 +166,27 @@ export default function AttendancePage() {
   });
 
   const { data: approvedLeaves = [] } = useQuery({
-    queryKey: ['approved-leaves', format(selectedMonth, 'yyyy-MM')],
+    queryKey: ['approved-leaves', format(selectedMonth, 'yyyy-MM'), isAdmin, user?.email],
     queryFn: async () => {
       const start = format(startOfMonth(selectedMonth), 'yyyy-MM-dd');
       const end = format(endOfMonth(selectedMonth), 'yyyy-MM-dd');
-      return await base44.entities.LeaveRequest.filter({
-        status: 'approved',
-        start_date: { $lte: end },
-        end_date: { $gte: start }
-      });
+      
+      if (isAdmin) {
+        return await base44.entities.LeaveRequest.filter({
+          status: 'approved',
+          start_date: { $lte: end },
+          end_date: { $gte: start }
+        });
+      } else {
+        return await base44.entities.LeaveRequest.filter({
+          user_email: user?.email,
+          status: 'approved',
+          start_date: { $lte: end },
+          end_date: { $gte: start }
+        });
+      }
     },
+    enabled: !!user,
   });
 
   const { data: todayAllRecords = [] } = useQuery({
