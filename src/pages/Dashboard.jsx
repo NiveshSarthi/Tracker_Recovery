@@ -40,6 +40,7 @@ import AdminTeamOverview from '@/components/dashboard/AdminTeamOverview';
 import LogActivityDialog from '@/components/sales/LogActivityDialog';
 import { isSalesExecutive } from '@/components/utils/salesPermissions';
 import AIStandupSummary from '@/components/dashboard/AIStandupSummary';
+import TodayAttendanceWidget from '@/components/attendance/TodayAttendanceWidget';
 import {
   Select,
   SelectContent,
@@ -313,6 +314,16 @@ export default function Dashboard() {
 
       {/* Quick Actions */}
       <QuickActions isSalesExec={isSalesExec} isSalesManager={user?.job_title === 'Sales Manager'} />
+
+      {/* Today's Attendance */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-1">
+          <TodayAttendanceWidget user={user} />
+        </div>
+        <div className="lg:col-span-2">
+          {/* Placeholder for other widgets */}
+        </div>
+      </div>
 
       {/* Sales KPI Dashboard - Moved to SalesPerformance page */}
 

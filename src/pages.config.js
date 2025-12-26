@@ -8,7 +8,6 @@ import BudgetComparison from './pages/BudgetComparison';
 import BuilderManagement from './pages/BuilderManagement';
 import Calendar from './pages/Calendar';
 import CashFlowForecast from './pages/CashFlowForecast';
-import Dashboard from './pages/Dashboard';
 import EditMeeting from './pages/EditMeeting';
 import EditTask from './pages/EditTask';
 import FinanceDashboard from './pages/FinanceDashboard';
@@ -64,6 +63,7 @@ import Team from './pages/Team';
 import TeamCostRevenue from './pages/TeamCostRevenue';
 import TeamTasks from './pages/TeamTasks';
 import UserManagement from './pages/UserManagement';
+import Dashboard from './pages/Dashboard';
 import __Layout from './Layout.jsx';
 
 
@@ -78,7 +78,6 @@ export const PAGES = {
     "BuilderManagement": BuilderManagement,
     "Calendar": Calendar,
     "CashFlowForecast": CashFlowForecast,
-    "Dashboard": Dashboard,
     "EditMeeting": EditMeeting,
     "EditTask": EditTask,
     "FinanceDashboard": FinanceDashboard,
@@ -134,6 +133,7 @@ export const PAGES = {
     "TeamCostRevenue": TeamCostRevenue,
     "TeamTasks": TeamTasks,
     "UserManagement": UserManagement,
+    "Dashboard": Dashboard,
 }
 
 export const pagesConfig = {
