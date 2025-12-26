@@ -15,7 +15,11 @@ import {
   FileText,
   RefreshCw,
   Settings,
-  FileSpreadsheet
+  FileSpreadsheet,
+  Search,
+  Mail,
+  History,
+  Filter
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -32,6 +36,8 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { toast } from 'sonner';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import SalaryAdjustmentDialog from '@/components/salary/SalaryAdjustmentDialog';
 import SalaryLockDialog from '@/components/salary/SalaryLockDialog';
 import SalaryPolicyForm from '@/components/salary/SalaryPolicyForm';
@@ -46,6 +52,10 @@ export default function SalaryPage() {
   const [user, setUser] = useState(null);
   const [policyFormOpen, setPolicyFormOpen] = useState(false);
   const [editingPolicy, setEditingPolicy] = useState(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [historyDialogOpen, setHistoryDialogOpen] = useState(false);
+  const [selectedEmployee, setSelectedEmployee] = useState(null);
 
   const queryClient = useQueryClient();
 
@@ -175,6 +185,122 @@ export default function SalaryPage() {
     }
   });
 
+  const markAsPaidMutation = useMutation({
+    mutationFn: async (recordIds) => {
+      for (const id of recordIds) {
+        await base44.entities.SalaryRecord.update(id, {
+          status: 'paid',
+          payment_date: new Date().toISOString().split('T')[0]
+        });
+        
+        const record = salaries.find(s => s.id === id);
+        await base44.entities.SalaryAuditLog.create({
+          entity_type: 'salary_record',
+          entity_id: id,
+          employee_email: record.employee_email,
+          month: record.month,
+          action: 'paid',
+          changed_by: user?.email
+        });
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries(['salary-records']);
+      setSelectedRecords([]);
+      toast.success('Marked as paid');
+    }
+  });
+
+  const emailSlipMutation = useMutation({
+    mutationFn: async (recordId) => {
+      const salary = salaries.find(s => s.id === recordId);
+      const response = await base44.functions.invoke('generateSalarySlip', { 
+        salary_record_id: recordId 
+      });
+      
+      await base44.integrations.Core.SendEmail({
+        to: salary.employee_email,
+        subject: `Salary Slip - ${salary.month}`,
+        body: `Dear ${salary.employee_name},\n\nPlease find your salary slip for ${salary.month} attached.\n\nNet Salary: ₹${salary.net_salary?.toLocaleString()}\n\nRegards,\nHR Team`
+      });
+      
+      return response.data;
+    },
+    onSuccess: () => {
+      toast.success('Salary slip emailed successfully');
+    }
+  });
+
+  const exportToExcel = () => {
+    const headers = [
+      'Employee Name',
+      'Email',
+      'Month',
+      'Working Days',
+      'Present',
+      'Absent',
+      'Paid Leave',
+      'Unpaid Leave',
+      'Half Days',
+      'Late Count',
+      'OT Hours',
+      'Base Salary',
+      'Bonus',
+      'Incentive',
+      'Reimbursement',
+      'Gross Salary',
+      'Late Deductions',
+      'Absence Deductions',
+      'Advance Deduction',
+      'Other Deductions',
+      'Total Deductions',
+      'Net Salary',
+      'Status'
+    ];
+
+    const rows = filteredSalaries.map(s => [
+      s.employee_name,
+      s.employee_email,
+      s.month,
+      s.working_days || 0,
+      s.present_days || 0,
+      s.absent_days || 0,
+      s.paid_leave_days || 0,
+      s.unpaid_leave_days || 0,
+      s.half_days || 0,
+      s.late_count || 0,
+      s.overtime_hours || 0,
+      s.base_salary || 0,
+      s.bonus || 0,
+      s.incentive || 0,
+      s.reimbursement || 0,
+      s.gross_salary || 0,
+      s.late_deductions || 0,
+      s.absence_deductions || 0,
+      s.advance_deduction || 0,
+      s.other_deductions || 0,
+      s.total_deductions || 0,
+      s.net_salary || 0,
+      s.status
+    ]);
+
+    const csvContent = [
+      headers.join(','),
+      ...rows.map(row => row.map(cell => `"${cell}"`).join(','))
+    ].join('\n');
+
+    const blob = new Blob([csvContent], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `salary_report_${selectedMonth}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    window.URL.revokeObjectURL(url);
+    toast.success('Exported to CSV');
+  };
+
   const deletePolicyMutation = useMutation({
     mutationFn: (id) => base44.entities.SalaryPolicy.delete(id),
     onSuccess: () => {
@@ -215,6 +341,17 @@ export default function SalaryPage() {
   };
 
   const selectedSalaries = salaries.filter(s => selectedRecords.includes(s.id));
+
+  // Filter salaries
+  const filteredSalaries = salaries.filter(salary => {
+    const matchesSearch = searchQuery === '' || 
+      salary.employee_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      salary.employee_email?.toLowerCase().includes(searchQuery.toLowerCase());
+    
+    const matchesStatus = statusFilter === 'all' || salary.status === statusFilter;
+    
+    return matchesSearch && matchesStatus;
+  });
 
   // Reports calculations
   const statusCounts = reportSalaries.reduce((acc, s) => {
@@ -261,7 +398,38 @@ export default function SalaryPage() {
 
         {/* Salary Management Tab */}
         <TabsContent value="management" className="space-y-6">
-          <div className="flex justify-end">
+          <div className="flex justify-between items-center">
+            <div className="flex gap-2">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400 w-4 h-4" />
+                <Input
+                  placeholder="Search employees..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="pl-10 w-64"
+                />
+              </div>
+              <Select value={statusFilter} onValueChange={setStatusFilter}>
+                <SelectTrigger className="w-40">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Status</SelectItem>
+                  <SelectItem value="draft">Draft</SelectItem>
+                  <SelectItem value="locked">Locked</SelectItem>
+                  <SelectItem value="approved">Approved</SelectItem>
+                  <SelectItem value="paid">Paid</SelectItem>
+                </SelectContent>
+              </Select>
+              <Button 
+                variant="outline"
+                onClick={exportToExcel}
+                className="gap-2"
+              >
+                <Download className="w-4 h-4" />
+                Export
+              </Button>
+            </div>
             <Button 
               onClick={() => syncMutation.mutate()}
               disabled={syncMutation.isPending}
@@ -348,15 +516,23 @@ export default function SalaryPage() {
                   className="gap-2"
                 >
                   <Lock className="w-4 h-4" />
-                  Lock Selected
+                  Lock
                 </Button>
                 <Button 
                   onClick={() => approveMutation.mutate(selectedRecords)}
                   disabled={approveMutation.isPending}
-                  className="bg-green-600 hover:bg-green-700 gap-2"
+                  className="bg-blue-600 hover:bg-blue-700 gap-2"
                 >
                   <CheckCircle className="w-4 h-4" />
-                  Approve Selected
+                  Approve
+                </Button>
+                <Button 
+                  onClick={() => markAsPaidMutation.mutate(selectedRecords)}
+                  disabled={markAsPaidMutation.isPending}
+                  className="bg-green-600 hover:bg-green-700 gap-2"
+                >
+                  <DollarSign className="w-4 h-4" />
+                  Mark Paid
                 </Button>
               </div>
             )}
@@ -389,14 +565,16 @@ export default function SalaryPage() {
                       Loading...
                     </TableCell>
                   </TableRow>
-                ) : salaries.length === 0 ? (
+                ) : filteredSalaries.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={9} className="text-center py-8 text-slate-500">
-                      No salary records found. Click "Sync & Calculate" to generate records.
+                      {salaries.length === 0 
+                        ? 'No salary records found. Click "Sync & Calculate" to generate records.'
+                        : 'No matching records found.'}
                     </TableCell>
                   </TableRow>
                 ) : (
-                  salaries.map((salary) => {
+                  filteredSalaries.map((salary) => {
                     const empAdjustments = adjustments.filter(a => a.employee_email === salary.employee_email);
                     const totalAdjustments = empAdjustments.reduce((sum, a) => sum + (a.amount || 0), 0);
                     
@@ -411,7 +589,21 @@ export default function SalaryPage() {
                         </TableCell>
                         <TableCell className="font-medium">
                           <div>
-                            <div>{salary.employee_name}</div>
+                            <div className="flex items-center gap-2">
+                              {salary.employee_name}
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => {
+                                  setSelectedEmployee(salary.employee_email);
+                                  setHistoryDialogOpen(true);
+                                }}
+                                className="h-6 w-6 p-0"
+                                title="View history"
+                              >
+                                <History className="w-3 h-3" />
+                              </Button>
+                            </div>
                             <div className="text-xs text-slate-500">{salary.employee_email}</div>
                           </div>
                         </TableCell>
@@ -467,6 +659,15 @@ export default function SalaryPage() {
                               title="Download Slip"
                             >
                               <FileText className="w-4 h-4" />
+                            </Button>
+                            <Button 
+                              variant="ghost" 
+                              size="sm"
+                              onClick={() => emailSlipMutation.mutate(salary.id)}
+                              disabled={emailSlipMutation.isPending}
+                              title="Email Slip"
+                            >
+                              <Mail className="w-4 h-4" />
                             </Button>
                           </div>
                         </TableCell>
@@ -748,6 +949,90 @@ export default function SalaryPage() {
         allUsers={allUsers}
         leaveTypes={leaveTypes}
       />
+
+      {/* Salary History Dialog */}
+      <Dialog open={historyDialogOpen} onOpenChange={setHistoryDialogOpen}>
+        <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Salary History - {selectedEmployee}</DialogTitle>
+          </DialogHeader>
+          <SalaryHistoryView employeeEmail={selectedEmployee} />
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
+// Salary History Component
+function SalaryHistoryView({ employeeEmail }) {
+  const { data: history = [], isLoading } = useQuery({
+    queryKey: ['salary-history', employeeEmail],
+    queryFn: () => base44.entities.SalaryRecord.filter(
+      { employee_email: employeeEmail },
+      '-month'
+    ),
+    enabled: !!employeeEmail
+  });
+
+  if (isLoading) {
+    return <div className="text-center py-8 text-slate-500">Loading history...</div>;
+  }
+
+  if (history.length === 0) {
+    return <div className="text-center py-8 text-slate-500">No salary history found</div>;
+  }
+
+  return (
+    <div className="space-y-4">
+      {history.map((record) => (
+        <Card key={record.id}>
+          <CardContent className="p-4">
+            <div className="flex justify-between items-start mb-3">
+              <div>
+                <h4 className="font-semibold text-lg">{record.month}</h4>
+                <Badge className={
+                  record.status === 'paid' ? 'bg-green-100 text-green-700' :
+                  record.status === 'approved' ? 'bg-blue-100 text-blue-700' :
+                  'bg-slate-100 text-slate-700'
+                }>
+                  {record.status}
+                </Badge>
+              </div>
+              <div className="text-right">
+                <div className="text-sm text-slate-600">Net Salary</div>
+                <div className="text-2xl font-bold text-green-600">
+                  ₹{(record.net_salary || 0).toLocaleString()}
+                </div>
+              </div>
+            </div>
+            
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+              <div>
+                <div className="text-slate-600">Gross Salary</div>
+                <div className="font-semibold">₹{(record.gross_salary || 0).toLocaleString()}</div>
+              </div>
+              <div>
+                <div className="text-slate-600">Deductions</div>
+                <div className="font-semibold text-red-600">₹{(record.total_deductions || 0).toLocaleString()}</div>
+              </div>
+              <div>
+                <div className="text-slate-600">Present Days</div>
+                <div className="font-semibold">{record.present_days || 0}</div>
+              </div>
+              <div>
+                <div className="text-slate-600">Absent Days</div>
+                <div className="font-semibold">{record.absent_days || 0}</div>
+              </div>
+            </div>
+
+            {record.payment_date && (
+              <div className="mt-3 text-xs text-slate-500">
+                Paid on: {format(new Date(record.payment_date), 'dd MMM yyyy')}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      ))}
     </div>
   );
 }
