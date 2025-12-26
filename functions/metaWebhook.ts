@@ -255,16 +255,60 @@ Deno.serve(async (req) => {
                 console.log('=== EXTRACTED FIELD DATA (ALL KEYS) ===');
                 console.log(JSON.stringify(fieldData, null, 2));
                 
-                // Extract phone with flexible field name matching
-                const phoneNumber = fieldData.phone_number || fieldData.phone || fieldData['phone number'] || 
-                                   fieldData.phone_number || fieldData.phonenumber || '';
+                // Phone: try all variations
+                let phoneNumber = fieldData.phone_number || fieldData.phone || fieldData['phone number'] || 
+                                 fieldData.phonenumber || fieldData.mobile || fieldData['mobile number'];
                 
-                // Extract name with flexible field name matching
-                const leadName = fieldData['full name'] || fieldData.full_name || fieldData.fullname || 
-                                fieldData.name || fieldData.full_name || 'Unknown';
+                // If not found, search for any field containing 'phone' or 'mobile'
+                if (!phoneNumber) {
+                  const phoneField = Object.keys(fieldData).find(key => 
+                    key.toLowerCase().includes('phone') || key.toLowerCase().includes('mobile')
+                  );
+                  if (phoneField) phoneNumber = fieldData[phoneField];
+                }
+                phoneNumber = phoneNumber || '';
                 
-                // Extract email
-                const leadEmail = fieldData.email || '';
+                // Name: try all variations
+                let leadName = fieldData['full name'] || fieldData.full_name || fieldData.fullname || 
+                              fieldData.name || fieldData['full_name'] || fieldData.your_name || fieldData['your name'];
+                
+                // If still not found, search for any field containing 'name'
+                if (!leadName || leadName === 'Unknown') {
+                  const nameField = Object.keys(fieldData).find(key => 
+                    key.toLowerCase().includes('name') && 
+                    !key.toLowerCase().includes('page') && 
+                    !key.toLowerCase().includes('form') &&
+                    !key.toLowerCase().includes('campaign')
+                  );
+                  if (nameField) leadName = fieldData[nameField];
+                }
+                
+                // If STILL not found, try the first non-empty text field
+                if (!leadName || leadName === 'Unknown') {
+                  const excludePatterns = ['location', 'city', 'email', 'phone', 'property', 'looking', 'interest'];
+                  const firstTextField = Object.keys(fieldData).find(key => {
+                    const val = fieldData[key];
+                    const keyLower = key.toLowerCase();
+                    return val && 
+                           typeof val === 'string' && 
+                           val.length > 2 && 
+                           val.length < 100 &&
+                           !excludePatterns.some(pattern => keyLower.includes(pattern));
+                  });
+                  if (firstTextField) leadName = fieldData[firstTextField];
+                }
+                
+                leadName = leadName || 'Unknown';
+                
+                // Email: try all variations
+                let leadEmail = fieldData.email || fieldData['email address'] || fieldData.email_address;
+                if (!leadEmail) {
+                  const emailField = Object.keys(fieldData).find(key => 
+                    key.toLowerCase().includes('email')
+                  );
+                  if (emailField) leadEmail = fieldData[emailField];
+                }
+                leadEmail = leadEmail || '';
                 
                 // Extract location with flexible field name matching
                 const location = fieldData['preferred_location_?'] || fieldData.preferred_location_ || 
