@@ -10,6 +10,10 @@ Deno.serve(async (req) => {
     }
 
     const { date, user_email, month } = await req.json();
+    
+    // Fetch attendance settings for week-off and holiday info
+    const attendanceSettings = await base44.asServiceRole.entities.AttendanceSettings.list();
+    const settings = attendanceSettings[0] || { week_off_days: [0, 6], holidays: [] };
 
     // Determine date range
     let startDate, endDate;
@@ -91,17 +95,27 @@ Deno.serve(async (req) => {
         
         // Calculate per day rate based on salary type
         let perDayRate = 0;
+        let perHourRate = 0;
         if (policy) {
           if (policy.salary_type === 'fixed_monthly' && policy.monthly_salary) {
             perDayRate = policy.monthly_salary / 30; // Assume 30 days per month
+            perHourRate = perDayRate / 8;
           } else if (policy.salary_type === 'per_day' && policy.per_day_salary) {
             perDayRate = policy.per_day_salary;
+            perHourRate = perDayRate / 8;
           } else if (policy.salary_type === 'per_hour' && policy.per_hour_salary) {
-            perDayRate = policy.per_hour_salary * 8; // Assume 8 hours per day
+            perHourRate = policy.per_hour_salary;
+            perDayRate = perHourRate * 8; // Assume 8 hours per day
           } else {
             perDayRate = policy.per_day_salary || 0;
+            perHourRate = perDayRate / 8;
           }
         }
+        
+        // Check if it's a week-off or holiday
+        const dayOfWeek = currentDate.getDay();
+        const isWeekOff = settings.week_off_days?.includes(dayOfWeek);
+        const isHoliday = settings.holidays?.some(h => h.date === dateStr);
 
         let workDay = {
           user_email: userEmail,
@@ -120,8 +134,18 @@ Deno.serve(async (req) => {
           source: 'system'
         };
 
+        // Handle week-off and holidays
+        if (isWeekOff && !attendance && !leave) {
+          workDay.is_paid_day = policy?.weekend_paid || false;
+          workDay.attendance_status = 'not_marked';
+          workDay.notes = 'Week-off';
+        } else if (isHoliday && !attendance && !leave) {
+          workDay.is_paid_day = policy?.holiday_paid !== false;
+          workDay.attendance_status = 'not_marked';
+          workDay.notes = settings.holidays.find(h => h.date === dateStr)?.name || 'Holiday';
+        }
         // Process attendance
-        if (attendance) {
+        else if (attendance) {
           workDay.attendance_id = attendance.id;
           workDay.source = 'attendance';
           
@@ -130,8 +154,11 @@ Deno.serve(async (req) => {
             workDay.work_hours = attendance.total_hours || 0;
             workDay.is_paid_day = true;
             
+            // Calculate late minutes with grace period
             if (attendance.is_late) {
-              workDay.late_minutes = 15; // Default, can be calculated more accurately
+              const gracePeriod = policy?.late_grace_minutes || 10;
+              // Simplified - in real scenario, calculate from check-in time
+              workDay.late_minutes = Math.max(0, 15 - gracePeriod);
             }
             if (attendance.is_early_checkout) {
               workDay.early_minutes = 30; // Default
@@ -176,9 +203,19 @@ Deno.serve(async (req) => {
 
         // Calculate salary based on policy configuration
         if (workDay.is_paid_day && policy) {
-          // For hourly salary type, calculate based on actual hours
+          // Calculate regular salary
           if (policy.salary_type === 'per_hour' && policy.per_hour_salary && workDay.work_hours > 0) {
-            workDay.salary_earned = workDay.work_hours * policy.per_hour_salary;
+            // For hourly workers, calculate based on actual hours
+            const regularHours = Math.min(workDay.work_hours, policy.overtime_threshold_hours || 8);
+            workDay.salary_earned = regularHours * policy.per_hour_salary;
+            
+            // Calculate overtime if enabled
+            if (policy.overtime_enabled && workDay.work_hours > (policy.overtime_threshold_hours || 8)) {
+              const overtimeHours = workDay.work_hours - (policy.overtime_threshold_hours || 8);
+              const overtimeRate = policy.per_hour_salary * (policy.overtime_rate_multiplier || 1.5);
+              workDay.salary_earned += overtimeHours * overtimeRate;
+              workDay.notes = (workDay.notes || '') + ` | OT: ${overtimeHours}h`;
+            }
           } 
           // For half-day threshold
           else if (policy.half_day_threshold_hours && workDay.work_hours > 0 && workDay.work_hours < policy.half_day_threshold_hours) {
@@ -190,9 +227,17 @@ Deno.serve(async (req) => {
             workDay.salary_earned = perDayRate * 0.5;
           } else {
             workDay.salary_earned = perDayRate;
+            
+            // For per-day workers, calculate overtime as extra days
+            if (policy.overtime_enabled && workDay.work_hours > (policy.overtime_threshold_hours || 8)) {
+              const overtimeHours = workDay.work_hours - (policy.overtime_threshold_hours || 8);
+              const overtimeRate = perHourRate * (policy.overtime_rate_multiplier || 1.5);
+              workDay.salary_earned += overtimeHours * overtimeRate;
+              workDay.notes = (workDay.notes || '') + ` | OT: ${overtimeHours}h`;
+            }
           }
           
-          // Apply late penalty if configured
+          // Apply late penalty if configured (with grace period)
           if (policy.late_penalty_enabled && workDay.late_minutes > 0) {
             workDay.salary_deducted += workDay.late_minutes * (policy.late_penalty_per_minute || 0);
           }
