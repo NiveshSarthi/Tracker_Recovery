@@ -632,10 +632,48 @@ export default function SalaryPage() {
                         <TableCell className="font-semibold">₹{(salary.net_salary || 0).toLocaleString()}</TableCell>
                         <TableCell>
                           <div className="flex items-center gap-2">
-                            <Badge className={getStatusColor(salary.status)}>
-                              {salary.status}
-                            </Badge>
-                            {salary.locked && <Lock className="w-3 h-3 text-orange-600" />}
+                            {salary.locked ? (
+                              <>
+                                <Badge className={getStatusColor(salary.status)}>
+                                  {salary.status}
+                                </Badge>
+                                <Lock className="w-3 h-3 text-orange-600" />
+                              </>
+                            ) : (
+                              <Select 
+                                value={salary.status} 
+                                onValueChange={async (newStatus) => {
+                                  await base44.entities.SalaryRecord.update(salary.id, { 
+                                    status: newStatus,
+                                    ...(newStatus === 'approved' && { approved_by: user?.email, approved_at: new Date().toISOString() }),
+                                    ...(newStatus === 'paid' && { payment_date: new Date().toISOString().split('T')[0] })
+                                  });
+                                  await base44.entities.SalaryAuditLog.create({
+                                    entity_type: 'salary_record',
+                                    entity_id: salary.id,
+                                    employee_email: salary.employee_email,
+                                    month: salary.month,
+                                    action: 'updated',
+                                    field_changed: 'status',
+                                    old_value: salary.status,
+                                    new_value: newStatus,
+                                    changed_by: user?.email
+                                  });
+                                  queryClient.invalidateQueries(['salary-records']);
+                                  toast.success('Status updated');
+                                }}
+                              >
+                                <SelectTrigger className={`w-28 h-7 ${getStatusColor(salary.status)} border-0`}>
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="draft">Draft</SelectItem>
+                                  <SelectItem value="locked">Locked</SelectItem>
+                                  <SelectItem value="approved">Approved</SelectItem>
+                                  <SelectItem value="paid">Paid</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            )}
                           </div>
                         </TableCell>
                         <TableCell>
