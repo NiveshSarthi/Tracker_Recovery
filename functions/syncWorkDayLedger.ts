@@ -305,8 +305,25 @@ Deno.serve(async (req) => {
     const results = {
       created: 0,
       updated: 0,
+      deleted: 0,
       errors: []
     };
+
+    // Batch delete (remove WorkDays with no attendance/leave data)
+    if (toDelete.length > 0) {
+      const deleteChunkSize = 10;
+      for (let i = 0; i < toDelete.length; i += deleteChunkSize) {
+        const chunk = toDelete.slice(i, i + deleteChunkSize);
+        try {
+          await Promise.all(chunk.map(id => 
+            base44.asServiceRole.entities.WorkDay.delete(id)
+          ));
+          results.deleted += chunk.length;
+        } catch (error) {
+          results.errors.push({ operation: 'delete', chunk: i, error: error.message });
+        }
+      }
+    }
 
     // Batch create
     if (toCreate.length > 0) {
