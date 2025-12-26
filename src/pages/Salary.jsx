@@ -1,0 +1,753 @@
+import React, { useState } from 'react';
+import { base44 } from '@/api/base44Client';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { format } from 'date-fns';
+import {
+  Plus,
+  Users,
+  DollarSign,
+  Calendar,
+  Download,
+  Lock,
+  Unlock,
+  CheckCircle,
+  BarChart3,
+  FileText,
+  RefreshCw,
+  Settings,
+  FileSpreadsheet
+} from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { toast } from 'sonner';
+import SalaryAdjustmentDialog from '@/components/salary/SalaryAdjustmentDialog';
+import SalaryLockDialog from '@/components/salary/SalaryLockDialog';
+import SalaryPolicyForm from '@/components/salary/SalaryPolicyForm';
+
+export default function SalaryPage() {
+  const [activeTab, setActiveTab] = useState('management');
+  const [selectedMonth, setSelectedMonth] = useState(format(new Date(), 'yyyy-MM'));
+  const [selectedRecords, setSelectedRecords] = useState([]);
+  const [adjustmentDialogOpen, setAdjustmentDialogOpen] = useState(false);
+  const [lockDialogOpen, setLockDialogOpen] = useState(false);
+  const [currentRecord, setCurrentRecord] = useState(null);
+  const [user, setUser] = useState(null);
+  const [policyFormOpen, setPolicyFormOpen] = useState(false);
+  const [editingPolicy, setEditingPolicy] = useState(null);
+
+  const queryClient = useQueryClient();
+
+  React.useEffect(() => {
+    const fetchUser = async () => {
+      const userData = await base44.auth.me();
+      setUser(userData);
+    };
+    fetchUser();
+  }, []);
+
+  // Salary Management Queries
+  const { data: salaries = [], isLoading: salariesLoading } = useQuery({
+    queryKey: ['salary-records', selectedMonth],
+    queryFn: () => base44.entities.SalaryRecord.filter({ month: selectedMonth }, '-employee_name'),
+    enabled: activeTab === 'management'
+  });
+
+  const { data: adjustments = [] } = useQuery({
+    queryKey: ['salary-adjustments', selectedMonth],
+    queryFn: () => base44.entities.SalaryAdjustment.filter({ month: selectedMonth }),
+    enabled: activeTab === 'management'
+  });
+
+  // Salary Policy Queries
+  const { data: policies = [], isLoading: policiesLoading } = useQuery({
+    queryKey: ['salary-policies'],
+    queryFn: () => base44.entities.SalaryPolicy.list('-updated_date'),
+    enabled: activeTab === 'policies'
+  });
+
+  const { data: allUsers = [] } = useQuery({
+    queryKey: ['users-all'],
+    queryFn: () => base44.entities.User.list('full_name'),
+    enabled: activeTab === 'policies'
+  });
+
+  const { data: leaveTypes = [] } = useQuery({
+    queryKey: ['leave-types'],
+    queryFn: () => base44.entities.LeaveType.list('name'),
+    enabled: activeTab === 'policies'
+  });
+
+  // Reports Queries
+  const { data: reportSalaries = [] } = useQuery({
+    queryKey: ['report-salaries', selectedMonth],
+    queryFn: () => base44.entities.SalaryRecord.filter({ month: selectedMonth }),
+    enabled: activeTab === 'reports'
+  });
+
+  const { data: departments = [] } = useQuery({
+    queryKey: ['departments'],
+    queryFn: () => base44.entities.Department.list('name'),
+    enabled: activeTab === 'reports'
+  });
+
+  // Mutations
+  const syncMutation = useMutation({
+    mutationFn: async () => {
+      toast.info('Syncing WorkDay ledger...');
+      const syncResponse = await base44.functions.invoke('syncWorkDayLedger', { month: selectedMonth });
+      toast.info('Calculating salaries...');
+      const calcResponse = await base44.functions.invoke('calculateMonthlySalary', { month: selectedMonth });
+      return calcResponse.data;
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries(['salary-records']);
+      queryClient.invalidateQueries(['workday']);
+      toast.success(`✅ Synced ${data?.total_processed || 0} salary records`);
+    },
+    onError: (error) => {
+      toast.error(`Sync failed: ${error?.message || 'Unknown error'}`);
+    }
+  });
+
+  const approveMutation = useMutation({
+    mutationFn: async (recordIds) => {
+      for (const id of recordIds) {
+        await base44.entities.SalaryRecord.update(id, {
+          status: 'approved',
+          approved_by: user?.email,
+          approved_at: new Date().toISOString()
+        });
+        
+        const record = salaries.find(s => s.id === id);
+        await base44.entities.SalaryAuditLog.create({
+          entity_type: 'salary_record',
+          entity_id: id,
+          employee_email: record.employee_email,
+          month: record.month,
+          action: 'approved',
+          changed_by: user?.email
+        });
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries(['salary-records']);
+      setSelectedRecords([]);
+      toast.success('Salaries approved');
+    }
+  });
+
+  const generateSlipMutation = useMutation({
+    mutationFn: async (recordId) => {
+      const response = await base44.functions.invoke('generateSalarySlip', { 
+        salary_record_id: recordId 
+      });
+      return response.data;
+    },
+    onSuccess: (data) => {
+      const byteCharacters = atob(data.pdf_base64);
+      const byteNumbers = new Array(byteCharacters.length);
+      for (let i = 0; i < byteCharacters.length; i++) {
+        byteNumbers[i] = byteCharacters.charCodeAt(i);
+      }
+      const byteArray = new Uint8Array(byteNumbers);
+      const blob = new Blob([byteArray], { type: 'application/pdf' });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = data.filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(url);
+      toast.success('Salary slip downloaded');
+    }
+  });
+
+  const deletePolicyMutation = useMutation({
+    mutationFn: (id) => base44.entities.SalaryPolicy.delete(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries(['salary-policies']);
+      toast.success('Policy deleted');
+    }
+  });
+
+  const handleSelectRecord = (recordId) => {
+    setSelectedRecords(prev => 
+      prev.includes(recordId) 
+        ? prev.filter(id => id !== recordId)
+        : [...prev, recordId]
+    );
+  };
+
+  const handleSelectAll = () => {
+    if (selectedRecords.length === salaries.length) {
+      setSelectedRecords([]);
+    } else {
+      setSelectedRecords(salaries.map(s => s.id));
+    }
+  };
+
+  const totalGross = salaries.reduce((sum, s) => sum + (s.gross_salary || 0), 0);
+  const totalNet = salaries.reduce((sum, s) => sum + (s.net_salary || 0), 0);
+  const lockedCount = salaries.filter(s => s.locked).length;
+  const pendingCount = salaries.filter(s => s.status === 'draft' || s.status === 'locked').length;
+
+  const getStatusColor = (status) => {
+    switch (status) {
+      case 'paid': return 'bg-green-100 text-green-700';
+      case 'approved': return 'bg-blue-100 text-blue-700';
+      case 'locked': return 'bg-orange-100 text-orange-700';
+      case 'draft': return 'bg-slate-100 text-slate-700';
+      default: return 'bg-gray-100 text-gray-700';
+    }
+  };
+
+  const selectedSalaries = salaries.filter(s => selectedRecords.includes(s.id));
+
+  // Reports calculations
+  const statusCounts = reportSalaries.reduce((acc, s) => {
+    acc[s.status] = (acc[s.status] || 0) + 1;
+    return acc;
+  }, {});
+
+  const deptSalaries = reportSalaries.reduce((acc, s) => {
+    if (s.department) {
+      acc[s.department] = (acc[s.department] || 0) + (s.net_salary || 0);
+    }
+    return acc;
+  }, {});
+
+  const deductionSalaries = reportSalaries.filter(s => (s.total_deductions || 0) > 0);
+
+  return (
+    <div className="p-6 lg:p-8 space-y-6">
+      <div className="flex justify-between items-start">
+        <div>
+          <h1 className="text-3xl font-bold text-slate-900 flex items-center gap-3">
+            <DollarSign className="w-8 h-8 text-indigo-600" />
+            Salary Management
+          </h1>
+          <p className="text-slate-600 mt-1">Manage policies, calculate salaries, and generate reports</p>
+        </div>
+      </div>
+
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+        <TabsList className="grid w-full max-w-md grid-cols-3">
+          <TabsTrigger value="management" className="gap-2">
+            <Users className="w-4 h-4" />
+            Management
+          </TabsTrigger>
+          <TabsTrigger value="policies" className="gap-2">
+            <Settings className="w-4 h-4" />
+            Policies
+          </TabsTrigger>
+          <TabsTrigger value="reports" className="gap-2">
+            <BarChart3 className="w-4 h-4" />
+            Reports
+          </TabsTrigger>
+        </TabsList>
+
+        {/* Salary Management Tab */}
+        <TabsContent value="management" className="space-y-6">
+          <div className="flex justify-end">
+            <Button 
+              onClick={() => syncMutation.mutate()}
+              disabled={syncMutation.isPending}
+              className="bg-indigo-600 hover:bg-indigo-700 gap-2"
+            >
+              <RefreshCw className={`w-4 h-4 ${syncMutation.isPending ? 'animate-spin' : ''}`} />
+              Sync & Calculate
+            </Button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <Card>
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-slate-600">Total Gross</p>
+                    <p className="text-2xl font-bold text-slate-900">₹{(totalGross / 100000).toFixed(2)}L</p>
+                  </div>
+                  <DollarSign className="w-8 h-8 text-blue-600" />
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-slate-600">Net Payable</p>
+                    <p className="text-2xl font-bold text-green-600">₹{(totalNet / 100000).toFixed(2)}L</p>
+                  </div>
+                  <CheckCircle className="w-8 h-8 text-green-600" />
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-slate-600">Locked Records</p>
+                    <p className="text-2xl font-bold text-orange-600">{lockedCount}</p>
+                  </div>
+                  <Lock className="w-8 h-8 text-orange-600" />
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-slate-600">Pending Approval</p>
+                    <p className="text-2xl font-bold text-yellow-600">{pendingCount}</p>
+                  </div>
+                  <Calendar className="w-8 h-8 text-yellow-600" />
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          <div className="flex items-center justify-between bg-white p-4 rounded-lg border">
+            <div className="flex items-center gap-4">
+              <Input
+                type="month"
+                value={selectedMonth}
+                onChange={(e) => {
+                  setSelectedMonth(e.target.value);
+                  setSelectedRecords([]);
+                }}
+                className="w-48"
+              />
+              {selectedRecords.length > 0 && (
+                <Badge variant="outline" className="text-indigo-600">
+                  {selectedRecords.length} selected
+                </Badge>
+              )}
+            </div>
+            
+            {selectedRecords.length > 0 && (
+              <div className="flex gap-2">
+                <Button 
+                  variant="outline"
+                  onClick={() => setLockDialogOpen(true)}
+                  className="gap-2"
+                >
+                  <Lock className="w-4 h-4" />
+                  Lock Selected
+                </Button>
+                <Button 
+                  onClick={() => approveMutation.mutate(selectedRecords)}
+                  disabled={approveMutation.isPending}
+                  className="bg-green-600 hover:bg-green-700 gap-2"
+                >
+                  <CheckCircle className="w-4 h-4" />
+                  Approve Selected
+                </Button>
+              </div>
+            )}
+          </div>
+
+          <Card>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-12">
+                    <Checkbox
+                      checked={selectedRecords.length === salaries.length && salaries.length > 0}
+                      onCheckedChange={handleSelectAll}
+                    />
+                  </TableHead>
+                  <TableHead>Employee</TableHead>
+                  <TableHead>Attendance</TableHead>
+                  <TableHead>Base Salary</TableHead>
+                  <TableHead>Adjustments</TableHead>
+                  <TableHead>Deductions</TableHead>
+                  <TableHead>Net Salary</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {salariesLoading ? (
+                  <TableRow>
+                    <TableCell colSpan={9} className="text-center py-8 text-slate-500">
+                      Loading...
+                    </TableCell>
+                  </TableRow>
+                ) : salaries.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={9} className="text-center py-8 text-slate-500">
+                      No salary records found. Click "Sync & Calculate" to generate records.
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  salaries.map((salary) => {
+                    const empAdjustments = adjustments.filter(a => a.employee_email === salary.employee_email);
+                    const totalAdjustments = empAdjustments.reduce((sum, a) => sum + (a.amount || 0), 0);
+                    
+                    return (
+                      <TableRow key={salary.id}>
+                        <TableCell>
+                          <Checkbox
+                            checked={selectedRecords.includes(salary.id)}
+                            onCheckedChange={() => handleSelectRecord(salary.id)}
+                            disabled={salary.locked}
+                          />
+                        </TableCell>
+                        <TableCell className="font-medium">
+                          <div>
+                            <div>{salary.employee_name}</div>
+                            <div className="text-xs text-slate-500">{salary.employee_email}</div>
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="text-xs space-y-1">
+                            <div>P: {salary.present_days || 0} | A: {salary.absent_days || 0}</div>
+                            <div>PL: {salary.paid_leave_days || 0} | UL: {salary.unpaid_leave_days || 0}</div>
+                            {salary.overtime_hours > 0 && (
+                              <Badge variant="outline" className="text-xs">OT: {salary.overtime_hours}h</Badge>
+                            )}
+                          </div>
+                        </TableCell>
+                        <TableCell>₹{(salary.base_salary || 0).toLocaleString()}</TableCell>
+                        <TableCell>
+                          <div className="text-xs">
+                            {totalAdjustments > 0 ? (
+                              <span className="text-green-600">+₹{totalAdjustments.toLocaleString()}</span>
+                            ) : totalAdjustments < 0 ? (
+                              <span className="text-red-600">-₹{Math.abs(totalAdjustments).toLocaleString()}</span>
+                            ) : '-'}
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <span className="text-red-600">₹{(salary.total_deductions || 0).toLocaleString()}</span>
+                        </TableCell>
+                        <TableCell className="font-semibold">₹{(salary.net_salary || 0).toLocaleString()}</TableCell>
+                        <TableCell>
+                          <div className="flex items-center gap-2">
+                            <Badge className={getStatusColor(salary.status)}>
+                              {salary.status}
+                            </Badge>
+                            {salary.locked && <Lock className="w-3 h-3 text-orange-600" />}
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex gap-1">
+                            <Button 
+                              variant="ghost" 
+                              size="sm"
+                              onClick={() => {
+                                setCurrentRecord(salary);
+                                setAdjustmentDialogOpen(true);
+                              }}
+                              title="Add Adjustment"
+                            >
+                              <Plus className="w-4 h-4" />
+                            </Button>
+                            <Button 
+                              variant="ghost" 
+                              size="sm"
+                              onClick={() => generateSlipMutation.mutate(salary.id)}
+                              disabled={generateSlipMutation.isPending}
+                              title="Download Slip"
+                            >
+                              <FileText className="w-4 h-4" />
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })
+                )}
+              </TableBody>
+            </Table>
+          </Card>
+        </TabsContent>
+
+        {/* Salary Policies Tab */}
+        <TabsContent value="policies" className="space-y-6">
+          <div className="flex justify-end">
+            <Button 
+              onClick={() => {
+                setEditingPolicy(null);
+                setPolicyFormOpen(true);
+              }}
+              className="bg-indigo-600 hover:bg-indigo-700 gap-2"
+            >
+              <Plus className="w-4 h-4" />
+              Create Policy
+            </Button>
+          </div>
+
+          <Card>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Employee</TableHead>
+                  <TableHead>Salary Type</TableHead>
+                  <TableHead>Rate</TableHead>
+                  <TableHead>Late Penalty</TableHead>
+                  <TableHead>Overtime</TableHead>
+                  <TableHead>Effective From</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {policiesLoading ? (
+                  <TableRow>
+                    <TableCell colSpan={8} className="text-center py-8 text-slate-500">
+                      Loading...
+                    </TableCell>
+                  </TableRow>
+                ) : policies.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={8} className="text-center py-8 text-slate-500">
+                      No salary policies found. Create one to get started.
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  policies.map((policy) => {
+                    const user = allUsers.find(u => u.email === policy.user_email);
+                    return (
+                      <TableRow key={policy.id}>
+                        <TableCell className="font-medium">
+                          <div>
+                            <div>{user?.full_name || 'Unknown'}</div>
+                            <div className="text-xs text-slate-500">{policy.user_email}</div>
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant="outline">
+                            {policy.salary_type?.replace('_', ' ')}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>
+                          {policy.salary_type === 'fixed_monthly' && `₹${(policy.monthly_salary || 0).toLocaleString()}/mo`}
+                          {policy.salary_type === 'per_day' && `₹${(policy.per_day_salary || 0).toLocaleString()}/day`}
+                          {policy.salary_type === 'per_hour' && `₹${(policy.per_hour_salary || 0).toLocaleString()}/hr`}
+                        </TableCell>
+                        <TableCell>
+                          {policy.late_penalty_enabled ? (
+                            <span className="text-xs">₹{policy.late_penalty_per_minute}/min</span>
+                          ) : (
+                            <span className="text-slate-400">Disabled</span>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          {policy.overtime_enabled ? (
+                            <span className="text-xs">{policy.overtime_rate_multiplier}x</span>
+                          ) : (
+                            <span className="text-slate-400">Disabled</span>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          {policy.effective_from ? format(new Date(policy.effective_from), 'dd MMM yyyy') : '-'}
+                        </TableCell>
+                        <TableCell>
+                          <Badge className={policy.is_active ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-700'}>
+                            {policy.is_active ? 'Active' : 'Inactive'}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex gap-1">
+                            <Button 
+                              variant="ghost" 
+                              size="sm"
+                              onClick={() => {
+                                setEditingPolicy(policy);
+                                setPolicyFormOpen(true);
+                              }}
+                            >
+                              Edit
+                            </Button>
+                            <Button 
+                              variant="ghost" 
+                              size="sm"
+                              onClick={() => {
+                                if (confirm('Are you sure you want to delete this policy?')) {
+                                  deletePolicyMutation.mutate(policy.id);
+                                }
+                              }}
+                              className="text-red-600 hover:text-red-700"
+                            >
+                              Delete
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })
+                )}
+              </TableBody>
+            </Table>
+          </Card>
+        </TabsContent>
+
+        {/* Reports Tab */}
+        <TabsContent value="reports" className="space-y-6">
+          <div className="flex items-center gap-4">
+            <Input
+              type="month"
+              value={selectedMonth}
+              onChange={(e) => setSelectedMonth(e.target.value)}
+              className="w-48"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <Card>
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-slate-600">Total Employees</p>
+                    <p className="text-2xl font-bold text-slate-900">{reportSalaries.length}</p>
+                  </div>
+                  <Users className="w-8 h-8 text-blue-600" />
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-slate-600">Total Payroll</p>
+                    <p className="text-2xl font-bold text-green-600">
+                      ₹{(reportSalaries.reduce((sum, s) => sum + (s.net_salary || 0), 0) / 100000).toFixed(2)}L
+                    </p>
+                  </div>
+                  <DollarSign className="w-8 h-8 text-green-600" />
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-slate-600">Approved</p>
+                    <p className="text-2xl font-bold text-blue-600">{statusCounts.approved || 0}</p>
+                  </div>
+                  <CheckCircle className="w-8 h-8 text-blue-600" />
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-slate-600">Pending</p>
+                    <p className="text-2xl font-bold text-orange-600">
+                      {(statusCounts.draft || 0) + (statusCounts.locked || 0)}
+                    </p>
+                  </div>
+                  <Calendar className="w-8 h-8 text-orange-600" />
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <Card>
+              <CardContent className="p-6">
+                <h3 className="font-semibold mb-4">Department-wise Salary Cost</h3>
+                <div className="space-y-3">
+                  {Object.entries(deptSalaries).map(([dept, amount]) => (
+                    <div key={dept} className="flex justify-between items-center">
+                      <span className="text-sm text-slate-600">{dept}</span>
+                      <span className="font-semibold">₹{(amount / 1000).toFixed(1)}K</span>
+                    </div>
+                  ))}
+                  {Object.keys(deptSalaries).length === 0 && (
+                    <p className="text-sm text-slate-500">No department data available</p>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardContent className="p-6">
+                <h3 className="font-semibold mb-4">Status Distribution</h3>
+                <div className="space-y-3">
+                  {Object.entries(statusCounts).map(([status, count]) => (
+                    <div key={status} className="flex justify-between items-center">
+                      <Badge className={getStatusColor(status)}>{status}</Badge>
+                      <span className="font-semibold">{count}</span>
+                    </div>
+                  ))}
+                  {Object.keys(statusCounts).length === 0 && (
+                    <p className="text-sm text-slate-500">No status data available</p>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          <Card>
+            <CardContent className="p-6">
+              <h3 className="font-semibold mb-4">Salaries with Deductions</h3>
+              {deductionSalaries.length > 0 ? (
+                <div className="space-y-2">
+                  {deductionSalaries.slice(0, 10).map((salary) => (
+                    <div key={salary.id} className="flex justify-between items-center text-sm">
+                      <span>{salary.employee_name}</span>
+                      <span className="text-red-600">-₹{(salary.total_deductions || 0).toLocaleString()}</span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-sm text-slate-500">No deductions this month</p>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
+
+      {/* Dialogs */}
+      <SalaryAdjustmentDialog
+        isOpen={adjustmentDialogOpen}
+        onClose={() => {
+          setAdjustmentDialogOpen(false);
+          setCurrentRecord(null);
+        }}
+        salaryRecord={currentRecord}
+        currentUser={user}
+      />
+
+      <SalaryLockDialog
+        isOpen={lockDialogOpen}
+        onClose={() => setLockDialogOpen(false)}
+        salaryRecords={selectedSalaries}
+        currentUser={user}
+      />
+
+      <SalaryPolicyForm
+        isOpen={policyFormOpen}
+        onClose={() => {
+          setPolicyFormOpen(false);
+          setEditingPolicy(null);
+        }}
+        policy={editingPolicy}
+        allUsers={allUsers}
+        leaveTypes={leaveTypes}
+      />
+    </div>
+  );
+}
