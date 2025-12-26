@@ -403,13 +403,14 @@ export default function Dashboard() {
                </div>
             </div>
             </div>
-          </div>
+            </div>
+            </div>
 
-          {/* Right side - Today's Attendance */}
-          <div className="lg:col-span-1">
+            {/* Right side - Today's Attendance */}
+            <div className="lg:col-span-1">
             <TodayAttendanceWidget user={user} />
-          </div>
-        </div>
+            </div>
+            </div>
 
         {/* Blocked Tasks Alert */}
         {blockedTasks.length > 0 && (
