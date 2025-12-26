@@ -21,6 +21,9 @@ Deno.serve(async (req) => {
     const lastDay = new Date(year, monthNum, 0).getDate();
     const endDate = `${year}-${monthNum}-${lastDay}`;
 
+    // Get actual calendar days in month (28/29/30/31)
+    const totalCalendarDays = lastDay;
+
     // Fetch WorkDay records
     const workDayFilter = {
       date: { $gte: startDate, $lte: endDate }
@@ -129,10 +132,27 @@ Deno.serve(async (req) => {
       });
       const policy = policies[0];
 
-      // Set salary type and base salary
+      // Calculate per day rate based on salary type
       if (policy) {
         emp.salary_type = policy.salary_type;
-        emp.base_salary = policy.monthly_salary || (emp.per_day_rate * 30) || 0;
+
+        if (policy.salary_type === 'fixed_monthly' && policy.monthly_salary) {
+          emp.base_salary = policy.monthly_salary;
+          // Per day rate = Monthly salary / Actual calendar days in month
+          emp.per_day_rate = policy.monthly_salary / totalCalendarDays;
+        } else if (policy.salary_type === 'per_day' && policy.per_day_salary) {
+          emp.per_day_rate = policy.per_day_salary;
+          emp.base_salary = policy.per_day_salary * emp.total_working_days;
+        } else if (policy.salary_type === 'per_hour' && policy.per_hour_salary) {
+          emp.per_hour_rate = policy.per_hour_salary;
+          emp.per_day_rate = policy.per_hour_salary * 8; // 8 hours per day
+          emp.base_salary = emp.per_hour_rate * 8 * emp.total_working_days;
+        } else {
+          emp.base_salary = emp.per_day_rate * emp.total_working_days;
+        }
+      } else {
+        // No policy - use existing per day rate
+        emp.base_salary = emp.per_day_rate * emp.total_working_days;
       }
 
       // Fetch adjustments
