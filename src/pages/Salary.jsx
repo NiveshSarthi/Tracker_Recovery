@@ -20,7 +20,8 @@ import {
   Mail,
   History,
   Filter,
-  Wallet
+  Wallet,
+  Trash2
 } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 import { Button } from '@/components/ui/button';
@@ -212,6 +213,16 @@ export default function SalaryPage() {
       queryClient.invalidateQueries(['salary-records']);
       setSelectedRecords([]);
       toast.success('Marked as paid');
+    }
+  });
+
+  const deleteSalaryMutation = useMutation({
+    mutationFn: async (recordId) => {
+      await base44.entities.SalaryRecord.delete(recordId);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries(['salary-records']);
+      toast.success('Salary record deleted');
     }
   });
 
@@ -801,6 +812,20 @@ export default function SalaryPage() {
                               title="Email Slip"
                             >
                               <Mail className="w-4 h-4" />
+                            </Button>
+                            <Button 
+                              variant="ghost" 
+                              size="sm"
+                              onClick={() => {
+                                if (confirm(`Delete salary record for ${salary.employee_name}?`)) {
+                                  deleteSalaryMutation.mutate(salary.id);
+                                }
+                              }}
+                              disabled={salary.locked || deleteSalaryMutation.isPending}
+                              className="text-red-600 hover:text-red-700"
+                              title="Delete Record"
+                            >
+                              <Trash2 className="w-4 h-4" />
                             </Button>
                           </div>
                         </TableCell>
