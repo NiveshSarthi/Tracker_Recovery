@@ -27,8 +27,13 @@ export default function TodayAttendanceWidget({ user }) {
             longitude: position.coords.longitude
           });
         },
-        (error) => console.log('Location error:', error)
+        (error) => {
+          console.log('Location error:', error);
+          toast.error('Location permission is required for attendance tracking');
+        }
       );
+    } else {
+      toast.error('Geolocation is not supported by your browser');
     }
   }, []);
 
@@ -56,6 +61,10 @@ export default function TodayAttendanceWidget({ user }) {
 
   const checkInMutation = useMutation({
     mutationFn: async () => {
+      if (!location) {
+        throw new Error('Location permission is required to check in');
+      }
+      
       const checkInTime = format(new Date(), 'HH:mm:ss');
       
       if (todayRecord) {
@@ -76,11 +85,18 @@ export default function TodayAttendanceWidget({ user }) {
     onSuccess: () => {
       queryClient.invalidateQueries(['today-attendance']);
       toast.success('Checked in successfully');
+    },
+    onError: (error) => {
+      toast.error(error.message || 'Failed to check in');
     }
   });
 
   const checkOutMutation = useMutation({
     mutationFn: async () => {
+      if (!location) {
+        throw new Error('Location permission is required to check out');
+      }
+      
       const checkOutTime = format(new Date(), 'HH:mm:ss');
       return await base44.entities.Attendance.update(todayRecord.id, {
         check_out_time: checkOutTime,
@@ -90,6 +106,9 @@ export default function TodayAttendanceWidget({ user }) {
     onSuccess: () => {
       queryClient.invalidateQueries(['today-attendance']);
       toast.success('Checked out successfully');
+    },
+    onError: (error) => {
+      toast.error(error.message || 'Failed to check out');
     }
   });
 
@@ -200,18 +219,20 @@ export default function TodayAttendanceWidget({ user }) {
         <div className="grid grid-cols-2 gap-3">
           <Button
             onClick={() => checkInMutation.mutate()}
-            disabled={hasCheckedIn || checkInMutation.isPending}
+            disabled={!location || hasCheckedIn || checkInMutation.isPending}
             className="bg-slate-700 hover:bg-slate-800 text-white"
             size="lg"
+            title={!location ? 'Location permission required' : ''}
           >
             <LogIn className="w-4 h-4 mr-2" />
             Check In
           </Button>
           <Button
             onClick={() => checkOutMutation.mutate()}
-            disabled={!hasCheckedIn || hasCheckedOut || checkOutMutation.isPending}
+            disabled={!location || !hasCheckedIn || hasCheckedOut || checkOutMutation.isPending}
             className="bg-slate-700 hover:bg-slate-800 text-white"
             size="lg"
+            title={!location ? 'Location permission required' : ''}
           >
             <LogOut className="w-4 h-4 mr-2" />
             Check Out
@@ -219,12 +240,19 @@ export default function TodayAttendanceWidget({ user }) {
         </div>
 
         {/* Location Info */}
-        {location && (
-          <div className="flex items-center gap-2 text-xs text-slate-500 pt-2 border-t">
-            <MapPin className="w-3 h-3" />
-            <span>Location tracked (±29m)</span>
-          </div>
-        )}
+        <div className="flex items-center gap-2 text-xs pt-2 border-t">
+          {location ? (
+            <>
+              <MapPin className="w-3 h-3 text-green-600" />
+              <span className="text-green-600 font-medium">✓ Location enabled</span>
+            </>
+          ) : (
+            <>
+              <MapPin className="w-3 h-3 text-red-600" />
+              <span className="text-red-600 font-medium">⚠ Location permission required</span>
+            </>
+          )}
+        </div>
       </CardContent>
     </Card>
   );
