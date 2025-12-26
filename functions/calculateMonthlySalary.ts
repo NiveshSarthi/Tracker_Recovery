@@ -66,6 +66,7 @@ Deno.serve(async (req) => {
         emp.absent_days++;
       } else if (wd.attendance_status === 'half_day') {
         emp.half_days++;
+        emp.present_days += 0.5; // Half days count as 0.5 present
       }
       
       // Count leaves separately
