@@ -321,90 +321,101 @@ export default function Dashboard() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Left side - Stats Cards */}
           <div className="lg:col-span-2">
-            <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-6">
-          <StatsCard
-            title={viewAllTasks && isAdmin ? "Team Tasks" : "My Tasks"}
-            value={myTasks.length}
-            subtitle={`${inProgressTasks.length} in progress`}
-            icon={viewAllTasks && isAdmin ? Users : CheckSquare}
-            color="indigo"
-          />
-          <StatsCard
-            title={dueFilter === 'week' ? "Due This Week" : `Due ${dueFilter.charAt(0).toUpperCase() + dueFilter.slice(1)}`}
-            value={dueTasks.length}
-            subtitle={dueTasks.length > 0 ? "Focus on these" : "All clear!"}
-            icon={Calendar}
-            color="blue"
-          />
-          <StatsCard
-            title="Overdue"
-            value={overdueTasks.length}
-            subtitle={overdueTasks.length > 0 ? "Needs attention" : "Great job!"}
-            icon={AlertTriangle}
-            color={overdueTasks.length > 0 ? "red" : "green"}
-          />
-          <StatsCard
-            title="Completed"
-            value={completedTasks.length}
-            subtitle="Total completed"
-            icon={Target}
-            color="green"
-            trend={completedTasks.length > 0 ? "up" : undefined}
-            trendValue={completedTasks.length > 0 ? "+12%" : undefined}
-          />
-          
-          {/* Meeting Status Card */}
-          <div className="relative overflow-hidden bg-white/80 backdrop-blur-sm dark:bg-slate-800 rounded-2xl p-4 border-2 border-white/50 dark:border-slate-700 shadow-lg flex flex-col justify-between group hover:shadow-xl transition-all">
-            <div className="absolute -top-12 -right-12 w-32 h-32 bg-gradient-to-br from-indigo-500/20 to-purple-500/20 rounded-full blur-2xl group-hover:scale-110 transition-transform" />
-            <div className="relative">
-              <p className="text-sm font-medium text-slate-500 dark:text-slate-400">Meeting Status</p>
-            {(() => {
-              const now = new Date();
-              const currentMeeting = meetings.find(m => {
-                const start = new Date(m.start_date);
-                const end = new Date(m.end_date);
-                return (m.participants?.includes(user?.email) || m.created_by === user?.email) && 
-                       now >= start && now <= end && m.status !== 'cancelled';
-              });
-              
-              if (currentMeeting) {
-                return (
-                  <>
-                    <h3 className="text-xl font-bold text-red-600 mt-1 truncate" title={currentMeeting.title}>Busy</h3>
-                    <p className="text-xs text-slate-500 mt-1 truncate">In: {currentMeeting.title}</p>
-                  </>
-                );
-              }
-              
-              const nextMeeting = meetings
-                .filter(m => (m.participants?.includes(user?.email) || m.created_by === user?.email) && new Date(m.start_date) > now && m.status !== 'cancelled')
-                .sort((a, b) => new Date(a.start_date) - new Date(b.start_date))[0];
-                
-              if (nextMeeting) {
-                 return (
-                  <>
-                    <h3 className="text-xl font-bold text-emerald-600 mt-1">Available</h3>
-                    <p className="text-xs text-slate-500 mt-1 truncate">Next: {format(new Date(nextMeeting.start_date), 'h:mm a')}</p>
-                  </>
-                );
-              }
-              
-              return (
-                <>
-                  <h3 className="text-xl font-bold text-emerald-600 mt-1">Available</h3>
-                  <p className="text-xs text-slate-500 mt-1">No meetings today</p>
-                </>
-              );
-            })()}
+            <div className="space-y-4">
+              {/* First Row - 3 Cards */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+                <StatsCard
+                  title={viewAllTasks && isAdmin ? "Team Tasks" : "My Tasks"}
+                  value={myTasks.length}
+                  subtitle={`${inProgressTasks.length} in progress`}
+                  icon={viewAllTasks && isAdmin ? Users : CheckSquare}
+                  color="indigo"
+                />
+                <StatsCard
+                  title={dueFilter === 'week' ? "Due This Week" : `Due ${dueFilter.charAt(0).toUpperCase() + dueFilter.slice(1)}`}
+                  value={dueTasks.length}
+                  subtitle={dueTasks.length > 0 ? "Focus on these" : "All clear!"}
+                  icon={Calendar}
+                  color="blue"
+                />
+                <StatsCard
+                  title="Overdue"
+                  value={overdueTasks.length}
+                  subtitle={overdueTasks.length > 0 ? "Needs attention" : "Great job!"}
+                  icon={AlertTriangle}
+                  color={overdueTasks.length > 0 ? "red" : "green"}
+                />
+              </div>
+
+              {/* Second Row - 2 Cards (Center Aligned) */}
+              <div className="flex justify-center gap-3 sm:gap-4">
+                <div className="w-full sm:w-auto sm:min-w-[200px]">
+                  <StatsCard
+                    title="Completed"
+                    value={completedTasks.length}
+                    subtitle="Total completed"
+                    icon={Target}
+                    color="green"
+                    trend={completedTasks.length > 0 ? "up" : undefined}
+                    trendValue={completedTasks.length > 0 ? "+12%" : undefined}
+                  />
+                </div>
+
+                {/* Meeting Status Card */}
+                <div className="w-full sm:w-auto sm:min-w-[200px]">
+                  <div className="relative overflow-hidden bg-white/80 backdrop-blur-sm dark:bg-slate-800 rounded-2xl p-4 border-2 border-white/50 dark:border-slate-700 shadow-lg flex flex-col justify-between group hover:shadow-xl transition-all h-full">
+                    <div className="absolute -top-12 -right-12 w-32 h-32 bg-gradient-to-br from-indigo-500/20 to-purple-500/20 rounded-full blur-2xl group-hover:scale-110 transition-transform" />
+                    <div className="relative">
+                      <p className="text-sm font-medium text-slate-500 dark:text-slate-400">Meeting Status</p>
+                      {(() => {
+                        const now = new Date();
+                        const currentMeeting = meetings.find(m => {
+                          const start = new Date(m.start_date);
+                          const end = new Date(m.end_date);
+                          return (m.participants?.includes(user?.email) || m.created_by === user?.email) && 
+                                 now >= start && now <= end && m.status !== 'cancelled';
+                        });
+
+                        if (currentMeeting) {
+                          return (
+                            <>
+                              <h3 className="text-xl font-bold text-red-600 mt-1 truncate" title={currentMeeting.title}>Busy</h3>
+                              <p className="text-xs text-slate-500 mt-1 truncate">In: {currentMeeting.title}</p>
+                            </>
+                          );
+                        }
+
+                        const nextMeeting = meetings
+                          .filter(m => (m.participants?.includes(user?.email) || m.created_by === user?.email) && new Date(m.start_date) > now && m.status !== 'cancelled')
+                          .sort((a, b) => new Date(a.start_date) - new Date(b.start_date))[0];
+
+                        if (nextMeeting) {
+                           return (
+                            <>
+                              <h3 className="text-xl font-bold text-emerald-600 mt-1">Available</h3>
+                              <p className="text-xs text-slate-500 mt-1 truncate">Next: {format(new Date(nextMeeting.start_date), 'h:mm a')}</p>
+                            </>
+                          );
+                        }
+
+                        return (
+                          <>
+                            <h3 className="text-xl font-bold text-emerald-600 mt-1">Available</h3>
+                            <p className="text-xs text-slate-500 mt-1">No meetings today</p>
+                          </>
+                        );
+                      })()}
+                    </div>
+                    <div className="mt-3 flex justify-end relative">
+                       <div className={cn("p-2 rounded-lg bg-gradient-to-br from-indigo-100 to-purple-100 text-indigo-600")}>
+                         <Video className="w-4 h-4" />
+                       </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
-            <div className="mt-3 flex justify-end relative">
-               <div className={cn("p-2 rounded-lg bg-gradient-to-br from-indigo-100 to-purple-100 text-indigo-600")}>
-                 <Video className="w-4 h-4" />
-               </div>
-            </div>
-            </div>
-            </div>
-            </div>
+          </div>
 
             {/* Right side - Today's Attendance */}
             <div className="lg:col-span-1">
