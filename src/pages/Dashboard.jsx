@@ -315,20 +315,13 @@ export default function Dashboard() {
       {/* Quick Actions */}
       <QuickActions isSalesExec={isSalesExec} isSalesManager={user?.job_title === 'Sales Manager'} />
 
-      {/* Today's Attendance */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-1">
-          <TodayAttendanceWidget user={user} />
-        </div>
-        <div className="lg:col-span-2">
-          {/* Placeholder for other widgets */}
-        </div>
-      </div>
-
       {/* Sales KPI Dashboard - Moved to SalesPerformance page */}
 
-        {/* Stats Cards */}
-        <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-6">
+        {/* Stats Cards with Attendance Widget */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Left side - Stats Cards */}
+          <div className="lg:col-span-2">
+            <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-6">
           <StatsCard
             title={viewAllTasks && isAdmin ? "Team Tasks" : "My Tasks"}
             value={myTasks.length}
@@ -409,6 +402,12 @@ export default function Dashboard() {
                  <Video className="w-4 h-4" />
                </div>
             </div>
+            </div>
+          </div>
+
+          {/* Right side - Today's Attendance */}
+          <div className="lg:col-span-1">
+            <TodayAttendanceWidget user={user} />
           </div>
         </div>
 
