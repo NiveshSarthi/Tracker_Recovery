@@ -11,7 +11,6 @@ import { toast } from 'sonner';
 export default function TodayAttendanceWidget({ user }) {
   const [currentTime, setCurrentTime] = useState(new Date());
   const [location, setLocation] = useState(null);
-  const [locationStatus, setLocationStatus] = useState('loading'); // loading, granted, denied
   const queryClient = useQueryClient();
 
   useEffect(() => {
@@ -27,15 +26,9 @@ export default function TodayAttendanceWidget({ user }) {
             latitude: position.coords.latitude,
             longitude: position.coords.longitude
           });
-          setLocationStatus('granted');
         },
-        (error) => {
-          console.log('Location error:', error);
-          setLocationStatus('denied');
-        }
+        (error) => console.log('Location error:', error)
       );
-    } else {
-      setLocationStatus('denied');
     }
   }, []);
 
@@ -226,16 +219,12 @@ export default function TodayAttendanceWidget({ user }) {
         </div>
 
         {/* Location Info */}
-        <div className="flex items-center gap-2 text-xs text-slate-500 pt-2 border-t">
-          <MapPin className="w-3 h-3" />
-          {locationStatus === 'granted' && location ? (
-            <span className="text-green-600">Location tracked (±29m)</span>
-          ) : locationStatus === 'denied' ? (
-            <span className="text-amber-600">Location permission denied (optional)</span>
-          ) : (
-            <span className="text-slate-400">Loading location...</span>
-          )}
-        </div>
+        {location && (
+          <div className="flex items-center gap-2 text-xs text-slate-500 pt-2 border-t">
+            <MapPin className="w-3 h-3" />
+            <span>Location tracked (±29m)</span>
+          </div>
+        )}
       </CardContent>
     </Card>
   );
