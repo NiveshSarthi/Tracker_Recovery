@@ -20,7 +20,8 @@ import {
   AlertCircle,
   BarChart3,
   FileText,
-  Settings
+  Settings,
+  DollarSign
 } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import { Link } from 'react-router-dom';
