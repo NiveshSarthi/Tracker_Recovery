@@ -33,8 +33,49 @@ Deno.serve(async (req) => {
     }
     const workDays = await base44.asServiceRole.entities.WorkDay.filter(workDayFilter);
 
+    // Fetch all users with salary policies to ensure we process everyone
+    const allPolicies = await base44.asServiceRole.entities.SalaryPolicy.filter({ is_active: true });
+    const policyUserEmails = allPolicies.map(p => p.user_email);
+
     // Group by employee
     const employeeSalaries = {};
+    
+    // Initialize salary records for all users with policies (even if no WorkDay data)
+    policyUserEmails.forEach(email => {
+      if (!employee_email || email === employee_email) {
+        const policy = allPolicies.find(p => p.user_email === email);
+        employeeSalaries[email] = {
+          employee_email: email,
+          employee_name: policy?.user_name || email.split('@')[0],
+          month,
+          total_working_days: 0,
+          total_paid_days: 0,
+          present_days: 0,
+          paid_leave_days: 0,
+          unpaid_leave_days: 0,
+          absent_days: 0,
+          half_days: 0,
+          paid_half_days: 0,
+          unpaid_half_days: 0,
+          wfh_days: 0,
+          late_count: 0,
+          early_checkout_count: 0,
+          overtime_hours: 0,
+          base_salary: 0,
+          per_day_rate: 0,
+          base_earned_salary: 0,
+          overtime_amount: 0,
+          late_penalty: 0,
+          early_checkout_penalty: 0,
+          absent_deduction: 0,
+          unpaid_leave_deduction: 0,
+          total_credits: 0,
+          gross_salary: 0,
+          total_deductions: 0,
+          net_salary: 0
+        };
+      }
+    });
     workDays.forEach(wd => {
       if (!employeeSalaries[wd.user_email]) {
         employeeSalaries[wd.user_email] = {
