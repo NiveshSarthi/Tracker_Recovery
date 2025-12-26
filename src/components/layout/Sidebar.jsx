@@ -31,7 +31,8 @@ import {
   Database,
   UserCheck,
   Wallet,
-  MessageSquare
+  MessageSquare,
+  DollarSign
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -93,6 +94,7 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
     { name: 'Petty Cash', icon: Wallet, page: 'PettyCashReimbursement', hrOnly: true },
     { name: 'Attendance', icon: UserCheck, page: 'Attendance' },
     { name: 'Leave', icon: Calendar, page: 'LeaveManagement' },
+    { name: 'Salary Policies', icon: DollarSign, page: 'SalaryPolicyManagement', hrOnly: true },
     { name: 'Backlog', icon: Layers, page: 'Backlog' },
     { name: 'Calendar', icon: Calendar, page: 'TaskCalendar' },
     { name: 'Meetings', icon: Video, page: 'Meetings' },
