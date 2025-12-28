@@ -251,13 +251,13 @@ export default function TeamAttendanceView({ allUsers, todayRecords }) {
                   </Badge>
                 </TableCell>
                 <TableCell>
-                  {item.checkInTime && !isNaN(new Date(item.checkInTime)) ? (
+                  {item.record?.check_in_time && !isNaN(new Date(item.record.check_in_time)) ? (
                     <div>
                       <div className="font-medium text-sm">
-                        {format(new Date(item.checkInTime), 'hh:mm a')}
+                        {format(new Date(item.record.check_in_time), 'hh:mm a')}
                       </div>
                       <div className="text-xs text-slate-500">
-                        {format(new Date(item.checkInTime), 'MMM d')}
+                        {format(new Date(item.record.check_in_time), 'MMM d')}
                       </div>
                     </div>
                   ) : (
@@ -265,13 +265,13 @@ export default function TeamAttendanceView({ allUsers, todayRecords }) {
                   )}
                 </TableCell>
                 <TableCell>
-                  {item.checkOutTime && !isNaN(new Date(item.checkOutTime)) ? (
+                  {item.record?.check_out_time && !isNaN(new Date(item.record.check_out_time)) ? (
                     <div>
                       <div className="font-medium text-sm">
-                        {format(new Date(item.checkOutTime), 'hh:mm a')}
+                        {format(new Date(item.record.check_out_time), 'hh:mm a')}
                       </div>
                       <div className="text-xs text-slate-500">
-                        {format(new Date(item.checkOutTime), 'MMM d')}
+                        {format(new Date(item.record.check_out_time), 'MMM d')}
                       </div>
                     </div>
                   ) : (
@@ -279,29 +279,29 @@ export default function TeamAttendanceView({ allUsers, todayRecords }) {
                   )}
                 </TableCell>
                 <TableCell>
-                  {item.totalHours ? (
-                    <span className="font-medium">{item.totalHours}h</span>
+                  {item.record?.total_hours ? (
+                    <span className="font-medium">{item.record.total_hours}h</span>
                   ) : (
                     <span className="text-slate-400">-</span>
                   )}
                 </TableCell>
                 <TableCell>
                   <div className="flex gap-1">
-                    {item.isLate && (
+                    {item.record?.is_late && (
                       <Badge variant="destructive" className="text-[10px]">Late</Badge>
                     )}
-                    {item.isEarlyCheckout && (
+                    {item.record?.is_early_checkout && (
                       <Badge variant="warning" className="text-[10px]">Early</Badge>
                     )}
-                    {!item.isLate && !item.isEarlyCheckout && item.status !== 'not_checked_in' && (
+                    {!item.record?.is_late && !item.record?.is_early_checkout && item.status !== 'not_checked_in' && (
                       <span className="text-slate-400 text-xs">-</span>
                     )}
                   </div>
                 </TableCell>
                 <TableCell>
-                  {item.location ? (
+                  {item.record?.location ? (
                     <span className="text-xs text-slate-600">
-                      ±{Math.round(item.location.accuracy || 0)}m
+                      ±{Math.round(item.record.location.accuracy || 0)}m
                     </span>
                   ) : (
                     <span className="text-slate-400 text-xs">-</span>
