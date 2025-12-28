@@ -227,24 +227,34 @@ Deno.serve(async (req) => {
       if (policy) {
         emp.salary_type = policy.salary_type;
 
-        // Salary components from policy
-        emp.basic_salary = policy.basic_salary || 0;
-        emp.hra = policy.hra || 0;
-        emp.travelling_allowance = policy.travelling_allowance || 0;
-        emp.children_education_allowance = policy.children_education_allowance || 0;
-        emp.fixed_incentive = policy.fixed_incentive || 0;
+        // Salary components from policy (store full monthly amounts for reference)
+        const fullBasic = policy.basic_salary || 0;
+        const fullHra = policy.hra || 0;
+        const fullTa = policy.travelling_allowance || 0;
+        const fullCea = policy.children_education_allowance || 0;
+        const fullFi = policy.fixed_incentive || 0;
 
         // Calculate Gross Salary = Basic + HRA + TA + CEA + Fixed Incentive
-        const monthlyGross = emp.basic_salary + emp.hra + emp.travelling_allowance + 
-                            emp.children_education_allowance + emp.fixed_incentive;
+        const monthlyGross = fullBasic + fullHra + fullTa + fullCea + fullFi;
         
         // Per day rate = Gross Salary / Actual calendar days in month
         emp.per_day_rate = monthlyGross / totalCalendarDays;
 
         // Calculate earned amounts based on days worked
         const daysRatio = emp.total_paid_days / totalCalendarDays;
-        const earnedBasic = emp.basic_salary * daysRatio;
+        const earnedBasic = fullBasic * daysRatio;
+        const earnedHra = fullHra * daysRatio;
+        const earnedTa = fullTa * daysRatio;
+        const earnedCea = fullCea * daysRatio;
+        const earnedFi = fullFi * daysRatio;
         const earnedGross = monthlyGross * daysRatio;
+        
+        // Store EARNED component amounts (not full monthly amounts)
+        emp.basic_salary = earnedBasic;
+        emp.hra = earnedHra;
+        emp.travelling_allowance = earnedTa;
+        emp.children_education_allowance = earnedCea;
+        emp.fixed_incentive = earnedFi;
         
         // IMPORTANT: Set base_earned_salary from policy calculation
         emp.base_earned_salary = earnedGross;
