@@ -241,44 +241,49 @@ Deno.serve(async (req) => {
         // Per day rate = Gross Salary / Actual calendar days in month
         emp.per_day_rate = monthlyGross / totalCalendarDays;
 
-        // Employee Deductions
+        // Calculate earned amounts based on days worked
+        const daysRatio = emp.total_paid_days / totalCalendarDays;
+        const earnedBasic = emp.basic_salary * daysRatio;
+        const earnedGross = monthlyGross * daysRatio;
+
+        // Employee Deductions (pro-rated based on days worked)
         if (policy.employee_pf_percentage) {
-          emp.employee_pf = (emp.basic_salary * policy.employee_pf_percentage) / 100;
+          emp.employee_pf = (earnedBasic * policy.employee_pf_percentage) / 100;
         } else if (policy.employee_pf_fixed) {
-          emp.employee_pf = policy.employee_pf_fixed;
+          emp.employee_pf = policy.employee_pf_fixed * daysRatio;
         }
 
         if (policy.employee_esi_percentage) {
-          emp.employee_esi = (monthlyGross * policy.employee_esi_percentage) / 100;
+          emp.employee_esi = (earnedGross * policy.employee_esi_percentage) / 100;
         } else if (policy.employee_esi_fixed) {
-          emp.employee_esi = policy.employee_esi_fixed;
+          emp.employee_esi = policy.employee_esi_fixed * daysRatio;
         }
 
-        emp.labour_welfare_employee = policy.labour_welfare_employee || 0;
+        emp.labour_welfare_employee = (policy.labour_welfare_employee || 0) * daysRatio;
         emp.total_employee_deduction = emp.employee_pf + emp.employee_esi + emp.labour_welfare_employee;
 
-        // Employer Contributions
+        // Employer Contributions (pro-rated based on days worked)
         if (policy.employer_pf_percentage) {
-          emp.employer_pf = (emp.basic_salary * policy.employer_pf_percentage) / 100;
+          emp.employer_pf = (earnedBasic * policy.employer_pf_percentage) / 100;
         } else if (policy.employer_pf_fixed) {
-          emp.employer_pf = policy.employer_pf_fixed;
+          emp.employer_pf = policy.employer_pf_fixed * daysRatio;
         }
 
         if (policy.employer_esi_percentage) {
-          emp.employer_esi = (monthlyGross * policy.employer_esi_percentage) / 100;
+          emp.employer_esi = (earnedGross * policy.employer_esi_percentage) / 100;
         } else if (policy.employer_esi_fixed) {
-          emp.employer_esi = policy.employer_esi_fixed;
+          emp.employer_esi = policy.employer_esi_fixed * daysRatio;
         }
 
-        emp.labour_welfare_employer = policy.labour_welfare_employer || 0;
+        emp.labour_welfare_employer = (policy.labour_welfare_employer || 0) * daysRatio;
 
         if (policy.ex_gratia_percentage) {
-          emp.ex_gratia = (emp.basic_salary * policy.ex_gratia_percentage) / 100;
+          emp.ex_gratia = (earnedBasic * policy.ex_gratia_percentage) / 100;
         } else if (policy.ex_gratia_fixed) {
-          emp.ex_gratia = policy.ex_gratia_fixed;
+          emp.ex_gratia = policy.ex_gratia_fixed * daysRatio;
         }
 
-        emp.employer_incentive = policy.employer_incentive || 0;
+        emp.employer_incentive = (policy.employer_incentive || 0) * daysRatio;
         emp.total_employer_contribution = emp.employer_pf + emp.employer_esi + emp.labour_welfare_employer + 
                                          emp.ex_gratia + emp.employer_incentive;
 
