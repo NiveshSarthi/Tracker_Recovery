@@ -15,6 +15,20 @@ export default function EnhancedSalaryReport({ isOpen, onClose, selectedMonth, a
   
   const monthStr = format(selectedMonth, 'yyyy-MM');
 
+  // Auto-sync on mount
+  React.useEffect(() => {
+    if (isOpen) {
+      const autoSync = async () => {
+        try {
+          await base44.functions.invoke('syncWorkDayLedger', { month: monthStr });
+        } catch (error) {
+          console.error('Auto-sync failed:', error);
+        }
+      };
+      autoSync();
+    }
+  }, [isOpen, monthStr]);
+
   // Fetch WorkDay records for the month
   const { data: workDays = [], isLoading, refetch } = useQuery({
     queryKey: ['workdays', monthStr],
@@ -75,25 +89,7 @@ export default function EnhancedSalaryReport({ isOpen, onClose, selectedMonth, a
     return Object.values(summary);
   }, [workDays]);
 
-  const handleSyncWorkDays = async () => {
-    setSyncing(true);
-    try {
-      const response = await base44.functions.invoke('syncWorkDayLedger', {
-        month: monthStr
-      });
-      
-      if (response.data.success) {
-        toast.success(`Synced ${response.data.results.created} new records, updated ${response.data.results.updated} existing`);
-        refetch();
-      } else {
-        toast.error('Sync failed');
-      }
-    } catch (error) {
-      toast.error('Sync error: ' + error.message);
-    } finally {
-      setSyncing(false);
-    }
-  };
+
 
   const handleGeneratePDF = () => {
     const doc = new jsPDF();
@@ -177,10 +173,6 @@ export default function EnhancedSalaryReport({ isOpen, onClose, selectedMonth, a
 
         {/* Actions */}
         <div className="flex items-center gap-3 pb-4 border-b">
-          <Button onClick={handleSyncWorkDays} disabled={syncing} variant="outline">
-            <RefreshCw className={`w-4 h-4 mr-2 ${syncing ? 'animate-spin' : ''}`} />
-            Sync WorkDay Ledger
-          </Button>
           <Button onClick={handleGeneratePDF} disabled={employeeSummary.length === 0}>
             <Download className="w-4 h-4 mr-2" />
             Generate PDF
@@ -234,7 +226,7 @@ export default function EnhancedSalaryReport({ isOpen, onClose, selectedMonth, a
                 <li>Approved leaves are auto-counted as paid days</li>
                 <li>Absent days auto-deduct salary (per day rate)</li>
                 <li>Late penalties applied if configured in Salary Policy</li>
-                <li>Click "Sync WorkDay Ledger" to refresh data from attendance & leave</li>
+                <li>Data automatically syncs from attendance & leave records</li>
               </ul>
             </div>
           </div>
