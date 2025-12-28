@@ -74,13 +74,18 @@ export default function AdvanceManagementDialog({ isOpen, onClose, employeeEmail
     }
   });
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!formData.employee_email || !formData.advance_amount || !formData.installments) {
       toast.error('Please fill all required fields');
       return;
     }
-    createAdvanceMutation.mutate(formData);
+    
+    try {
+      await createAdvanceMutation.mutateAsync(formData);
+    } catch (error) {
+      toast.error(error?.message || 'Failed to create advance');
+    }
   };
 
   const activeAdvances = advances.filter(a => a.status === 'active');
