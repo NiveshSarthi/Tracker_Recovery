@@ -1,6 +1,41 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.6';
 import { jsPDF } from 'npm:jspdf';
 
+// Convert number to words (Indian Rupees)
+function numberToWords(num) {
+  if (num === 0) return 'Zero Only';
+  
+  const ones = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
+  const teens = ['Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
+  const tens = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+  
+  function convertLessThanThousand(n) {
+    if (n === 0) return '';
+    if (n < 10) return ones[n];
+    if (n < 20) return teens[n - 10];
+    if (n < 100) return tens[Math.floor(n / 10)] + (n % 10 ? ' ' + ones[n % 10] : '');
+    return ones[Math.floor(n / 100)] + ' Hundred' + (n % 100 ? ' ' + convertLessThanThousand(n % 100) : '');
+  }
+  
+  if (num < 1000) return 'Rupees ' + convertLessThanThousand(num) + ' Only';
+  
+  const crore = Math.floor(num / 10000000);
+  num %= 10000000;
+  const lakh = Math.floor(num / 100000);
+  num %= 100000;
+  const thousand = Math.floor(num / 1000);
+  num %= 1000;
+  const remainder = num;
+  
+  let result = 'Rupees ';
+  if (crore > 0) result += convertLessThanThousand(crore) + ' Crore ';
+  if (lakh > 0) result += convertLessThanThousand(lakh) + ' Lakh ';
+  if (thousand > 0) result += convertLessThanThousand(thousand) + ' Thousand ';
+  if (remainder > 0) result += convertLessThanThousand(remainder);
+  
+  return result.trim() + ' Only';
+}
+
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
