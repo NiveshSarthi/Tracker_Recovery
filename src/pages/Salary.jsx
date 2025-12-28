@@ -889,7 +889,13 @@ export default function SalaryPage() {
                           </Badge>
                         </TableCell>
                         <TableCell>
-                          {policy.salary_type === 'fixed_monthly' && `₹${(policy.monthly_salary || 0).toLocaleString()}/mo`}
+                          {policy.salary_type === 'fixed_monthly' && (() => {
+                            const gross = (policy.basic_salary || 0) + (policy.hra || 0) + 
+                                        (policy.travelling_allowance || 0) + 
+                                        (policy.children_education_allowance || 0) + 
+                                        (policy.fixed_incentive || 0);
+                            return `₹${gross.toLocaleString()}/mo`;
+                          })()}
                           {policy.salary_type === 'per_day' && `₹${(policy.per_day_salary || 0).toLocaleString()}/day`}
                           {policy.salary_type === 'per_hour' && `₹${(policy.per_hour_salary || 0).toLocaleString()}/hr`}
                         </TableCell>

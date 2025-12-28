@@ -1,4 +1,5 @@
 import AIFinanceInsights from './pages/AIFinanceInsights';
+import Accounts from './pages/Accounts';
 import Analytics from './pages/Analytics';
 import Attendance from './pages/Attendance';
 import AttendanceRules from './pages/AttendanceRules';
@@ -47,6 +48,7 @@ import RELeadCapture from './pages/RELeadCapture';
 import Receivables from './pages/Receivables';
 import Reports from './pages/Reports';
 import RoleManagement from './pages/RoleManagement';
+import Salary from './pages/Salary';
 import SalaryManagement from './pages/SalaryManagement';
 import SalaryPolicyManagement from './pages/SalaryPolicyManagement';
 import SalesActivity from './pages/SalesActivity';
@@ -63,13 +65,12 @@ import Team from './pages/Team';
 import TeamCostRevenue from './pages/TeamCostRevenue';
 import TeamTasks from './pages/TeamTasks';
 import UserManagement from './pages/UserManagement';
-import Salary from './pages/Salary';
-import Accounts from './pages/Accounts';
 import __Layout from './Layout.jsx';
 
 
 export const PAGES = {
     "AIFinanceInsights": AIFinanceInsights,
+    "Accounts": Accounts,
     "Analytics": Analytics,
     "Attendance": Attendance,
     "AttendanceRules": AttendanceRules,
@@ -118,6 +119,7 @@ export const PAGES = {
     "Receivables": Receivables,
     "Reports": Reports,
     "RoleManagement": RoleManagement,
+    "Salary": Salary,
     "SalaryManagement": SalaryManagement,
     "SalaryPolicyManagement": SalaryPolicyManagement,
     "SalesActivity": SalesActivity,
@@ -134,8 +136,6 @@ export const PAGES = {
     "TeamCostRevenue": TeamCostRevenue,
     "TeamTasks": TeamTasks,
     "UserManagement": UserManagement,
-    "Salary": Salary,
-    "Accounts": Accounts,
 }
 
 export const pagesConfig = {
