@@ -764,7 +764,8 @@ export default function SalaryPage() {
                             {salary.late_penalty > 0 && <div className="text-red-600">-₹{salary.late_penalty.toLocaleString()} (Late)</div>}
                             {salary.absent_deduction > 0 && <div className="text-red-600">-₹{salary.absent_deduction.toLocaleString()} (Abs)</div>}
                             {salary.unpaid_leave_deduction > 0 && <div className="text-red-600">-₹{salary.unpaid_leave_deduction.toLocaleString()} (UL)</div>}
-                            {salary.advance_recovery > 0 && <div className="text-orange-600">-₹{salary.advance_recovery.toLocaleString()} (Adv)</div>}
+                            {salary.advance_recovery > 0 && <div className="text-orange-600 font-semibold">-₹{salary.advance_recovery.toLocaleString()} (Adv)</div>}
+                            {salary.other_deductions > 0 && <div className="text-red-600">-₹{salary.other_deductions.toLocaleString()} (Other)</div>}
                             {(salary.total_deductions || 0) === 0 && '-'}
                           </div>
                         </TableCell>

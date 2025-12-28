@@ -245,6 +245,9 @@ Deno.serve(async (req) => {
         const daysRatio = emp.total_paid_days / totalCalendarDays;
         const earnedBasic = emp.basic_salary * daysRatio;
         const earnedGross = monthlyGross * daysRatio;
+        
+        // IMPORTANT: Set base_earned_salary from policy calculation
+        emp.base_earned_salary = earnedGross;
 
         // Employee Deductions (pro-rated based on days worked)
         if (policy.employee_pf_percentage) {
