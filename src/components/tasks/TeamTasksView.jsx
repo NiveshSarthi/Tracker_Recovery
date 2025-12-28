@@ -690,8 +690,8 @@ export default function TeamTasksView() {
       doc.setFontSize(8);
       doc.setFont(undefined, indent === 0 ? 'bold' : 'normal');
       const leftMargin = 28 + (indent * 5);
-      const maxColumnWidth = 67; // Fixed column width in mm (from leftMargin to assignee column at 95)
-      const availableWidth = maxColumnWidth - (indent * 5);
+      const assigneeColumnStart = 95; // Where assignee column starts
+      const totalAvailableWidth = assigneeColumnStart - leftMargin - 2; // 2mm safety margin
       
       let taskTitle = task.title;
       
@@ -701,25 +701,34 @@ export default function TeamTasksView() {
         const totalSubtasks = task.subtasks.length;
         const counterText = ` (${completedSubtasks}/${totalSubtasks})`;
         
-        // Reserve fixed space for counter (conservative estimate: 15 chars worth of width)
-        const reservedCounterSpace = 12; // mm
-        const maxTitleWidth = availableWidth - reservedCounterSpace;
+        // Calculate counter width in the smaller font
+        doc.setFontSize(7);
+        const counterWidth = doc.getTextWidth(counterText);
+        doc.setFontSize(8);
         
-        // Truncate title if needed
+        // Maximum width for title = total available - counter width - spacing
+        const maxTitleWidth = totalAvailableWidth - counterWidth - 3;
+        
+        // Truncate title to fit
         taskTitle = task.title;
-        while (doc.getTextWidth(taskTitle) > maxTitleWidth && taskTitle.length > 0) {
+        let currentWidth = doc.getTextWidth(taskTitle);
+        
+        while (currentWidth > maxTitleWidth && taskTitle.length > 0) {
           taskTitle = taskTitle.substring(0, taskTitle.length - 1);
+          currentWidth = doc.getTextWidth(taskTitle);
         }
         
         // Add ellipsis if truncated
-        if (taskTitle.length < task.title.length && taskTitle.length > 3) {
-          taskTitle = taskTitle.substring(0, taskTitle.length - 3).trim() + '...';
+        if (taskTitle.length < task.title.length) {
+          if (taskTitle.length > 3) {
+            taskTitle = taskTitle.substring(0, taskTitle.length - 3).trim() + '...';
+          }
         }
         
         // Render title
         doc.text(taskTitle, leftMargin, y);
         
-        // Render counter with extra spacing
+        // Render counter
         doc.setTextColor(100, 100, 100);
         doc.setFontSize(7);
         doc.text(counterText, leftMargin + doc.getTextWidth(taskTitle) + 3, y);
@@ -727,15 +736,19 @@ export default function TeamTasksView() {
         doc.setTextColor(0, 0, 0);
       } else {
         // For subtasks and tasks without subtasks
-        // Truncate title to fit within column based on actual pixel width
         taskTitle = task.title;
-        while (doc.getTextWidth(taskTitle) > availableWidth && taskTitle.length > 0) {
+        let currentWidth = doc.getTextWidth(taskTitle);
+        
+        while (currentWidth > totalAvailableWidth && taskTitle.length > 0) {
           taskTitle = taskTitle.substring(0, taskTitle.length - 1);
+          currentWidth = doc.getTextWidth(taskTitle);
         }
         
         // Add ellipsis if truncated
-        if (taskTitle.length < task.title.length && taskTitle.length > 3) {
-          taskTitle = taskTitle.substring(0, taskTitle.length - 3).trim() + '...';
+        if (taskTitle.length < task.title.length) {
+          if (taskTitle.length > 3) {
+            taskTitle = taskTitle.substring(0, taskTitle.length - 3).trim() + '...';
+          }
         }
         
         // Render indent arrow for subtasks
