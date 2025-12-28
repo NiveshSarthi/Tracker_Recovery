@@ -126,9 +126,9 @@ export default function AdvanceManagementDialog({ isOpen, onClose, employeeEmail
               <div>
                 <Label>Employee</Label>
                 <Select
+                  key={formData.employee_email}
                   value={formData.employee_email}
                   onValueChange={(value) => setFormData({ ...formData, employee_email: value })}
-                  disabled={!!employeeEmail}
                 >
                   <SelectTrigger>
                     <SelectValue placeholder="Select employee" />
