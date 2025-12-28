@@ -105,50 +105,52 @@ export default function Settings() {
   const isAdmin = user?.role === 'admin';
 
   return (
-    <div className="p-6 lg:p-8 max-w-4xl mx-auto">
-      <div className="mb-8">
-        <h1 className="text-2xl font-bold text-slate-900">Settings</h1>
-        <p className="text-slate-500 mt-1">Manage your account and preferences</p>
+    <div className="p-3 sm:p-4 md:p-6 lg:p-8 max-w-4xl mx-auto overflow-x-hidden w-full">
+      <div className="mb-6 sm:mb-8">
+        <h1 className="text-xl sm:text-2xl font-bold text-slate-900">Settings</h1>
+        <p className="text-xs sm:text-sm text-slate-500 mt-1">Manage your account and preferences</p>
       </div>
 
-      <Tabs defaultValue="profile" className="space-y-6">
-        <TabsList className="bg-slate-100 p-1">
-          <TabsTrigger value="profile" className="flex items-center gap-2">
-            <User className="w-4 h-4" />
-            Profile
-          </TabsTrigger>
-          <TabsTrigger value="notifications" className="flex items-center gap-2">
-            <Bell className="w-4 h-4" />
-            Notifications
-          </TabsTrigger>
+      <Tabs defaultValue="profile" className="space-y-4 sm:space-y-6">
+        <TabsList className="bg-slate-100 p-1 overflow-x-auto flex-nowrap w-full justify-start sm:justify-center">
+          <div className="flex gap-1">
+            <TabsTrigger value="profile" className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm whitespace-nowrap">
+              <User className="w-3 h-3 sm:w-4 sm:h-4" />
+              <span className="hidden sm:inline">Profile</span>
+            </TabsTrigger>
+            <TabsTrigger value="notifications" className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm whitespace-nowrap">
+              <Bell className="w-3 h-3 sm:w-4 sm:h-4" />
+              <span className="hidden sm:inline">Notifications</span>
+            </TabsTrigger>
           {isAdmin && (
             <>
-              <TabsTrigger value="organization" className="flex items-center gap-2">
-                <Building2 className="w-4 h-4" />
-                Organization
+              <TabsTrigger value="organization" className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm whitespace-nowrap">
+                <Building2 className="w-3 h-3 sm:w-4 sm:h-4" />
+                <span className="hidden lg:inline">Organization</span>
               </TabsTrigger>
-              <TabsTrigger value="departments" className="flex items-center gap-2">
-                <Building className="w-4 h-4" />
-                Departments
+              <TabsTrigger value="departments" className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm whitespace-nowrap">
+                <Building className="w-3 h-3 sm:w-4 sm:h-4" />
+                <span className="hidden lg:inline">Departments</span>
               </TabsTrigger>
-              <TabsTrigger value="custom-fields" className="flex items-center gap-2">
-                <Sliders className="w-4 h-4" />
-                Custom Fields
+              <TabsTrigger value="custom-fields" className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm whitespace-nowrap">
+                <Sliders className="w-3 h-3 sm:w-4 sm:h-4" />
+                <span className="hidden lg:inline">Fields</span>
               </TabsTrigger>
-              <TabsTrigger value="tags" className="flex items-center gap-2">
-                <Sliders className="w-4 h-4" />
-                Tags
+              <TabsTrigger value="tags" className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm whitespace-nowrap">
+                <Sliders className="w-3 h-3 sm:w-4 sm:h-4" />
+                <span className="hidden lg:inline">Tags</span>
               </TabsTrigger>
-              <TabsTrigger value="sales-kpi" className="flex items-center gap-2">
-                <TrendingUp className="w-4 h-4" />
-                Sales KPI
+              <TabsTrigger value="sales-kpi" className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm whitespace-nowrap">
+                <TrendingUp className="w-3 h-3 sm:w-4 sm:h-4" />
+                <span className="hidden lg:inline">Sales KPI</span>
               </TabsTrigger>
-              <TabsTrigger value="builders" className="flex items-center gap-2">
-                <Building className="w-4 h-4" />
-                Builders
+              <TabsTrigger value="builders" className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm whitespace-nowrap">
+                <Building className="w-3 h-3 sm:w-4 sm:h-4" />
+                <span className="hidden lg:inline">Builders</span>
               </TabsTrigger>
-              </>
-              )}
+            </>
+          )}
+          </div>
         </TabsList>
 
         {/* Profile Tab */}

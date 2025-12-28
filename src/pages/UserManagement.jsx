@@ -529,14 +529,14 @@ export default function UserManagement() {
 
   return (
     <ProtectedRoute module="users" action="read">
-      <div className="p-6 lg:p-8 space-y-6">
+      <div className="p-3 sm:p-4 md:p-6 lg:p-8 space-y-4 sm:space-y-6 overflow-x-hidden w-full">
         {/* Header */}
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-bold text-slate-900">User Management</h1>
-            <p className="text-slate-500">{allUsers.length} members</p>
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4">
+          <div className="min-w-0">
+            <h1 className="text-xl sm:text-2xl font-bold text-slate-900">User Management</h1>
+            <p className="text-xs sm:text-sm text-slate-500">{allUsers.length} members</p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex gap-2 flex-wrap w-full sm:w-auto">
             <Button 
               variant="outline"
               onClick={() => activateAllMutation.mutate()}
@@ -642,8 +642,9 @@ export default function UserManagement() {
             )}
 
             {/* Users Table */}
-            <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
-              <table className="w-full">
+            <div className="bg-white rounded-lg sm:rounded-xl border border-slate-200 overflow-hidden">
+              <div className="overflow-x-auto scrollbar-thin -webkit-overflow-scrolling-touch">
+                <table className="w-full min-w-[900px]">
                 <thead className="bg-slate-50">
                   <tr>
                     <th className="px-4 py-3 text-left">
@@ -827,7 +828,8 @@ export default function UserManagement() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+                </table>
+              </div>
             </div>
           </TabsContent>
 
@@ -907,7 +909,7 @@ export default function UserManagement() {
 
         {/* Invite User Dialog */}
         <Dialog open={showInviteDialog} onOpenChange={setShowInviteDialog}>
-          <DialogContent>
+          <DialogContent className="max-w-[calc(100vw-2rem)] sm:max-w-md max-h-[90vh] overflow-y-auto scrollbar-thin">
             <DialogHeader>
               <DialogTitle>Invite User</DialogTitle>
             </DialogHeader>
@@ -1075,7 +1077,7 @@ export default function UserManagement() {
 
         {/* Edit User Role Dialog */}
         <Dialog open={!!editingUser} onOpenChange={() => setEditingUser(null)}>
-          <DialogContent>
+          <DialogContent className="max-w-[calc(100vw-2rem)] sm:max-w-lg max-h-[90vh] overflow-y-auto scrollbar-thin">
             <DialogHeader>
               <DialogTitle>Edit User Role</DialogTitle>
             </DialogHeader>
@@ -1376,7 +1378,7 @@ export default function UserManagement() {
 
         {/* Add Member Dialog (Direct - No Invitation) */}
         <Dialog open={showAddMemberDialog} onOpenChange={setShowAddMemberDialog}>
-          <DialogContent className="max-h-[85vh] overflow-y-auto">
+          <DialogContent className="max-w-[calc(100vw-2rem)] sm:max-w-lg max-h-[90vh] overflow-y-auto scrollbar-thin">
             <DialogHeader>
               <DialogTitle>Add Member Directly</DialogTitle>
             </DialogHeader>

@@ -351,12 +351,12 @@ ${currentUser?.full_name || 'The Team'}`
   }
 
   return (
-    <div className="p-6 lg:p-8 space-y-6">
+    <div className="p-3 sm:p-4 md:p-6 lg:p-8 space-y-4 sm:space-y-6 overflow-x-hidden w-full">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Team</h1>
-          <p className="text-slate-500 mt-1">{users.length} team members</p>
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-4">
+        <div className="min-w-0">
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-900">Team</h1>
+          <p className="text-xs sm:text-sm text-slate-500 mt-1">{users.length} team members</p>
         </div>
         {currentUser?.role === 'admin' && (
           <div className="flex gap-2">
@@ -422,9 +422,9 @@ ${currentUser?.full_name || 'The Team'}`
       )}
 
       {/* Team Members */}
-      <div className="space-y-4">
-        <h2 className="text-lg font-semibold text-slate-900">Members</h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div className="space-y-3 sm:space-y-4">
+        <h2 className="text-base sm:text-lg font-semibold text-slate-900">Members</h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
           {filteredUsers.map((user) => {
             const stats = getUserStats(user.email);
             
@@ -562,7 +562,7 @@ ${currentUser?.full_name || 'The Team'}`
 
       {/* Add Member Dialog */}
       <Dialog open={addMemberDialogOpen} onOpenChange={setAddMemberDialogOpen}>
-        <DialogContent>
+        <DialogContent className="max-w-[calc(100vw-2rem)] sm:max-w-md max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Add New Team Member</DialogTitle>
             <DialogDescription>
@@ -689,7 +689,7 @@ ${currentUser?.full_name || 'The Team'}`
 
       {/* Edit User Role Dialog */}
       <Dialog open={!!editingUser} onOpenChange={() => setEditingUser(null)}>
-        <DialogContent>
+        <DialogContent className="max-w-[calc(100vw-2rem)] sm:max-w-md max-h-[90vh] overflow-y-auto scrollbar-thin">
           <DialogHeader>
             <DialogTitle>Edit User Role</DialogTitle>
           </DialogHeader>

@@ -171,12 +171,12 @@ export default function Meetings() {
   }
 
   return (
-    <div className="p-6 lg:p-8 space-y-6">
+    <div className="p-3 sm:p-4 md:p-6 lg:p-8 space-y-4 sm:space-y-6 overflow-x-hidden w-full">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Meetings</h1>
-          <p className="text-slate-500 mt-1">Schedule and manage your meetings</p>
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-4">
+        <div className="min-w-0">
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-900">Meetings</h1>
+          <p className="text-xs sm:text-sm text-slate-500 mt-1">Schedule and manage meetings</p>
         </div>
         <div className="flex gap-2">
           <Button variant="outline" onClick={() => setShowAdvancedFilter(true)}>
@@ -254,10 +254,10 @@ export default function Meetings() {
                   className="block"
                 >
                   <div className={cn(
-                    "bg-white rounded-xl border border-slate-200 p-5 hover:shadow-md transition-shadow",
+                    "bg-white rounded-lg sm:rounded-xl border border-slate-200 p-3 sm:p-4 md:p-5 hover:shadow-md transition-shadow",
                     meeting.status === 'in_progress' && "border-green-300 bg-green-50/50"
                   )}>
-                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4">
                       <div className="flex-1">
                         <div className="flex items-center gap-3 mb-2">
                           <h3 className="font-semibold text-slate-900">{meeting.title}</h3>

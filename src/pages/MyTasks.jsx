@@ -411,15 +411,15 @@ export default function MyTasks() {
   const completionRate = myTasks.length > 0 ? Math.round((completedTasks.length / myTasks.length) * 100) : 0;
 
   return (
-    <div className="min-h-screen bg-slate-50 p-6 lg:p-8 space-y-6">
+    <div className="min-h-screen bg-slate-50 p-3 sm:p-4 md:p-6 lg:p-8 space-y-4 sm:space-y-6 overflow-x-hidden w-full">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-          <h1 className="text-3xl font-bold text-slate-900 flex items-center gap-3">
-            <Circle className="w-6 h-6 text-indigo-600" />
-            My Tasks
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-4">
+        <div className="min-w-0">
+          <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-slate-900 flex items-center gap-2 sm:gap-3">
+            <Circle className="w-5 h-5 sm:w-6 sm:h-6 text-indigo-600 flex-shrink-0" />
+            <span className="truncate">My Tasks</span>
           </h1>
-          <p className="text-slate-500 mt-1 text-sm">
+          <p className="text-xs sm:text-sm text-slate-500 mt-1">
             Comprehensive overview of all tasks and workload distribution
           </p>
         </div>
@@ -432,13 +432,13 @@ export default function MyTasks() {
       </div>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-        <div className="bg-indigo-600 rounded-xl p-4 shadow-sm">
-          <div className="flex items-center justify-between mb-3">
-            <span className="text-indigo-100 text-sm font-medium">Total Tasks</span>
-            <Circle className="w-5 h-5 text-indigo-200" />
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3 md:gap-4">
+        <div className="bg-indigo-600 rounded-lg sm:rounded-xl p-3 sm:p-4 shadow-sm">
+          <div className="flex items-center justify-between mb-2 sm:mb-3">
+            <span className="text-indigo-100 text-xs sm:text-sm font-medium">Total</span>
+            <Circle className="w-4 h-4 sm:w-5 sm:h-5 text-indigo-200 flex-shrink-0" />
           </div>
-          <p className="text-3xl font-bold text-white">{myTasks.length}</p>
+          <p className="text-2xl sm:text-3xl font-bold text-white">{myTasks.length}</p>
         </div>
 
         <div className="bg-orange-500 rounded-xl p-4 shadow-sm">
@@ -484,7 +484,7 @@ export default function MyTasks() {
       </div>
 
       {/* Filters Bar */}
-      <div className="bg-slate-100 rounded-xl p-4 flex flex-col lg:flex-row gap-4">
+      <div className="bg-slate-100 rounded-lg sm:rounded-xl p-3 sm:p-4 flex flex-col lg:flex-row gap-3 sm:gap-4 overflow-x-auto">
         <div className="flex items-center gap-2">
           <TaskFilters filters={filters} onFilterChange={setFilters} users={users} />
         </div>
@@ -697,7 +697,7 @@ export default function MyTasks() {
               </Droppable>
             </DragDropContext>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
               {filteredTasks.map((task) => (
                 <TaskCard key={task.id} task={task} />
               ))}
