@@ -11,6 +11,7 @@ import { toast } from 'sonner';
 
 export default function SalaryPolicyForm({ isOpen, onClose, policy, allUsers }) {
   const queryClient = useQueryClient();
+  
   const [formData, setFormData] = useState({
     user_email: '',
     salary_type: 'per_day',
@@ -47,6 +48,16 @@ export default function SalaryPolicyForm({ isOpen, onClose, policy, allUsers }) 
     queryKey: ['leave-types'],
     queryFn: () => base44.entities.LeaveType.list(),
   });
+
+  // Calculate gross salary in real-time
+  const calculatedGross = React.useMemo(() => {
+    const basic = Number(formData.basic_salary) || 0;
+    const hra = Number(formData.hra) || 0;
+    const ta = Number(formData.travelling_allowance) || 0;
+    const cea = Number(formData.children_education_allowance) || 0;
+    const fi = Number(formData.fixed_incentive) || 0;
+    return basic + hra + ta + cea + fi;
+  }, [formData.basic_salary, formData.hra, formData.travelling_allowance, formData.children_education_allowance, formData.fixed_incentive]);
 
   useEffect(() => {
     if (policy) {
@@ -281,13 +292,8 @@ export default function SalaryPolicyForm({ isOpen, onClose, policy, allUsers }) 
                 />
               </div>
             </div>
-            <p className="text-xs text-green-700 mt-2">
-              Gross = Basic + HRA + TA + CEA + Fixed Incentive = ₹
-              {(parseFloat(formData.basic_salary || 0) + 
-                parseFloat(formData.hra || 0) + 
-                parseFloat(formData.travelling_allowance || 0) + 
-                parseFloat(formData.children_education_allowance || 0) + 
-                parseFloat(formData.fixed_incentive || 0)).toLocaleString()}
+            <p className="text-xs text-green-700 mt-2 font-semibold">
+              Gross = Basic + HRA + TA + CEA + Fixed Incentive = ₹{calculatedGross.toLocaleString()}
             </p>
           </div>
 
