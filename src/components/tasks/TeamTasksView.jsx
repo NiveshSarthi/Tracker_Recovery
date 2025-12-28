@@ -701,41 +701,41 @@ export default function TeamTasksView() {
         const totalSubtasks = task.subtasks.length;
         const counterText = ` (${completedSubtasks}/${totalSubtasks})`;
         
-        // Measure counter width
-        doc.setFontSize(7);
-        const counterWidth = doc.getTextWidth(counterText);
-        doc.setFontSize(8);
+        // Reserve fixed space for counter (conservative estimate: 15 chars worth of width)
+        const reservedCounterSpace = 12; // mm
+        const maxTitleWidth = availableWidth - reservedCounterSpace;
         
-        // Calculate max title width (leave 2mm spacing before counter)
-        const maxTitleWidth = availableWidth - counterWidth - 2;
-        
-        // Truncate title if needed based on actual pixel width
+        // Truncate title if needed
         taskTitle = task.title;
-        while (doc.getTextWidth(taskTitle) > maxTitleWidth && taskTitle.length > 3) {
+        while (doc.getTextWidth(taskTitle) > maxTitleWidth && taskTitle.length > 0) {
           taskTitle = taskTitle.substring(0, taskTitle.length - 1);
         }
-        if (taskTitle.length < task.title.length) {
-          taskTitle = taskTitle.substring(0, taskTitle.length - 3) + '...';
+        
+        // Add ellipsis if truncated
+        if (taskTitle.length < task.title.length && taskTitle.length > 3) {
+          taskTitle = taskTitle.substring(0, taskTitle.length - 3).trim() + '...';
         }
         
         // Render title
         doc.text(taskTitle, leftMargin, y);
         
-        // Render counter
+        // Render counter with extra spacing
         doc.setTextColor(100, 100, 100);
         doc.setFontSize(7);
-        doc.text(counterText, leftMargin + doc.getTextWidth(taskTitle) + 2, y);
+        doc.text(counterText, leftMargin + doc.getTextWidth(taskTitle) + 3, y);
         doc.setFontSize(8);
         doc.setTextColor(0, 0, 0);
       } else {
         // For subtasks and tasks without subtasks
         // Truncate title to fit within column based on actual pixel width
         taskTitle = task.title;
-        while (doc.getTextWidth(taskTitle) > availableWidth && taskTitle.length > 3) {
+        while (doc.getTextWidth(taskTitle) > availableWidth && taskTitle.length > 0) {
           taskTitle = taskTitle.substring(0, taskTitle.length - 1);
         }
-        if (taskTitle.length < task.title.length) {
-          taskTitle = taskTitle.substring(0, taskTitle.length - 3) + '...';
+        
+        // Add ellipsis if truncated
+        if (taskTitle.length < task.title.length && taskTitle.length > 3) {
+          taskTitle = taskTitle.substring(0, taskTitle.length - 3).trim() + '...';
         }
         
         // Render indent arrow for subtasks
