@@ -736,7 +736,7 @@ export default function TeamTasksView() {
 
     // Render all tasks recursively with serial numbers
     let taskCounter = 0;
-    const renderTaskRecursive = (task, level = 0, subtaskCounter = 0) => {
+    const renderTaskRecursive = (task, level = 0, subtaskCounter = 0, parentSerialNo = '') => {
       let serialNo = '';
       
       if (level === 0) {
@@ -744,13 +744,14 @@ export default function TeamTasksView() {
         serialNo = taskCounter.toString();
       } else {
         // Convert subtask number to letters: 0->a, 1->b, 2->c, etc.
-        serialNo = String.fromCharCode(97 + subtaskCounter);
+        const letter = String.fromCharCode(97 + subtaskCounter);
+        serialNo = `${parentSerialNo}${letter}`;
       }
       
       renderTask(task, level, serialNo);
       
       if (task.subtasks && task.subtasks.length > 0) {
-        task.subtasks.forEach((subtask, idx) => renderTaskRecursive(subtask, level + 1, idx));
+        task.subtasks.forEach((subtask, idx) => renderTaskRecursive(subtask, level + 1, idx, serialNo));
       }
     };
 
