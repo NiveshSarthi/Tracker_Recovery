@@ -690,7 +690,8 @@ export default function TeamTasksView() {
       doc.setFontSize(8);
       doc.setFont(undefined, indent === 0 ? 'bold' : 'normal');
       const leftMargin = 28 + (indent * 5);
-      const maxTitleWidth = 55 - (indent * 5);
+      const maxColumnWidth = 67; // Fixed column width in mm (from leftMargin to assignee column at 95)
+      const availableWidth = maxColumnWidth - (indent * 5);
       
       let taskTitle = task.title;
       
@@ -699,12 +700,22 @@ export default function TeamTasksView() {
         const completedSubtasks = task.subtasks.filter(st => st.status === 'done').length;
         const totalSubtasks = task.subtasks.length;
         const counterText = ` (${completedSubtasks}/${totalSubtasks})`;
-        const counterWidth = 8; // Reserve space for counter
-        const titleWidth = maxTitleWidth - counterWidth;
         
-        // Truncate title if needed
-        if (task.title.length > titleWidth) {
-          taskTitle = task.title.substring(0, titleWidth - 3) + '...';
+        // Measure counter width
+        doc.setFontSize(7);
+        const counterWidth = doc.getTextWidth(counterText);
+        doc.setFontSize(8);
+        
+        // Calculate max title width (leave 2mm spacing before counter)
+        const maxTitleWidth = availableWidth - counterWidth - 2;
+        
+        // Truncate title if needed based on actual pixel width
+        taskTitle = task.title;
+        while (doc.getTextWidth(taskTitle) > maxTitleWidth && taskTitle.length > 3) {
+          taskTitle = taskTitle.substring(0, taskTitle.length - 1);
+        }
+        if (taskTitle.length < task.title.length) {
+          taskTitle = taskTitle.substring(0, taskTitle.length - 3) + '...';
         }
         
         // Render title
@@ -713,13 +724,18 @@ export default function TeamTasksView() {
         // Render counter
         doc.setTextColor(100, 100, 100);
         doc.setFontSize(7);
-        doc.text(counterText, leftMargin + doc.getTextWidth(taskTitle) + 1, y);
+        doc.text(counterText, leftMargin + doc.getTextWidth(taskTitle) + 2, y);
         doc.setFontSize(8);
+        doc.setTextColor(0, 0, 0);
       } else {
         // For subtasks and tasks without subtasks
-        // Truncate title to fit within column
-        if (task.title.length > maxTitleWidth) {
-          taskTitle = task.title.substring(0, maxTitleWidth - 3) + '...';
+        // Truncate title to fit within column based on actual pixel width
+        taskTitle = task.title;
+        while (doc.getTextWidth(taskTitle) > availableWidth && taskTitle.length > 3) {
+          taskTitle = taskTitle.substring(0, taskTitle.length - 1);
+        }
+        if (taskTitle.length < task.title.length) {
+          taskTitle = taskTitle.substring(0, taskTitle.length - 3) + '...';
         }
         
         // Render indent arrow for subtasks
