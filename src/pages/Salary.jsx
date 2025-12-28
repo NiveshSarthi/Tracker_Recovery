@@ -732,15 +732,32 @@ export default function SalaryPage() {
                         <TableCell>
                           <div className="text-sm">
                             <div className="font-semibold">₹{(salary.base_earned_salary || 0).toLocaleString()}</div>
-                            {(salary.basic_salary > 0 || salary.hra > 0 || salary.travelling_allowance > 0 || salary.children_education_allowance > 0 || salary.fixed_incentive > 0) && (
-                              <div className="text-xs text-slate-500 space-y-0.5 mt-1">
-                                {salary.basic_salary > 0 && <div>Basic: ₹{salary.basic_salary.toLocaleString()}</div>}
-                                {salary.hra > 0 && <div>HRA: ₹{salary.hra.toLocaleString()}</div>}
-                                {salary.travelling_allowance > 0 && <div>TA: ₹{salary.travelling_allowance.toLocaleString()}</div>}
-                                {salary.children_education_allowance > 0 && <div>CEA: ₹{salary.children_education_allowance.toLocaleString()}</div>}
-                                {salary.fixed_incentive > 0 && <div>FI: ₹{salary.fixed_incentive.toLocaleString()}</div>}
-                              </div>
-                            )}
+                            {(() => {
+                              const monthYear = salary.month.split('-');
+                              const daysInMonth = new Date(monthYear[0], monthYear[1], 0).getDate();
+                              const daysRatio = (salary.total_paid_days || 0) / daysInMonth;
+                              return (
+                                (salary.basic_salary > 0 || salary.hra > 0 || salary.travelling_allowance > 0 || salary.children_education_allowance > 0 || salary.fixed_incentive > 0) && (
+                                  <div className="text-xs text-slate-500 space-y-0.5 mt-1">
+                                    {salary.basic_salary > 0 && (
+                                      <div>Basic: ₹{Math.round(salary.basic_salary * daysRatio).toLocaleString()}</div>
+                                    )}
+                                    {salary.hra > 0 && (
+                                      <div>HRA: ₹{Math.round(salary.hra * daysRatio).toLocaleString()}</div>
+                                    )}
+                                    {salary.travelling_allowance > 0 && (
+                                      <div>TA: ₹{Math.round(salary.travelling_allowance * daysRatio).toLocaleString()}</div>
+                                    )}
+                                    {salary.children_education_allowance > 0 && (
+                                      <div>CEA: ₹{Math.round(salary.children_education_allowance * daysRatio).toLocaleString()}</div>
+                                    )}
+                                    {salary.fixed_incentive > 0 && (
+                                      <div>FI: ₹{Math.round(salary.fixed_incentive * daysRatio).toLocaleString()}</div>
+                                    )}
+                                  </div>
+                                )
+                              );
+                            })()}
                             {salary.per_day_rate > 0 && (
                               <div className="text-xs text-slate-500">@₹{salary.per_day_rate.toLocaleString()}/day</div>
                             )}
