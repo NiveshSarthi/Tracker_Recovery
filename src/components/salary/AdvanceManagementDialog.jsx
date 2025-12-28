@@ -9,7 +9,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { DollarSign, Calendar, TrendingDown, Plus, X } from 'lucide-react';
+import { DollarSign, Calendar, TrendingDown, Plus, X, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 
@@ -71,6 +71,16 @@ export default function AdvanceManagementDialog({ isOpen, onClose, employeeEmail
     onSuccess: () => {
       queryClient.invalidateQueries(['salary-advances']);
       toast.success('Advance cancelled');
+    }
+  });
+
+  const deleteAdvanceMutation = useMutation({
+    mutationFn: async (advanceId) => {
+      return await base44.entities.SalaryAdvance.delete(advanceId);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries(['salary-advances']);
+      toast.success('Advance deleted');
     }
   });
 
@@ -263,17 +273,32 @@ export default function AdvanceManagementDialog({ isOpen, onClose, employeeEmail
                         </div>
                       </div>
 
-                      {advance.status === 'active' && (
+                      <div className="flex gap-2 mt-3">
+                        {advance.status === 'active' && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => cancelAdvanceMutation.mutate(advance.id)}
+                            className="flex-1 text-orange-600 hover:text-orange-700"
+                          >
+                            <X className="w-4 h-4 mr-2" />
+                            Cancel
+                          </Button>
+                        )}
                         <Button
                           variant="ghost"
                           size="sm"
-                          onClick={() => cancelAdvanceMutation.mutate(advance.id)}
-                          className="w-full mt-3 text-red-600 hover:text-red-700"
+                          onClick={() => {
+                            if (confirm('Are you sure you want to delete this advance? This action cannot be undone.')) {
+                              deleteAdvanceMutation.mutate(advance.id);
+                            }
+                          }}
+                          className="flex-1 text-red-600 hover:text-red-700"
                         >
-                          <X className="w-4 h-4 mr-2" />
-                          Cancel Advance
+                          <Trash2 className="w-4 h-4 mr-2" />
+                          Delete
                         </Button>
-                      )}
+                      </div>
                     </CardContent>
                   </Card>
                 ))}
