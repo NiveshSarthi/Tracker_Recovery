@@ -732,7 +732,7 @@ export default function SalaryPage() {
                         <TableCell>
                           <div className="text-sm">
                             <div className="font-semibold">₹{(salary.base_earned_salary || 0).toLocaleString()}</div>
-                            {(salary.basic_salary > 0 || salary.hra > 0 || salary.travelling_allowance > 0 || salary.children_education_allowance > 0 || salary.fixed_incentive > 0) && (() => {
+                            {(() => {
                               const monthYear = salary.month.split('-');
                               const daysInMonth = new Date(monthYear[0], monthYear[1], 0).getDate();
                               const daysRatio = (salary.total_paid_days || 0) / daysInMonth;
@@ -741,20 +741,24 @@ export default function SalaryPage() {
                               const earnedTa = Math.round((salary.travelling_allowance || 0) * daysRatio);
                               const earnedCea = Math.round((salary.children_education_allowance || 0) * daysRatio);
                               const earnedFi = Math.round((salary.fixed_incentive || 0) * daysRatio);
+                              const total = earnedBasic + earnedHra + earnedTa + earnedCea + earnedFi;
 
-                              return (
-                                <div className="text-xs text-slate-500 space-y-0.5 mt-1">
-                                  {earnedBasic > 0 && <div>Basic: ₹{earnedBasic.toLocaleString()}</div>}
-                                  {earnedHra > 0 && <div>HRA: ₹{earnedHra.toLocaleString()}</div>}
-                                  {earnedTa > 0 && <div>TA: ₹{earnedTa.toLocaleString()}</div>}
-                                  {earnedCea > 0 && <div>CEA: ₹{earnedCea.toLocaleString()}</div>}
-                                  {earnedFi > 0 && <div>FI: ₹{earnedFi.toLocaleString()}</div>}
-                                </div>
-                              );
+                              if (total > 0) {
+                                return (
+                                  <div className="text-xs text-slate-600 space-y-0.5 mt-1 border-t border-slate-200 pt-1">
+                                    <div className="font-medium text-slate-700">Breakdown:</div>
+                                    <div>Basic: ₹{earnedBasic.toLocaleString()}</div>
+                                    <div>HRA: ₹{earnedHra.toLocaleString()}</div>
+                                    <div>TA: ₹{earnedTa.toLocaleString()}</div>
+                                    <div>CEA: ₹{earnedCea.toLocaleString()}</div>
+                                    <div>FI: ₹{earnedFi.toLocaleString()}</div>
+                                  </div>
+                                );
+                              }
+                              return salary.per_day_rate > 0 ? (
+                                <div className="text-xs text-slate-500 mt-1">@₹{salary.per_day_rate.toLocaleString()}/day</div>
+                              ) : null;
                             })()}
-                            {salary.per_day_rate > 0 && (
-                              <div className="text-xs text-slate-500">@₹{salary.per_day_rate.toLocaleString()}/day</div>
-                            )}
                           </div>
                         </TableCell>
                         <TableCell>
