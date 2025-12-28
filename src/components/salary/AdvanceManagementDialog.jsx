@@ -61,7 +61,7 @@ export default function AdvanceManagementDialog({ isOpen, onClose, employeeEmail
       queryClient.invalidateQueries(['salary-advances']);
       toast.success('Advance created successfully');
       setFormData({
-        employee_email: formData.employee_email,
+        employee_email: employeeEmail || '',
         advance_amount: '',
         installments: '3',
         reason: '',
