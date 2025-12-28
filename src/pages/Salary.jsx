@@ -112,7 +112,7 @@ export default function SalaryPage() {
   const { data: allUsers = [] } = useQuery({
     queryKey: ['users-all'],
     queryFn: () => base44.entities.User.list('full_name'),
-    enabled: activeTab === 'policies'
+    enabled: activeTab === 'policies' || advanceDialogOpen
   });
 
   const { data: leaveTypes = [] } = useQuery({
