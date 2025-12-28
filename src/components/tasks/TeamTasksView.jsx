@@ -690,39 +690,39 @@ export default function TeamTasksView() {
       doc.setFontSize(8);
       doc.setFont(undefined, indent === 0 ? 'bold' : 'normal');
       const leftMargin = 28 + (indent * 5);
-      let maxTitleWidth = 55 - (indent * 5);
+      const maxTitleWidth = 55 - (indent * 5);
+      
+      let taskTitle = task.title;
       
       // If parent task has subtasks, reserve space for counter
-      let taskTitle = task.title;
       if (indent === 0 && task.subtasks && task.subtasks.length > 0) {
         const completedSubtasks = task.subtasks.filter(st => st.status === 'done').length;
         const totalSubtasks = task.subtasks.length;
         const counterText = ` (${completedSubtasks}/${totalSubtasks})`;
         const counterWidth = 8; // Reserve space for counter
-        maxTitleWidth -= counterWidth;
+        const titleWidth = maxTitleWidth - counterWidth;
         
         // Truncate title if needed
-        if (task.title.length > maxTitleWidth) {
-          taskTitle = task.title.substring(0, maxTitleWidth - 3) + '...';
+        if (task.title.length > titleWidth) {
+          taskTitle = task.title.substring(0, titleWidth - 3) + '...';
         }
         
         // Render title
-        if (indent > 0) {
-          doc.setTextColor(100, 100, 100);
-          const indentStr = Array(indent).fill('>').join('');
-          doc.text(indentStr, leftMargin - (indent * 3), y);
-          doc.setTextColor(0, 0, 0);
-        }
         doc.text(taskTitle, leftMargin, y);
         
         // Render counter
         doc.setTextColor(100, 100, 100);
         doc.setFontSize(7);
         doc.text(counterText, leftMargin + doc.getTextWidth(taskTitle) + 1, y);
+        doc.setFontSize(8);
       } else {
-        // No subtasks, just truncate and render normally
-        taskTitle = task.title.length > maxTitleWidth ? task.title.substring(0, maxTitleWidth - 3) + '...' : task.title;
+        // For subtasks and tasks without subtasks
+        // Truncate title to fit within column
+        if (task.title.length > maxTitleWidth) {
+          taskTitle = task.title.substring(0, maxTitleWidth - 3) + '...';
+        }
         
+        // Render indent arrow for subtasks
         if (indent > 0) {
           doc.setTextColor(100, 100, 100);
           const indentStr = Array(indent).fill('>').join('');
