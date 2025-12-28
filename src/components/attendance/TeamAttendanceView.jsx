@@ -78,10 +78,18 @@ export default function TeamAttendanceView({ allUsers, todayRecords }) {
 
   // Sort: Checked in first, then not checked in, then checked out
   const sortedTeam = [...filteredTeam].sort((a, b) => {
-    const order = { 'checked_in': 1, 'present': 1, 'not_checked_in': 2, 'checked_out': 3 };
-    const aOrder = order[a.status] || 4;
-    const bOrder = order[b.status] || 4;
-    return aOrder - bOrder;
+    // Prioritize by actual check-in status
+    const aCheckedIn = (a.status === 'checked_in' || (a.status === 'present' && a.record?.check_in_time && !a.record?.check_out_time));
+    const bCheckedIn = (b.status === 'checked_in' || (b.status === 'present' && b.record?.check_in_time && !b.record?.check_out_time));
+    const aCheckedOut = (a.status === 'checked_out' || (a.status === 'present' && a.record?.check_out_time));
+    const bCheckedOut = (b.status === 'checked_out' || (b.status === 'present' && b.record?.check_out_time));
+    
+    if (aCheckedIn && !bCheckedIn) return -1;
+    if (!aCheckedIn && bCheckedIn) return 1;
+    if (aCheckedOut && !bCheckedOut) return 1;
+    if (!aCheckedOut && bCheckedOut) return -1;
+    
+    return 0;
   });
 
   const getInitials = (name) => {
@@ -200,9 +208,9 @@ export default function TeamAttendanceView({ allUsers, todayRecords }) {
           </h3>
           <p className="text-sm text-slate-500 mt-1">
             Showing: {sortedTeam.length} of {teamAttendance.length} | 
-            Checked In: {sortedTeam.filter(t => t.status === 'checked_in' || t.status === 'present').length} | 
-            Checked Out: {sortedTeam.filter(t => t.status === 'checked_out').length} | 
-            Not Checked In: {sortedTeam.filter(t => t.status === 'not_checked_in').length}
+            Checked In: {sortedTeam.filter(t => (t.status === 'checked_in' || (t.status === 'present' && t.record?.check_in_time && !t.record?.check_out_time))).length} | 
+            Checked Out: {sortedTeam.filter(t => (t.status === 'checked_out' || (t.status === 'present' && t.record?.check_out_time))).length} | 
+            Not Checked In: {sortedTeam.filter(t => t.status === 'not_checked_in' || (t.status === 'present' && !t.record?.check_in_time)).length}
           </p>
         </div>
 
@@ -245,9 +253,19 @@ export default function TeamAttendanceView({ allUsers, todayRecords }) {
                   </div>
                 </TableCell>
                 <TableCell>
-                  <Badge className={cn("text-xs flex items-center gap-1 w-fit", config.color)}>
+                  <Badge className={cn("text-xs flex items-center gap-1 w-fit", 
+                    item.status === 'present' && item.record?.check_in_time && !item.record?.check_out_time 
+                      ? statusConfig.checked_in.color 
+                      : item.status === 'present' && item.record?.check_out_time 
+                      ? statusConfig.checked_out.color 
+                      : config.color
+                  )}>
                     <StatusIcon className="w-3 h-3" />
-                    {config.label}
+                    {item.status === 'present' && item.record?.check_in_time && !item.record?.check_out_time 
+                      ? 'Checked In' 
+                      : item.status === 'present' && item.record?.check_out_time 
+                      ? 'Checked Out' 
+                      : config.label}
                   </Badge>
                 </TableCell>
                 <TableCell>

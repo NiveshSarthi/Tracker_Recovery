@@ -199,7 +199,7 @@ export default function CheckInOutWidget({ user, todayRecord, onUpdate }) {
       await base44.entities.Attendance.update(todayRecord.id, {
         check_out_time: now.toISOString(),
         total_hours: totalHours,
-        status: 'checked_out',
+        status: 'present',
         is_early_checkout: isEarlyCheckout
       });
     },
@@ -224,7 +224,7 @@ export default function CheckInOutWidget({ user, todayRecord, onUpdate }) {
       );
     }
 
-    if (todayRecord.status === 'checked_out') {
+    if (todayRecord.status === 'checked_out' || (todayRecord.status === 'present' && todayRecord.check_out_time)) {
       return (
         <Badge className="bg-green-100 text-green-700 border-green-200">
           <CheckCircle2 className="w-3 h-3 mr-1" />
@@ -242,7 +242,7 @@ export default function CheckInOutWidget({ user, todayRecord, onUpdate }) {
   };
 
   const canCheckIn = !todayRecord || todayRecord.status === 'not_checked_in' || (settings && settings.allow_multiple_checkins);
-  const canCheckOut = todayRecord && todayRecord.status === 'checked_in';
+  const canCheckOut = todayRecord && (todayRecord.status === 'checked_in' && !todayRecord.check_out_time);
   const isWeekOff = settings && !isWorkDay(new Date(), settings);
 
   return (
