@@ -181,13 +181,15 @@ export default function MasterData() {
   }, [visibleData, activeTab, searchQuery, filters, dateFilters, user]);
 
   const stats = useMemo(() => {
-    const total = visibleData.length;
-    const assigned = visibleData.filter(d => d.assigned_to).length;
-    const myAssigned = visibleData.filter(d => d.assigned_to === user?.email).length;
-    const selfPicked = visibleData.filter(d => d.assignment_type === 'self_picked').length;
+    // Always calculate from masterData to show true totals
+    const total = masterData.length;
+    const assigned = masterData.filter(d => d.assigned_to).length;
+    const unassigned = total - assigned;
+    const myAssigned = masterData.filter(d => d.assigned_to === user?.email).length;
+    const selfPicked = masterData.filter(d => d.assignment_type === 'self_picked').length;
 
-    return { total, assigned, unassigned: total - assigned, myAssigned, selfPicked };
-  }, [visibleData, user]);
+    return { total, assigned, unassigned, myAssigned, selfPicked };
+  }, [masterData, user]);
 
   if (isLoading) {
     return (
