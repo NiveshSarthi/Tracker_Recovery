@@ -198,6 +198,9 @@ export default function SalaryPage() {
   const markAsPaidMutation = useMutation({
     mutationFn: async (recordIds) => {
       for (const id of recordIds) {
+        // Process advance recovery first
+        await base44.functions.invoke('processAdvanceRecovery', { salary_record_id: id });
+        
         await base44.entities.SalaryRecord.update(id, {
           status: 'paid',
           payment_date: new Date().toISOString().split('T')[0]
