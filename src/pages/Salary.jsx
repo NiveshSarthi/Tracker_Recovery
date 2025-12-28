@@ -79,15 +79,15 @@ export default function SalaryPage() {
         try {
           await base44.functions.invoke('syncWorkDayLedger', { month: selectedMonth });
           await base44.functions.invoke('calculateMonthlySalary', { month: selectedMonth });
-          queryClient.invalidateQueries(['salary-records']);
-          queryClient.invalidateQueries(['workday']);
+          await queryClient.refetchQueries(['salary-records', selectedMonth]);
+          await queryClient.refetchQueries(['salary-adjustments', selectedMonth]);
         } catch (error) {
           console.error('Auto-sync failed:', error);
         }
       };
       autoSync();
     }
-  }, [selectedMonth, user, activeTab]);
+  }, [selectedMonth, user, activeTab, queryClient]);
 
   // Salary Management Queries
   const { data: salaries = [], isLoading: salariesLoading } = useQuery({
