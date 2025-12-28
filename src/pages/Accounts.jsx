@@ -163,8 +163,7 @@ export default function AccountsPage() {
 
   // Marketing ROI
   const totalMarketingSpent = marketingExpenses
-    .filter(e => e.status === 'paid')
-    .reduce((sum, e) => sum + (e.amount || 0), 0);
+    .reduce((sum, e) => sum + (e.spent_amount || 0), 0);
 
   // Salary data
   const monthlySalaryCost = salaries
