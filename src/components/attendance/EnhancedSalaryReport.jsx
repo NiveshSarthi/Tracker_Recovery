@@ -297,7 +297,7 @@ export default function EnhancedSalaryReport({ isOpen, onClose, selectedMonth, a
           <div className="text-center py-12 text-slate-500">
             <TrendingUp className="w-12 h-12 mx-auto mb-3 opacity-50" />
             <p>No salary data available</p>
-            <p className="text-sm mt-2">Click "Sync WorkDay Ledger" to generate salary data</p>
+            <p className="text-sm mt-2">Salary data will sync automatically</p>
           </div>
         )}
       </DialogContent>
