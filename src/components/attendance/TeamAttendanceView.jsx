@@ -269,28 +269,36 @@ export default function TeamAttendanceView({ allUsers, todayRecords }) {
                   </Badge>
                 </TableCell>
                 <TableCell>
-                  {item.record?.check_in_time && !isNaN(new Date(item.record.check_in_time)) ? (
+                  {item.record?.check_in_time ? (
                     <div>
                       <div className="font-medium text-sm">
-                        {format(new Date(item.record.check_in_time), 'hh:mm a')}
+                        {item.record.check_in_time.includes('T') || item.record.check_in_time.includes('Z')
+                          ? format(new Date(item.record.check_in_time), 'hh:mm a')
+                          : item.record.check_in_time}
                       </div>
-                      <div className="text-xs text-slate-500">
-                        {format(new Date(item.record.check_in_time), 'MMM d')}
-                      </div>
+                      {(item.record.check_in_time.includes('T') || item.record.check_in_time.includes('Z')) && (
+                        <div className="text-xs text-slate-500">
+                          {format(new Date(item.record.check_in_time), 'MMM d')}
+                        </div>
+                      )}
                     </div>
                   ) : (
                     <span className="text-slate-400">-</span>
                   )}
                 </TableCell>
                 <TableCell>
-                  {item.record?.check_out_time && !isNaN(new Date(item.record.check_out_time)) ? (
+                  {item.record?.check_out_time ? (
                     <div>
                       <div className="font-medium text-sm">
-                        {format(new Date(item.record.check_out_time), 'hh:mm a')}
+                        {item.record.check_out_time.includes('T') || item.record.check_out_time.includes('Z')
+                          ? format(new Date(item.record.check_out_time), 'hh:mm a')
+                          : item.record.check_out_time}
                       </div>
-                      <div className="text-xs text-slate-500">
-                        {format(new Date(item.record.check_out_time), 'MMM d')}
-                      </div>
+                      {(item.record.check_out_time.includes('T') || item.record.check_out_time.includes('Z')) && (
+                        <div className="text-xs text-slate-500">
+                          {format(new Date(item.record.check_out_time), 'MMM d')}
+                        </div>
+                      )}
                     </div>
                   ) : (
                     <span className="text-slate-400">-</span>
