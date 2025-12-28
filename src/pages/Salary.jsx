@@ -72,6 +72,23 @@ export default function SalaryPage() {
     fetchUser();
   }, []);
 
+  // Auto-sync and calculate on mount and month change
+  React.useEffect(() => {
+    if (user && activeTab === 'management') {
+      const autoSync = async () => {
+        try {
+          await base44.functions.invoke('syncWorkDayLedger', { month: selectedMonth });
+          await base44.functions.invoke('calculateMonthlySalary', { month: selectedMonth });
+          queryClient.invalidateQueries(['salary-records']);
+          queryClient.invalidateQueries(['workday']);
+        } catch (error) {
+          console.error('Auto-sync failed:', error);
+        }
+      };
+      autoSync();
+    }
+  }, [selectedMonth, user, activeTab]);
+
   // Salary Management Queries
   const { data: salaries = [], isLoading: salariesLoading } = useQuery({
     queryKey: ['salary-records', selectedMonth],
@@ -118,23 +135,6 @@ export default function SalaryPage() {
   });
 
   // Mutations
-  const syncMutation = useMutation({
-    mutationFn: async () => {
-      toast.info('Syncing WorkDay ledger...');
-      const syncResponse = await base44.functions.invoke('syncWorkDayLedger', { month: selectedMonth });
-      toast.info('Calculating salaries...');
-      const calcResponse = await base44.functions.invoke('calculateMonthlySalary', { month: selectedMonth });
-      return calcResponse.data;
-    },
-    onSuccess: (data) => {
-      queryClient.invalidateQueries(['salary-records']);
-      queryClient.invalidateQueries(['workday']);
-      toast.success(`✅ Synced ${data?.total_processed || 0} salary records`);
-    },
-    onError: (error) => {
-      toast.error(`Sync failed: ${error?.message || 'Unknown error'}`);
-    }
-  });
 
   const approveMutation = useMutation({
     mutationFn: async (recordIds) => {
@@ -491,14 +491,6 @@ export default function SalaryPage() {
                 </SelectContent>
               </Select>
             </div>
-            <Button 
-              onClick={() => syncMutation.mutate()}
-              disabled={syncMutation.isPending}
-              className="bg-indigo-600 hover:bg-indigo-700 gap-2"
-            >
-              <RefreshCw className={`w-4 h-4 ${syncMutation.isPending ? 'animate-spin' : ''}`} />
-              Sync & Calculate
-            </Button>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
