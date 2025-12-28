@@ -92,11 +92,7 @@ Deno.serve(async (req) => {
     doc.setFontSize(18);
     doc.setFont(undefined, 'bold');
     doc.setTextColor(0, 0, 0);
-    doc.text('YOUR COMPANY NAME', 105, 25, { align: 'center' });
-    
-    doc.setFontSize(9);
-    doc.setFont(undefined, 'normal');
-    doc.text('Company Address Line Here', 105, 31, { align: 'center' });
+    doc.text('NIVESH Sarthi', 105, 25, { align: 'center' });
     
     const monthName = new Date(salary.month + '-01').toLocaleString('default', { month: 'long', year: 'numeric' });
     doc.setFontSize(11);
@@ -119,10 +115,14 @@ Deno.serve(async (req) => {
     let leftY = y + 7;
     let rightY = y + 7;
     
-    doc.text(`Name:`, leftX, leftY);
+    doc.text(`Employee Name:`, leftX, leftY);
     doc.text(salary.employee_name, leftX + 35, leftY);
     leftY += 6;
-    
+
+    doc.text(`Employee ID:`, leftX, leftY);
+    doc.text(employee?.id?.substring(0, 8) || 'N/A', leftX + 35, leftY);
+    leftY += 6;
+
     doc.text(`Join Date:`, leftX, leftY);
     doc.text(employee?.created_date ? new Date(employee.created_date).toLocaleDateString('en-GB') : 'N/A', leftX + 35, leftY);
     leftY += 6;
@@ -176,7 +176,7 @@ Deno.serve(async (req) => {
     rightY += 6;
     
     doc.text(`LOP:`, rightX, rightY);
-    doc.text(String(salary.unpaid_leave_days || 0), rightX + 35, rightY);
+    doc.text(String((salary.unpaid_leave_days || 0) + (salary.absent_days || 0)), rightX + 35, rightY);
 
     y = Math.max(leftY, rightY) + 5;
     doc.setTextColor(0, 0, 0);
@@ -212,10 +212,11 @@ Deno.serve(async (req) => {
     const fullMobile = 0; // Add if needed
     
     const fullTotal = fullBasic + fullHra + fullTa + fullCea + fullFi + fullMobile;
-    
+
     // Actual amounts are the earned amounts stored in salary record
     const actualTotal = (salary.basic_salary || 0) + (salary.hra || 0) + (salary.travelling_allowance || 0) + 
-                       (salary.children_education_allowance || 0) + (salary.fixed_incentive || 0);
+                       (salary.children_education_allowance || 0) + (salary.fixed_incentive || 0) +
+                       (salary.allowances || 0) + (salary.bonus || 0) + (salary.incentive || 0) + (salary.reimbursement || 0);
 
     // Earnings rows
     doc.setFont(undefined, 'normal');
@@ -224,22 +225,33 @@ Deno.serve(async (req) => {
       ['HRA', fullHra, salary.hra || 0],
       ['CHILDREN EDUCATION ALLOWANCE', fullCea, salary.children_education_allowance || 0],
       ['FIXED INCENTIVE', fullFi, salary.fixed_incentive || 0],
+      ['TRAVELLING ALLOWANCE', fullTa, salary.travelling_allowance || 0],
     ];
-    
+
     if (salary.allowances > 0) {
-      earningsData.push(['MOBILE ALLOWANCE', 0, salary.allowances]);
+      earningsData.push(['MOBILE ALLOWANCE', fullMobile, salary.allowances]);
+    }
+    if (salary.bonus > 0) {
+      earningsData.push(['BONUS', 0, salary.bonus]);
+    }
+    if (salary.incentive > 0) {
+      earningsData.push(['INCENTIVE', 0, salary.incentive]);
+    }
+    if (salary.reimbursement > 0) {
+      earningsData.push(['REIMBURSEMENT', 0, salary.reimbursement]);
     }
 
     // Deductions data
-    const deductionsData = [
-      ['PF', salary.employee_pf || 0],
-      ['SALARY ADVANCE', salary.advance_recovery || 0],
-      ['LABOUR WELFARE FUND', salary.labour_welfare_employee || 0],
-    ];
-    
+    const deductionsData = [];
+
+    if (salary.employee_pf > 0) deductionsData.push(['PF', salary.employee_pf]);
     if (salary.employee_esi > 0) deductionsData.push(['ESI', salary.employee_esi]);
+    if (salary.advance_recovery > 0) deductionsData.push(['SALARY ADVANCE', salary.advance_recovery]);
+    if (salary.labour_welfare_employee > 0) deductionsData.push(['LABOUR WELFARE FUND', salary.labour_welfare_employee]);
+    if (salary.tds_amount > 0) deductionsData.push(['TDS', salary.tds_amount]);
     if (salary.late_penalty > 0) deductionsData.push(['LATE PENALTY', salary.late_penalty]);
     if (salary.absent_deduction > 0) deductionsData.push(['ABSENT DEDUCTION', salary.absent_deduction]);
+    if (salary.unpaid_leave_deduction > 0) deductionsData.push(['UNPAID LEAVE DEDUCTION', salary.unpaid_leave_deduction]);
     if (salary.other_deductions > 0) deductionsData.push(['OTHER DEDUCTIONS', salary.other_deductions]);
 
     const maxRows = Math.max(earningsData.length, deductionsData.length);
@@ -318,7 +330,7 @@ Deno.serve(async (req) => {
     return Response.json({
       success: true,
       pdf_base64: base64,
-      filename: `salary-slip-${salary.employee_email}-${salary.month}.pdf`
+      filename: `Payslip_NIVESH_Sarthi_${salary.employee_name.replace(/\s+/g, '_')}_${salary.month}.pdf`
     });
 
   } catch (error) {
