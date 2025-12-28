@@ -1244,7 +1244,7 @@ export default function TeamTasksView() {
                           </span>
                           {task.hasSubtasks && (
                             <Badge variant="outline" className="text-xs">
-                              {task.subtasks.length}
+                              {task.subtasks.filter(st => st.status === 'done').length}/{task.subtasks.length}
                             </Badge>
                           )}
                         </div>
