@@ -153,6 +153,40 @@ Deno.serve(async (req) => {
           workDay.attendance_id = attendance.id;
           workDay.source = 'attendance';
           
+          // Recalculate is_late flag if attendance has check_in_time
+          if (attendance.check_in_time) {
+            const workStartTime = settings.work_start_time || '10:00';
+            const lateThresholdMinutes = settings.late_threshold_minutes || 1;
+            
+            // Parse check-in time (handle both ISO and time string formats)
+            let checkInDate;
+            if (attendance.check_in_time.includes('T') || attendance.check_in_time.includes('Z')) {
+              checkInDate = new Date(attendance.check_in_time);
+            } else {
+              // It's a time string like '10:34:02'
+              const [hours, minutes] = attendance.check_in_time.split(':');
+              checkInDate = new Date(dateStr);
+              checkInDate.setHours(parseInt(hours), parseInt(minutes), 0, 0);
+            }
+            
+            // Create work start time
+            const [startHours, startMinutes] = workStartTime.split(':');
+            const workStartDate = new Date(dateStr);
+            workStartDate.setHours(parseInt(startHours), parseInt(startMinutes), 0, 0);
+            
+            // Add late threshold
+            const lateThresholdDate = new Date(workStartDate.getTime() + lateThresholdMinutes * 60 * 1000);
+            
+            // Check if late
+            const isLate = checkInDate > lateThresholdDate;
+            
+            // Update attendance record if is_late flag doesn't match
+            if (attendance.is_late !== isLate) {
+              await base44.asServiceRole.entities.Attendance.update(attendance.id, { is_late: isLate });
+              attendance.is_late = isLate; // Update local copy
+            }
+          }
+          
           if (attendance.status === 'present' || attendance.status === 'checked_out' || attendance.status === 'work_from_home') {
             workDay.attendance_status = 'present';
             workDay.work_hours = attendance.total_hours || 0;
