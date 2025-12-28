@@ -263,18 +263,18 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-purple-50/30 p-6 lg:p-8">
-      <div className="max-w-[1600px] mx-auto space-y-8">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-purple-50/30 p-3 sm:p-4 md:p-6 lg:p-8 overflow-x-hidden">
+      <div className="max-w-[1600px] mx-auto space-y-4 sm:space-y-6 lg:space-y-8">
         {/* Welcome Section */}
         <div className="relative">
-          <div className="absolute inset-0 bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 rounded-3xl opacity-10 blur-3xl" />
-          <div className="relative bg-white/80 backdrop-blur-xl rounded-2xl border-2 border-white/50 shadow-xl p-6">
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-              <div>
-                <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 bg-clip-text text-transparent">
+          <div className="absolute inset-0 bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 rounded-2xl sm:rounded-3xl opacity-10 blur-3xl" />
+          <div className="relative bg-white/80 backdrop-blur-xl rounded-xl sm:rounded-2xl border-2 border-white/50 shadow-xl p-4 sm:p-5 md:p-6">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4">
+              <div className="min-w-0">
+                <h1 className="text-lg sm:text-xl md:text-2xl lg:text-3xl font-bold bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 bg-clip-text text-transparent truncate">
                   Welcome back, {user?.full_name?.split(' ')[0] || 'there'}
                 </h1>
-                <p className="text-sm sm:text-base text-slate-600 mt-2 font-medium">
+                <p className="text-xs sm:text-sm md:text-base text-slate-600 mt-1 sm:mt-2 font-medium">
                   {viewAllTasks && isAdmin 
                     ? "Viewing all team members' tasks" 
                     : "Here's what's happening with your tasks today"}
@@ -343,12 +343,12 @@ export default function Dashboard() {
       {/* Sales KPI Dashboard - Moved to SalesPerformance page */}
 
         {/* Stats Cards with Attendance Widget */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
           {/* Left side - Stats Cards */}
           <div className="lg:col-span-2">
-            <div className="space-y-4">
+            <div className="space-y-3 sm:space-y-4">
               {/* First Row - 3 Cards */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3 md:gap-4">
                 <StatsCard
                   title={viewAllTasks && isAdmin ? "Team Tasks" : "My Tasks"}
                   value={myTasks.length}
@@ -373,7 +373,7 @@ export default function Dashboard() {
               </div>
 
               {/* Second Row - 5 Cards */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 sm:gap-3 md:gap-4">
                 <StatsCard
                   title="Completed"
                   value={completedTasks.length}
@@ -502,7 +502,7 @@ export default function Dashboard() {
       {isAdmin && <AIStandupSummary user={user} />}
 
       {/* Main Content Grid - Prioritized Info */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 items-start">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4 md:gap-6 items-start">
         <div className="md:col-span-1 space-y-6">
            <RecentTasks 
              users={allTeamMembers}
@@ -600,7 +600,7 @@ export default function Dashboard() {
       </div>
 
       {/* Workload & Priority */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 items-stretch">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4 md:gap-6 items-stretch">
         <div className="md:col-span-2">
           <WorkloadView tasks={myTasks} />
         </div>
@@ -610,7 +610,7 @@ export default function Dashboard() {
       </div>
 
       {/* Velocity & Upcoming */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4 md:gap-6">
         <VelocityChart tasks={tasks} />
         <RecentTasks 
           users={allTeamMembers}
@@ -621,7 +621,7 @@ export default function Dashboard() {
 
       {/* Activity, Feed and Meetings */}
       {!isSalesExec && user?.job_title !== 'Sales Manager' && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 md:gap-6">
           <div className="sm:col-span-1">
             <TeamActivityFeed activities={activities} users={users} tasks={tasks} />
           </div>
@@ -674,7 +674,7 @@ export default function Dashboard() {
               </Link>
             </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-3 md:gap-4">
             {projects.filter(p => p.status === 'active').slice(0, 3).map((project) => {
               const projectTasks = tasks.filter(t => t.project_id === project.id);
               const completed = projectTasks.filter(t => t.status === 'done').length;

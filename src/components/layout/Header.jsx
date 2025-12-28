@@ -168,16 +168,16 @@ export default function Header({ user, onToggleSidebar }) {
 
   return (
     <>
-      <header className="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-4 lg:px-6 sticky top-0 z-30">
+      <header className="h-14 sm:h-16 bg-white border-b border-slate-200 flex items-center justify-between px-3 sm:px-4 lg:px-6 sticky top-0 z-30 w-full overflow-x-hidden">
         {/* Left Section */}
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-2 sm:gap-4 min-w-0 flex-shrink">
           <Button
             variant="ghost"
             size="icon"
             onClick={onToggleSidebar}
-            className="text-slate-600 hover:text-slate-900"
+            className="text-slate-600 hover:text-slate-900 flex-shrink-0 w-8 h-8 sm:w-10 sm:h-10"
           >
-            <Menu className="w-5 h-5" />
+            <Menu className="w-4 h-4 sm:w-5 sm:h-5" />
           </Button>
 
           {/* Search */}
@@ -185,11 +185,11 @@ export default function Header({ user, onToggleSidebar }) {
             <Button
               variant="outline"
               onClick={() => setSearchOpen(true)}
-              className="w-64 justify-start text-slate-500 font-normal"
+              className="w-48 lg:w-64 justify-start text-slate-500 font-normal text-sm"
             >
-              <Search className="w-4 h-4 mr-2" />
-              Search tasks...
-              <kbd className="ml-auto pointer-events-none inline-flex h-5 select-none items-center gap-1 rounded border bg-slate-100 px-1.5 font-mono text-[10px] font-medium text-slate-600">
+              <Search className="w-4 h-4 mr-2 flex-shrink-0" />
+              <span className="truncate">Search...</span>
+              <kbd className="ml-auto pointer-events-none inline-flex h-5 select-none items-center gap-1 rounded border bg-slate-100 px-1.5 font-mono text-[10px] font-medium text-slate-600 flex-shrink-0">
                 <CommandIcon className="w-3 h-3" />K
               </kbd>
             </Button>
@@ -197,16 +197,16 @@ export default function Header({ user, onToggleSidebar }) {
         </div>
 
         {/* Right Section */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0">
           {/* Quick Add */}
           <Link to={createPageUrl('NewTask')}>
-            <Button size="sm" className="bg-indigo-600 hover:bg-indigo-700 hidden sm:flex">
+            <Button size="sm" className="bg-indigo-600 hover:bg-indigo-700 hidden lg:flex h-8">
               <Plus className="w-4 h-4 mr-1" />
-              New Task
+              <span className="text-sm">New Task</span>
             </Button>
           </Link>
-          <Link to={createPageUrl('NewTask')} className="sm:hidden">
-            <Button size="icon" className="bg-indigo-600 hover:bg-indigo-700">
+          <Link to={createPageUrl('NewTask')} className="lg:hidden">
+            <Button size="icon" className="bg-indigo-600 hover:bg-indigo-700 w-8 h-8 sm:w-9 sm:h-9">
               <Plus className="w-4 h-4" />
             </Button>
           </Link>
@@ -216,24 +216,26 @@ export default function Header({ user, onToggleSidebar }) {
             variant="ghost"
             size="icon"
             onClick={() => setSearchOpen(true)}
-            className="md:hidden text-slate-600"
+            className="md:hidden text-slate-600 w-8 h-8 sm:w-9 sm:h-9"
           >
-            <Search className="w-5 h-5" />
+            <Search className="w-4 h-4 sm:w-5 sm:h-5" />
           </Button>
 
-          {/* Dark Mode Toggle */}
-          <DarkModeToggle />
+          {/* Dark Mode Toggle - Hide on small screens */}
+          <div className="hidden sm:block">
+            <DarkModeToggle />
+          </div>
 
           {/* Notifications */}
           <Button 
             variant="ghost" 
             size="icon" 
-            className="relative"
+            className="relative w-8 h-8 sm:w-9 sm:h-9"
             onClick={() => setNotificationPanelOpen(true)}
           >
-            <Bell className="w-5 h-5" />
+            <Bell className="w-4 h-4 sm:w-5 sm:h-5" />
             {unreadCount > 0 && (
-              <span className="absolute top-1 right-1 w-5 h-5 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
+              <span className="absolute top-0.5 right-0.5 w-4 h-4 sm:w-5 sm:h-5 bg-red-500 text-white text-[9px] sm:text-[10px] font-bold rounded-full flex items-center justify-center">
                 {unreadCount > 9 ? '9+' : unreadCount}
               </span>
             )}
@@ -318,17 +320,17 @@ export default function Header({ user, onToggleSidebar }) {
           {/* User Menu */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="gap-2 px-2">
-                <Avatar className="w-8 h-8">
+              <Button variant="ghost" className="gap-1 sm:gap-2 px-1 sm:px-2 h-8 sm:h-9">
+                <Avatar className="w-7 h-7 sm:w-8 sm:h-8">
                   <AvatarImage src={user?.avatar_url} />
-                  <AvatarFallback className="bg-indigo-100 text-indigo-600 text-sm font-medium">
+                  <AvatarFallback className="bg-indigo-100 text-indigo-600 text-xs sm:text-sm font-medium">
                     {getInitials(user?.full_name)}
                   </AvatarFallback>
                 </Avatar>
-                <span className="hidden lg:block font-medium text-sm text-slate-700">
+                <span className="hidden xl:block font-medium text-sm text-slate-700 truncate max-w-[120px]">
                   {user?.full_name || 'User'}
                 </span>
-                <ChevronDown className="w-4 h-4 text-slate-400 hidden lg:block" />
+                <ChevronDown className="w-3 h-3 sm:w-4 sm:h-4 text-slate-400 hidden xl:block flex-shrink-0" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56">
@@ -374,7 +376,7 @@ export default function Header({ user, onToggleSidebar }) {
 
       {/* Search Dialog */}
       <Dialog open={searchOpen} onOpenChange={setSearchOpen}>
-        <DialogContent className="p-0 overflow-hidden shadow-2xl sm:max-w-2xl">
+        <DialogContent className="p-0 overflow-hidden shadow-2xl max-w-[calc(100vw-2rem)] sm:max-w-2xl max-h-[85vh]">
           <Command 
             shouldFilter={false} 
             className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-slate-500 dark:[&_[cmdk-group-heading]]:text-slate-400 [&_[cmdk-group]:not([hidden])_~[cmdk-group]]:pt-0 [&_[cmdk-group]]:px-2 [&_[cmdk-input-wrapper]_svg]:h-5 [&_[cmdk-input-wrapper]_svg]:w-5 [&_[cmdk-input]]:h-12 [&_[cmdk-item]]:px-2 [&_[cmdk-item]]:py-3 [&_[cmdk-item]_svg]:h-5 [&_[cmdk-item]_svg]:w-5"
