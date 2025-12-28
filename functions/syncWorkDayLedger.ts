@@ -16,14 +16,18 @@ Deno.serve(async (req) => {
     const settings = attendanceSettings[0] || { week_off_days: [0, 6], holidays: [] };
 
     // Determine date range
-    let startDate, endDate;
+    let startDate, endDate, totalCalendarDays;
     if (month) {
       const [year, monthNum] = month.split('-');
       startDate = `${year}-${monthNum}-01`;
       const lastDay = new Date(year, monthNum, 0).getDate();
+      totalCalendarDays = lastDay;
       endDate = `${year}-${monthNum}-${lastDay}`;
     } else if (date) {
       startDate = endDate = date;
+      // For single date, get the month's total days
+      const d = new Date(date);
+      totalCalendarDays = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
     } else {
       return Response.json({ error: 'Date or month required' }, { status: 400 });
     }
@@ -98,7 +102,7 @@ Deno.serve(async (req) => {
         let perHourRate = 0;
         if (policy) {
           if (policy.salary_type === 'fixed_monthly' && policy.monthly_salary) {
-            perDayRate = policy.monthly_salary / 30; // Assume 30 days per month
+            perDayRate = policy.monthly_salary / totalCalendarDays; // Use actual calendar days
             perHourRate = perDayRate / 8;
           } else if (policy.salary_type === 'per_day' && policy.per_day_salary) {
             perDayRate = policy.per_day_salary;
