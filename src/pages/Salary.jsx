@@ -733,14 +733,12 @@ export default function SalaryPage() {
                           <div className="text-sm">
                             <div className="font-semibold">₹{(salary.base_earned_salary || 0).toLocaleString()}</div>
                             {(() => {
-                              const monthYear = salary.month.split('-');
-                              const daysInMonth = new Date(monthYear[0], monthYear[1], 0).getDate();
-                              const daysRatio = (salary.total_paid_days || 0) / daysInMonth;
-                              const earnedBasic = Math.round((salary.basic_salary || 0) * daysRatio);
-                              const earnedHra = Math.round((salary.hra || 0) * daysRatio);
-                              const earnedTa = Math.round((salary.travelling_allowance || 0) * daysRatio);
-                              const earnedCea = Math.round((salary.children_education_allowance || 0) * daysRatio);
-                              const earnedFi = Math.round((salary.fixed_incentive || 0) * daysRatio);
+                              // Salary record already has earned amounts, just display them
+                              const earnedBasic = Math.round(salary.basic_salary || 0);
+                              const earnedHra = Math.round(salary.hra || 0);
+                              const earnedTa = Math.round(salary.travelling_allowance || 0);
+                              const earnedCea = Math.round(salary.children_education_allowance || 0);
+                              const earnedFi = Math.round(salary.fixed_incentive || 0);
                               const total = earnedBasic + earnedHra + earnedTa + earnedCea + earnedFi;
 
                               if (total > 0) {
