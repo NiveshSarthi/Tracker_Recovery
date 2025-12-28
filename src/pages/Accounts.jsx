@@ -156,6 +156,22 @@ export default function AccountsPage() {
   const currentMonthStart = startOfMonth(new Date());
   const currentMonthEnd = endOfMonth(new Date());
 
+  // Salary data - get current month's salaries
+  const currentMonth = format(new Date(), 'yyyy-MM');
+  const monthlySalaryCost = salaries
+    .filter(s => {
+      // Handle both 'YYYY-MM' and 'Month YYYY' formats
+      if (!s.month) return false;
+      if (s.month === currentMonth) return true;
+      // Also check if month starts with current month
+      return s.month.startsWith(currentMonth);
+    })
+    .reduce((sum, s) => sum + (s.net_salary || 0), 0);
+
+  // Marketing ROI - total all time
+  const totalMarketingSpent = marketingExpenses
+    .reduce((sum, e) => sum + (e.spent_amount || 0), 0);
+
   const monthlyIncome = receivables
     .filter(r => {
       if (r.status !== 'received') return false;
@@ -180,22 +196,6 @@ export default function AccountsPage() {
     .reduce((sum, e) => sum + (e.spent_amount || 0), 0);
 
   const monthlyExpenses = monthlyPayables + monthlySalaryCost + monthlyMarketingExpenses;
-
-  // Salary data - get current month's salaries
-  const currentMonth = format(new Date(), 'yyyy-MM');
-  const monthlySalaryCost = salaries
-    .filter(s => {
-      // Handle both 'YYYY-MM' and 'Month YYYY' formats
-      if (!s.month) return false;
-      if (s.month === currentMonth) return true;
-      // Also check if month starts with current month
-      return s.month.startsWith(currentMonth);
-    })
-    .reduce((sum, s) => sum + (s.net_salary || 0), 0);
-
-  // Marketing ROI - total all time
-  const totalMarketingSpent = marketingExpenses
-    .reduce((sum, e) => sum + (e.spent_amount || 0), 0);
 
   // Category breakdown
   const expensesByCategory = payables
