@@ -14,9 +14,27 @@ export default function SalaryPolicyForm({ isOpen, onClose, policy, allUsers }) 
   const [formData, setFormData] = useState({
     user_email: '',
     salary_type: 'per_day',
+    basic_salary: '',
+    hra: '',
+    travelling_allowance: '',
+    children_education_allowance: '',
+    fixed_incentive: '',
     monthly_salary: '',
     per_day_salary: '',
     per_hour_salary: '',
+    employee_pf_percentage: '',
+    employee_pf_fixed: '',
+    employee_esi_percentage: '',
+    employee_esi_fixed: '',
+    labour_welfare_employee: '',
+    employer_pf_percentage: '',
+    employer_pf_fixed: '',
+    employer_esi_percentage: '',
+    employer_esi_fixed: '',
+    labour_welfare_employer: '',
+    ex_gratia_percentage: '',
+    ex_gratia_fixed: '',
+    employer_incentive: '',
     late_penalty_enabled: false,
     late_penalty_per_minute: '',
     half_day_threshold_hours: 4,
@@ -35,9 +53,27 @@ export default function SalaryPolicyForm({ isOpen, onClose, policy, allUsers }) 
       setFormData({
         user_email: policy.user_email || '',
         salary_type: policy.salary_type || 'per_day',
+        basic_salary: policy.basic_salary || '',
+        hra: policy.hra || '',
+        travelling_allowance: policy.travelling_allowance || '',
+        children_education_allowance: policy.children_education_allowance || '',
+        fixed_incentive: policy.fixed_incentive || '',
         monthly_salary: policy.monthly_salary || '',
         per_day_salary: policy.per_day_salary || '',
         per_hour_salary: policy.per_hour_salary || '',
+        employee_pf_percentage: policy.employee_pf_percentage || '',
+        employee_pf_fixed: policy.employee_pf_fixed || '',
+        employee_esi_percentage: policy.employee_esi_percentage || '',
+        employee_esi_fixed: policy.employee_esi_fixed || '',
+        labour_welfare_employee: policy.labour_welfare_employee || '',
+        employer_pf_percentage: policy.employer_pf_percentage || '',
+        employer_pf_fixed: policy.employer_pf_fixed || '',
+        employer_esi_percentage: policy.employer_esi_percentage || '',
+        employer_esi_fixed: policy.employer_esi_fixed || '',
+        labour_welfare_employer: policy.labour_welfare_employer || '',
+        ex_gratia_percentage: policy.ex_gratia_percentage || '',
+        ex_gratia_fixed: policy.ex_gratia_fixed || '',
+        employer_incentive: policy.employer_incentive || '',
         late_penalty_enabled: policy.late_penalty_enabled || false,
         late_penalty_per_minute: policy.late_penalty_per_minute || '',
         half_day_threshold_hours: policy.half_day_threshold_hours || 4,
@@ -49,9 +85,27 @@ export default function SalaryPolicyForm({ isOpen, onClose, policy, allUsers }) 
       setFormData({
         user_email: '',
         salary_type: 'per_day',
+        basic_salary: '',
+        hra: '',
+        travelling_allowance: '',
+        children_education_allowance: '',
+        fixed_incentive: '',
         monthly_salary: '',
         per_day_salary: '',
         per_hour_salary: '',
+        employee_pf_percentage: '',
+        employee_pf_fixed: '',
+        employee_esi_percentage: '',
+        employee_esi_fixed: '',
+        labour_welfare_employee: '',
+        employer_pf_percentage: '',
+        employer_pf_fixed: '',
+        employer_esi_percentage: '',
+        employer_esi_fixed: '',
+        labour_welfare_employer: '',
+        ex_gratia_percentage: '',
+        ex_gratia_fixed: '',
+        employer_incentive: '',
         late_penalty_enabled: false,
         late_penalty_per_minute: '',
         half_day_threshold_hours: 4,
@@ -66,9 +120,27 @@ export default function SalaryPolicyForm({ isOpen, onClose, policy, allUsers }) 
     mutationFn: async (data) => {
       const cleanData = {
         ...data,
+        basic_salary: parseFloat(data.basic_salary) || 0,
+        hra: parseFloat(data.hra) || 0,
+        travelling_allowance: parseFloat(data.travelling_allowance) || 0,
+        children_education_allowance: parseFloat(data.children_education_allowance) || 0,
+        fixed_incentive: parseFloat(data.fixed_incentive) || 0,
         monthly_salary: parseFloat(data.monthly_salary) || 0,
         per_day_salary: parseFloat(data.per_day_salary) || 0,
         per_hour_salary: parseFloat(data.per_hour_salary) || 0,
+        employee_pf_percentage: parseFloat(data.employee_pf_percentage) || 0,
+        employee_pf_fixed: parseFloat(data.employee_pf_fixed) || 0,
+        employee_esi_percentage: parseFloat(data.employee_esi_percentage) || 0,
+        employee_esi_fixed: parseFloat(data.employee_esi_fixed) || 0,
+        labour_welfare_employee: parseFloat(data.labour_welfare_employee) || 0,
+        employer_pf_percentage: parseFloat(data.employer_pf_percentage) || 0,
+        employer_pf_fixed: parseFloat(data.employer_pf_fixed) || 0,
+        employer_esi_percentage: parseFloat(data.employer_esi_percentage) || 0,
+        employer_esi_fixed: parseFloat(data.employer_esi_fixed) || 0,
+        labour_welfare_employer: parseFloat(data.labour_welfare_employer) || 0,
+        ex_gratia_percentage: parseFloat(data.ex_gratia_percentage) || 0,
+        ex_gratia_fixed: parseFloat(data.ex_gratia_fixed) || 0,
+        employer_incentive: parseFloat(data.employer_incentive) || 0,
         late_penalty_per_minute: parseFloat(data.late_penalty_per_minute) || 0,
         half_day_threshold_hours: parseFloat(data.half_day_threshold_hours) || 4,
         full_day_threshold_hours: parseFloat(data.full_day_threshold_hours) || 6
@@ -158,10 +230,199 @@ export default function SalaryPolicyForm({ isOpen, onClose, policy, allUsers }) 
             </Select>
           </div>
 
-          {/* Salary Amounts */}
+          {/* Earnings Section */}
+          <div className="p-4 bg-green-50 rounded-lg space-y-3">
+            <h3 className="font-semibold text-green-900">💰 Earnings (Monthly)</h3>
+            
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label>Basic Salary (₹) *</Label>
+                <Input
+                  type="number"
+                  placeholder="15000"
+                  value={formData.basic_salary}
+                  onChange={(e) => setFormData({ ...formData, basic_salary: e.target.value })}
+                />
+              </div>
+              <div>
+                <Label>HRA (₹)</Label>
+                <Input
+                  type="number"
+                  placeholder="5000"
+                  value={formData.hra}
+                  onChange={(e) => setFormData({ ...formData, hra: e.target.value })}
+                />
+              </div>
+              <div>
+                <Label>Travelling Allowance (₹)</Label>
+                <Input
+                  type="number"
+                  placeholder="2000"
+                  value={formData.travelling_allowance}
+                  onChange={(e) => setFormData({ ...formData, travelling_allowance: e.target.value })}
+                />
+              </div>
+              <div>
+                <Label>Children Education Allowance (₹)</Label>
+                <Input
+                  type="number"
+                  placeholder="1000"
+                  value={formData.children_education_allowance}
+                  onChange={(e) => setFormData({ ...formData, children_education_allowance: e.target.value })}
+                />
+              </div>
+              <div>
+                <Label>Fixed Incentive (₹)</Label>
+                <Input
+                  type="number"
+                  placeholder="3000"
+                  value={formData.fixed_incentive}
+                  onChange={(e) => setFormData({ ...formData, fixed_incentive: e.target.value })}
+                />
+              </div>
+            </div>
+            <p className="text-xs text-green-700 mt-2">
+              Gross = Basic + HRA + TA + CEA + Fixed Incentive = ₹
+              {(parseFloat(formData.basic_salary || 0) + 
+                parseFloat(formData.hra || 0) + 
+                parseFloat(formData.travelling_allowance || 0) + 
+                parseFloat(formData.children_education_allowance || 0) + 
+                parseFloat(formData.fixed_incentive || 0)).toLocaleString()}
+            </p>
+          </div>
+
+          {/* Employee Deductions Section */}
+          <div className="p-4 bg-red-50 rounded-lg space-y-3">
+            <h3 className="font-semibold text-red-900">📉 Employee Deductions</h3>
+            
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label>PF (%) or Fixed (₹)</Label>
+                <div className="flex gap-2">
+                  <Input
+                    type="number"
+                    placeholder="12%"
+                    value={formData.employee_pf_percentage}
+                    onChange={(e) => setFormData({ ...formData, employee_pf_percentage: e.target.value })}
+                  />
+                  <Input
+                    type="number"
+                    placeholder="₹"
+                    value={formData.employee_pf_fixed}
+                    onChange={(e) => setFormData({ ...formData, employee_pf_fixed: e.target.value })}
+                  />
+                </div>
+              </div>
+              <div>
+                <Label>ESI (%) or Fixed (₹)</Label>
+                <div className="flex gap-2">
+                  <Input
+                    type="number"
+                    placeholder="0.75%"
+                    value={formData.employee_esi_percentage}
+                    onChange={(e) => setFormData({ ...formData, employee_esi_percentage: e.target.value })}
+                  />
+                  <Input
+                    type="number"
+                    placeholder="₹"
+                    value={formData.employee_esi_fixed}
+                    onChange={(e) => setFormData({ ...formData, employee_esi_fixed: e.target.value })}
+                  />
+                </div>
+              </div>
+              <div>
+                <Label>Labour Welfare Fund (₹)</Label>
+                <Input
+                  type="number"
+                  placeholder="50"
+                  value={formData.labour_welfare_employee}
+                  onChange={(e) => setFormData({ ...formData, labour_welfare_employee: e.target.value })}
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Employer Contributions Section */}
+          <div className="p-4 bg-blue-50 rounded-lg space-y-3">
+            <h3 className="font-semibold text-blue-900">🏢 Employer Contributions</h3>
+            
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label>Employer PF (%) or Fixed (₹)</Label>
+                <div className="flex gap-2">
+                  <Input
+                    type="number"
+                    placeholder="12%"
+                    value={formData.employer_pf_percentage}
+                    onChange={(e) => setFormData({ ...formData, employer_pf_percentage: e.target.value })}
+                  />
+                  <Input
+                    type="number"
+                    placeholder="₹"
+                    value={formData.employer_pf_fixed}
+                    onChange={(e) => setFormData({ ...formData, employer_pf_fixed: e.target.value })}
+                  />
+                </div>
+              </div>
+              <div>
+                <Label>Employer ESI (%) or Fixed (₹)</Label>
+                <div className="flex gap-2">
+                  <Input
+                    type="number"
+                    placeholder="3.25%"
+                    value={formData.employer_esi_percentage}
+                    onChange={(e) => setFormData({ ...formData, employer_esi_percentage: e.target.value })}
+                  />
+                  <Input
+                    type="number"
+                    placeholder="₹"
+                    value={formData.employer_esi_fixed}
+                    onChange={(e) => setFormData({ ...formData, employer_esi_fixed: e.target.value })}
+                  />
+                </div>
+              </div>
+              <div>
+                <Label>Labour Welfare Fund (₹)</Label>
+                <Input
+                  type="number"
+                  placeholder="50"
+                  value={formData.labour_welfare_employer}
+                  onChange={(e) => setFormData({ ...formData, labour_welfare_employer: e.target.value })}
+                />
+              </div>
+              <div>
+                <Label>Ex-Gratia (%) or Fixed (₹)</Label>
+                <div className="flex gap-2">
+                  <Input
+                    type="number"
+                    placeholder="5%"
+                    value={formData.ex_gratia_percentage}
+                    onChange={(e) => setFormData({ ...formData, ex_gratia_percentage: e.target.value })}
+                  />
+                  <Input
+                    type="number"
+                    placeholder="₹"
+                    value={formData.ex_gratia_fixed}
+                    onChange={(e) => setFormData({ ...formData, ex_gratia_fixed: e.target.value })}
+                  />
+                </div>
+              </div>
+              <div>
+                <Label>Employer Incentive (₹)</Label>
+                <Input
+                  type="number"
+                  placeholder="2000"
+                  value={formData.employer_incentive}
+                  onChange={(e) => setFormData({ ...formData, employer_incentive: e.target.value })}
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Old Salary Fields for backwards compatibility */}
           {formData.salary_type === 'per_day' && (
             <div>
-              <Label>Per Day Salary (₹) *</Label>
+              <Label>Per Day Salary (₹) (Optional - for per-day calculation)</Label>
               <Input
                 type="number"
                 placeholder="1000"
@@ -173,19 +434,20 @@ export default function SalaryPolicyForm({ isOpen, onClose, policy, allUsers }) 
 
           {formData.salary_type === 'fixed_monthly' && (
             <div>
-              <Label>Monthly Salary (₹) *</Label>
+              <Label>Total Monthly Salary (₹) (Auto-calculated from components)</Label>
               <Input
                 type="number"
                 placeholder="30000"
                 value={formData.monthly_salary}
                 onChange={(e) => setFormData({ ...formData, monthly_salary: e.target.value })}
+                disabled
               />
             </div>
           )}
 
           {formData.salary_type === 'per_hour' && (
             <div>
-              <Label>Per Hour Salary (₹) *</Label>
+              <Label>Per Hour Salary (₹) (Optional)</Label>
               <Input
                 type="number"
                 placeholder="125"
