@@ -444,9 +444,9 @@ export default function SalaryPolicyForm({ isOpen, onClose, policy, allUsers }) 
               <Input
                 type="number"
                 placeholder="30000"
-                value={formData.monthly_salary}
-                onChange={(e) => setFormData({ ...formData, monthly_salary: e.target.value })}
+                value={calculatedGross}
                 disabled
+                className="bg-slate-100 font-semibold"
               />
             </div>
           )}
