@@ -42,6 +42,29 @@ export default function MarkAttendanceDialog({ isOpen, onClose, selectedDate, cu
     }
   }, [selectedDate, currentUser, isAdmin]);
 
+  const getLocation = () => {
+    return new Promise((resolve) => {
+      if (!navigator.geolocation) {
+        resolve(null);
+        return;
+      }
+
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          resolve({
+            latitude: position.coords.latitude,
+            longitude: position.coords.longitude,
+            accuracy: position.coords.accuracy
+          });
+        },
+        () => {
+          resolve(null);
+        },
+        { timeout: 5000, enableHighAccuracy: true }
+      );
+    });
+  };
+
   const markAttendanceMutation = useMutation({
     mutationFn: async (data) => {
       // Convert time strings to ISO timestamps
@@ -52,6 +75,12 @@ export default function MarkAttendanceDialog({ isOpen, onClose, selectedDate, cu
         const checkInDate = new Date(data.date);
         checkInDate.setHours(parseInt(hours), parseInt(minutes), 0, 0);
         attendanceData.check_in_time = checkInDate.toISOString();
+        
+        // Capture location if check-in time is provided
+        const location = await getLocation();
+        if (location) {
+          attendanceData.location = location;
+        }
       }
       
       if (data.check_out_time && data.check_out_time.includes(':')) {
