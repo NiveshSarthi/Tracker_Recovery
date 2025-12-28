@@ -61,6 +61,7 @@ export default function SalaryPage() {
   const [historyDialogOpen, setHistoryDialogOpen] = useState(false);
   const [selectedEmployee, setSelectedEmployee] = useState(null);
   const [advanceDialogOpen, setAdvanceDialogOpen] = useState(false);
+  const [isCalculating, setIsCalculating] = useState(false);
 
   const queryClient = useQueryClient();
 
@@ -76,6 +77,7 @@ export default function SalaryPage() {
   React.useEffect(() => {
     if (user && activeTab === 'management') {
       const autoSync = async () => {
+        setIsCalculating(true);
         try {
           await base44.functions.invoke('syncWorkDayLedger', { month: selectedMonth });
           await base44.functions.invoke('calculateMonthlySalary', { month: selectedMonth });
@@ -83,6 +85,9 @@ export default function SalaryPage() {
           await queryClient.refetchQueries(['salary-adjustments', selectedMonth]);
         } catch (error) {
           console.error('Auto-sync failed:', error);
+          toast.error('Calculation failed: ' + error.message);
+        } finally {
+          setIsCalculating(false);
         }
       };
       autoSync();
@@ -243,6 +248,22 @@ export default function SalaryPage() {
     },
     onSuccess: () => {
       toast.success('Salary slip emailed successfully');
+    }
+  });
+
+  const recalculateMutation = useMutation({
+    mutationFn: async () => {
+      await base44.functions.invoke('syncWorkDayLedger', { month: selectedMonth });
+      const result = await base44.functions.invoke('calculateMonthlySalary', { month: selectedMonth });
+      return result.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries(['salary-records', selectedMonth]);
+      queryClient.invalidateQueries(['salary-adjustments', selectedMonth]);
+      toast.success('Salaries recalculated successfully');
+    },
+    onError: (error) => {
+      toast.error('Calculation failed: ' + error.message);
     }
   });
 
@@ -449,6 +470,16 @@ export default function SalaryPage() {
 
         {/* Salary Management Tab */}
         <TabsContent value="management" className="space-y-6">
+          {isCalculating && (
+            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 flex items-center gap-3">
+              <RefreshCw className="w-5 h-5 text-blue-600 animate-spin" />
+              <div>
+                <div className="font-semibold text-blue-900">Calculating salaries...</div>
+                <div className="text-sm text-blue-700">Syncing attendance and computing real-time payroll</div>
+              </div>
+            </div>
+          )}
+
           <div className="flex justify-between items-center">
             <div className="flex gap-2">
               <div className="relative">
@@ -554,6 +585,16 @@ export default function SalaryPage() {
                 }}
                 className="w-48"
               />
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => recalculateMutation.mutate()}
+                disabled={recalculateMutation.isPending || isCalculating}
+                className="gap-2"
+              >
+                <RefreshCw className={`w-4 h-4 ${(recalculateMutation.isPending || isCalculating) ? 'animate-spin' : ''}`} />
+                {recalculateMutation.isPending || isCalculating ? 'Calculating...' : 'Recalculate'}
+              </Button>
               {selectedRecords.length > 0 && (
                 <Badge variant="outline" className="text-indigo-600">
                   {selectedRecords.length} selected
