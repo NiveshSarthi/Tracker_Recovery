@@ -62,6 +62,13 @@ Deno.serve(async (req) => {
     const employees = await base44.asServiceRole.entities.User.filter({ email: salary.employee_email });
     const employee = employees[0];
 
+    // Fetch salary policy to get full monthly amounts
+    const policies = await base44.asServiceRole.entities.SalaryPolicy.filter({
+      user_email: salary.employee_email,
+      is_active: true
+    });
+    const policy = policies[0];
+
     // Fetch WorkDay records for this month
     const [year, month] = salary.month.split('-');
     const startDate = `${year}-${month}-01`;
@@ -196,20 +203,17 @@ Deno.serve(async (req) => {
     doc.line(10, y, 200, y);
     y += 2;
 
-    // Calculate full monthly amounts from policy
-    const [year, monthNum] = salary.month.split('-');
-    const daysInMonth = new Date(year, monthNum, 0).getDate();
-    const daysRatio = (salary.total_paid_days || 0) / daysInMonth;
-    
-    // Full amounts (monthly salary from policy)
-    const fullBasic = salary.basic_salary ? salary.basic_salary / daysRatio : 0;
-    const fullHra = salary.hra ? salary.hra / daysRatio : 0;
-    const fullTa = salary.travelling_allowance ? salary.travelling_allowance / daysRatio : 0;
-    const fullCea = salary.children_education_allowance ? salary.children_education_allowance / daysRatio : 0;
-    const fullFi = salary.fixed_incentive ? salary.fixed_incentive / daysRatio : 0;
+    // Get full monthly amounts from policy (not earned amounts)
+    const fullBasic = policy?.basic_salary || 0;
+    const fullHra = policy?.hra || 0;
+    const fullTa = policy?.travelling_allowance || 0;
+    const fullCea = policy?.children_education_allowance || 0;
+    const fullFi = policy?.fixed_incentive || 0;
     const fullMobile = 0; // Add if needed
     
     const fullTotal = fullBasic + fullHra + fullTa + fullCea + fullFi + fullMobile;
+    
+    // Actual amounts are the earned amounts stored in salary record
     const actualTotal = (salary.basic_salary || 0) + (salary.hra || 0) + (salary.travelling_allowance || 0) + 
                        (salary.children_education_allowance || 0) + (salary.fixed_incentive || 0);
 
