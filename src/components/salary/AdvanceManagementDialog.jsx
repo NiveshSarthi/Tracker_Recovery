@@ -25,6 +25,13 @@ export default function AdvanceManagementDialog({ isOpen, onClose, employeeEmail
 
   const queryClient = useQueryClient();
 
+  // Update employee_email when prop changes
+  React.useEffect(() => {
+    if (employeeEmail && isOpen) {
+      setFormData(prev => ({ ...prev, employee_email: employeeEmail }));
+    }
+  }, [employeeEmail, isOpen]);
+
   const { data: advances = [] } = useQuery({
     queryKey: ['salary-advances', formData.employee_email],
     queryFn: () => base44.entities.SalaryAdvance.filter({ 
