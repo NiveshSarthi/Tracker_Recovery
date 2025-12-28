@@ -181,13 +181,8 @@ export default function SalaryPolicyForm({ isOpen, onClose, policy, allUsers }) 
       return;
     }
 
-    if (formData.salary_type === 'per_day' && !formData.per_day_salary) {
-      toast.error('Please enter per day salary');
-      return;
-    }
-
-    if (formData.salary_type === 'fixed_monthly' && !formData.monthly_salary) {
-      toast.error('Please enter monthly salary');
+    if (!formData.basic_salary || parseFloat(formData.basic_salary) <= 0) {
+      toast.error('Please enter basic salary');
       return;
     }
 
