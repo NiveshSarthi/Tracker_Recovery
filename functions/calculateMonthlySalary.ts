@@ -322,21 +322,13 @@ Deno.serve(async (req) => {
       for (const adv of advances) {
         total_advance_taken += adv.advance_amount;
 
-        // Check if recovery should happen this month
+        // Calculate planned recovery amount (but don't update advance record yet)
+        // Recovery only happens when salary is marked as "paid"
         if (adv.recovery_start_month && adv.recovery_start_month <= month) {
           const installmentAmt = adv.installment_amount || 0;
           if (adv.remaining_balance > 0 && installmentAmt > 0) {
             const thisMonthRecovery = Math.min(installmentAmt, adv.remaining_balance);
             advance_recovery += thisMonthRecovery;
-
-            // Update advance record
-            const newRecovered = (adv.recovered_amount || 0) + thisMonthRecovery;
-            const newRemaining = adv.advance_amount - newRecovered;
-            await base44.asServiceRole.entities.SalaryAdvance.update(adv.id, {
-              recovered_amount: newRecovered,
-              remaining_balance: newRemaining,
-              status: newRemaining <= 0 ? 'completed' : 'active'
-            });
           }
         }
         remaining_advance += adv.remaining_balance || 0;
