@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -31,6 +31,15 @@ export default function MarkAttendanceDialog({ isOpen, onClose, selectedDate, cu
   });
 
   const queryClient = useQueryClient();
+
+  // Fetch attendance settings for late calculation
+  const { data: attendanceSettings } = useQuery({
+    queryKey: ['attendance-settings'],
+    queryFn: async () => {
+      const result = await base44.entities.AttendanceSettings.list();
+      return result[0] || null;
+    },
+  });
 
   useEffect(() => {
     if (selectedDate) {
@@ -75,6 +84,24 @@ export default function MarkAttendanceDialog({ isOpen, onClose, selectedDate, cu
         const checkInDate = new Date(data.date);
         checkInDate.setHours(parseInt(hours), parseInt(minutes), 0, 0);
         attendanceData.check_in_time = checkInDate.toISOString();
+        
+        // Calculate is_late based on attendance settings
+        if (attendanceSettings) {
+          const workStartTime = attendanceSettings.work_start_time || '09:00';
+          const lateThresholdMinutes = attendanceSettings.late_threshold_minutes || 1;
+          
+          const [startHours, startMinutes] = workStartTime.split(':');
+          const workStartDate = new Date(data.date);
+          workStartDate.setHours(parseInt(startHours), parseInt(startMinutes), 0, 0);
+          
+          // Add late threshold to work start time
+          const lateThresholdDate = new Date(workStartDate.getTime() + lateThresholdMinutes * 60 * 1000);
+          
+          // Check if check-in time is after the late threshold
+          attendanceData.is_late = checkInDate > lateThresholdDate;
+        } else {
+          attendanceData.is_late = false;
+        }
         
         // Capture location if check-in time is provided
         const location = await getLocation();
