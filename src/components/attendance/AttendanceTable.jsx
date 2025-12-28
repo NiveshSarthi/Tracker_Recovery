@@ -37,13 +37,14 @@ export default function AttendanceTable({ records, users, isAdmin, currentUserEm
             <TableHead>Status</TableHead>
             <TableHead>Check In</TableHead>
             <TableHead>Check Out</TableHead>
+            <TableHead>Location</TableHead>
             <TableHead>Notes</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {sortedRecords.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={isAdmin ? 6 : 5} className="text-center text-slate-500 py-8">
+              <TableCell colSpan={isAdmin ? 7 : 6} className="text-center text-slate-500 py-8">
                 No attendance records found
               </TableCell>
             </TableRow>
@@ -77,6 +78,13 @@ export default function AttendanceTable({ records, users, isAdmin, currentUserEm
                       (record.check_out_time.includes('T') || record.check_out_time.includes('Z'))
                         ? format(new Date(record.check_out_time), 'hh:mm a')
                         : record.check_out_time
+                    ) : '-'}
+                  </TableCell>
+                  <TableCell className="text-xs text-slate-600">
+                    {record.location ? (
+                      <span className="flex items-center gap-1">
+                        📍 {record.location.latitude?.toFixed(4)}, {record.location.longitude?.toFixed(4)}
+                      </span>
                     ) : '-'}
                   </TableCell>
                   <TableCell className="max-w-xs truncate">
