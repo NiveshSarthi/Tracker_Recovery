@@ -38,257 +38,239 @@ Deno.serve(async (req) => {
       date: { $gte: startDate, $lte: endDate }
     });
 
-    // Generate PDF with modern design
+    // Generate PDF matching the Bony Polymers sample format
     const doc = new jsPDF();
-    let y = 0;
+    let y = 10;
 
-    // ===== MODERN HEADER WITH GRADIENT =====
-    // Dark gradient background
-    doc.setFillColor(79, 70, 229); // Indigo
-    doc.rect(0, 0, 210, 50, 'F');
-    
-    // Accent stripe
-    doc.setFillColor(168, 85, 247); // Purple
-    doc.rect(0, 0, 210, 3, 'F');
-    
-    // Company name (top left)
-    doc.setTextColor(255, 255, 255);
-    doc.setFontSize(16);
+    // ===== BORDER =====
+    doc.setLineWidth(0.5);
+    doc.rect(10, 10, 190, 277);
+
+    // ===== HEADER =====
+    doc.setFontSize(18);
     doc.setFont(undefined, 'bold');
-    doc.text('YOUR COMPANY', 14, 15);
+    doc.setTextColor(0, 0, 0);
+    doc.text('YOUR COMPANY NAME', 105, 25, { align: 'center' });
     
-    // Salary Slip title (large, center)
-    doc.setFontSize(28);
-    doc.text('💰 SALARY SLIP', 105, 30, { align: 'center' });
-    
-    // Month subtitle
-    doc.setFontSize(11);
+    doc.setFontSize(9);
     doc.setFont(undefined, 'normal');
+    doc.text('Company Address Line Here', 105, 31, { align: 'center' });
+    
     const monthName = new Date(salary.month + '-01').toLocaleString('default', { month: 'long', year: 'numeric' });
-    doc.text(monthName.toUpperCase(), 105, 42, { align: 'center' });
-
-    y = 60;
-    doc.setTextColor(0, 0, 0);
-
-    // ===== EMPLOYEE INFO CARD =====
-    doc.setFillColor(248, 250, 252); // Light gray bg
-    doc.roundedRect(14, y, 182, 28, 3, 3, 'F');
-    
-    doc.setFontSize(10);
-    doc.setFont(undefined, 'bold');
-    doc.setTextColor(71, 85, 105); // Slate
-    doc.text('EMPLOYEE', 20, y + 8);
-    
-    doc.setFont(undefined, 'normal');
-    doc.setFontSize(9);
-    doc.text(`Name: ${salary.employee_name}`, 20, y + 14);
-    doc.text(`ID: ${salary.employee_email}`, 20, y + 19);
-    if (salary.department) {
-      doc.text(`Department: ${salary.department}`, 20, y + 24);
-    }
-    
-    // Status badge on right
-    const statusColors = {
-      paid: [34, 197, 94],
-      approved: [59, 130, 246],
-      draft: [148, 163, 184]
-    };
-    const statusColor = statusColors[salary.status] || [148, 163, 184];
-    doc.setFillColor(...statusColor);
-    doc.roundedRect(160, y + 6, 30, 8, 2, 2, 'F');
-    doc.setTextColor(255, 255, 255);
-    doc.setFontSize(8);
-    doc.setFont(undefined, 'bold');
-    doc.text(salary.status.toUpperCase(), 175, y + 11, { align: 'center' });
-
-    y += 38;
-    doc.setTextColor(0, 0, 0);
-
-    // ===== ATTENDANCE VISUAL CARDS =====
-    doc.setFontSize(10);
-    doc.setFont(undefined, 'bold');
-    doc.setTextColor(71, 85, 105);
-    doc.text('ATTENDANCE OVERVIEW', 14, y);
-    y += 8;
-
-    const attendanceMetrics = [
-      { label: 'Working', value: salary.total_working_days || 0, color: [79, 70, 229], icon: '📅' },
-      { label: 'Present', value: salary.present_days || 0, color: [34, 197, 94], icon: '✓' },
-      { label: 'Leave (P)', value: salary.paid_leave_days || 0, color: [59, 130, 246], icon: '🏖' },
-      { label: 'Leave (U)', value: salary.unpaid_leave_days || 0, color: [251, 146, 60], icon: '⚠' },
-      { label: 'Absent', value: salary.absent_days || 0, color: [239, 68, 68], icon: '✗' },
-      { label: 'Half Day', value: salary.half_days || 0, color: [168, 85, 247], icon: '◐' },
-    ];
-
-    const cardWidth = 28;
-    const cardHeight = 22;
-    const gap = 3;
-    let xPos = 14;
-
-    attendanceMetrics.forEach(metric => {
-      // Card background
-      doc.setFillColor(248, 250, 252);
-      doc.roundedRect(xPos, y, cardWidth, cardHeight, 2, 2, 'F');
-      
-      // Colored top bar
-      doc.setFillColor(...metric.color);
-      doc.roundedRect(xPos, y, cardWidth, 3, 2, 2, 'F');
-      
-      // Icon & Label
-      doc.setFontSize(7);
-      doc.setTextColor(100, 116, 139);
-      doc.setFont(undefined, 'normal');
-      doc.text(metric.label, xPos + cardWidth/2, y + 9, { align: 'center' });
-      
-      // Value
-      doc.setFontSize(13);
-      doc.setFont(undefined, 'bold');
-      doc.setTextColor(...metric.color);
-      doc.text(String(metric.value), xPos + cardWidth/2, y + 17, { align: 'center' });
-      
-      xPos += cardWidth + gap;
-    });
-
-    y += 32;
-
-    // ===== EARNINGS VS DEDUCTIONS (MODERN TABLE) =====
-    doc.setFillColor(79, 70, 229);
-    doc.rect(14, y, 182, 8, 'F');
-    doc.setTextColor(255, 255, 255);
     doc.setFontSize(11);
     doc.setFont(undefined, 'bold');
-    doc.text('💵 EARNINGS', 20, y + 5.5);
-    doc.text('💸 DEDUCTIONS', 110, y + 5.5);
-    y += 8;
+    doc.text(`Payslip for the month of ${monthName}`, 105, 40, { align: 'center' });
 
-    // Alternating row background
+    y = 50;
     doc.setTextColor(0, 0, 0);
+
+    // ===== EMPLOYEE DETAILS (LEFT) AND BANK DETAILS (RIGHT) =====
+    // Draw dividing line
+    doc.line(10, y, 200, y);
+    y += 2;
+    
+    // Left column - Employee Info
     doc.setFontSize(9);
     doc.setFont(undefined, 'normal');
+    const leftX = 15;
+    const rightX = 110;
+    let leftY = y + 7;
+    let rightY = y + 7;
+    
+    doc.text(`Name:`, leftX, leftY);
+    doc.text(salary.employee_name, leftX + 35, leftY);
+    leftY += 6;
+    
+    doc.text(`Join Date:`, leftX, leftY);
+    doc.text(employee?.created_date ? new Date(employee.created_date).toLocaleDateString('en-GB') : 'N/A', leftX + 35, leftY);
+    leftY += 6;
+    
+    doc.text(`Designation:`, leftX, leftY);
+    doc.text(employee?.job_title || 'N/A', leftX + 35, leftY);
+    leftY += 6;
+    
+    doc.text(`Department:`, leftX, leftY);
+    doc.text(salary.department || 'N/A', leftX + 35, leftY);
+    leftY += 6;
+    
+    doc.text(`Location:`, leftX, leftY);
+    doc.text('N/A', leftX + 35, leftY);
+    leftY += 6;
+    
+    doc.text(`Effective Work Days:`, leftX, leftY);
+    doc.text(String(Math.round(salary.total_paid_days || 0)), leftX + 35, leftY);
+    leftY += 6;
+    
+    doc.text(`Days In Month:`, leftX, leftY);
+    doc.text(String(salary.total_working_days || 0), leftX + 35, leftY);
+    leftY += 6;
+    
+    doc.text(`Leaving Date:`, leftX, leftY);
+    doc.text('', leftX + 35, leftY);
+    
+    // Right column - Bank Details
+    doc.text(`Bank Name:`, rightX, rightY);
+    doc.text('N/A', rightX + 35, rightY);
+    rightY += 6;
+    
+    doc.text(`Bank Account No:`, rightX, rightY);
+    doc.text('N/A', rightX + 35, rightY);
+    rightY += 6;
+    
+    doc.text(`PF No:`, rightX, rightY);
+    doc.text('N/A', rightX + 35, rightY);
+    rightY += 6;
+    
+    doc.text(`UAN:`, rightX, rightY);
+    doc.text('N/A', rightX + 35, rightY);
+    rightY += 6;
+    
+    doc.text(`ESI No:`, rightX, rightY);
+    doc.text('N/A', rightX + 35, rightY);
+    rightY += 6;
+    
+    doc.text(`PAN No:`, rightX, rightY);
+    doc.text('N/A', rightX + 35, rightY);
+    rightY += 6;
+    
+    doc.text(`LOP:`, rightX, rightY);
+    doc.text(String(salary.unpaid_leave_days || 0), rightX + 35, rightY);
 
-    const earnings = [
-      ['Base Salary', salary.base_earned_salary || 0],
-      ['Overtime', salary.overtime_amount || 0],
-      ['Bonus', salary.bonus || 0],
-      ['Incentive', salary.incentive || 0],
-      ['Reimbursement', salary.reimbursement || 0],
-      ['Allowances', salary.allowances || 0]
-    ].filter(([, amount]) => amount > 0);
+    y = Math.max(leftY, rightY) + 5;
+    doc.setTextColor(0, 0, 0);
 
-    const deductions = [
-      ['Late Penalty', salary.late_penalty || 0],
-      ['Absent Deduction', salary.absent_deduction || 0],
-      ['Advance Recovery', salary.advance_recovery || 0],
-      ['Other Deductions', salary.other_deductions || 0],
-      ['PF', salary.pf_amount || 0],
-      ['ESI', salary.esi_amount || 0],
-      ['TDS', salary.tds_amount || 0]
-    ].filter(([, amount]) => amount > 0);
+    // ===== EARNINGS AND DEDUCTIONS TABLE =====
+    // Draw top border
+    doc.line(10, y, 200, y);
+    y += 2;
 
-    const maxRows = Math.max(earnings.length, deductions.length, 1);
+    // Table headers
+    doc.setFontSize(9);
+    doc.setFont(undefined, 'bold');
+    
+    // Earnings header
+    doc.text('Earnings', 15, y + 5);
+    doc.text('Full', 70, y + 5, { align: 'right' });
+    doc.text('Actual', 95, y + 5, { align: 'right' });
+    
+    // Deductions header
+    doc.text('Deductions', 110, y + 5);
+    doc.text('Actual', 190, y + 5, { align: 'right' });
+    
+    y += 8;
+    doc.line(10, y, 200, y);
+    y += 2;
+
+    // Calculate full monthly amounts from policy
+    const [year, monthNum] = salary.month.split('-');
+    const daysInMonth = new Date(year, monthNum, 0).getDate();
+    const daysRatio = (salary.total_paid_days || 0) / daysInMonth;
+    
+    // Full amounts (monthly salary from policy)
+    const fullBasic = salary.basic_salary ? salary.basic_salary / daysRatio : 0;
+    const fullHra = salary.hra ? salary.hra / daysRatio : 0;
+    const fullTa = salary.travelling_allowance ? salary.travelling_allowance / daysRatio : 0;
+    const fullCea = salary.children_education_allowance ? salary.children_education_allowance / daysRatio : 0;
+    const fullFi = salary.fixed_incentive ? salary.fixed_incentive / daysRatio : 0;
+    const fullMobile = 0; // Add if needed
+    
+    const fullTotal = fullBasic + fullHra + fullTa + fullCea + fullFi + fullMobile;
+    const actualTotal = (salary.basic_salary || 0) + (salary.hra || 0) + (salary.travelling_allowance || 0) + 
+                       (salary.children_education_allowance || 0) + (salary.fixed_incentive || 0);
+
+    // Earnings rows
+    doc.setFont(undefined, 'normal');
+    const earningsData = [
+      ['BASIC', fullBasic, salary.basic_salary || 0],
+      ['HRA', fullHra, salary.hra || 0],
+      ['CHILDREN EDUCATION ALLOWANCE', fullCea, salary.children_education_allowance || 0],
+      ['FIXED INCENTIVE', fullFi, salary.fixed_incentive || 0],
+    ];
+    
+    if (salary.allowances > 0) {
+      earningsData.push(['MOBILE ALLOWANCE', 0, salary.allowances]);
+    }
+
+    // Deductions data
+    const deductionsData = [
+      ['PF', salary.employee_pf || 0],
+      ['SALARY ADVANCE', salary.advance_recovery || 0],
+      ['LABOUR WELFARE FUND', salary.labour_welfare_employee || 0],
+    ];
+    
+    if (salary.employee_esi > 0) deductionsData.push(['ESI', salary.employee_esi]);
+    if (salary.late_penalty > 0) deductionsData.push(['LATE PENALTY', salary.late_penalty]);
+    if (salary.absent_deduction > 0) deductionsData.push(['ABSENT DEDUCTION', salary.absent_deduction]);
+    if (salary.other_deductions > 0) deductionsData.push(['OTHER DEDUCTIONS', salary.other_deductions]);
+
+    const maxRows = Math.max(earningsData.length, deductionsData.length);
     const rowHeight = 6;
 
     for (let i = 0; i < maxRows; i++) {
-      // Zebra striping
-      if (i % 2 === 0) {
-        doc.setFillColor(249, 250, 251);
-        doc.rect(14, y, 86, rowHeight, 'F');
-        doc.rect(110, y, 86, rowHeight, 'F');
-      }
-
-      if (earnings[i]) {
-        doc.setTextColor(71, 85, 105);
-        doc.text(earnings[i][0], 18, y + 4.5);
-        doc.setTextColor(34, 197, 94);
-        doc.setFont(undefined, 'bold');
-        doc.text(`₹${earnings[i][1].toLocaleString()}`, 96, y + 4.5, { align: 'right' });
-        doc.setFont(undefined, 'normal');
+      if (earningsData[i]) {
+        const [label, full, actual] = earningsData[i];
+        doc.text(label, 15, y + 4);
+        if (full > 0) {
+          doc.text(full.toFixed(2), 70, y + 4, { align: 'right' });
+        }
+        doc.text(actual.toFixed(2), 95, y + 4, { align: 'right' });
       }
       
-      if (deductions[i]) {
-        doc.setTextColor(71, 85, 105);
-        doc.text(deductions[i][0], 114, y + 4.5);
-        doc.setTextColor(239, 68, 68);
-        doc.setFont(undefined, 'bold');
-        doc.text(`₹${deductions[i][1].toLocaleString()}`, 192, y + 4.5, { align: 'right' });
-        doc.setFont(undefined, 'normal');
+      if (deductionsData[i]) {
+        const [label, amount] = deductionsData[i];
+        doc.text(label, 110, y + 4);
+        doc.text(amount.toFixed(2), 190, y + 4, { align: 'right' });
       }
       
       y += rowHeight;
     }
 
-    y += 4;
-
-    // Summary row with colored backgrounds
-    doc.setFillColor(34, 197, 94);
-    doc.roundedRect(14, y, 86, 10, 2, 2, 'F');
-    doc.setFillColor(239, 68, 68);
-    doc.roundedRect(110, y, 86, 10, 2, 2, 'F');
+    // Totals row
+    y += 2;
+    doc.line(10, y, 200, y);
+    y += 2;
     
-    doc.setTextColor(255, 255, 255);
-    doc.setFontSize(10);
     doc.setFont(undefined, 'bold');
-    doc.text('Gross Salary', 18, y + 6.5);
-    doc.text(`₹${(salary.gross_salary || 0).toLocaleString()}`, 96, y + 6.5, { align: 'right' });
-    doc.text('Total Deductions', 114, y + 6.5);
-    doc.text(`₹${(salary.total_deductions || 0).toLocaleString()}`, 192, y + 6.5, { align: 'right' });
-
-    y += 18;
-
-    // ===== NET SALARY HIGHLIGHT BOX =====
-    // Gradient-like effect with overlapping rectangles
-    doc.setFillColor(79, 70, 229);
-    doc.roundedRect(14, y, 182, 24, 4, 4, 'F');
-    doc.setFillColor(168, 85, 247);
-    doc.rect(14, y, 182, 4, 'F');
-    
-    // Decorative corner accents
-    doc.setFillColor(255, 255, 255, 0.2);
-    doc.circle(20, y + 6, 3, 'F');
-    doc.circle(190, y + 18, 3, 'F');
-    
-    doc.setTextColor(255, 255, 255);
-    doc.setFontSize(11);
-    doc.setFont(undefined, 'normal');
-    doc.text('NET SALARY (TAKE HOME)', 105, y + 10, { align: 'center' });
-    
-    doc.setFontSize(20);
-    doc.setFont(undefined, 'bold');
-    doc.text(`₹${(salary.net_salary || 0).toLocaleString()}`, 105, y + 19, { align: 'center' });
-
-    y += 32;
-
-    // ===== ADDITIONAL INFO (if present) =====
-    if (salary.notes || salary.overtime_hours > 0 || salary.late_count > 0) {
-      doc.setFillColor(254, 243, 199); // Yellow tint
-      doc.roundedRect(14, y, 182, 'auto', 2, 2, 'F');
-      doc.setFontSize(8);
-      doc.setTextColor(120, 53, 15);
-      let noteY = y + 6;
-      
-      if (salary.overtime_hours > 0) {
-        doc.text(`⏱ Overtime Hours: ${salary.overtime_hours}h`, 18, noteY);
-        noteY += 5;
-      }
-      if (salary.late_count > 0) {
-        doc.text(`⚠ Late Arrivals: ${salary.late_count}`, 18, noteY);
-        noteY += 5;
-      }
-      if (salary.notes) {
-        doc.text(`📝 Notes: ${salary.notes}`, 18, noteY);
-        noteY += 5;
-      }
-      
-      y = noteY + 4;
+    doc.text('Total Earnings:Rs.', 15, y + 5);
+    if (fullTotal > 0) {
+      doc.text(fullTotal.toFixed(2), 70, y + 5, { align: 'right' });
     }
+    doc.text(actualTotal.toFixed(2), 95, y + 5, { align: 'right' });
+    
+    const totalDeductions = deductionsData.reduce((sum, [, amt]) => sum + amt, 0);
+    doc.text('Total Deductions:Rs.', 110, y + 5);
+    doc.text(totalDeductions.toFixed(2), 190, y + 5, { align: 'right' });
+
+    y += 10;
+    doc.line(10, y, 200, y);
+    y += 2;
+
+    // ===== NET PAY =====
+    doc.setFont(undefined, 'bold');
+    doc.setFontSize(10);
+    doc.text(`Net Pay for the month ( Total Earnings - Total Deductions):`, 15, y + 5);
+    doc.setFontSize(12);
+    doc.text((salary.net_salary || 0).toFixed(2), 180, y + 5, { align: 'right' });
+    
+    y += 10;
+    doc.line(10, y, 200, y);
+    y += 2;
+    
+    // Amount in words
+    doc.setFont(undefined, 'italic');
+    doc.setFontSize(9);
+    const amountInWords = numberToWords(Math.round(salary.net_salary || 0));
+    doc.text(`(${amountInWords})`, 15, y + 5);
+
+    y += 10;
+    doc.line(10, y, 200, y);
+    y += 5;
 
     // ===== FOOTER =====
     doc.setFontSize(8);
-    doc.setTextColor(148, 163, 184);
+    doc.setTextColor(0, 0, 0);
     doc.setFont(undefined, 'normal');
-    doc.text('This is a computer-generated salary slip. For queries, contact HR.', 105, 282, { align: 'center' });
-    doc.text(`Generated: ${new Date().toLocaleDateString()}`, 14, 288);
-    doc.text(`Payment: ${salary.payment_mode}`, 196, 288, { align: 'right' });
+    doc.text('This is a system generated payslip and does not require signature.', 105, y + 5, { align: 'center' });
 
     // Convert to base64
     const pdfOutput = doc.output('arraybuffer');
