@@ -110,9 +110,18 @@ export default function AccountsPage() {
     .filter(r => r.status === 'pending' || r.status === 'partial')
     .reduce((sum, r) => sum + (r.pending_amount || ((r.amount || 0) - (r.received_amount || 0))), 0);
 
-  const totalPaid = payables
+  const totalPaidPayables = payables
     .filter(p => p.status === 'paid')
     .reduce((sum, p) => sum + (p.paid_amount || p.amount || 0), 0);
+
+  const totalPaidSalaries = salaries
+    .filter(s => s.status === 'paid')
+    .reduce((sum, s) => sum + (s.net_salary || 0), 0);
+
+  const totalPaidMarketing = marketingExpenses
+    .reduce((sum, e) => sum + (e.spent_amount || 0), 0);
+
+  const totalPaid = totalPaidPayables + totalPaidSalaries + totalPaidMarketing;
 
   const pendingPayables = payables
     .filter(p => p.status === 'pending' || p.status === 'overdue')
@@ -155,7 +164,7 @@ export default function AccountsPage() {
     })
     .reduce((sum, r) => sum + (r.received_amount || r.amount || 0), 0);
 
-  const monthlyExpenses = payables
+  const monthlyPayables = payables
     .filter(p => {
       if (p.status !== 'paid') return false;
       const date = new Date(p.paid_date || p.due_date || p.created_date);
@@ -163,9 +172,14 @@ export default function AccountsPage() {
     })
     .reduce((sum, p) => sum + (p.paid_amount || p.amount || 0), 0);
 
-  // Marketing ROI
-  const totalMarketingSpent = marketingExpenses
+  const monthlyMarketingExpenses = marketingExpenses
+    .filter(e => {
+      const date = new Date(e.expense_date || e.created_date);
+      return date >= currentMonthStart && date <= currentMonthEnd;
+    })
     .reduce((sum, e) => sum + (e.spent_amount || 0), 0);
+
+  const monthlyExpenses = monthlyPayables + monthlySalaryCost + monthlyMarketingExpenses;
 
   // Salary data - get current month's salaries
   const currentMonth = format(new Date(), 'yyyy-MM');
@@ -178,6 +192,10 @@ export default function AccountsPage() {
       return s.month.startsWith(currentMonth);
     })
     .reduce((sum, s) => sum + (s.net_salary || 0), 0);
+
+  // Marketing ROI - total all time
+  const totalMarketingSpent = marketingExpenses
+    .reduce((sum, e) => sum + (e.spent_amount || 0), 0);
 
   // Category breakdown
   const expensesByCategory = payables
