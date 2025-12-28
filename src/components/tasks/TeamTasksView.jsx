@@ -700,6 +700,15 @@ export default function TeamTasksView() {
       }
       
       doc.text(taskTitle, leftMargin, y);
+      
+      // Show subtask completion count for parent tasks
+      if (indent === 0 && task.subtasks && task.subtasks.length > 0) {
+        const completedSubtasks = task.subtasks.filter(st => st.status === 'done').length;
+        const totalSubtasks = task.subtasks.length;
+        doc.setTextColor(100, 100, 100);
+        doc.setFontSize(7);
+        doc.text(`(${completedSubtasks}/${totalSubtasks})`, leftMargin + doc.getTextWidth(taskTitle) + 2, y);
+      }
 
       // Assignee
       doc.setFont(undefined, 'normal');
