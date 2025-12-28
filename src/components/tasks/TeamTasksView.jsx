@@ -678,11 +678,12 @@ export default function TeamTasksView() {
       doc.setLineWidth(0.3);
       doc.line(14, y + 3, 196, y + 3);
 
-      // Serial Number
+      // Serial Number - positioned according to indent level
       doc.setTextColor(0, 0, 0);
       doc.setFontSize(8);
       doc.setFont(undefined, 'normal');
-      doc.text(serialNo, 16, y);
+      const serialLeftMargin = 16 + (indent * 2);
+      doc.text(serialNo, serialLeftMargin, y);
 
       // Task title with indent for subtasks
       doc.setTextColor(0, 0, 0);
@@ -741,11 +742,13 @@ export default function TeamTasksView() {
       
       if (level === 0) {
         taskCounter++;
-        serialNo = taskCounter.toString();
+        // Parent task serial with subtask count
+        const subtaskCount = task.subtasks && task.subtasks.length > 0 ? ` (${task.subtasks.length})` : '';
+        serialNo = taskCounter.toString() + subtaskCount;
       } else {
         // Convert subtask number to letters: 0->a, 1->b, 2->c, etc.
         const letter = String.fromCharCode(97 + subtaskCounter);
-        serialNo = `${parentSerialNo}${letter}`;
+        serialNo = `${parentSerialNo.split(' ')[0]}${letter}`;
       }
       
       renderTask(task, level, serialNo);
