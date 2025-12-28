@@ -165,9 +165,16 @@ export default function AccountsPage() {
   const totalMarketingSpent = marketingExpenses
     .reduce((sum, e) => sum + (e.spent_amount || 0), 0);
 
-  // Salary data
+  // Salary data - get current month's salaries
+  const currentMonth = format(new Date(), 'yyyy-MM');
   const monthlySalaryCost = salaries
-    .filter(s => s.month === selectedMonth)
+    .filter(s => {
+      // Handle both 'YYYY-MM' and 'Month YYYY' formats
+      if (!s.month) return false;
+      if (s.month === currentMonth) return true;
+      // Also check if month starts with current month
+      return s.month.startsWith(currentMonth);
+    })
     .reduce((sum, s) => sum + (s.net_salary || 0), 0);
 
   // Category breakdown
