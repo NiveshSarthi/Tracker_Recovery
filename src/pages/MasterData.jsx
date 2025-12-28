@@ -181,13 +181,13 @@ export default function MasterData() {
   }, [visibleData, activeTab, searchQuery, filters, dateFilters, user]);
 
   const stats = useMemo(() => {
-    const total = masterData.length;
-    const assigned = masterData.filter(d => d.assigned_to).length;
-    const myAssigned = masterData.filter(d => d.assigned_to === user?.email).length;
-    const selfPicked = masterData.filter(d => d.assignment_type === 'self_picked').length;
+    const total = visibleData.length;
+    const assigned = visibleData.filter(d => d.assigned_to).length;
+    const myAssigned = visibleData.filter(d => d.assigned_to === user?.email).length;
+    const selfPicked = visibleData.filter(d => d.assignment_type === 'self_picked').length;
 
     return { total, assigned, unassigned: total - assigned, myAssigned, selfPicked };
-  }, [masterData, user]);
+  }, [visibleData, user]);
 
   if (isLoading) {
     return (
@@ -276,14 +276,14 @@ export default function MasterData() {
           <TabsList className="bg-white border">
             {isAdmin ? (
               <>
-                <TabsTrigger value="all">All Data ({masterData.length})</TabsTrigger>
+                <TabsTrigger value="all">All Data ({stats.total})</TabsTrigger>
                 <TabsTrigger value="assigned">Assigned ({stats.assigned})</TabsTrigger>
                 <TabsTrigger value="unassigned">Unassigned ({stats.unassigned})</TabsTrigger>
                 <TabsTrigger value="my-data">My Data ({stats.myAssigned})</TabsTrigger>
               </>
             ) : user?.role === 'manager' ? (
               <>
-                <TabsTrigger value="all">Team Data ({masterData.length})</TabsTrigger>
+                <TabsTrigger value="all">Team Data ({stats.total})</TabsTrigger>
                 <TabsTrigger value="my-data">My Data ({stats.myAssigned})</TabsTrigger>
               </>
             ) : (
