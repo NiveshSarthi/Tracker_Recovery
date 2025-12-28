@@ -13,7 +13,7 @@ import { DollarSign, Calendar, TrendingDown, Plus, X, Trash2 } from 'lucide-reac
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 
-export default function AdvanceManagementDialog({ isOpen, onClose, employeeEmail, currentUser, allUsers }) {
+export default function AdvanceManagementDialog({ isOpen, onClose, employeeEmail, currentUser, allUsers, onAdvanceCreated }) {
   const [formData, setFormData] = useState({
     employee_email: employeeEmail || '',
     advance_amount: '',
@@ -68,6 +68,9 @@ export default function AdvanceManagementDialog({ isOpen, onClose, employeeEmail
         advance_date: format(new Date(), 'yyyy-MM-dd'),
         recovery_start_month: format(new Date(), 'yyyy-MM')
       });
+      if (onAdvanceCreated) {
+        onAdvanceCreated();
+      }
     }
   });
 

@@ -1401,6 +1401,7 @@ export default function SalaryPage() {
         employeeEmail={selectedEmployee}
         currentUser={user}
         allUsers={allUsers}
+        onAdvanceCreated={() => recalculateMutation.mutate()}
       />
     </div>
   );
