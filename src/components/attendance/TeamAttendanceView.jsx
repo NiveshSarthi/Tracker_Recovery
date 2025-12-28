@@ -78,7 +78,7 @@ export default function TeamAttendanceView({ allUsers, todayRecords }) {
 
   // Sort: Checked in first, then not checked in, then checked out
   const sortedTeam = [...filteredTeam].sort((a, b) => {
-    const order = { 'checked_in': 1, 'not_checked_in': 2, 'checked_out': 3 };
+    const order = { 'checked_in': 1, 'present': 1, 'not_checked_in': 2, 'checked_out': 3 };
     const aOrder = order[a.status] || 4;
     const bOrder = order[b.status] || 4;
     return aOrder - bOrder;
@@ -200,7 +200,7 @@ export default function TeamAttendanceView({ allUsers, todayRecords }) {
           </h3>
           <p className="text-sm text-slate-500 mt-1">
             Showing: {sortedTeam.length} of {teamAttendance.length} | 
-            Checked In: {sortedTeam.filter(t => t.status === 'checked_in').length} | 
+            Checked In: {sortedTeam.filter(t => t.status === 'checked_in' || t.status === 'present').length} | 
             Checked Out: {sortedTeam.filter(t => t.status === 'checked_out').length} | 
             Not Checked In: {sortedTeam.filter(t => t.status === 'not_checked_in').length}
           </p>
