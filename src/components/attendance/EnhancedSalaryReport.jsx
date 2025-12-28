@@ -180,13 +180,13 @@ export default function EnhancedSalaryReport({ isOpen, onClose, selectedMonth, a
         </div>
 
         {/* Summary Cards */}
-        <div className="grid grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3 md:gap-4">
           <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm text-slate-600">Total Employees</CardTitle>
+            <CardHeader className="pb-1 sm:pb-2">
+              <CardTitle className="text-xs sm:text-sm text-slate-600">Total Employees</CardTitle>
             </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{totalSummary.totalEmployees}</div>
+            <CardContent className="pt-1 sm:pt-2">
+              <div className="text-xl sm:text-2xl font-bold">{totalSummary.totalEmployees}</div>
             </CardContent>
           </Card>
           <Card>

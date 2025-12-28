@@ -420,14 +420,14 @@ export default function SalaryPage() {
   const deductionSalaries = reportSalaries.filter(s => (s.total_deductions || 0) > 0);
 
   return (
-    <div className="p-6 lg:p-8 space-y-6">
-      <div className="flex justify-between items-start">
-        <div>
-          <h1 className="text-3xl font-bold text-slate-900 flex items-center gap-3">
+    <div className="p-3 sm:p-4 md:p-6 lg:p-8 space-y-4 sm:space-y-6 overflow-x-hidden w-full">
+      <div className="flex flex-col sm:flex-row justify-between items-start gap-3 sm:gap-4">
+        <div className="min-w-0">
+          <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-slate-900 flex items-center gap-2 sm:gap-3">
             <DollarSign className="w-8 h-8 text-indigo-600" />
             Salary Management
           </h1>
-          <p className="text-slate-600 mt-1">Manage policies, calculate salaries, and generate reports</p>
+          <p className="text-xs sm:text-sm text-slate-600 mt-1">Manage policies, calculate salaries, and generate reports</p>
         </div>
       </div>
 
@@ -493,7 +493,7 @@ export default function SalaryPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 gap-2 sm:gap-3 md:gap-4">
             <Card>
               <CardContent className="p-6">
                 <div className="flex items-center justify-between">

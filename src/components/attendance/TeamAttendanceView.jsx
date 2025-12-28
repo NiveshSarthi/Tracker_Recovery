@@ -114,9 +114,9 @@ export default function TeamAttendanceView({ allUsers, todayRecords }) {
   const hasActiveFilters = selectedUsers.length > 0 || searchTerm || selectedDate !== format(new Date(), 'yyyy-MM-dd');
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3 sm:space-y-4 overflow-x-hidden">
       {/* Filters */}
-      <div className="bg-white rounded-xl border border-slate-200 p-4">
+      <div className="bg-white rounded-lg sm:rounded-xl border border-slate-200 p-3 sm:p-4">
         <div className="flex items-center gap-2 mb-4">
           <Filter className="w-4 h-4 text-slate-600" />
           <h3 className="font-semibold text-slate-900">Filters</h3>
