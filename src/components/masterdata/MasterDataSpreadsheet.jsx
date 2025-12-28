@@ -619,7 +619,7 @@ export default function MasterDataSpreadsheet({
 
     return (
       <div
-        className={`px-2 py-1 cursor-cell ${
+        className={`px-1.5 sm:px-2 py-1 cursor-cell text-xs sm:text-sm ${
           isActive ? 'ring-2 ring-blue-500 ring-inset bg-blue-50' : ''
         } ${inRange ? 'bg-blue-100' : ''} ${canEdit ? 'hover:bg-slate-50' : ''}`}
         onDoubleClick={() => handleCellEdit(row.id, column.key, value)}
@@ -630,74 +630,76 @@ export default function MasterDataSpreadsheet({
   };
 
   return (
-    <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+    <div className="bg-white rounded-lg sm:rounded-xl border border-slate-200 overflow-hidden w-full">
       {/* Toolbar */}
-      <div className="flex items-center justify-between p-3 border-b bg-slate-50">
-        <div className="flex items-center gap-2">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-2 sm:p-3 border-b bg-slate-50 gap-2">
+        <div className="flex items-center gap-1 sm:gap-2 flex-wrap">
           {canEdit && (
             <>
-              <Button size="sm" onClick={() => setShowAddRow(true)}>
-                <Plus className="w-4 h-4 mr-1" />
-                Add Row
+              <Button size="sm" onClick={() => setShowAddRow(true)} className="h-8 text-xs">
+                <Plus className="w-3 h-3 sm:w-4 sm:h-4 sm:mr-1" />
+                <span className="hidden sm:inline">Add Row</span>
               </Button>
               {isAdmin && (
-                <Button size="sm" variant="outline" onClick={() => setShowAddColumn(true)}>
-                  <Columns className="w-4 h-4 mr-1" />
-                  Add Column
+                <Button size="sm" variant="outline" onClick={() => setShowAddColumn(true)} className="h-8 text-xs">
+                  <Columns className="w-3 h-3 sm:w-4 sm:h-4 sm:mr-1" />
+                  <span className="hidden sm:inline">Column</span>
                 </Button>
               )}
             </>
           )}
           {selectedRows.length > 0 && (
             <>
-              <Button size="sm" variant="outline" onClick={() => onSelectionChange([])}>
-                Clear Selection ({selectedRows.length})
+              <Button size="sm" variant="outline" onClick={() => onSelectionChange([])} className="h-8 text-xs">
+                Clear ({selectedRows.length})
               </Button>
               {canEdit && (
-                <Button size="sm" variant="destructive" onClick={handleBulkDelete}>
-                  <Trash2 className="w-4 h-4 mr-1" />
-                  Delete ({selectedRows.length})
+                <Button size="sm" variant="destructive" onClick={handleBulkDelete} className="h-8 text-xs">
+                  <Trash2 className="w-3 h-3 sm:w-4 sm:h-4 sm:mr-1" />
+                  <span className="hidden sm:inline">Delete ({selectedRows.length})</span>
+                  <span className="sm:hidden">{selectedRows.length}</span>
                 </Button>
               )}
             </>
           )}
         </div>
-        <div className="text-xs text-slate-600">
-          {selectedRange.length > 0 && `${selectedRange.length} cells selected • `}
+        <div className="text-[10px] sm:text-xs text-slate-600 whitespace-nowrap">
+          {selectedRange.length > 0 && <span className="hidden sm:inline">{selectedRange.length} cells • </span>}
           {sortedData.length} rows
         </div>
       </div>
 
       {/* Table */}
-      <div className="overflow-x-auto max-h-[500px] overflow-y-auto" ref={tableRef}>
-        <table className="w-full text-sm border-collapse">
-          <thead className="bg-slate-50 border-b border-slate-200 sticky top-0">
+      <div className="overflow-x-auto overflow-y-auto max-h-[400px] sm:max-h-[500px] scrollbar-thin -webkit-overflow-scrolling-touch" ref={tableRef}>
+        <table className="w-full text-xs sm:text-sm border-collapse min-w-max">
+          <thead className="bg-slate-50 border-b border-slate-200 sticky top-0 z-10">
             <tr>
               {canSelect && (
-                <th className="px-4 py-3 text-left w-12 border-r">
+                <th className="px-2 sm:px-4 py-2 sm:py-3 text-left w-10 sm:w-12 border-r">
                   <Checkbox
                     checked={selectedRows.length === sortedData.length && sortedData.length > 0}
                     onCheckedChange={handleSelectAll}
+                    className="w-4 h-4"
                   />
                 </th>
               )}
               {visibleColumns.map((column, idx) => (
                 <th
                   key={column.key}
-                  className="px-4 py-3 text-left font-medium text-slate-700 cursor-pointer hover:bg-slate-100 border-r relative group"
-                  style={{ minWidth: column.width }}
+                  className="px-2 sm:px-4 py-2 sm:py-3 text-left font-medium text-slate-700 cursor-pointer hover:bg-slate-100 border-r relative group whitespace-nowrap"
+                  style={{ minWidth: Math.max(column.width * 0.8, 100) }}
                   onClick={() => handleSort(column.key)}
                   onContextMenu={(e) => isAdmin && handleContextMenu(e, null, column.key)}
                 >
-                  <div className="flex items-center justify-between">
-                    <span>{column.label}</span>
-                    <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="text-xs sm:text-sm truncate">{column.label}</span>
+                    <ArrowUpDown className="w-3 h-3 text-slate-400 flex-shrink-0" />
                   </div>
                 </th>
               ))}
               {canEdit && (
-                <th className="px-2 py-3 w-12">
-                  <MoreVertical className="w-4 h-4 text-slate-400" />
+                <th className="px-1 sm:px-2 py-2 sm:py-3 w-10">
+                  <MoreVertical className="w-3 h-3 sm:w-4 sm:h-4 text-slate-400" />
                 </th>
               )}
             </tr>
@@ -722,7 +724,7 @@ export default function MasterDataSpreadsheet({
               >
                 {canSelect && (
                   <td 
-                    className="px-4 py-2 border-r cursor-pointer select-none"
+                    className="px-2 sm:px-4 py-1.5 sm:py-2 border-r cursor-pointer select-none"
                     onMouseDown={(e) => {
                       if (e.button === 0) { // Left click only
                         handleDragSelectStart(row.id, e);
@@ -733,6 +735,7 @@ export default function MasterDataSpreadsheet({
                       checked={selectedRows.includes(row.id)}
                       onCheckedChange={(checked) => handleSelectRow(row.id)}
                       onMouseDown={(e) => e.stopPropagation()}
+                      className="w-4 h-4"
                     />
                   </td>
                 )}
@@ -740,14 +743,14 @@ export default function MasterDataSpreadsheet({
                   <td
                     key={column.key}
                     className="border-r"
-                    style={{ minWidth: column.width }}
+                    style={{ minWidth: Math.max(column.width * 0.8, 100) }}
                     onClick={(e) => handleCellClick(row.id, column.key, e)}
                   >
                     {renderCell(row, column)}
                   </td>
                 ))}
                 {canEdit && (
-                  <td className="px-2 py-2">
+                  <td className="px-1 sm:px-2 py-1.5 sm:py-2">
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button size="icon" variant="ghost" className="h-6 w-6">

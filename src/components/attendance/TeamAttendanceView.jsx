@@ -200,13 +200,13 @@ export default function TeamAttendanceView({ allUsers, todayRecords }) {
       </div>
 
       {/* Attendance Table */}
-      <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
-        <div className="p-4 bg-slate-50 border-b border-slate-200">
-          <h3 className="font-semibold text-slate-900 flex items-center gap-2">
-            <Clock className="w-5 h-5 text-indigo-600" />
-            Team Attendance ({format(new Date(selectedDate), 'MMMM d, yyyy')})
+      <div className="bg-white rounded-lg sm:rounded-xl border border-slate-200 overflow-hidden">
+        <div className="p-3 sm:p-4 bg-slate-50 border-b border-slate-200">
+          <h3 className="font-semibold text-sm sm:text-base text-slate-900 flex items-center gap-2">
+            <Clock className="w-4 h-4 sm:w-5 sm:h-5 text-indigo-600 flex-shrink-0" />
+            <span className="truncate">Team Attendance ({format(new Date(selectedDate), 'MMM d, yyyy')})</span>
           </h3>
-          <p className="text-sm text-slate-500 mt-1">
+          <p className="text-xs sm:text-sm text-slate-500 mt-1 overflow-x-auto whitespace-nowrap scrollbar-thin">
             Showing: {sortedTeam.length} of {teamAttendance.length} | 
             Checked In: {sortedTeam.filter(t => (t.status === 'checked_in' || (t.status === 'present' && t.record?.check_in_time && !t.record?.check_out_time))).length} | 
             Checked Out: {sortedTeam.filter(t => (t.status === 'checked_out' || (t.status === 'present' && t.record?.check_out_time))).length} | 
@@ -214,7 +214,8 @@ export default function TeamAttendanceView({ allUsers, todayRecords }) {
           </p>
         </div>
 
-      <Table>
+      <div className="overflow-x-auto scrollbar-thin -webkit-overflow-scrolling-touch">
+        <Table className="min-w-[800px]">
         <TableHeader>
           <TableRow>
             <TableHead className="w-[300px]">Employee</TableHead>
@@ -330,8 +331,9 @@ export default function TeamAttendanceView({ allUsers, todayRecords }) {
             </TableRow>
           )}
         </TableBody>
-      </Table>
-      </div>
+        </Table>
+        </div>
+        </div>
     </div>
   );
 }

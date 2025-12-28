@@ -140,7 +140,7 @@ export default function MarkAttendanceDialog({ isOpen, onClose, selectedDate, cu
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="max-w-[calc(100vw-2rem)] sm:max-w-md max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Mark Attendance</DialogTitle>
         </DialogHeader>

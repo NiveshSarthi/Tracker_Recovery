@@ -261,21 +261,21 @@ export default function AccountsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 p-6">
-      <div className="max-w-7xl mx-auto space-y-6">
+    <div className="min-h-screen bg-slate-50 p-3 sm:p-4 md:p-6 overflow-x-hidden w-full">
+      <div className="max-w-7xl mx-auto space-y-4 sm:space-y-6">
         {/* Header */}
-        <div className="flex justify-between items-start">
-          <div>
-            <h1 className="text-3xl font-bold text-slate-900 flex items-center gap-3">
-              <Building className="w-8 h-8 text-indigo-600" />
-              Real Estate Accounts
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-4">
+          <div className="min-w-0">
+            <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-slate-900 flex items-center gap-2 sm:gap-3">
+              <Building className="w-6 h-6 sm:w-8 sm:h-8 text-indigo-600 flex-shrink-0" />
+              <span className="truncate">Real Estate Accounts</span>
             </h1>
-            <p className="text-slate-600 mt-1">Financial Management & Forecasting System</p>
+            <p className="text-xs sm:text-sm text-slate-600 mt-1">Financial Management & Forecasting</p>
           </div>
-          <div className="flex gap-2">
-            <Button variant="outline" onClick={handleExportReport}>
-              <Download className="w-4 h-4 mr-2" />
-              Export Report
+          <div className="flex gap-2 w-full sm:w-auto">
+            <Button variant="outline" onClick={handleExportReport} className="flex-1 sm:flex-initial" size="sm">
+              <Download className="w-4 h-4 sm:mr-2" />
+              <span className="hidden sm:inline">Export Report</span>
             </Button>
           </div>
         </div>
@@ -307,35 +307,35 @@ export default function AccountsPage() {
         )}
 
         {/* Key Metrics */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           <Card className="bg-gradient-to-br from-indigo-500 to-purple-600 text-white">
-            <CardContent className="p-6">
+            <CardContent className="p-4 sm:p-5 md:p-6">
               <div className="flex justify-between items-start">
-                <div>
-                  <div className="text-sm opacity-90">Cash Position</div>
-                  <div className="text-3xl font-bold mt-2">
+                <div className="min-w-0 flex-1">
+                  <div className="text-xs sm:text-sm opacity-90">Cash Position</div>
+                  <div className="text-2xl sm:text-3xl font-bold mt-1 sm:mt-2 truncate">
                     ₹{(currentCashPosition / 100000).toFixed(2)}L
                   </div>
-                  <div className="text-xs mt-2 opacity-75">Real-time balance</div>
+                  <div className="text-[10px] sm:text-xs mt-1 sm:mt-2 opacity-75">Real-time balance</div>
                 </div>
-                <DollarSign className="w-8 h-8 opacity-80" />
+                <DollarSign className="w-6 h-6 sm:w-8 sm:h-8 opacity-80 flex-shrink-0" />
               </div>
             </CardContent>
           </Card>
 
           <Card>
-            <CardContent className="p-6">
+            <CardContent className="p-4 sm:p-5 md:p-6">
               <div className="flex justify-between items-start">
-                <div>
-                  <div className="text-sm text-slate-600">Total Received</div>
-                  <div className="text-2xl font-bold text-green-600 mt-2">
+                <div className="min-w-0 flex-1">
+                  <div className="text-xs sm:text-sm text-slate-600">Total Received</div>
+                  <div className="text-xl sm:text-2xl font-bold text-green-600 mt-1 sm:mt-2 truncate">
                     ₹{(totalReceived / 100000).toFixed(2)}L
                   </div>
-                  <div className="text-xs text-slate-500 mt-2">
+                  <div className="text-[10px] sm:text-xs text-slate-500 mt-1 sm:mt-2 truncate">
                     Pending: ₹{(pendingReceivables / 100000).toFixed(2)}L
                   </div>
                 </div>
-                <TrendingUp className="w-6 h-6 text-green-600" />
+                <TrendingUp className="w-5 h-5 sm:w-6 sm:h-6 text-green-600 flex-shrink-0" />
               </div>
             </CardContent>
           </Card>
@@ -376,25 +376,28 @@ export default function AccountsPage() {
         </div>
 
         {/* Main Tabs */}
-        <Tabs defaultValue="overview" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-5">
-            <TabsTrigger value="overview">Overview</TabsTrigger>
-            <TabsTrigger value="upcoming">Upcoming</TabsTrigger>
-            <TabsTrigger value="projects">Projects</TabsTrigger>
-            <TabsTrigger value="expenses">Expenses</TabsTrigger>
-            <TabsTrigger value="forecast">Forecast</TabsTrigger>
+        <Tabs defaultValue="overview" className="space-y-4 sm:space-y-6">
+          <TabsList className="grid w-full grid-cols-5 h-auto p-1">
+            <TabsTrigger value="overview" className="text-xs sm:text-sm px-2 sm:px-3 py-2">Overview</TabsTrigger>
+            <TabsTrigger value="upcoming" className="text-xs sm:text-sm px-2 sm:px-3 py-2">Upcoming</TabsTrigger>
+            <TabsTrigger value="projects" className="text-xs sm:text-sm px-2 sm:px-3 py-2">Projects</TabsTrigger>
+            <TabsTrigger value="expenses" className="text-xs sm:text-sm px-2 sm:px-3 py-2">Expenses</TabsTrigger>
+            <TabsTrigger value="forecast" className="text-xs sm:text-sm px-2 sm:px-3 py-2">Forecast</TabsTrigger>
           </TabsList>
 
           {/* Overview Tab */}
-          <TabsContent value="overview" className="space-y-6">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <TabsContent value="overview" className="space-y-4 sm:space-y-6">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
+
               {/* Cash Flow Trend */}
               <Card>
-                <CardHeader>
-                  <CardTitle>6-Month Cash Flow Forecast</CardTitle>
+                <CardHeader className="p-4 sm:p-6">
+                  <CardTitle className="text-base sm:text-lg">6-Month Cash Flow Forecast</CardTitle>
                 </CardHeader>
-                <CardContent>
-                  <ResponsiveContainer width="100%" height={300}>
+                <CardContent className="p-2 sm:p-4 md:p-6">
+                  <div className="overflow-x-auto">
+                    <div className="min-w-[500px]">
+                      <ResponsiveContainer width="100%" height={250}>
                     <LineChart data={forecastData}>
                       <CartesianGrid strokeDasharray="3 3" />
                       <XAxis dataKey="month" />
@@ -405,7 +408,9 @@ export default function AccountsPage() {
                       <Line type="monotone" dataKey="outflow" stroke="#EF4444" name="Outflow" />
                       <Line type="monotone" dataKey="net" stroke="#4F46E5" name="Net" strokeWidth={2} />
                     </LineChart>
-                  </ResponsiveContainer>
+                      </ResponsiveContainer>
+                    </div>
+                  </div>
                 </CardContent>
               </Card>
 
@@ -445,7 +450,7 @@ export default function AccountsPage() {
             </div>
 
             {/* Quick Stats */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
               <Card>
                 <CardContent className="p-6">
                   <div className="flex items-center justify-between">
@@ -506,31 +511,31 @@ export default function AccountsPage() {
           </TabsContent>
 
           {/* Upcoming Tab */}
-          <TabsContent value="upcoming" className="space-y-6">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <TabsContent value="upcoming" className="space-y-4 sm:space-y-6">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
               {/* Upcoming Receivables */}
               <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center justify-between">
-                    <span>Upcoming Receivables (30 days)</span>
+                <CardHeader className="p-4 sm:p-6">
+                  <CardTitle className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-base sm:text-lg">
+                    <span className="truncate">Upcoming Receivables (30 days)</span>
                     <Badge variant="outline">{upcomingReceivables.length}</Badge>
                   </CardTitle>
                 </CardHeader>
-                <CardContent>
-                  <div className="space-y-2 max-h-96 overflow-y-auto">
+                <CardContent className="p-3 sm:p-4 md:p-6">
+                  <div className="space-y-2 max-h-[400px] overflow-y-auto scrollbar-thin">
                     {upcomingReceivables.slice(0, 10).map(item => (
-                      <div key={item.id} className="flex items-center justify-between p-3 bg-slate-50 rounded-lg">
-                        <div className="flex-1">
-                          <div className="font-medium text-sm">{item.description || item.client_name}</div>
-                          <div className="text-xs text-slate-500">
+                      <div key={item.id} className="flex items-start sm:items-center justify-between p-2 sm:p-3 bg-slate-50 rounded-lg gap-2">
+                        <div className="flex-1 min-w-0">
+                          <div className="font-medium text-xs sm:text-sm truncate">{item.description || item.client_name}</div>
+                          <div className="text-[10px] sm:text-xs text-slate-500 mt-0.5">
                             {format(new Date(item.expected_date), 'dd MMM yyyy')}
                           </div>
                         </div>
-                        <div className="text-right">
-                          <div className="font-bold text-green-600">
+                        <div className="text-right flex-shrink-0">
+                          <div className="font-bold text-green-600 text-sm sm:text-base">
                             ₹{(item.amount / 1000).toFixed(0)}K
                           </div>
-                          <Badge variant="outline" className="text-xs">{item.status}</Badge>
+                          <Badge variant="outline" className="text-[10px] sm:text-xs mt-1">{item.status}</Badge>
                         </div>
                       </div>
                     ))}
@@ -611,7 +616,7 @@ export default function AccountsPage() {
 
           {/* Expenses Tab */}
           <TabsContent value="expenses">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4 md:gap-6">
               {Object.entries(expensesByCategory).map(([category, amount]) => (
                 <Card key={category}>
                   <CardContent className="p-6">

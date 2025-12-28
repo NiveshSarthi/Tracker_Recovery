@@ -163,7 +163,7 @@ export default function EnhancedSalaryReport({ isOpen, onClose, selectedMonth, a
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-6xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-[calc(100vw-2rem)] sm:max-w-4xl md:max-w-6xl max-h-[90vh] overflow-y-auto scrollbar-thin">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <DollarSign className="w-5 h-5 text-green-600" />
@@ -234,20 +234,20 @@ export default function EnhancedSalaryReport({ isOpen, onClose, selectedMonth, a
 
         {/* Employee Table */}
         <div className="border rounded-lg overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead className="bg-slate-100">
+          <div className="overflow-x-auto scrollbar-thin -webkit-overflow-scrolling-touch">
+            <table className="w-full min-w-[800px]">
+              <thead className="bg-slate-100 sticky top-0 z-10">
                 <tr>
-                  <th className="px-4 py-3 text-left text-sm font-semibold">Employee</th>
-                  <th className="px-4 py-3 text-center text-sm font-semibold">Present</th>
-                  <th className="px-4 py-3 text-center text-sm font-semibold">Absent</th>
-                  <th className="px-4 py-3 text-center text-sm font-semibold">Leave</th>
-                  <th className="px-4 py-3 text-center text-sm font-semibold">Half</th>
-                  <th className="px-4 py-3 text-center text-sm font-semibold">Hours</th>
-                  <th className="px-4 py-3 text-center text-sm font-semibold">Late</th>
-                  <th className="px-4 py-3 text-right text-sm font-semibold">Earned</th>
-                  <th className="px-4 py-3 text-right text-sm font-semibold">Deducted</th>
-                  <th className="px-4 py-3 text-right text-sm font-semibold">Net</th>
+                  <th className="px-2 sm:px-4 py-2 sm:py-3 text-left text-xs sm:text-sm font-semibold whitespace-nowrap">Employee</th>
+                  <th className="px-2 sm:px-4 py-2 sm:py-3 text-center text-xs sm:text-sm font-semibold whitespace-nowrap">Present</th>
+                  <th className="px-2 sm:px-4 py-2 sm:py-3 text-center text-xs sm:text-sm font-semibold whitespace-nowrap">Absent</th>
+                  <th className="px-2 sm:px-4 py-2 sm:py-3 text-center text-xs sm:text-sm font-semibold whitespace-nowrap">Leave</th>
+                  <th className="px-2 sm:px-4 py-2 sm:py-3 text-center text-xs sm:text-sm font-semibold whitespace-nowrap">Half</th>
+                  <th className="px-2 sm:px-4 py-2 sm:py-3 text-center text-xs sm:text-sm font-semibold whitespace-nowrap">Hours</th>
+                  <th className="px-2 sm:px-4 py-2 sm:py-3 text-center text-xs sm:text-sm font-semibold whitespace-nowrap">Late</th>
+                  <th className="px-2 sm:px-4 py-2 sm:py-3 text-right text-xs sm:text-sm font-semibold whitespace-nowrap">Earned</th>
+                  <th className="px-2 sm:px-4 py-2 sm:py-3 text-right text-xs sm:text-sm font-semibold whitespace-nowrap">Deducted</th>
+                  <th className="px-2 sm:px-4 py-2 sm:py-3 text-right text-xs sm:text-sm font-semibold whitespace-nowrap">Net</th>
                 </tr>
               </thead>
               <tbody className="divide-y">
