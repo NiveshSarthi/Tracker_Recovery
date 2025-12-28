@@ -708,7 +708,7 @@ export default function TeamTasksView() {
         const totalSubtasks = task.subtasks.length;
         doc.setTextColor(100, 100, 100);
         doc.setFontSize(7);
-        doc.text(`(${completedSubtasks}/${totalSubtasks})`, leftMargin + doc.getTextWidth(taskTitle) + 2, y);
+        doc.text(`(${completedSubtasks}/${totalSubtasks})`, leftMargin + doc.getTextWidth(taskTitle) + 4, y);
       }
 
       // Assignee
