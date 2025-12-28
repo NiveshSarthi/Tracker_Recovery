@@ -126,7 +126,7 @@ export default function AdvanceManagementDialog({ isOpen, onClose, employeeEmail
               <div>
                 <Label>Employee</Label>
                 <Select
-                  key={formData.employee_email}
+                  key={`employee-select-${formData.employee_email}-${isOpen}`}
                   value={formData.employee_email}
                   onValueChange={(value) => setFormData({ ...formData, employee_email: value })}
                 >
