@@ -104,19 +104,19 @@ export default function AccountsPage() {
   // Calculate real-time cash position
   const totalReceived = receivables
     .filter(r => r.status === 'received')
-    .reduce((sum, r) => sum + (r.amount || 0), 0);
+    .reduce((sum, r) => sum + (r.received_amount || r.amount || 0), 0);
 
   const pendingReceivables = receivables
     .filter(r => r.status === 'pending' || r.status === 'partial')
-    .reduce((sum, r) => sum + ((r.amount || 0) - (r.paid_amount || 0)), 0);
+    .reduce((sum, r) => sum + (r.pending_amount || ((r.amount || 0) - (r.received_amount || 0))), 0);
 
   const totalPaid = payables
     .filter(p => p.status === 'paid')
-    .reduce((sum, p) => sum + (p.amount || 0), 0);
+    .reduce((sum, p) => sum + (p.paid_amount || p.amount || 0), 0);
 
   const pendingPayables = payables
     .filter(p => p.status === 'pending' || p.status === 'overdue')
-    .reduce((sum, p) => sum + (p.amount || 0), 0);
+    .reduce((sum, p) => sum + (p.pending_amount || ((p.amount || 0) - (p.paid_amount || 0))), 0);
 
   const currentCashPosition = totalReceived - totalPaid;
 
@@ -149,17 +149,19 @@ export default function AccountsPage() {
 
   const monthlyIncome = receivables
     .filter(r => {
-      const date = new Date(r.received_date || r.expected_date);
-      return r.status === 'received' && date >= currentMonthStart && date <= currentMonthEnd;
+      if (r.status !== 'received') return false;
+      const date = new Date(r.received_date || r.payment_date || r.created_date);
+      return date >= currentMonthStart && date <= currentMonthEnd;
     })
-    .reduce((sum, r) => sum + (r.amount || 0), 0);
+    .reduce((sum, r) => sum + (r.received_amount || r.amount || 0), 0);
 
   const monthlyExpenses = payables
     .filter(p => {
-      const date = new Date(p.paid_date || p.due_date);
-      return p.status === 'paid' && date >= currentMonthStart && date <= currentMonthEnd;
+      if (p.status !== 'paid') return false;
+      const date = new Date(p.paid_date || p.due_date || p.created_date);
+      return date >= currentMonthStart && date <= currentMonthEnd;
     })
-    .reduce((sum, p) => sum + (p.amount || 0), 0);
+    .reduce((sum, p) => sum + (p.paid_amount || p.amount || 0), 0);
 
   // Marketing ROI
   const totalMarketingSpent = marketingExpenses
