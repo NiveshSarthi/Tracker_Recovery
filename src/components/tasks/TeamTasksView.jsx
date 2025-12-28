@@ -742,13 +742,11 @@ export default function TeamTasksView() {
       
       if (level === 0) {
         taskCounter++;
-        // Parent task serial with subtask count
-        const subtaskCount = task.subtasks && task.subtasks.length > 0 ? ` (${task.subtasks.length})` : '';
-        serialNo = taskCounter.toString() + subtaskCount;
+        serialNo = taskCounter.toString();
       } else {
         // Convert subtask number to letters: 0->a, 1->b, 2->c, etc.
         const letter = String.fromCharCode(97 + subtaskCounter);
-        serialNo = `${parentSerialNo.split(' ')[0]}${letter}`;
+        serialNo = `${parentSerialNo}${letter}`;
       }
       
       renderTask(task, level, serialNo);
