@@ -69,7 +69,11 @@ Deno.serve(async (req) => {
           late_count: 0,
           early_checkout_count: 0,
           overtime_hours: 0,
-          base_salary: 0,
+          basic_salary: 0,
+          hra: 0,
+          travelling_allowance: 0,
+          children_education_allowance: 0,
+          fixed_incentive: 0,
           per_day_rate: wd.salary_unit_value || 0,
           base_earned_salary: 0,
           overtime_amount: 0,
@@ -79,8 +83,21 @@ Deno.serve(async (req) => {
           unpaid_leave_deduction: 0,
           total_credits: 0,
           gross_salary: 0,
+          employee_pf: 0,
+          employee_esi: 0,
+          labour_welfare_employee: 0,
+          total_employee_deduction: 0,
           total_deductions: 0,
-          net_salary: 0
+          cash_in_hand: 0,
+          net_salary: 0,
+          employer_pf: 0,
+          employer_esi: 0,
+          labour_welfare_employer: 0,
+          ex_gratia: 0,
+          employer_incentive: 0,
+          total_employer_contribution: 0,
+          ctc_monthly: 0,
+          ctc_annual: 0
         };
       }
 
@@ -161,7 +178,11 @@ Deno.serve(async (req) => {
           late_count: 0,
           early_checkout_count: 0,
           overtime_hours: 0,
-          base_salary: 0,
+          basic_salary: 0,
+          hra: 0,
+          travelling_allowance: 0,
+          children_education_allowance: 0,
+          fixed_incentive: 0,
           per_day_rate: 0,
           base_earned_salary: 0,
           overtime_amount: 0,
@@ -171,8 +192,21 @@ Deno.serve(async (req) => {
           unpaid_leave_deduction: 0,
           total_credits: 0,
           gross_salary: 0,
+          employee_pf: 0,
+          employee_esi: 0,
+          labour_welfare_employee: 0,
+          total_employee_deduction: 0,
           total_deductions: 0,
-          net_salary: 0
+          cash_in_hand: 0,
+          net_salary: 0,
+          employer_pf: 0,
+          employer_esi: 0,
+          labour_welfare_employer: 0,
+          ex_gratia: 0,
+          employer_incentive: 0,
+          total_employer_contribution: 0,
+          ctc_monthly: 0,
+          ctc_annual: 0
         };
       }
     });
@@ -189,27 +223,68 @@ Deno.serve(async (req) => {
       });
       const policy = policies[0];
 
-      // Calculate per day rate based on salary type
+      // Calculate salary components and per day rate based on policy
       if (policy) {
         emp.salary_type = policy.salary_type;
 
-        if (policy.salary_type === 'fixed_monthly' && policy.monthly_salary) {
-          emp.base_salary = policy.monthly_salary;
-          // Per day rate = Monthly salary / Actual calendar days in month
-          emp.per_day_rate = policy.monthly_salary / totalCalendarDays;
-        } else if (policy.salary_type === 'per_day' && policy.per_day_salary) {
-          emp.per_day_rate = policy.per_day_salary;
-          emp.base_salary = policy.per_day_salary * emp.total_working_days;
-        } else if (policy.salary_type === 'per_hour' && policy.per_hour_salary) {
-          emp.per_hour_rate = policy.per_hour_salary;
-          emp.per_day_rate = policy.per_hour_salary * 8; // 8 hours per day
-          emp.base_salary = emp.per_hour_rate * 8 * emp.total_working_days;
-        } else {
-          emp.base_salary = emp.per_day_rate * emp.total_working_days;
+        // Salary components from policy
+        emp.basic_salary = policy.basic_salary || 0;
+        emp.hra = policy.hra || 0;
+        emp.travelling_allowance = policy.travelling_allowance || 0;
+        emp.children_education_allowance = policy.children_education_allowance || 0;
+        emp.fixed_incentive = policy.fixed_incentive || 0;
+
+        // Calculate Gross Salary = Basic + HRA + TA + CEA + Fixed Incentive
+        const monthlyGross = emp.basic_salary + emp.hra + emp.travelling_allowance + 
+                            emp.children_education_allowance + emp.fixed_incentive;
+        
+        // Per day rate = Gross Salary / Actual calendar days in month
+        emp.per_day_rate = monthlyGross / totalCalendarDays;
+
+        // Employee Deductions
+        if (policy.employee_pf_percentage) {
+          emp.employee_pf = (emp.basic_salary * policy.employee_pf_percentage) / 100;
+        } else if (policy.employee_pf_fixed) {
+          emp.employee_pf = policy.employee_pf_fixed;
         }
+
+        if (policy.employee_esi_percentage) {
+          emp.employee_esi = (monthlyGross * policy.employee_esi_percentage) / 100;
+        } else if (policy.employee_esi_fixed) {
+          emp.employee_esi = policy.employee_esi_fixed;
+        }
+
+        emp.labour_welfare_employee = policy.labour_welfare_employee || 0;
+        emp.total_employee_deduction = emp.employee_pf + emp.employee_esi + emp.labour_welfare_employee;
+
+        // Employer Contributions
+        if (policy.employer_pf_percentage) {
+          emp.employer_pf = (emp.basic_salary * policy.employer_pf_percentage) / 100;
+        } else if (policy.employer_pf_fixed) {
+          emp.employer_pf = policy.employer_pf_fixed;
+        }
+
+        if (policy.employer_esi_percentage) {
+          emp.employer_esi = (monthlyGross * policy.employer_esi_percentage) / 100;
+        } else if (policy.employer_esi_fixed) {
+          emp.employer_esi = policy.employer_esi_fixed;
+        }
+
+        emp.labour_welfare_employer = policy.labour_welfare_employer || 0;
+
+        if (policy.ex_gratia_percentage) {
+          emp.ex_gratia = (emp.basic_salary * policy.ex_gratia_percentage) / 100;
+        } else if (policy.ex_gratia_fixed) {
+          emp.ex_gratia = policy.ex_gratia_fixed;
+        }
+
+        emp.employer_incentive = policy.employer_incentive || 0;
+        emp.total_employer_contribution = emp.employer_pf + emp.employer_esi + emp.labour_welfare_employer + 
+                                         emp.ex_gratia + emp.employer_incentive;
+
       } else {
         // No policy - use existing per day rate
-        emp.base_salary = emp.per_day_rate * emp.total_working_days;
+        emp.per_day_rate = emp.per_day_rate || 0;
       }
 
       // Fetch adjustments
@@ -273,11 +348,22 @@ Deno.serve(async (req) => {
 
       // Calculate totals
       emp.total_credits = emp.base_earned_salary + bonus + incentive + emp.overtime_amount + reimbursement + allowances;
-      emp.gross_salary = emp.total_credits;
+      
+      // Gross Salary = earned salary components
+      emp.gross_salary = emp.base_earned_salary;
+      
+      // Total Deductions = attendance deductions + statutory deductions + recoveries
       emp.total_deductions = emp.late_penalty + emp.early_checkout_penalty + emp.absent_deduction + 
-                            emp.unpaid_leave_deduction + advance_recovery + other_deductions +
-                            (emp.pf_amount || 0) + (emp.esi_amount || 0) + (emp.tds_amount || 0);
-      emp.net_salary = emp.gross_salary - emp.total_deductions;
+                            emp.unpaid_leave_deduction + emp.total_employee_deduction + 
+                            advance_recovery + other_deductions;
+      
+      // Cash in Hand = Net Salary = Gross - Total Employee Deductions
+      emp.cash_in_hand = emp.gross_salary - emp.total_employee_deduction;
+      emp.net_salary = emp.total_credits - emp.total_deductions;
+      
+      // CTC = Gross + Employer Contributions
+      emp.ctc_monthly = emp.gross_salary + emp.total_employer_contribution;
+      emp.ctc_annual = emp.ctc_monthly * 12;
 
       // Check if record exists
       const existing = await base44.asServiceRole.entities.SalaryRecord.filter({
