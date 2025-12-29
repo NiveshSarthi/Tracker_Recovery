@@ -157,6 +157,14 @@ export default function MarketingReports({ tasks = [], users = [], departments =
     const inReview = filteredTasks.filter(t => t.status === 'review').length;
     const inCompliance = filteredTasks.filter(t => ['compliance', 'compliance_revision'].includes(t.status)).length;
     const readyToPublish = filteredTasks.filter(t => t.status === 'approved').length;
+    
+    // Individual status counts
+    const editing = filteredTasks.filter(t => t.status === 'editing').length;
+    const revision = filteredTasks.filter(t => t.status === 'revision').length;
+    const complianceRevision = filteredTasks.filter(t => t.status === 'compliance_revision').length;
+    const published = filteredTasks.filter(t => t.status === 'published').length;
+    const tracking = filteredTasks.filter(t => t.status === 'tracking').length;
+    const closed = filteredTasks.filter(t => t.status === 'closed').length;
 
     return {
       total: filteredTasks.length,
@@ -166,6 +174,12 @@ export default function MarketingReports({ tasks = [], users = [], departments =
       inReview,
       inCompliance,
       readyToPublish,
+      editing,
+      revision,
+      complianceRevision,
+      published,
+      tracking,
+      closed,
       completionRate: filteredTasks.length > 0 ? Math.round((completed / filteredTasks.length) * 100) : 0
     };
   }, [filteredTasks]);
@@ -494,130 +508,194 @@ export default function MarketingReports({ tasks = [], users = [], departments =
     y += 8;
 
     // Summary Cards in grid with shadows and icons
-    const cardWidth = 43;
-    const cardHeight = 20;
-    const gap = 2.5;
+    const cardWidth = 31;
+    const cardHeight = 18;
+    const gap = 2;
     
     // Row 1
     // Total Tasks Card
     doc.setFillColor(245, 247, 250);
-    doc.roundedRect(14.5, y + 0.5, cardWidth, cardHeight, 3, 3, 'F');
+    doc.roundedRect(14.5, y + 0.5, cardWidth, cardHeight, 2, 2, 'F');
     doc.setFillColor(99, 102, 241);
-    doc.roundedRect(14, y, cardWidth, cardHeight, 3, 3, 'F');
+    doc.roundedRect(14, y, cardWidth, cardHeight, 2, 2, 'F');
     doc.setTextColor(199, 210, 254);
-    doc.setFontSize(7);
-    doc.text('TOTAL TASKS', 17, y + 5);
-    doc.setTextColor(255, 255, 255);
-    doc.setFontSize(16);
-    doc.setFont(undefined, 'bold');
-    doc.text(summaryStats.total.toString(), 17, y + 13);
     doc.setFontSize(6);
+    doc.text('TOTAL', 16, y + 4);
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(14);
+    doc.setFont(undefined, 'bold');
+    doc.text(summaryStats.total.toString(), 16, y + 11);
+    doc.setFontSize(5);
     doc.setFont(undefined, 'normal');
-    doc.text('All campaigns', 17, y + 17);
+    doc.text('All collateral', 16, y + 15);
     
-    // Completed Card
+    // Editing Card
     doc.setFillColor(245, 247, 250);
-    doc.roundedRect(14.5 + cardWidth + gap, y + 0.5, cardWidth, cardHeight, 3, 3, 'F');
-    doc.setFillColor(16, 185, 129);
-    doc.roundedRect(14 + cardWidth + gap, y, cardWidth, cardHeight, 3, 3, 'F');
-    doc.setTextColor(209, 250, 229);
-    doc.setFontSize(7);
-    doc.text('COMPLETED', 17 + cardWidth + gap, y + 5);
-    doc.setTextColor(255, 255, 255);
-    doc.setFontSize(16);
-    doc.setFont(undefined, 'bold');
-    doc.text(summaryStats.completed.toString(), 17 + cardWidth + gap, y + 13);
+    doc.roundedRect(14.5 + cardWidth + gap, y + 0.5, cardWidth, cardHeight, 2, 2, 'F');
+    doc.setFillColor(139, 92, 246);
+    doc.roundedRect(14 + cardWidth + gap, y, cardWidth, cardHeight, 2, 2, 'F');
+    doc.setTextColor(221, 214, 254);
     doc.setFontSize(6);
+    doc.text('EDITING', 16 + cardWidth + gap, y + 4);
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(14);
+    doc.setFont(undefined, 'bold');
+    doc.text(summaryStats.editing.toString(), 16 + cardWidth + gap, y + 11);
+    doc.setFontSize(5);
     doc.setFont(undefined, 'normal');
-    doc.text(`${summaryStats.completionRate}% done`, 17 + cardWidth + gap, y + 17);
+    doc.text('In creation', 16 + cardWidth + gap, y + 15);
     
     // In Review Card
     doc.setFillColor(245, 247, 250);
-    doc.roundedRect(14.5 + (cardWidth + gap) * 2, y + 0.5, cardWidth, cardHeight, 3, 3, 'F');
+    doc.roundedRect(14.5 + (cardWidth + gap) * 2, y + 0.5, cardWidth, cardHeight, 2, 2, 'F');
     doc.setFillColor(59, 130, 246);
-    doc.roundedRect(14 + (cardWidth + gap) * 2, y, cardWidth, cardHeight, 3, 3, 'F');
+    doc.roundedRect(14 + (cardWidth + gap) * 2, y, cardWidth, cardHeight, 2, 2, 'F');
     doc.setTextColor(191, 219, 254);
-    doc.setFontSize(7);
-    doc.text('IN REVIEW', 17 + (cardWidth + gap) * 2, y + 5);
-    doc.setTextColor(255, 255, 255);
-    doc.setFontSize(16);
-    doc.setFont(undefined, 'bold');
-    doc.text(summaryStats.inReview.toString(), 17 + (cardWidth + gap) * 2, y + 13);
     doc.setFontSize(6);
+    doc.text('REVIEW', 16 + (cardWidth + gap) * 2, y + 4);
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(14);
+    doc.setFont(undefined, 'bold');
+    doc.text(summaryStats.inReview.toString(), 16 + (cardWidth + gap) * 2, y + 11);
+    doc.setFontSize(5);
     doc.setFont(undefined, 'normal');
-    doc.text('Under review', 17 + (cardWidth + gap) * 2, y + 17);
+    doc.text('Under review', 16 + (cardWidth + gap) * 2, y + 15);
+    
+    // Revision Card
+    doc.setFillColor(245, 247, 250);
+    doc.roundedRect(14.5 + (cardWidth + gap) * 3, y + 0.5, cardWidth, cardHeight, 2, 2, 'F');
+    doc.setFillColor(239, 68, 68);
+    doc.roundedRect(14 + (cardWidth + gap) * 3, y, cardWidth, cardHeight, 2, 2, 'F');
+    doc.setTextColor(254, 202, 202);
+    doc.setFontSize(6);
+    doc.text('REVISION', 16 + (cardWidth + gap) * 3, y + 4);
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(14);
+    doc.setFont(undefined, 'bold');
+    doc.text(summaryStats.revision.toString(), 16 + (cardWidth + gap) * 3, y + 11);
+    doc.setFontSize(5);
+    doc.setFont(undefined, 'normal');
+    doc.text('Need changes', 16 + (cardWidth + gap) * 3, y + 15);
     
     // Compliance Card
     doc.setFillColor(245, 247, 250);
-    doc.roundedRect(14.5 + (cardWidth + gap) * 3, y + 0.5, cardWidth, cardHeight, 3, 3, 'F');
+    doc.roundedRect(14.5 + (cardWidth + gap) * 4, y + 0.5, cardWidth, cardHeight, 2, 2, 'F');
     doc.setFillColor(245, 158, 11);
-    doc.roundedRect(14 + (cardWidth + gap) * 3, y, cardWidth, cardHeight, 3, 3, 'F');
+    doc.roundedRect(14 + (cardWidth + gap) * 4, y, cardWidth, cardHeight, 2, 2, 'F');
     doc.setTextColor(254, 243, 199);
-    doc.setFontSize(7);
-    doc.text('COMPLIANCE', 17 + (cardWidth + gap) * 3, y + 5);
-    doc.setTextColor(255, 255, 255);
-    doc.setFontSize(16);
-    doc.setFont(undefined, 'bold');
-    doc.text(summaryStats.inCompliance.toString(), 17 + (cardWidth + gap) * 3, y + 13);
     doc.setFontSize(6);
+    doc.text('COMPLIANCE', 16 + (cardWidth + gap) * 4, y + 4);
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(14);
+    doc.setFont(undefined, 'bold');
+    doc.text(summaryStats.inCompliance.toString(), 16 + (cardWidth + gap) * 4, y + 11);
+    doc.setFontSize(5);
     doc.setFont(undefined, 'normal');
-    doc.text('Legal check', 17 + (cardWidth + gap) * 3, y + 17);
+    doc.text('Legal check', 16 + (cardWidth + gap) * 4, y + 15);
     
-    y += cardHeight + 4;
+    // Compliance Revision Card
+    doc.setFillColor(245, 247, 250);
+    doc.roundedRect(14.5 + (cardWidth + gap) * 5, y + 0.5, cardWidth, cardHeight, 2, 2, 'F');
+    doc.setFillColor(251, 146, 60);
+    doc.roundedRect(14 + (cardWidth + gap) * 5, y, cardWidth, cardHeight, 2, 2, 'F');
+    doc.setTextColor(254, 215, 170);
+    doc.setFontSize(6);
+    doc.text('LEGAL FIX', 16 + (cardWidth + gap) * 5, y + 4);
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(14);
+    doc.setFont(undefined, 'bold');
+    doc.text(summaryStats.complianceRevision.toString(), 16 + (cardWidth + gap) * 5, y + 11);
+    doc.setFontSize(5);
+    doc.setFont(undefined, 'normal');
+    doc.text('Legal revision', 16 + (cardWidth + gap) * 5, y + 15);
+    
+    y += cardHeight + 3;
     
     // Row 2
-    // Revisions Card
-    doc.setFillColor(245, 247, 250);
-    doc.roundedRect(14.5, y + 0.5, cardWidth, cardHeight, 3, 3, 'F');
-    doc.setFillColor(239, 68, 68);
-    doc.roundedRect(14, y, cardWidth, cardHeight, 3, 3, 'F');
-    doc.setTextColor(254, 202, 202);
-    doc.setFontSize(7);
-    doc.text('REVISIONS', 17, y + 5);
-    doc.setTextColor(255, 255, 255);
-    doc.setFontSize(16);
-    doc.setFont(undefined, 'bold');
-    doc.text(summaryStats.revisions.toString(), 17, y + 13);
-    doc.setFontSize(6);
-    doc.setFont(undefined, 'normal');
-    doc.text('Need changes', 17, y + 17);
-    
     // Ready to Publish Card
     doc.setFillColor(245, 247, 250);
-    doc.roundedRect(14.5 + cardWidth + gap, y + 0.5, cardWidth, cardHeight, 3, 3, 'F');
+    doc.roundedRect(14.5, y + 0.5, cardWidth, cardHeight, 2, 2, 'F');
     doc.setFillColor(20, 184, 166);
-    doc.roundedRect(14 + cardWidth + gap, y, cardWidth, cardHeight, 3, 3, 'F');
+    doc.roundedRect(14, y, cardWidth, cardHeight, 2, 2, 'F');
     doc.setTextColor(204, 251, 241);
-    doc.setFontSize(7);
-    doc.text('READY', 17 + cardWidth + gap, y + 5);
-    doc.setTextColor(255, 255, 255);
-    doc.setFontSize(16);
-    doc.setFont(undefined, 'bold');
-    doc.text(summaryStats.readyToPublish.toString(), 17 + cardWidth + gap, y + 13);
     doc.setFontSize(6);
-    doc.setFont(undefined, 'normal');
-    doc.text('To publish', 17 + cardWidth + gap, y + 17);
-    
-    // Progress Bar Card (special)
-    doc.setFillColor(245, 247, 250);
-    doc.roundedRect(14.5 + (cardWidth + gap) * 2, y + 0.5, (cardWidth + gap) * 2, cardHeight, 3, 3, 'F');
-    doc.setFillColor(168, 85, 247);
-    doc.roundedRect(14 + (cardWidth + gap) * 2, y, (cardWidth + gap) * 2, cardHeight, 3, 3, 'F');
-    doc.setTextColor(233, 213, 255);
-    doc.setFontSize(7);
-    doc.text('COMPLETION PROGRESS', 17 + (cardWidth + gap) * 2, y + 5);
+    doc.text('READY', 16, y + 4);
     doc.setTextColor(255, 255, 255);
-    doc.setFontSize(16);
+    doc.setFontSize(14);
     doc.setFont(undefined, 'bold');
-    doc.text(`${summaryStats.completionRate}%`, 17 + (cardWidth + gap) * 2, y + 13);
-    // Mini progress bar
-    const progressBarWidth = 60;
-    doc.setFillColor(199, 210, 254);
-    doc.roundedRect(17 + (cardWidth + gap) * 2, y + 15, progressBarWidth, 2, 1, 1, 'F');
-    doc.setFillColor(255, 255, 255);
-    doc.roundedRect(17 + (cardWidth + gap) * 2, y + 15, (progressBarWidth * summaryStats.completionRate) / 100, 2, 1, 1, 'F');
+    doc.text(summaryStats.readyToPublish.toString(), 16, y + 11);
+    doc.setFontSize(5);
+    doc.setFont(undefined, 'normal');
+    doc.text('To publish', 16, y + 15);
     
-    y += cardHeight + 12;
+    // Published Card
+    doc.setFillColor(245, 247, 250);
+    doc.roundedRect(14.5 + cardWidth + gap, y + 0.5, cardWidth, cardHeight, 2, 2, 'F');
+    doc.setFillColor(34, 197, 94);
+    doc.roundedRect(14 + cardWidth + gap, y, cardWidth, cardHeight, 2, 2, 'F');
+    doc.setTextColor(187, 247, 208);
+    doc.setFontSize(6);
+    doc.text('PUBLISHED', 16 + cardWidth + gap, y + 4);
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(14);
+    doc.setFont(undefined, 'bold');
+    doc.text(summaryStats.published.toString(), 16 + cardWidth + gap, y + 11);
+    doc.setFontSize(5);
+    doc.setFont(undefined, 'normal');
+    doc.text('Live content', 16 + cardWidth + gap, y + 15);
+    
+    // Tracking Card
+    doc.setFillColor(245, 247, 250);
+    doc.roundedRect(14.5 + (cardWidth + gap) * 2, y + 0.5, cardWidth, cardHeight, 2, 2, 'F');
+    doc.setFillColor(6, 182, 212);
+    doc.roundedRect(14 + (cardWidth + gap) * 2, y, cardWidth, cardHeight, 2, 2, 'F');
+    doc.setTextColor(207, 250, 254);
+    doc.setFontSize(6);
+    doc.text('TRACKING', 16 + (cardWidth + gap) * 2, y + 4);
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(14);
+    doc.setFont(undefined, 'bold');
+    doc.text(summaryStats.tracking.toString(), 16 + (cardWidth + gap) * 2, y + 11);
+    doc.setFontSize(5);
+    doc.setFont(undefined, 'normal');
+    doc.text('Analytics', 16 + (cardWidth + gap) * 2, y + 15);
+    
+    // Closed Card
+    doc.setFillColor(245, 247, 250);
+    doc.roundedRect(14.5 + (cardWidth + gap) * 3, y + 0.5, cardWidth, cardHeight, 2, 2, 'F');
+    doc.setFillColor(16, 185, 129);
+    doc.roundedRect(14 + (cardWidth + gap) * 3, y, cardWidth, cardHeight, 2, 2, 'F');
+    doc.setTextColor(209, 250, 229);
+    doc.setFontSize(6);
+    doc.text('CLOSED', 16 + (cardWidth + gap) * 3, y + 4);
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(14);
+    doc.setFont(undefined, 'bold');
+    doc.text(summaryStats.closed.toString(), 16 + (cardWidth + gap) * 3, y + 11);
+    doc.setFontSize(5);
+    doc.setFont(undefined, 'normal');
+    doc.text('Completed', 16 + (cardWidth + gap) * 3, y + 15);
+    
+    // Progress Bar Card (special - double width)
+    doc.setFillColor(245, 247, 250);
+    doc.roundedRect(14.5 + (cardWidth + gap) * 4, y + 0.5, (cardWidth * 2) + gap, cardHeight, 2, 2, 'F');
+    doc.setFillColor(168, 85, 247);
+    doc.roundedRect(14 + (cardWidth + gap) * 4, y, (cardWidth * 2) + gap, cardHeight, 2, 2, 'F');
+    doc.setTextColor(233, 213, 255);
+    doc.setFontSize(6);
+    doc.text('COMPLETION', 16 + (cardWidth + gap) * 4, y + 4);
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(14);
+    doc.setFont(undefined, 'bold');
+    doc.text(`${summaryStats.completionRate}%`, 16 + (cardWidth + gap) * 4, y + 11);
+    // Mini progress bar
+    const progressBarWidth = 50;
+    doc.setFillColor(233, 213, 255);
+    doc.roundedRect(16 + (cardWidth + gap) * 4, y + 13.5, progressBarWidth, 2, 1, 1, 'F');
+    doc.setFillColor(255, 255, 255);
+    doc.roundedRect(16 + (cardWidth + gap) * 4, y + 13.5, (progressBarWidth * summaryStats.completionRate) / 100, 2, 1, 1, 'F');
+    
+    y += cardHeight + 10;
 
     // Content Production Report Section
     doc.setFillColor(79, 70, 229);
