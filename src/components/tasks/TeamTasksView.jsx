@@ -579,16 +579,18 @@ export default function TeamTasksView() {
     const statsBoxHeight = 20;
     const spacing = 2;
 
-    // Total Tasks
+    // Total Tasks / Subtasks
+    const totalParentTasks = filteredByDept.filter(t => !t.parent_task_id).length;
+    const totalSubtasks = filteredByDept.filter(t => t.parent_task_id).length;
     doc.setFillColor(99, 102, 241); // indigo
     doc.roundedRect(14, y, statsBoxWidth, statsBoxHeight, 3, 3, 'F');
     doc.setTextColor(255, 255, 255);
-    doc.setFontSize(18);
+    doc.setFontSize(14);
     doc.setFont(undefined, 'bold');
-    doc.text(totalExport.toString(), 20, y + 12);
-    doc.setFontSize(8);
+    doc.text(`${totalParentTasks} / ${totalSubtasks}`, 20, y + 12);
+    doc.setFontSize(7);
     doc.setFont(undefined, 'normal');
-    doc.text('Total Tasks', 20, y + 17);
+    doc.text('Tasks / Subtasks', 20, y + 17);
 
     // In Progress
     doc.setFillColor(245, 158, 11); // amber
@@ -600,15 +602,17 @@ export default function TeamTasksView() {
     doc.setFont(undefined, 'normal');
     doc.text('In Progress', 20 + statsBoxWidth + spacing, y + 17);
 
-    // Completed
+    // Completed Tasks / Subtasks
+    const completedParentTasks = filteredByDept.filter(t => !t.parent_task_id && t.status === 'done').length;
+    const completedSubtasks = filteredByDept.filter(t => t.parent_task_id && t.status === 'done').length;
     doc.setFillColor(16, 185, 129); // emerald
     doc.roundedRect(14 + (statsBoxWidth + spacing) * 2, y, statsBoxWidth, statsBoxHeight, 3, 3, 'F');
-    doc.setFontSize(18);
+    doc.setFontSize(14);
     doc.setFont(undefined, 'bold');
-    doc.text(completedExport.toString(), 20 + (statsBoxWidth + spacing) * 2, y + 12);
-    doc.setFontSize(8);
+    doc.text(`${completedParentTasks} / ${completedSubtasks}`, 20 + (statsBoxWidth + spacing) * 2, y + 12);
+    doc.setFontSize(7);
     doc.setFont(undefined, 'normal');
-    doc.text(`Completed (${completionRateExport}%)`, 20 + (statsBoxWidth + spacing) * 2, y + 17);
+    doc.text(`Done (${completionRateExport}%)`, 20 + (statsBoxWidth + spacing) * 2, y + 17);
 
     // Overdue
     doc.setFillColor(239, 68, 68); // red
