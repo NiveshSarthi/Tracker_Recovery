@@ -320,7 +320,7 @@ export default function TeamTasksView() {
       // Search
       if (filters.search) {
         const searchLower = filters.search.toLowerCase();
-        const matchesTitle = task.title.toLowerCase().includes(searchLower);
+        const matchesTitle = task.title?.toLowerCase().includes(searchLower);
         const assignee = users.find(u => u.email === task.assignee_email);
         const matchesAssignee = assignee?.full_name?.toLowerCase().includes(searchLower) || 
                                 task.assignee_email?.toLowerCase().includes(searchLower);
@@ -380,8 +380,8 @@ export default function TeamTasksView() {
 
         switch (sortField) {
           case 'title':
-            aValue = a.title.toLowerCase();
-            bValue = b.title.toLowerCase();
+            aValue = (a.title || '').toLowerCase();
+            bValue = (b.title || '').toLowerCase();
             break;
           case 'assignee':
             const aAssignee = users.find(u => u.email === a.assignee_email);
@@ -1208,8 +1208,8 @@ export default function TeamTasksView() {
                             task.level > 0 && "text-slate-700",
                             task.level === 1 && "text-sm",
                             task.level > 1 && "text-xs"
-                          )} title={task.title}>
-                            {task.title}
+                          )} title={task.title || 'Untitled'}>
+                           {task.title || 'Untitled Task'}
                           </span>
                           {task.hasSubtasks && (
                             <Badge variant="outline" className="text-xs">
