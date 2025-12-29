@@ -440,31 +440,16 @@ export default function TeamTasksView() {
     return tasks;
   }, [tasks, filters.view, user]);
 
-  const totalTasks = viewTasks.length;
-  const completedTasks = viewTasks.filter(t => t.status === 'done').length;
-  const inProgressTasks = viewTasks.filter(t => t.status === 'in_progress').length;
-  const overdueTasks = viewTasks.filter(t => t.due_date && t.status !== 'done' && isPast(new Date(t.due_date)) && !isToday(new Date(t.due_date))).length;
-  const todayTasks = viewTasks.filter(t => t.due_date && isToday(new Date(t.due_date))).length;
+  const totalTasks = filteredTasks.length;
+  const completedTasks = filteredTasks.filter(t => t.status === 'done').length;
+  const inProgressTasks = filteredTasks.filter(t => t.status === 'in_progress').length;
+  const overdueTasks = filteredTasks.filter(t => t.due_date && t.status !== 'done' && isPast(new Date(t.due_date)) && !isToday(new Date(t.due_date))).length;
+  const todayTasks = filteredTasks.filter(t => t.due_date && isToday(new Date(t.due_date))).length;
   
-  // Calculate assigned tasks
+  // Calculate assigned tasks from filtered tasks
   const assignedTasks = useMemo(() => {
-    // Non-admins: show tasks assigned to them
-    if (user && user.role !== 'admin') {
-      return tasks.filter(t => 
-        t.assignee_email === user.email || 
-        (t.assignees && t.assignees.includes(user.email))
-      ).length;
-    }
-    
-    // Admins: depends on view
-    if (filters.view === 'my_tasks' && user) {
-      return tasks.filter(t => 
-        t.assignee_email === user.email || 
-        (t.assignees && t.assignees.includes(user.email))
-      ).length;
-    }
-    return tasks.filter(t => t.assignee_email).length;
-  }, [tasks, filters.view, user]);
+    return filteredTasks.filter(t => t.assignee_email).length;
+  }, [filteredTasks]);
   
   const completionRate = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
 
@@ -838,7 +823,7 @@ export default function TeamTasksView() {
               <Target className="w-4 h-4 text-indigo-200" />
             </div>
             <p className="text-2xl font-bold text-white">
-              {viewTasks.filter(t => !t.parent_task_id).length} / {viewTasks.filter(t => t.parent_task_id).length}
+              {filteredTasks.filter(t => !t.parent_task_id).length} / {filteredTasks.filter(t => t.parent_task_id).length}
             </p>
           </CardContent>
         </Card>
@@ -862,7 +847,7 @@ export default function TeamTasksView() {
               <CheckCircle2 className="w-4 h-4 text-green-200" />
             </div>
             <p className="text-2xl font-bold text-white">
-              {viewTasks.filter(t => !t.parent_task_id && t.status === 'done').length} / {viewTasks.filter(t => t.parent_task_id && t.status === 'done').length}
+              {filteredTasks.filter(t => !t.parent_task_id && t.status === 'done').length} / {filteredTasks.filter(t => t.parent_task_id && t.status === 'done').length}
             </p>
             <p className="text-xs text-green-100 mt-0.5">{completionRate}%</p>
           </CardContent>
