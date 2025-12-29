@@ -471,38 +471,24 @@ export default function TeamTasksView() {
   const handleExportPDF = () => {
     const doc = new jsPDF();
     
-    // Build full hierarchy first
-    const taskMap = new Map(tasks.map(t => [t.id, { ...t, subtasks: [] }]));
-    const allParentTasks = [];
+    // Use the current filtered tasks from the view instead of re-filtering
+    // This ensures PDF matches what user sees on screen
+    const tasksToExport = filteredTasks;
+    
+    // Build hierarchy from filtered tasks
+    const taskMap = new Map(tasksToExport.map(t => [t.id, { ...t, subtasks: [] }]));
+    const parentTasks = [];
 
-    tasks.forEach(task => {
-      const taskNode = taskMap.get(task.id);
-      if (task.parent_task_id && taskMap.has(task.parent_task_id)) {
-        taskMap.get(task.parent_task_id).subtasks.push(taskNode);
-      } else if (!task.parent_task_id) {
-        allParentTasks.push(taskNode);
+    tasksToExport.forEach(task => {
+      if (!task.parent_task_id) {
+        const taskNode = taskMap.get(task.id);
+        // Collect subtasks for this parent from filtered tasks
+        taskNode.subtasks = tasksToExport.filter(t => t.parent_task_id === task.id).map(st => ({
+          ...st,
+          subtasks: tasksToExport.filter(sst => sst.parent_task_id === st.id)
+        }));
+        parentTasks.push(taskNode);
       }
-    });
-
-    // Filter parent tasks by member, department, or sprint
-    const parentTasks = allParentTasks.filter(task => {
-      // Member filter takes priority
-      if (exportMember !== 'all') {
-        return task.assignee_email === exportMember || (task.assignees && task.assignees.includes(exportMember));
-      }
-      // Sprint filter
-      if (exportSprint !== 'all') {
-        if (exportSprint === 'no_sprint') {
-          return !task.sprint_id;
-        }
-        return task.sprint_id === exportSprint;
-      }
-      // Then department filter
-      if (exportDept !== 'all') {
-        const assignee = users.find(u => u.email === task.assignee_email);
-        return assignee?.department_id === exportDept;
-      }
-      return true;
     });
 
     // Count all tasks including subtasks for stats
@@ -527,18 +513,17 @@ export default function TeamTasksView() {
 
     const filteredByDept = allFilteredTasks;
 
-    // Generate report title
-    let reportTitle = '';
-    if (exportMember !== 'all') {
-      const member = users.find(u => u.email === exportMember);
-      reportTitle = member?.full_name || member?.email || 'Selected Member';
-    } else if (exportSprint !== 'all') {
-      const sprint = sprints.find(s => s.id === exportSprint);
-      reportTitle = exportSprint === 'no_sprint' ? 'Tasks without Sprint' : (sprint?.name || 'Selected Sprint');
-    } else if (exportDept !== 'all') {
-      reportTitle = departments.find(d => d.id === exportDept)?.name || 'Unknown Department';
-    } else {
-      reportTitle = 'All Departments';
+    // Generate report title based on current filters
+    let reportTitle = filters.view === 'my_tasks' ? 'My Tasks' : 'All Tasks';
+    if (filters.member !== 'all') {
+      const member = users.find(u => u.email === filters.member);
+      reportTitle = member?.full_name || filters.member;
+    } else if (filters.sprint !== 'all') {
+      const sprint = sprints.find(s => s.id === filters.sprint);
+      reportTitle = filters.sprint === 'no_sprint' ? 'Tasks without Sprint' : (sprint?.name || 'Selected Sprint');
+    } else if (filters.department !== 'all') {
+      const dept = departments.find(d => d.id === filters.department);
+      reportTitle = dept?.name || 'Unknown Department';
     }
     const deptName = reportTitle;
 
