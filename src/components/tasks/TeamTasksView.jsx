@@ -738,8 +738,8 @@ export default function TeamTasksView() {
 
       // Assignee
       doc.setFont(undefined, 'normal');
-      const assigneeName = assignee ? (assignee.full_name || assignee.email.split('@')[0]) : 'Unassigned';
-      const assigneeShort = assigneeName.length > 20 ? assigneeName.substring(0, 17) + '...' : assigneeName;
+      const assigneeName = assignee ? (assignee.full_name || assignee.email?.split('@')[0] || 'Unknown') : 'Unassigned';
+      const assigneeShort = assigneeName && assigneeName.length > 20 ? assigneeName.substring(0, 17) + '...' : (assigneeName || 'Unassigned');
       doc.text(assigneeShort, 95, y);
 
       // Status
@@ -1231,8 +1231,8 @@ export default function TeamTasksView() {
                               {getInitials(assignee.full_name)}
                             </AvatarFallback>
                           </Avatar>
-                          <span className="text-sm font-medium text-slate-700 truncate max-w-[120px]" title={assignee.full_name}>
-                            {assignee.full_name || assignee.email.split('@')[0]}
+                          <span className="text-sm font-medium text-slate-700 truncate max-w-[120px]" title={assignee?.full_name}>
+                            {assignee?.full_name || assignee?.email?.split('@')[0] || 'Unknown'}
                           </span>
                         </div>
                       ) : (
