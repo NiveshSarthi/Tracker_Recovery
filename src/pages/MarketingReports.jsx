@@ -255,12 +255,12 @@ export default function MarketingReports() {
       doc.setDrawColor(226, 232, 240);
       doc.line(14, y + 3, 196, y + 3);
       
-      doc.text(format(parseISO(row.date), 'MMM d, yyyy'), 16, y);
-      doc.text(row.views.toLocaleString(), 50, y);
-      doc.text(row.likes.toLocaleString(), 75, y);
-      doc.text(row.shares.toLocaleString(), 110, y);
-      doc.text(row.ctr.toString(), 135, y);
-      doc.text(row.spend.toLocaleString(), 160, y);
+      doc.text(row.date ? format(parseISO(row.date), 'MMM d, yyyy') : '-', 16, y);
+      doc.text((row.views || 0).toLocaleString(), 50, y);
+      doc.text((row.likes || 0).toLocaleString(), 75, y);
+      doc.text((row.shares || 0).toLocaleString(), 110, y);
+      doc.text((row.ctr || 0).toString(), 135, y);
+      doc.text((row.spend || 0).toLocaleString(), 160, y);
       
       y += 7;
     });
