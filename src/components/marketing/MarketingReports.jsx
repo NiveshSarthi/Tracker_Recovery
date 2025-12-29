@@ -480,61 +480,159 @@ export default function MarketingReports({ tasks = [], users = [], departments =
     doc.setTextColor(0, 0, 0);
     doc.setFontSize(14);
     doc.setFont(undefined, 'bold');
-    doc.text('Summary', 14, y);
+    doc.text('Summary Statistics', 14, y);
     y += 8;
 
-    doc.setFontSize(10);
+    // Summary Cards in grid
+    const cardWidth = 42;
+    const cardHeight = 18;
+    const gap = 2;
+    
+    // Row 1
+    doc.setFillColor(99, 102, 241);
+    doc.roundedRect(14, y, cardWidth, cardHeight, 2, 2, 'F');
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(8);
+    doc.text('Total Tasks', 16, y + 5);
+    doc.setFontSize(14);
+    doc.setFont(undefined, 'bold');
+    doc.text(summaryStats.total.toString(), 16, y + 12);
+    
+    doc.setFillColor(16, 185, 129);
+    doc.roundedRect(14 + cardWidth + gap, y, cardWidth, cardHeight, 2, 2, 'F');
+    doc.setFontSize(8);
     doc.setFont(undefined, 'normal');
-    doc.text(`Total Tasks: ${summaryStats.total}`, 14, y);
-    doc.text(`Completed: ${summaryStats.completed}`, 70, y);
-    doc.text(`In Progress: ${summaryStats.inProgress}`, 120, y);
-    doc.text(`Revisions: ${summaryStats.revisions}`, 170, y);
-    y += 15;
+    doc.text('Completed', 16 + cardWidth + gap, y + 5);
+    doc.setFontSize(14);
+    doc.setFont(undefined, 'bold');
+    doc.text(summaryStats.completed.toString(), 16 + cardWidth + gap, y + 12);
+    
+    doc.setFillColor(59, 130, 246);
+    doc.roundedRect(14 + (cardWidth + gap) * 2, y, cardWidth, cardHeight, 2, 2, 'F');
+    doc.setFontSize(8);
+    doc.setFont(undefined, 'normal');
+    doc.text('In Review', 16 + (cardWidth + gap) * 2, y + 5);
+    doc.setFontSize(14);
+    doc.setFont(undefined, 'bold');
+    doc.text(summaryStats.inReview.toString(), 16 + (cardWidth + gap) * 2, y + 12);
+    
+    doc.setFillColor(245, 158, 11);
+    doc.roundedRect(14 + (cardWidth + gap) * 3, y, cardWidth, cardHeight, 2, 2, 'F');
+    doc.setFontSize(8);
+    doc.setFont(undefined, 'normal');
+    doc.text('Compliance', 16 + (cardWidth + gap) * 3, y + 5);
+    doc.setFontSize(14);
+    doc.setFont(undefined, 'bold');
+    doc.text(summaryStats.inCompliance.toString(), 16 + (cardWidth + gap) * 3, y + 12);
+    
+    y += cardHeight + 4;
+    
+    // Row 2
+    doc.setFillColor(239, 68, 68);
+    doc.roundedRect(14, y, cardWidth, cardHeight, 2, 2, 'F');
+    doc.setFontSize(8);
+    doc.setFont(undefined, 'normal');
+    doc.text('Revisions', 16, y + 5);
+    doc.setFontSize(14);
+    doc.setFont(undefined, 'bold');
+    doc.text(summaryStats.revisions.toString(), 16, y + 12);
+    
+    doc.setFillColor(20, 184, 166);
+    doc.roundedRect(14 + cardWidth + gap, y, cardWidth, cardHeight, 2, 2, 'F');
+    doc.setFontSize(8);
+    doc.setFont(undefined, 'normal');
+    doc.text('Ready to Publish', 16 + cardWidth + gap, y + 5);
+    doc.setFontSize(14);
+    doc.setFont(undefined, 'bold');
+    doc.text(summaryStats.readyToPublish.toString(), 16 + cardWidth + gap, y + 12);
+    
+    doc.setFillColor(168, 85, 247);
+    doc.roundedRect(14 + (cardWidth + gap) * 2, y, cardWidth, cardHeight, 2, 2, 'F');
+    doc.setFontSize(8);
+    doc.setFont(undefined, 'normal');
+    doc.text('Completion Rate', 16 + (cardWidth + gap) * 2, y + 5);
+    doc.setFontSize(14);
+    doc.setFont(undefined, 'bold');
+    doc.text(`${summaryStats.completionRate}%`, 16 + (cardWidth + gap) * 2, y + 12);
+    
+    y += cardHeight + 10;
 
-    // Report-specific content
-    if (reportType === 'production') {
-      doc.setFontSize(12);
-      doc.setFont(undefined, 'bold');
-      doc.text('Content Production Report', 14, y);
-      y += 10;
+    // Content Production Report
+    doc.setTextColor(0, 0, 0);
+    doc.setFontSize(12);
+    doc.setFont(undefined, 'bold');
+    doc.text('Content Production Report', 14, y);
+    y += 8;
 
-      // Table
-      productionData.slice(0, 20).forEach((task, idx) => {
-        if (y > 270) {
-          doc.addPage();
-          y = 20;
-        }
+    // Table Header
+    doc.setFillColor(248, 250, 252);
+    doc.rect(14, y - 4, 182, 8, 'F');
+    doc.setDrawColor(226, 232, 240);
+    doc.setLineWidth(0.5);
+    doc.rect(14, y - 4, 182, 8, 'S');
+    
+    doc.setFontSize(8);
+    doc.setFont(undefined, 'bold');
+    doc.text('Campaign', 16, y);
+    doc.text('Type', 60, y);
+    doc.text('Editor', 82, y);
+    doc.text('Reviewer', 110, y);
+    doc.text('Publisher', 138, y);
+    doc.text('Status', 166, y);
+    y += 8;
 
+    // Table Rows
+    doc.setFont(undefined, 'normal');
+    doc.setFontSize(7);
+    
+    productionData.forEach((task, idx) => {
+      if (y > 275) {
+        doc.addPage();
+        y = 20;
+        
+        // Repeat header
+        doc.setFillColor(248, 250, 252);
+        doc.rect(14, y - 4, 182, 8, 'F');
+        doc.setDrawColor(226, 232, 240);
+        doc.rect(14, y - 4, 182, 8, 'S');
         doc.setFontSize(8);
+        doc.setFont(undefined, 'bold');
+        doc.text('Campaign', 16, y);
+        doc.text('Type', 60, y);
+        doc.text('Editor', 82, y);
+        doc.text('Reviewer', 110, y);
+        doc.text('Publisher', 138, y);
+        doc.text('Status', 166, y);
+        y += 8;
         doc.setFont(undefined, 'normal');
-        doc.text((idx + 1).toString(), 14, y);
-        doc.text(task.campaign_name?.substring(0, 30) || 'N/A', 22, y);
-        doc.text(TYPE_LABELS[task.task_type] || task.task_type || 'N/A', 90, y);
-        doc.text(task.assigneeName.substring(0, 20), 120, y);
-        doc.text(task.status.substring(0, 15), 160, y);
-        y += 7;
-      });
-    } else if (reportType === 'member') {
-      doc.setFontSize(12);
-      doc.setFont(undefined, 'bold');
-      doc.text('Member Performance Report', 14, y);
-      y += 10;
+        doc.setFontSize(7);
+      }
 
-      memberPerformance.forEach((member, idx) => {
-        if (y > 270) {
-          doc.addPage();
-          y = 20;
-        }
-
-        doc.setFontSize(8);
-        doc.setFont(undefined, 'normal');
-        doc.text(member.name.substring(0, 30), 14, y);
-        doc.text(`Assigned: ${member.totalAssigned}`, 80, y);
-        doc.text(`Completed: ${member.completed}`, 120, y);
-        doc.text(`TAT: ${member.avgTAT}d`, 160, y);
-        y += 7;
-      });
-    }
+      // Alternate row colors
+      if (idx % 2 === 0) {
+        doc.setFillColor(249, 250, 251);
+        doc.rect(14, y - 4, 182, 7, 'F');
+      }
+      
+      doc.setDrawColor(226, 232, 240);
+      doc.line(14, y + 3, 196, y + 3);
+      
+      const campaignName = (task.campaign_name || 'N/A').substring(0, 20);
+      const taskType = (TYPE_LABELS[task.task_type] || task.task_type || 'N/A').substring(0, 10);
+      const editor = (task.editorName || '-').substring(0, 15);
+      const reviewer = (task.reviewerName || '-').substring(0, 15);
+      const publisher = (task.publisherName || '-').substring(0, 15);
+      const status = (STATUS_LABELS[task.status] || task.status || 'N/A').substring(0, 12);
+      
+      doc.text(campaignName, 16, y);
+      doc.text(taskType, 60, y);
+      doc.text(editor, 82, y);
+      doc.text(reviewer, 110, y);
+      doc.text(publisher, 138, y);
+      doc.text(status, 166, y);
+      
+      y += 7;
+    });
 
     // Footer
     const pageCount = doc.internal.getNumberOfPages();
@@ -543,6 +641,7 @@ export default function MarketingReports({ tasks = [], users = [], departments =
       doc.setFontSize(8);
       doc.setTextColor(148, 163, 184);
       doc.text(`Page ${i} of ${pageCount}`, 14, 287);
+      doc.text('Generated by Marketing System', 105, 287, { align: 'center' });
     }
 
     doc.save(`marketing-report-${reportType}-${format(new Date(), 'yyyy-MM-dd')}.pdf`);
