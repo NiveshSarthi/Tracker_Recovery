@@ -719,7 +719,7 @@ export default function TeamTasksView() {
         }
         
         // Add ellipsis if truncated
-        if (taskTitle.length < task.title.length) {
+        if (task.title && taskTitle.length < task.title.length) {
           if (taskTitle.length > 3) {
             taskTitle = taskTitle.substring(0, taskTitle.length - 3).trim() + '...';
           }
