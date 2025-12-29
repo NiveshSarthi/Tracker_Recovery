@@ -474,14 +474,14 @@ export default function MarketingReports({ tasks = [], users = [], departments =
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(24);
     doc.setFont(undefined, 'bold');
-    doc.text('📊 Marketing Reports', 14, 20);
+    doc.text('Marketing Reports', 14, 20);
     
     doc.setFontSize(9);
     doc.setFont(undefined, 'normal');
     doc.setTextColor(199, 210, 254);
-    doc.text(`📅 Generated: ${format(new Date(), 'MMM d, yyyy h:mm a')}`, 14, 30);
+    doc.text(`Generated: ${format(new Date(), 'MMM d, yyyy h:mm a')}`, 14, 30);
     if (range) {
-      doc.text(`⏰ Period: ${format(range.start, 'MMM d, yyyy')} - ${format(range.end, 'MMM d, yyyy')}`, 14, 36);
+      doc.text(`Period: ${format(range.start, 'MMM d, yyyy')} - ${format(range.end, 'MMM d, yyyy')}`, 14, 36);
     }
 
     let y = 58;
@@ -490,7 +490,7 @@ export default function MarketingReports({ tasks = [], users = [], departments =
     doc.setTextColor(0, 0, 0);
     doc.setFontSize(12);
     doc.setFont(undefined, 'bold');
-    doc.text('📈 Performance Overview', 14, y);
+    doc.text('Performance Overview', 14, y);
     y += 8;
 
     // Summary Cards in grid with shadows and icons
@@ -625,7 +625,7 @@ export default function MarketingReports({ tasks = [], users = [], departments =
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(11);
     doc.setFont(undefined, 'bold');
-    doc.text('🎬 Content Production Details', 18, y + 7);
+    doc.text('Content Production Details', 18, y + 7);
     y += 16;
 
     // Modern Table Header with gradient effect
@@ -640,9 +640,9 @@ export default function MarketingReports({ tasks = [], users = [], departments =
     doc.setFont(undefined, 'bold');
     doc.text('CAMPAIGN', 16, y);
     doc.text('TYPE', 60, y);
-    doc.text('✏️ EDITOR', 82, y);
-    doc.text('👀 REVIEWER', 110, y);
-    doc.text('🚀 PUBLISHER', 138, y);
+    doc.text('EDITOR', 82, y);
+    doc.text('REVIEWER', 110, y);
+    doc.text('PUBLISHER', 138, y);
     doc.text('STATUS', 166, y);
     y += 10;
 
@@ -667,9 +667,9 @@ export default function MarketingReports({ tasks = [], users = [], departments =
         doc.setFont(undefined, 'bold');
         doc.text('CAMPAIGN', 16, y);
         doc.text('TYPE', 60, y);
-        doc.text('✏️ EDITOR', 82, y);
-        doc.text('👀 REVIEWER', 110, y);
-        doc.text('🚀 PUBLISHER', 138, y);
+        doc.text('EDITOR', 82, y);
+        doc.text('REVIEWER', 110, y);
+        doc.text('PUBLISHER', 138, y);
         doc.text('STATUS', 166, y);
         y += 10;
         doc.setFont(undefined, 'normal');
@@ -701,10 +701,10 @@ export default function MarketingReports({ tasks = [], users = [], departments =
       doc.setFont(undefined, 'bold');
       doc.text(campaignName, 16, y);
       
-      // Type with icon
+      // Type with indicator
       doc.setFont(undefined, 'normal');
-      const typeIcon = task.task_type === 'video' ? '🎥' : '🎨';
-      doc.text(`${typeIcon} ${taskType}`, 60, y);
+      const typePrefix = task.task_type === 'video' ? '[V]' : '[C]';
+      doc.text(`${typePrefix} ${taskType}`, 60, y);
       
       // Team members
       doc.text(editor, 82, y);
@@ -744,7 +744,7 @@ export default function MarketingReports({ tasks = [], users = [], departments =
       doc.setTextColor(148, 163, 184);
       doc.setFont(undefined, 'normal');
       doc.text(`Page ${i} of ${pageCount}`, 14, 287);
-      doc.text('📊 Marketing System Report', 105, 287, { align: 'center' });
+      doc.text('Marketing System Report', 105, 287, { align: 'center' });
       doc.text(`© ${new Date().getFullYear()}`, 186, 287, { align: 'right' });
     }
 
