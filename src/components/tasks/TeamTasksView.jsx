@@ -667,7 +667,7 @@ export default function TeamTasksView() {
       const assigneeColumnStart = 95; // Where assignee column starts
       const totalAvailableWidth = assigneeColumnStart - leftMargin - 2; // 2mm safety margin
       
-      let taskTitle = task.title;
+      let taskTitle = task.title || 'Untitled Task';
       
       // If parent task has subtasks, reserve space for counter
       if (indent === 0 && task.subtasks && task.subtasks.length > 0) {
@@ -684,7 +684,7 @@ export default function TeamTasksView() {
         const maxTitleWidth = totalAvailableWidth - counterWidth - 3;
         
         // Truncate title to fit
-        taskTitle = task.title;
+        taskTitle = task.title || 'Untitled Task';
         let currentWidth = doc.getTextWidth(taskTitle);
         
         while (currentWidth > maxTitleWidth && taskTitle.length > 0) {
@@ -710,7 +710,7 @@ export default function TeamTasksView() {
         doc.setTextColor(0, 0, 0);
       } else {
         // For subtasks and tasks without subtasks
-        taskTitle = task.title;
+        taskTitle = task.title || 'Untitled Task';
         let currentWidth = doc.getTextWidth(taskTitle);
         
         while (currentWidth > totalAvailableWidth && taskTitle.length > 0) {
