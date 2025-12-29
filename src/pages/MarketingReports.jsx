@@ -105,34 +105,178 @@ export default function MarketingReports() {
   const handleExportPDF = () => {
     const doc = new jsPDF();
     
+    // Header with gradient background
+    doc.setFillColor(79, 70, 229);
+    doc.rect(0, 0, 210, 40, 'F');
+    
+    doc.setTextColor(255, 255, 255);
     doc.setFontSize(20);
-    doc.text('Marketing Campaign Report', 20, 20);
+    doc.setFont(undefined, 'bold');
+    doc.text('Marketing Campaign Report', 14, 18);
     
-    doc.setFontSize(12);
-    doc.text(`Period: ${format(dateRange.from, 'MMM d, yyyy')} - ${format(dateRange.to, 'MMM d, yyyy')}`, 20, 30);
+    doc.setFontSize(11);
+    doc.setFont(undefined, 'normal');
+    doc.text(`Period: ${format(dateRange.from, 'MMM d, yyyy')} - ${format(dateRange.to, 'MMM d, yyyy')}`, 14, 28);
+    doc.text(`Platform: ${selectedPlatform === 'all' ? 'All Platforms' : selectedPlatform}`, 14, 34);
     
+    // Summary Cards
+    let y = 52;
+    doc.setTextColor(0, 0, 0);
     doc.setFontSize(14);
-    doc.text('Summary', 20, 45);
-    doc.setFontSize(10);
-    doc.text(`Total Views: ${totals.views.toLocaleString()}`, 20, 55);
-    doc.text(`Total Engagement: ${totals.likes.toLocaleString()}`, 20, 60);
-    doc.text(`Total Spend: $${totals.spend.toLocaleString()}`, 20, 65);
-    doc.text(`Avg CTR: ${avgCtr}%`, 20, 70);
-
-    // Simple table
-    let y = 85;
-    doc.setFontSize(12);
-    doc.text('Daily Breakdown', 20, y);
+    doc.setFont(undefined, 'bold');
+    doc.text('Performance Summary', 14, y);
+    
     y += 10;
+    const cardWidth = 45;
+    const cardHeight = 22;
+    const gap = 2;
+    
+    // Total Views Card
+    doc.setFillColor(239, 246, 255);
+    doc.roundedRect(14, y, cardWidth, cardHeight, 3, 3, 'F');
+    doc.setFontSize(9);
+    doc.setTextColor(100, 100, 100);
+    doc.text('Total Views', 18, y + 6);
+    doc.setFontSize(16);
+    doc.setTextColor(0, 0, 0);
+    doc.setFont(undefined, 'bold');
+    doc.text(totals.views.toLocaleString(), 18, y + 14);
+    doc.setFontSize(7);
+    doc.setFont(undefined, 'normal');
+    doc.setTextColor(120, 120, 120);
+    doc.text('Video & Page views', 18, y + 19);
+    
+    // Engagement Card
+    doc.setFillColor(240, 253, 244);
+    doc.roundedRect(14 + cardWidth + gap, y, cardWidth, cardHeight, 3, 3, 'F');
+    doc.setFontSize(9);
+    doc.setTextColor(100, 100, 100);
+    doc.text('Engagement', 18 + cardWidth + gap, y + 6);
+    doc.setFontSize(16);
+    doc.setTextColor(0, 0, 0);
+    doc.setFont(undefined, 'bold');
+    doc.text(totals.likes.toLocaleString(), 18 + cardWidth + gap, y + 14);
+    doc.setFontSize(7);
+    doc.setFont(undefined, 'normal');
+    doc.setTextColor(120, 120, 120);
+    doc.text('Likes & Shares', 18 + cardWidth + gap, y + 19);
+    
+    // Avg CTR Card
+    doc.setFillColor(254, 249, 195);
+    doc.roundedRect(14 + (cardWidth + gap) * 2, y, cardWidth, cardHeight, 3, 3, 'F');
+    doc.setFontSize(9);
+    doc.setTextColor(100, 100, 100);
+    doc.text('Avg CTR', 18 + (cardWidth + gap) * 2, y + 6);
+    doc.setFontSize(16);
+    doc.setTextColor(0, 0, 0);
+    doc.setFont(undefined, 'bold');
+    doc.text(`${avgCtr}%`, 18 + (cardWidth + gap) * 2, y + 14);
+    doc.setFontSize(7);
+    doc.setFont(undefined, 'normal');
+    doc.setTextColor(120, 120, 120);
+    doc.text('Click Through Rate', 18 + (cardWidth + gap) * 2, y + 19);
+    
+    // Total Spend Card
+    doc.setFillColor(254, 242, 242);
+    doc.roundedRect(14 + (cardWidth + gap) * 3, y, cardWidth, cardHeight, 3, 3, 'F');
+    doc.setFontSize(9);
+    doc.setTextColor(100, 100, 100);
+    doc.text('Total Spend', 18 + (cardWidth + gap) * 3, y + 6);
+    doc.setFontSize(16);
+    doc.setTextColor(0, 0, 0);
+    doc.setFont(undefined, 'bold');
+    doc.text(`$${totals.spend.toLocaleString()}`, 18 + (cardWidth + gap) * 3, y + 14);
+    doc.setFontSize(7);
+    doc.setFont(undefined, 'normal');
+    doc.setTextColor(120, 120, 120);
+    doc.text('Budget utilized', 18 + (cardWidth + gap) * 3, y + 19);
+    
+    // Daily Breakdown Table
+    y += 35;
+    doc.setFontSize(14);
+    doc.setFont(undefined, 'bold');
+    doc.setTextColor(0, 0, 0);
+    doc.text('Daily Performance Breakdown', 14, y);
+    
+    y += 8;
+    
+    // Table Header
+    doc.setFillColor(248, 250, 252);
+    doc.rect(14, y - 4, 182, 8, 'F');
+    doc.setDrawColor(226, 232, 240);
+    doc.setLineWidth(0.5);
+    doc.rect(14, y - 4, 182, 8, 'S');
+    
+    doc.setFontSize(9);
+    doc.setFont(undefined, 'bold');
+    doc.setTextColor(0, 0, 0);
+    doc.text('Date', 16, y);
+    doc.text('Views', 50, y);
+    doc.text('Engagement', 75, y);
+    doc.text('Shares', 110, y);
+    doc.text('CTR %', 135, y);
+    doc.text('Spend ($)', 160, y);
+    
+    y += 8;
+    
+    // Table Rows
+    doc.setFont(undefined, 'normal');
+    doc.setFontSize(8);
     
     filteredData.forEach((row, index) => {
-       if (y > 270) { doc.addPage(); y = 20; }
-       doc.setFontSize(10);
-       doc.text(`${row.date}: ${row.views} views, $${row.spend} spend, ${row.ctr}% CTR`, 20, y);
-       y += 7;
+      if (y > 275) {
+        doc.addPage();
+        y = 20;
+        
+        // Repeat header on new page
+        doc.setFillColor(248, 250, 252);
+        doc.rect(14, y - 4, 182, 8, 'F');
+        doc.setDrawColor(226, 232, 240);
+        doc.rect(14, y - 4, 182, 8, 'S');
+        doc.setFontSize(9);
+        doc.setFont(undefined, 'bold');
+        doc.text('Date', 16, y);
+        doc.text('Views', 50, y);
+        doc.text('Engagement', 75, y);
+        doc.text('Shares', 110, y);
+        doc.text('CTR %', 135, y);
+        doc.text('Spend ($)', 160, y);
+        y += 8;
+        doc.setFont(undefined, 'normal');
+        doc.setFontSize(8);
+      }
+      
+      // Alternate row colors
+      if (index % 2 === 0) {
+        doc.setFillColor(249, 250, 251);
+        doc.rect(14, y - 4, 182, 7, 'F');
+      }
+      
+      doc.setDrawColor(226, 232, 240);
+      doc.line(14, y + 3, 196, y + 3);
+      
+      doc.text(format(parseISO(row.date), 'MMM d, yyyy'), 16, y);
+      doc.text(row.views.toLocaleString(), 50, y);
+      doc.text(row.likes.toLocaleString(), 75, y);
+      doc.text(row.shares.toLocaleString(), 110, y);
+      doc.text(row.ctr.toString(), 135, y);
+      doc.text(row.spend.toLocaleString(), 160, y);
+      
+      y += 7;
     });
+    
+    // Footer
+    const pageCount = doc.internal.getNumberOfPages();
+    for (let i = 1; i <= pageCount; i++) {
+      doc.setPage(i);
+      doc.setFontSize(8);
+      doc.setTextColor(148, 163, 184);
+      doc.setFont(undefined, 'normal');
+      doc.text(`Page ${i} of ${pageCount}`, 14, 287);
+      doc.text('Generated by Marketing Analytics System', 105, 287, { align: 'center' });
+    }
 
-    doc.save('marketing_report.pdf');
+    doc.save(`marketing_report_${format(dateRange.from, 'yyyy-MM-dd')}_to_${format(dateRange.to, 'yyyy-MM-dd')}.pdf`);
     toast.success('PDF Report exported');
   };
 
