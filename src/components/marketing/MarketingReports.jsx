@@ -112,7 +112,7 @@ export default function MarketingReports({ tasks = [], users = [], departments =
         return false;
       }
 
-      // Campaign filter
+      // Collateral filter
       if (selectedCampaign !== 'all' && task.campaign_name !== selectedCampaign) return false;
 
       // Type filter
@@ -133,8 +133,8 @@ export default function MarketingReports({ tasks = [], users = [], departments =
     });
   }, [tasks, dateRange, customStartDate, customEndDate, selectedCampaign, selectedType, selectedPlatform, selectedMember, selectedStatus]);
 
-  // Get unique campaigns
-  const campaigns = useMemo(() => {
+  // Get unique collateral
+  const collateral = useMemo(() => {
     return [...new Set(tasks.map(t => t.campaign_name).filter(Boolean))].sort();
   }, [tasks]);
 
@@ -335,12 +335,12 @@ export default function MarketingReports({ tasks = [], users = [], departments =
     return Object.values(platformStats);
   }, [filteredTasks]);
 
-  // Campaign Report Data - Track all workflow participants
+  // Collateral Report Data - Track all workflow participants
   const campaignData = useMemo(() => {
     const campaignStats = {};
 
     filteredTasks.forEach(task => {
-      const campaign = task.campaign_name || 'Unnamed Campaign';
+      const campaign = task.campaign_name || 'Unnamed Collateral';
       
       if (!campaignStats[campaign]) {
         campaignStats[campaign] = {
@@ -638,7 +638,7 @@ export default function MarketingReports({ tasks = [], users = [], departments =
     doc.setTextColor(79, 70, 229);
     doc.setFontSize(7.5);
     doc.setFont(undefined, 'bold');
-    doc.text('CAMPAIGN', 16, y);
+    doc.text('COLLATERAL', 16, y);
     doc.text('TYPE', 60, y);
     doc.text('EDITOR', 82, y);
     doc.text('REVIEWER', 110, y);
@@ -665,7 +665,7 @@ export default function MarketingReports({ tasks = [], users = [], departments =
         doc.setTextColor(79, 70, 229);
         doc.setFontSize(7.5);
         doc.setFont(undefined, 'bold');
-        doc.text('CAMPAIGN', 16, y);
+        doc.text('COLLATERAL', 16, y);
         doc.text('TYPE', 60, y);
         doc.text('EDITOR', 82, y);
         doc.text('REVIEWER', 110, y);
@@ -690,16 +690,16 @@ export default function MarketingReports({ tasks = [], users = [], departments =
       doc.setLineWidth(0.2);
       doc.line(14, y + 3.5, 196, y + 3.5);
       
-      const campaignName = (task.campaign_name || 'N/A').substring(0, 20);
+      const collateralName = (task.campaign_name || 'N/A').substring(0, 20);
       const taskType = (TYPE_LABELS[task.task_type] || task.task_type || 'N/A').substring(0, 10);
       const editor = (task.editorName || '-').substring(0, 15);
       const reviewer = (task.reviewerName || '-').substring(0, 15);
       const publisher = (task.publisherName || '-').substring(0, 15);
       const statusLabel = (STATUS_LABELS[task.status] || task.status || 'N/A').substring(0, 12);
       
-      // Campaign name (bold)
+      // Collateral name (bold)
       doc.setFont(undefined, 'bold');
-      doc.text(campaignName, 16, y);
+      doc.text(collateralName, 16, y);
       
       // Type with indicator
       doc.setFont(undefined, 'normal');
@@ -803,14 +803,14 @@ export default function MarketingReports({ tasks = [], users = [], departments =
             )}
 
             <div className="space-y-2">
-              <label className="text-sm font-medium text-slate-700">Campaign</label>
+              <label className="text-sm font-medium text-slate-700">Collateral</label>
               <Select value={selectedCampaign} onValueChange={setSelectedCampaign}>
                 <SelectTrigger className="bg-white">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All Campaigns</SelectItem>
-                  {campaigns.map(c => (
+                  <SelectItem value="all">All Collateral</SelectItem>
+                  {collateral.map(c => (
                     <SelectItem key={c} value={c}>{c}</SelectItem>
                   ))}
                 </SelectContent>
@@ -1094,7 +1094,7 @@ export default function MarketingReports({ tasks = [], users = [], departments =
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Campaign</TableHead>
+                    <TableHead>Collateral</TableHead>
                     <TableHead>Content Type</TableHead>
                     <TableHead>Current Stage</TableHead>
                     <TableHead>Days at Stage</TableHead>
@@ -1175,7 +1175,7 @@ export default function MarketingReports({ tasks = [], users = [], departments =
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Campaign Name</TableHead>
+                      <TableHead>Collateral Name</TableHead>
                       <TableHead>Type</TableHead>
                       <TableHead>Platforms</TableHead>
                       <TableHead>
@@ -1466,17 +1466,17 @@ export default function MarketingReports({ tasks = [], users = [], departments =
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <BarChart3 className="w-5 h-5 text-indigo-600" />
-                Campaign-Wise Marketing Report - Team Collaboration
+                Collateral-Wise Marketing Report - Team Collaboration
               </CardTitle>
               <p className="text-sm text-slate-500 mt-2">
-                Shows all team members involved in each campaign across the entire workflow
+                Shows all team members involved in each collateral across the entire workflow
               </p>
             </CardHeader>
             <CardContent>
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Campaign</TableHead>
+                    <TableHead>Collateral</TableHead>
                     <TableHead>Total Content</TableHead>
                     <TableHead>Completed</TableHead>
                     <TableHead>In Review</TableHead>

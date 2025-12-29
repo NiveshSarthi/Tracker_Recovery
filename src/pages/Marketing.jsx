@@ -327,7 +327,7 @@ export default function MarketingPage() {
                   <div className="relative flex-1 group">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 sm:h-5 sm:w-5 text-slate-400 group-hover:text-indigo-500 transition-colors" />
                     <Input 
-                      placeholder="Search campaigns..." 
+                      placeholder="Search collateral..." 
                       className="pl-9 sm:pl-10 h-10 sm:h-11 bg-white/90 backdrop-blur-sm border-slate-200 focus:border-indigo-400 focus:ring-2 focus:ring-indigo-200 rounded-lg sm:rounded-xl shadow-sm transition-all text-sm"
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
@@ -378,7 +378,7 @@ export default function MarketingPage() {
                     className="h-10 sm:h-11 px-4 sm:px-6 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white shadow-lg shadow-indigo-500/30 hover:shadow-xl hover:shadow-indigo-500/40 transition-all rounded-lg sm:rounded-xl font-semibold text-sm whitespace-nowrap"
                   >
                     <Plus className="w-4 h-4 sm:w-5 sm:h-5 sm:mr-2" />
-                    <span className="hidden sm:inline">Create Campaign</span>
+                    <span className="hidden sm:inline">Create Collateral</span>
                     <span className="sm:hidden">Create</span>
                   </Button>
                 </>
