@@ -906,80 +906,9 @@ export default function TeamTasksView() {
       <div className="flex flex-col sm:flex-row gap-3 p-5 bg-gradient-to-r from-emerald-50 to-teal-50 rounded-2xl border-2 border-emerald-200 shadow-lg">
         <div className="flex items-center gap-2 flex-1">
           <Download className="w-5 h-5 text-emerald-600" />
-          <span className="font-semibold text-emerald-900">Export Tasks to PDF</span>
+          <span className="font-semibold text-emerald-900">Export Current View to PDF</span>
+          <span className="text-xs text-emerald-600">({filteredTasks.length} tasks)</span>
         </div>
-        <Select 
-          value={exportMember} 
-          onValueChange={(v) => {
-            setExportMember(v);
-            // Auto-select department when member is selected
-            if (v !== 'all') {
-              const selectedUser = users.find(u => u.email === v);
-              if (selectedUser?.department_id) {
-                setExportDept(selectedUser.department_id);
-              }
-            } else {
-              // Reset to all departments when member is cleared
-              setExportDept('all');
-            }
-          }}
-        >
-          <SelectTrigger className="w-full sm:w-56 bg-white border-emerald-300">
-            <SelectValue placeholder="Member" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Members</SelectItem>
-            {users
-              .filter(u => u.active !== false && u.status !== 'inactive')
-              .map(u => (
-                <SelectItem key={u.email} value={u.email}>
-                  {u.full_name || u.email}
-                </SelectItem>
-              ))}
-          </SelectContent>
-        </Select>
-        <Select 
-          value={exportSprint} 
-          onValueChange={(v) => {
-            setExportSprint(v);
-            if (v !== 'all') {
-              setExportDept('all');
-            }
-          }}
-          disabled={exportMember !== 'all'}
-        >
-          <SelectTrigger className={cn(
-            "w-full sm:w-56 bg-white border-emerald-300",
-            exportMember !== 'all' && "opacity-60 cursor-not-allowed"
-          )}>
-            <SelectValue placeholder="Sprint" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Sprints</SelectItem>
-            <SelectItem value="no_sprint">No Sprint</SelectItem>
-            {sprints.map(s => (
-              <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Select 
-          value={exportDept} 
-          onValueChange={setExportDept}
-          disabled={exportMember !== 'all' || exportSprint !== 'all'}
-        >
-          <SelectTrigger className={cn(
-            "w-full sm:w-56 bg-white border-emerald-300",
-            (exportMember !== 'all' || exportSprint !== 'all') && "opacity-60 cursor-not-allowed"
-          )}>
-            <SelectValue placeholder="Department" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Departments</SelectItem>
-            {departments.map(d => (
-              <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
         <Button 
           onClick={handleExportPDF}
           className="bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white shadow-lg hover:shadow-xl transition-all"
