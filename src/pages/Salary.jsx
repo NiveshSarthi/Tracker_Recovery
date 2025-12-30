@@ -1117,7 +1117,8 @@ export default function SalaryPage() {
                 <TableRow>
                   <TableHead>Employee</TableHead>
                   <TableHead>Salary Type</TableHead>
-                  <TableHead>Rate</TableHead>
+                  <TableHead>Gross Salary</TableHead>
+                  <TableHead>CTC</TableHead>
                   <TableHead>Late Penalty</TableHead>
                   <TableHead>Overtime</TableHead>
                   <TableHead>Effective From</TableHead>
@@ -1128,13 +1129,13 @@ export default function SalaryPage() {
               <TableBody>
                 {policiesLoading ? (
                   <TableRow>
-                    <TableCell colSpan={8} className="text-center py-8 text-slate-500">
+                    <TableCell colSpan={9} className="text-center py-8 text-slate-500">
                       Loading...
                     </TableCell>
                   </TableRow>
                 ) : policies.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={8} className="text-center py-8 text-slate-500">
+                    <TableCell colSpan={9} className="text-center py-8 text-slate-500">
                       No salary policies found. Create one to get started.
                     </TableCell>
                   </TableRow>
@@ -1155,15 +1156,57 @@ export default function SalaryPage() {
                           </Badge>
                         </TableCell>
                         <TableCell>
-                          {policy.salary_type === 'fixed_monthly' && (() => {
+                          {(() => {
                             const gross = (policy.basic_salary || 0) + (policy.hra || 0) + 
                                         (policy.travelling_allowance || 0) + 
                                         (policy.children_education_allowance || 0) + 
                                         (policy.fixed_incentive || 0);
-                            return `₹${gross.toLocaleString()}/mo`;
+                            return (
+                              <div className="text-sm">
+                                <div className="font-semibold">₹{gross.toLocaleString()}/mo</div>
+                                {policy.salary_type === 'per_day' && policy.per_day_salary > 0 && (
+                                  <div className="text-xs text-slate-500">₹{policy.per_day_salary.toLocaleString()}/day</div>
+                                )}
+                                {policy.salary_type === 'per_hour' && policy.per_hour_salary > 0 && (
+                                  <div className="text-xs text-slate-500">₹{policy.per_hour_salary.toLocaleString()}/hr</div>
+                                )}
+                              </div>
+                            );
                           })()}
-                          {policy.salary_type === 'per_day' && `₹${(policy.per_day_salary || 0).toLocaleString()}/day`}
-                          {policy.salary_type === 'per_hour' && `₹${(policy.per_hour_salary || 0).toLocaleString()}/hr`}
+                        </TableCell>
+                        <TableCell>
+                          {(() => {
+                            const monthlyGross = (policy.basic_salary || 0) + (policy.hra || 0) + 
+                                               (policy.travelling_allowance || 0) + 
+                                               (policy.children_education_allowance || 0) + 
+                                               (policy.fixed_incentive || 0);
+
+                            const employerPF = policy.employer_pf_percentage > 0 
+                              ? Math.round(monthlyGross * policy.employer_pf_percentage / 100)
+                              : (policy.employer_pf_fixed || 0);
+                            
+                            const employerESI = policy.employer_esi_percentage > 0
+                              ? Math.round(monthlyGross * policy.employer_esi_percentage / 100)
+                              : (policy.employer_esi_fixed || 0);
+                            
+                            const exGratia = policy.ex_gratia_percentage > 0
+                              ? Math.round((policy.basic_salary || 0) * policy.ex_gratia_percentage / 100)
+                              : (policy.ex_gratia_fixed || 0);
+
+                            const totalEmployerContribution = employerPF + employerESI + 
+                                                             (policy.labour_welfare_employer || 0) + 
+                                                             exGratia + (policy.employer_incentive || 0);
+
+                            const monthlyCTC = monthlyGross + totalEmployerContribution;
+                            const annualCTC = monthlyCTC * 12;
+
+                            return (
+                              <div className="text-sm">
+                                <div className="font-semibold text-purple-600">₹{monthlyCTC.toLocaleString()}/mo</div>
+                                <div className="text-xs text-slate-500">₹{(annualCTC / 100000).toFixed(2)}L/yr</div>
+                              </div>
+                            );
+                          })()}
                         </TableCell>
                         <TableCell>
                           {policy.late_penalty_enabled ? (
