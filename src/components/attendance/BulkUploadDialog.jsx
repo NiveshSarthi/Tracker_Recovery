@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Upload, FileSpreadsheet, AlertCircle, CheckCircle, Loader2 } from 'lucide-react';
+import { Upload, FileSpreadsheet, AlertCircle, CheckCircle, Loader2, Download } from 'lucide-react';
 import { toast } from 'sonner';
 
 export default function BulkUploadDialog({ isOpen, onClose, selectedMonth }) {
@@ -67,6 +67,33 @@ export default function BulkUploadDialog({ isOpen, onClose, selectedMonth }) {
     uploadMutation.mutate({ file, month: uploadMonth });
   };
 
+  const handleDownloadTemplate = async () => {
+    try {
+      const response = await base44.functions.invoke('generateBulkAttendanceTemplate', { 
+        month: uploadMonth || selectedMonth 
+      });
+      
+      // Create blob from response
+      const blob = new Blob([response.data], { 
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' 
+      });
+      
+      // Create download link
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `attendance_template_${uploadMonth || selectedMonth}.xlsx`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(url);
+      
+      toast.success('Template downloaded successfully');
+    } catch (error) {
+      toast.error('Failed to download template: ' + error.message);
+    }
+  };
+
   const handleClose = () => {
     setFile(null);
     setUploadResult(null);
@@ -91,15 +118,29 @@ export default function BulkUploadDialog({ isOpen, onClose, selectedMonth }) {
               <div className="space-y-2 text-sm">
                 <p className="font-semibold">Upload Instructions:</p>
                 <ul className="list-disc list-inside space-y-1 ml-2">
-                  <li>Excel file with columns: Employee Name, then dates 1-31</li>
+                  <li>Download the template below with all employee names pre-filled</li>
+                  <li>Fill in attendance for each day (columns 1-31)</li>
                   <li><strong>P</strong> = Present, <strong>A</strong> = Absent, <strong>W</strong> = Week Off</li>
                   <li><strong>L</strong> = Late, <strong>H</strong> or <strong>HD</strong> = Half Day</li>
                   <li>Empty cells or "-" will be skipped</li>
-                  <li>Employee names must match exactly with system records</li>
+                  <li>Employee names must match exactly (do not modify names)</li>
                 </ul>
               </div>
             </AlertDescription>
           </Alert>
+
+          {/* Download Template Button */}
+          <div className="flex justify-center">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleDownloadTemplate}
+              className="border-indigo-300 text-indigo-700 hover:bg-indigo-50"
+            >
+              <Download className="w-4 h-4 mr-2" />
+              Download Template with All Members
+            </Button>
+          </div>
 
           {/* Month Selection */}
           <div>
