@@ -781,31 +781,27 @@ export default function SalaryPage() {
                           <div className="text-sm">
                             <div className="font-semibold">₹{(salary.base_earned_salary || 0).toLocaleString()}</div>
                             {(() => {
-                              // Get current policy for this employee
-                              const policy = allPolicies.find(p => p.user_email === salary.employee_email && p.is_active);
-                              
-                              if (policy) {
-                                const policyBasic = Math.round(policy.basic_salary || 0);
-                                const policyHra = Math.round(policy.hra || 0);
-                                const policyTa = Math.round(policy.travelling_allowance || 0);
-                                const policyCea = Math.round(policy.children_education_allowance || 0);
-                                const policyFi = Math.round(policy.fixed_incentive || 0);
-                                const total = policyBasic + policyHra + policyTa + policyCea + policyFi;
+                              // Salary record already has earned amounts, just display them
+                              const earnedBasic = Math.round(salary.basic_salary || 0);
+                              const earnedHra = Math.round(salary.hra || 0);
+                              const earnedTa = Math.round(salary.travelling_allowance || 0);
+                              const earnedCea = Math.round(salary.children_education_allowance || 0);
+                              const earnedFi = Math.round(salary.fixed_incentive || 0);
+                              const total = earnedBasic + earnedHra + earnedTa + earnedCea + earnedFi;
 
-                                if (total > 0) {
-                                  return (
-                                    <div className="text-xs text-slate-600 space-y-0.5 mt-1 border-t border-slate-200 pt-1">
-                                      <div className="font-medium text-slate-700">Breakdown:</div>
-                                      <div>Basic: ₹{policyBasic.toLocaleString()}</div>
-                                      <div>HRA: ₹{policyHra.toLocaleString()}</div>
-                                      <div>TA: ₹{policyTa.toLocaleString()}</div>
-                                      <div>CEA: ₹{policyCea.toLocaleString()}</div>
-                                      <div>FI: ₹{policyFi.toLocaleString()}</div>
-                                    </div>
-                                  );
-                                }
+                              if (total > 0) {
+                                return (
+                                  <div className="text-xs text-slate-600 space-y-0.5 mt-1 border-t border-slate-200 pt-1">
+                                    <div className="font-medium text-slate-700">Earned Breakdown:</div>
+                                    <div>Basic: ₹{earnedBasic.toLocaleString()}</div>
+                                    <div>HRA: ₹{earnedHra.toLocaleString()}</div>
+                                    <div>TA: ₹{earnedTa.toLocaleString()}</div>
+                                    <div>CEA: ₹{earnedCea.toLocaleString()}</div>
+                                    <div>FI: ₹{earnedFi.toLocaleString()}</div>
+                                    <div className="text-xs text-purple-600 mt-1">Total: ₹{total.toLocaleString()}</div>
+                                  </div>
+                                );
                               }
-                              
                               return salary.per_day_rate > 0 ? (
                                 <div className="text-xs text-slate-500 mt-1">@₹{salary.per_day_rate.toLocaleString()}/day</div>
                               ) : null;
