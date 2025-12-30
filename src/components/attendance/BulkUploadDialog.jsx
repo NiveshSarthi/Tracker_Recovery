@@ -38,14 +38,8 @@ export default function BulkUploadDialog({ isOpen, onClose, selectedMonth }) {
   const handleFileChange = (e) => {
     const selectedFile = e.target.files[0];
     if (selectedFile) {
-      const validTypes = [
-        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        'application/vnd.ms-excel',
-        'text/csv'
-      ];
-      
-      if (!validTypes.includes(selectedFile.type)) {
-        toast.error('Please upload a valid Excel file (.xlsx, .xls)');
+      if (selectedFile.type !== 'text/csv' && !selectedFile.name.endsWith('.csv')) {
+        toast.error('Please upload a valid CSV file (.csv)');
         return;
       }
       
@@ -73,18 +67,8 @@ export default function BulkUploadDialog({ isOpen, onClose, selectedMonth }) {
         month: uploadMonth || selectedMonth 
       });
       
-      // Decode base64 to binary
-      const byteCharacters = atob(response.data.excel_base64);
-      const byteNumbers = new Array(byteCharacters.length);
-      for (let i = 0; i < byteCharacters.length; i++) {
-        byteNumbers[i] = byteCharacters.charCodeAt(i);
-      }
-      const byteArray = new Uint8Array(byteNumbers);
-      
-      // Create blob from binary data
-      const blob = new Blob([byteArray], { 
-        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' 
-      });
+      // Create blob from CSV content
+      const blob = new Blob([response.data.csv_content], { type: 'text/csv' });
       
       // Create download link
       const url = window.URL.createObjectURL(blob);
@@ -126,12 +110,12 @@ export default function BulkUploadDialog({ isOpen, onClose, selectedMonth }) {
               <div className="space-y-2 text-sm">
                 <p className="font-semibold">Upload Instructions:</p>
                 <ul className="list-disc list-inside space-y-1 ml-2">
-                  <li>Download the template below with all employee names pre-filled</li>
-                  <li>Fill in attendance for each day (columns 1-31)</li>
+                  <li>Download the CSV template below with all employee names pre-filled</li>
+                  <li>Open in Excel/Google Sheets and fill attendance for each day (columns 1-31)</li>
                   <li><strong>P</strong> = Present, <strong>A</strong> = Absent, <strong>W</strong> = Week Off</li>
                   <li><strong>L</strong> = Late, <strong>H</strong> or <strong>HD</strong> = Half Day</li>
-                  <li>Empty cells or "-" will be skipped</li>
-                  <li>Employee names must match exactly (do not modify names)</li>
+                  <li>Empty cells will be skipped</li>
+                  <li>Save as CSV and upload</li>
                 </ul>
               </div>
             </AlertDescription>
@@ -165,12 +149,12 @@ export default function BulkUploadDialog({ isOpen, onClose, selectedMonth }) {
 
           {/* File Upload */}
           <div>
-            <Label htmlFor="file">Upload Excel File *</Label>
+            <Label htmlFor="file">Upload CSV File *</Label>
             <div className="mt-2">
               <Input
                 id="file"
                 type="file"
-                accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
+                accept=".csv,text/csv"
                 onChange={handleFileChange}
               />
               {file && (

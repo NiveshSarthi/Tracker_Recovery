@@ -1,5 +1,4 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.6';
-import * as XLSX from 'npm:xlsx@0.18.5';
 
 Deno.serve(async (req) => {
     try {
@@ -18,12 +17,27 @@ Deno.serve(async (req) => {
             return Response.json({ error: 'File and month are required.' }, { status: 400 });
         }
 
-        // Read file content
-        const arrayBuffer = await file.arrayBuffer();
-        const workbook = XLSX.read(arrayBuffer, { type: 'array' });
-        const sheetName = workbook.SheetNames[0];
-        const sheet = workbook.Sheets[sheetName];
-        const json = XLSX.utils.sheet_to_json(sheet);
+        // Read CSV file content
+        const text = await file.text();
+        const lines = text.split('\n').filter(line => line.trim());
+        
+        if (lines.length < 2) {
+            return Response.json({ error: 'CSV file is empty or invalid' }, { status: 400 });
+        }
+
+        // Parse CSV headers
+        const headers = lines[0].split(',').map(h => h.trim().replace(/"/g, ''));
+        
+        // Parse CSV data rows
+        const json = [];
+        for (let i = 1; i < lines.length; i++) {
+            const values = lines[i].split(',').map(v => v.trim().replace(/"/g, ''));
+            const row = {};
+            headers.forEach((header, index) => {
+                row[header] = values[index] || '';
+            });
+            json.push(row);
+        }
 
         // Fetch all users to map names to emails
         const users = await base44.asServiceRole.entities.User.list();
