@@ -341,6 +341,17 @@ export default function SalaryPolicyForm({ isOpen, onClose, policy, allUsers }) 
                 />
               </div>
             </div>
+            <p className="text-xs text-red-700 mt-2 font-semibold">
+              Total Deductions = PF: ₹{(
+                (Number(formData.employee_pf_percentage) > 0 ? (calculatedGross * Number(formData.employee_pf_percentage) / 100) : Number(formData.employee_pf_fixed)) || 0
+              ).toLocaleString()} + ESI: ₹{(
+                (Number(formData.employee_esi_percentage) > 0 ? (calculatedGross * Number(formData.employee_esi_percentage) / 100) : Number(formData.employee_esi_fixed)) || 0
+              ).toLocaleString()} + LWF: ₹{(Number(formData.labour_welfare_employee) || 0).toLocaleString()} = ₹{(
+                (Number(formData.employee_pf_percentage) > 0 ? (calculatedGross * Number(formData.employee_pf_percentage) / 100) : Number(formData.employee_pf_fixed)) +
+                (Number(formData.employee_esi_percentage) > 0 ? (calculatedGross * Number(formData.employee_esi_percentage) / 100) : Number(formData.employee_esi_fixed)) +
+                (Number(formData.labour_welfare_employee) || 0)
+              ).toLocaleString()}
+            </p>
           </div>
 
           {/* Employer Contributions Section */}
