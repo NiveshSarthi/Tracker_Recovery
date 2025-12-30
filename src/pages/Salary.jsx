@@ -230,6 +230,10 @@ export default function SalaryPage() {
       document.body.removeChild(a);
       window.URL.revokeObjectURL(url);
       toast.success('Salary slip downloaded');
+    },
+    onError: (error) => {
+      console.error('Salary slip generation error:', error);
+      toast.error('Failed to generate salary slip: ' + (error?.message || 'Unknown error'));
     }
   });
 
