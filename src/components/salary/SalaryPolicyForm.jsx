@@ -431,14 +431,14 @@ export default function SalaryPolicyForm({ isOpen, onClose, policy, allUsers }) 
             </div>
             <p className="text-xs text-blue-700 mt-2 font-semibold">
               Total Employer Contributions = PF: ₹{(
-                (Number(formData.employer_pf_percentage) > 0 ? (calculatedGross * Number(formData.employer_pf_percentage) / 100) : Number(formData.employer_pf_fixed)) || 0
+                Math.round(Number(formData.employer_pf_percentage) > 0 ? (calculatedGross * Number(formData.employer_pf_percentage) / 100) : Number(formData.employer_pf_fixed)) || 0
               ).toLocaleString()} + ESI: ₹{(
-                (Number(formData.employer_esi_percentage) > 0 ? (calculatedGross * Number(formData.employer_esi_percentage) / 100) : Number(formData.employer_esi_fixed)) || 0
+                Math.round(Number(formData.employer_esi_percentage) > 0 ? (calculatedGross * Number(formData.employer_esi_percentage) / 100) : Number(formData.employer_esi_fixed)) || 0
               ).toLocaleString()} + LWF: ₹{(Number(formData.labour_welfare_employer) || 0).toLocaleString()} + Ex-Gratia: ₹{(
                 Math.round(Number(formData.ex_gratia_percentage) > 0 ? (Number(formData.basic_salary) * Number(formData.ex_gratia_percentage) / 100) : Number(formData.ex_gratia_fixed)) || 0
               ).toLocaleString()} + Incentive: ₹{(Number(formData.employer_incentive) || 0).toLocaleString()} = ₹{(
-                (Number(formData.employer_pf_percentage) > 0 ? (calculatedGross * Number(formData.employer_pf_percentage) / 100) : Number(formData.employer_pf_fixed)) +
-                (Number(formData.employer_esi_percentage) > 0 ? (calculatedGross * Number(formData.employer_esi_percentage) / 100) : Number(formData.employer_esi_fixed)) +
+                Math.round(Number(formData.employer_pf_percentage) > 0 ? (calculatedGross * Number(formData.employer_pf_percentage) / 100) : Number(formData.employer_pf_fixed)) +
+                Math.round(Number(formData.employer_esi_percentage) > 0 ? (calculatedGross * Number(formData.employer_esi_percentage) / 100) : Number(formData.employer_esi_fixed)) +
                 (Number(formData.labour_welfare_employer) || 0) +
                 Math.round(Number(formData.ex_gratia_percentage) > 0 ? (Number(formData.basic_salary) * Number(formData.ex_gratia_percentage) / 100) : Number(formData.ex_gratia_fixed)) +
                 (Number(formData.employer_incentive) || 0)
@@ -458,8 +458,8 @@ export default function SalaryPolicyForm({ isOpen, onClose, policy, allUsers }) 
               <div className="flex justify-between">
                 <span className="text-slate-700">Employer Contributions:</span>
                 <span className="font-semibold">₹{(
-                  (Number(formData.employer_pf_percentage) > 0 ? (calculatedGross * Number(formData.employer_pf_percentage) / 100) : Number(formData.employer_pf_fixed)) +
-                  (Number(formData.employer_esi_percentage) > 0 ? (calculatedGross * Number(formData.employer_esi_percentage) / 100) : Number(formData.employer_esi_fixed)) +
+                  Math.round(Number(formData.employer_pf_percentage) > 0 ? (calculatedGross * Number(formData.employer_pf_percentage) / 100) : Number(formData.employer_pf_fixed)) +
+                  Math.round(Number(formData.employer_esi_percentage) > 0 ? (calculatedGross * Number(formData.employer_esi_percentage) / 100) : Number(formData.employer_esi_fixed)) +
                   (Number(formData.labour_welfare_employer) || 0) +
                   Math.round(Number(formData.ex_gratia_percentage) > 0 ? (Number(formData.basic_salary) * Number(formData.ex_gratia_percentage) / 100) : Number(formData.ex_gratia_fixed)) +
                   (Number(formData.employer_incentive) || 0)
@@ -470,8 +470,8 @@ export default function SalaryPolicyForm({ isOpen, onClose, policy, allUsers }) 
                 <span className="font-bold text-purple-900">Monthly CTC:</span>
                 <span className="font-bold text-purple-900">₹{(
                   calculatedGross +
-                  (Number(formData.employer_pf_percentage) > 0 ? (calculatedGross * Number(formData.employer_pf_percentage) / 100) : Number(formData.employer_pf_fixed)) +
-                  (Number(formData.employer_esi_percentage) > 0 ? (calculatedGross * Number(formData.employer_esi_percentage) / 100) : Number(formData.employer_esi_fixed)) +
+                  Math.round(Number(formData.employer_pf_percentage) > 0 ? (calculatedGross * Number(formData.employer_pf_percentage) / 100) : Number(formData.employer_pf_fixed)) +
+                  Math.round(Number(formData.employer_esi_percentage) > 0 ? (calculatedGross * Number(formData.employer_esi_percentage) / 100) : Number(formData.employer_esi_fixed)) +
                   (Number(formData.labour_welfare_employer) || 0) +
                   Math.round(Number(formData.ex_gratia_percentage) > 0 ? (Number(formData.basic_salary) * Number(formData.ex_gratia_percentage) / 100) : Number(formData.ex_gratia_fixed)) +
                   (Number(formData.employer_incentive) || 0)
@@ -481,8 +481,8 @@ export default function SalaryPolicyForm({ isOpen, onClose, policy, allUsers }) 
                 <span className="font-bold text-purple-900">Annual CTC:</span>
                 <span className="font-bold text-purple-900">₹{((
                   calculatedGross +
-                  (Number(formData.employer_pf_percentage) > 0 ? (calculatedGross * Number(formData.employer_pf_percentage) / 100) : Number(formData.employer_pf_fixed)) +
-                  (Number(formData.employer_esi_percentage) > 0 ? (calculatedGross * Number(formData.employer_esi_percentage) / 100) : Number(formData.employer_esi_fixed)) +
+                  Math.round(Number(formData.employer_pf_percentage) > 0 ? (calculatedGross * Number(formData.employer_pf_percentage) / 100) : Number(formData.employer_pf_fixed)) +
+                  Math.round(Number(formData.employer_esi_percentage) > 0 ? (calculatedGross * Number(formData.employer_esi_percentage) / 100) : Number(formData.employer_esi_fixed)) +
                   (Number(formData.labour_welfare_employer) || 0) +
                   Math.round(Number(formData.ex_gratia_percentage) > 0 ? (Number(formData.basic_salary) * Number(formData.ex_gratia_percentage) / 100) : Number(formData.ex_gratia_fixed)) +
                   (Number(formData.employer_incentive) || 0)
