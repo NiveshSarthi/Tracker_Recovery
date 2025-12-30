@@ -9,12 +9,12 @@ Deno.serve(async (req) => {
             return Response.json({ error: 'Forbidden: Admin access required' }, { status: 403 });
         }
 
-        const formData = await req.formData();
-        const file = formData.get('file');
-        const month = formData.get('month'); // YYYY-MM format
+        const body = await req.json();
+        const fileContent = body.fileContent;
+        const month = body.month;
 
-        if (!file) {
-            return Response.json({ error: 'CSV file is required' }, { status: 400 });
+        if (!fileContent) {
+            return Response.json({ error: 'CSV file content is required' }, { status: 400 });
         }
         
         if (!month) {
@@ -26,8 +26,8 @@ Deno.serve(async (req) => {
             return Response.json({ error: 'Invalid month format. Use YYYY-MM' }, { status: 400 });
         }
 
-        // Read CSV file content
-        const text = await file.text();
+        // Use the file content directly
+        const text = fileContent;
         const lines = text.split(/\r?\n/).filter(line => line.trim());
         
         if (lines.length < 2) {

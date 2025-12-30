@@ -17,11 +17,13 @@ export default function BulkUploadDialog({ isOpen, onClose, selectedMonth }) {
 
   const uploadMutation = useMutation({
     mutationFn: async ({ file, month }) => {
-      const formData = new FormData();
-      formData.append('file', file);
-      formData.append('month', month);
-
-      const response = await base44.functions.invoke('uploadBulkAttendance', formData);
+      // Read file as text
+      const fileText = await file.text();
+      
+      const response = await base44.functions.invoke('uploadBulkAttendance', {
+        fileContent: fileText,
+        month: month
+      });
       return response.data;
     },
     onSuccess: (data) => {
