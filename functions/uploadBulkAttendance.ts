@@ -127,6 +127,11 @@ Deno.serve(async (req) => {
                     date: attendanceDate
                 });
 
+                // Skip if entry already exists
+                if (existingAttendance.length > 0) {
+                    continue;
+                }
+
                 const attendanceData = {
                     user_email: employeeEmail,
                     user_name: userData.full_name,
@@ -141,11 +146,7 @@ Deno.serve(async (req) => {
                 };
 
                 try {
-                    if (existingAttendance.length > 0) {
-                        await base44.asServiceRole.entities.Attendance.update(existingAttendance[0].id, attendanceData);
-                    } else {
-                        await base44.asServiceRole.entities.Attendance.create(attendanceData);
-                    }
+                    await base44.asServiceRole.entities.Attendance.create(attendanceData);
                     successCount++;
                 } catch (error) {
                     processingResults.push({ 
