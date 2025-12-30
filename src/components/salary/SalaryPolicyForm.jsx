@@ -446,6 +446,51 @@ export default function SalaryPolicyForm({ isOpen, onClose, policy, allUsers }) 
             </p>
           </div>
 
+          {/* CTC Calculation */}
+          <div className="p-4 bg-purple-50 rounded-lg space-y-2 border-2 border-purple-200">
+            <h3 className="font-semibold text-purple-900">💼 Cost to Company (CTC)</h3>
+            
+            <div className="space-y-2 text-sm">
+              <div className="flex justify-between">
+                <span className="text-slate-700">Gross Salary (Monthly):</span>
+                <span className="font-semibold">₹{calculatedGross.toLocaleString()}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-700">Employer Contributions:</span>
+                <span className="font-semibold">₹{(
+                  (Number(formData.employer_pf_percentage) > 0 ? (calculatedGross * Number(formData.employer_pf_percentage) / 100) : Number(formData.employer_pf_fixed)) +
+                  (Number(formData.employer_esi_percentage) > 0 ? (calculatedGross * Number(formData.employer_esi_percentage) / 100) : Number(formData.employer_esi_fixed)) +
+                  (Number(formData.labour_welfare_employer) || 0) +
+                  (Number(formData.ex_gratia_percentage) > 0 ? (calculatedGross * Number(formData.ex_gratia_percentage) / 100) : Number(formData.ex_gratia_fixed)) +
+                  (Number(formData.employer_incentive) || 0)
+                ).toLocaleString()}</span>
+              </div>
+              <div className="border-t border-purple-300 pt-2 mt-2"></div>
+              <div className="flex justify-between text-base">
+                <span className="font-bold text-purple-900">Monthly CTC:</span>
+                <span className="font-bold text-purple-900">₹{(
+                  calculatedGross +
+                  (Number(formData.employer_pf_percentage) > 0 ? (calculatedGross * Number(formData.employer_pf_percentage) / 100) : Number(formData.employer_pf_fixed)) +
+                  (Number(formData.employer_esi_percentage) > 0 ? (calculatedGross * Number(formData.employer_esi_percentage) / 100) : Number(formData.employer_esi_fixed)) +
+                  (Number(formData.labour_welfare_employer) || 0) +
+                  (Number(formData.ex_gratia_percentage) > 0 ? (calculatedGross * Number(formData.ex_gratia_percentage) / 100) : Number(formData.ex_gratia_fixed)) +
+                  (Number(formData.employer_incentive) || 0)
+                ).toLocaleString()}</span>
+              </div>
+              <div className="flex justify-between text-lg">
+                <span className="font-bold text-purple-900">Annual CTC:</span>
+                <span className="font-bold text-purple-900">₹{((
+                  calculatedGross +
+                  (Number(formData.employer_pf_percentage) > 0 ? (calculatedGross * Number(formData.employer_pf_percentage) / 100) : Number(formData.employer_pf_fixed)) +
+                  (Number(formData.employer_esi_percentage) > 0 ? (calculatedGross * Number(formData.employer_esi_percentage) / 100) : Number(formData.employer_esi_fixed)) +
+                  (Number(formData.labour_welfare_employer) || 0) +
+                  (Number(formData.ex_gratia_percentage) > 0 ? (calculatedGross * Number(formData.ex_gratia_percentage) / 100) : Number(formData.ex_gratia_fixed)) +
+                  (Number(formData.employer_incentive) || 0)
+                ) * 12).toLocaleString()}</span>
+              </div>
+            </div>
+          </div>
+
           {/* Old Salary Fields for backwards compatibility */}
           {formData.salary_type === 'per_day' && (
             <div>
