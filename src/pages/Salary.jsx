@@ -780,26 +780,24 @@ export default function SalaryPage() {
                         <TableCell>
                           <div className="text-sm">
                             {(() => {
-                              // Get policy and calculate real-time earned amounts
+                              // Get policy for real-time calculation
                               const policy = allPolicies.find(p => p.user_email === salary.employee_email && p.is_active);
                               
                               if (!policy) {
                                 return (
-                                  <>
+                                  <div className="text-orange-600 text-xs">
+                                    <div>⚠️ No Policy</div>
                                     <div className="font-semibold">₹{(salary.base_earned_salary || 0).toLocaleString()}</div>
-                                    {salary.per_day_rate > 0 && (
-                                      <div className="text-xs text-slate-500 mt-1">@₹{salary.per_day_rate.toLocaleString()}/day</div>
-                                    )}
-                                  </>
+                                  </div>
                                 );
                               }
 
-                              // Calculate proration factor based on attendance
+                              // Calculate proration based on attendance
                               const totalWorkingDays = salary.total_working_days || 26;
                               const paidDays = salary.total_paid_days || salary.present_days || 0;
                               const prorationFactor = totalWorkingDays > 0 ? paidDays / totalWorkingDays : 1;
 
-                              // Calculate earned amounts from policy
+                              // Real-time calculation from policy
                               const policyBasic = policy.basic_salary || 0;
                               const policyHra = policy.hra || 0;
                               const policyTa = policy.travelling_allowance || 0;
@@ -818,7 +816,7 @@ export default function SalaryPage() {
                                   <div className="font-semibold">₹{total.toLocaleString()}</div>
                                   {total > 0 && (
                                     <div className="text-xs text-slate-600 space-y-0.5 mt-1 border-t border-slate-200 pt-1">
-                                      <div className="font-medium text-slate-700">Earned Breakdown:</div>
+                                      <div className="font-medium text-slate-700">Breakdown:</div>
                                       <div>Basic: ₹{earnedBasic.toLocaleString()}</div>
                                       <div>HRA: ₹{earnedHra.toLocaleString()}</div>
                                       <div>TA: ₹{earnedTa.toLocaleString()}</div>
@@ -854,7 +852,38 @@ export default function SalaryPage() {
                             {(salary.total_deductions || 0) === 0 && '-'}
                           </div>
                         </TableCell>
-                        <TableCell className="font-semibold">₹{(salary.net_salary || 0).toLocaleString()}</TableCell>
+                        <TableCell className="font-semibold">
+                          {(() => {
+                            // Real-time net salary calculation
+                            const policy = allPolicies.find(p => p.user_email === salary.employee_email && p.is_active);
+                            if (!policy) return `₹${(salary.net_salary || 0).toLocaleString()}`;
+
+                            const totalWorkingDays = salary.total_working_days || 26;
+                            const paidDays = salary.total_paid_days || salary.present_days || 0;
+                            const prorationFactor = totalWorkingDays > 0 ? paidDays / totalWorkingDays : 1;
+
+                            // Calculate base earned
+                            const earnedBase = Math.round(
+                              ((policy.basic_salary || 0) + (policy.hra || 0) + 
+                               (policy.travelling_allowance || 0) + (policy.children_education_allowance || 0) + 
+                               (policy.fixed_incentive || 0)) * prorationFactor
+                            );
+
+                            // Add adjustments
+                            const totalEarnings = earnedBase + (salary.incentive || 0) + (salary.bonus || 0) + 
+                                                 (salary.overtime_amount || 0) + (salary.reimbursement || 0) + 
+                                                 (salary.allowances || 0);
+
+                            // Calculate deductions
+                            const totalDeductions = (salary.employee_pf || 0) + (salary.employee_esi || 0) + 
+                                                   (salary.labour_welfare_employee || 0) + (salary.late_penalty || 0) + 
+                                                   (salary.absent_deduction || 0) + (salary.unpaid_leave_deduction || 0) + 
+                                                   (salary.advance_recovery || 0) + (salary.other_deductions || 0);
+
+                            const netSalary = totalEarnings - totalDeductions;
+                            return `₹${netSalary.toLocaleString()}`;
+                          })()}
+                        </TableCell>
                         <TableCell>
                           <div className="flex items-center gap-2">
                             {salary.locked ? (
