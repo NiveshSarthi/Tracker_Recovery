@@ -13,8 +13,17 @@ Deno.serve(async (req) => {
         const file = formData.get('file');
         const month = formData.get('month'); // YYYY-MM format
 
-        if (!file || !month) {
-            return Response.json({ error: 'File and month are required.' }, { status: 400 });
+        if (!file) {
+            return Response.json({ error: 'CSV file is required' }, { status: 400 });
+        }
+        
+        if (!month) {
+            return Response.json({ error: 'Month is required' }, { status: 400 });
+        }
+
+        // Validate month format
+        if (!/^\d{4}-\d{2}$/.test(month)) {
+            return Response.json({ error: 'Invalid month format. Use YYYY-MM' }, { status: 400 });
         }
 
         // Read CSV file content
@@ -50,6 +59,13 @@ Deno.serve(async (req) => {
         // Parse CSV headers
         const headers = parseCSVLine(lines[0]);
         
+        // Validate headers - must have "Employee Name" column
+        if (!headers.includes('Employee Name')) {
+            return Response.json({ 
+                error: 'Invalid CSV format. Missing "Employee Name" column. Please use the provided template.' 
+            }, { status: 400 });
+        }
+        
         // Parse CSV data rows
         const json = [];
         for (let i = 1; i < lines.length; i++) {
@@ -58,7 +74,15 @@ Deno.serve(async (req) => {
             headers.forEach((header, index) => {
                 row[header] = values[index] || '';
             });
-            json.push(row);
+            if (row['Employee Name']) { // Only add rows with employee names
+                json.push(row);
+            }
+        }
+
+        if (json.length === 0) {
+            return Response.json({ 
+                error: 'No valid employee data found in CSV. Please check the file and try again.' 
+            }, { status: 400 });
         }
 
         // Fetch all users to map names to emails
@@ -69,10 +93,11 @@ Deno.serve(async (req) => {
         const processingResults = [];
         let successCount = 0;
         let errorCount = 0;
+        let skippedCount = 0;
 
         for (const row of json) {
             const employeeName = row['Employee Name'];
-            if (!employeeName) continue;
+            if (!employeeName || !employeeName.trim()) continue;
 
             const employeeEmail = userEmailMap.get(employeeName?.toLowerCase()?.trim());
 
@@ -151,6 +176,7 @@ Deno.serve(async (req) => {
 
                 // Skip if entry already exists
                 if (existingAttendance.length > 0) {
+                    skippedCount++;
                     continue;
                 }
 
@@ -192,14 +218,17 @@ Deno.serve(async (req) => {
 
         return Response.json({ 
             success: true,
-            message: `Bulk upload complete. ${successCount} records processed successfully.`,
+            message: `Bulk upload complete. ${successCount} records created${skippedCount > 0 ? `, ${skippedCount} skipped (already exist)` : ''}.`,
             successCount,
+            skippedCount,
             errorCount,
             errors: processingResults.filter(r => !r.success)
         });
 
     } catch (error) {
         console.error('Bulk attendance upload failed:', error);
-        return Response.json({ error: error.message }, { status: 500 });
+        return Response.json({ 
+            error: `Upload failed: ${error.message}. Please check your CSV file format.` 
+        }, { status: 500 });
     }
 });
