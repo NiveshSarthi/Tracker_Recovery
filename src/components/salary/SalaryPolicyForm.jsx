@@ -435,12 +435,12 @@ export default function SalaryPolicyForm({ isOpen, onClose, policy, allUsers }) 
               ).toLocaleString()} + ESI: ₹{(
                 (Number(formData.employer_esi_percentage) > 0 ? (calculatedGross * Number(formData.employer_esi_percentage) / 100) : Number(formData.employer_esi_fixed)) || 0
               ).toLocaleString()} + LWF: ₹{(Number(formData.labour_welfare_employer) || 0).toLocaleString()} + Ex-Gratia: ₹{(
-                (Number(formData.ex_gratia_percentage) > 0 ? (calculatedGross * Number(formData.ex_gratia_percentage) / 100) : Number(formData.ex_gratia_fixed)) || 0
+                (Number(formData.ex_gratia_percentage) > 0 ? (Number(formData.basic_salary) * Number(formData.ex_gratia_percentage) / 100) : Number(formData.ex_gratia_fixed)) || 0
               ).toLocaleString()} + Incentive: ₹{(Number(formData.employer_incentive) || 0).toLocaleString()} = ₹{(
                 (Number(formData.employer_pf_percentage) > 0 ? (calculatedGross * Number(formData.employer_pf_percentage) / 100) : Number(formData.employer_pf_fixed)) +
                 (Number(formData.employer_esi_percentage) > 0 ? (calculatedGross * Number(formData.employer_esi_percentage) / 100) : Number(formData.employer_esi_fixed)) +
                 (Number(formData.labour_welfare_employer) || 0) +
-                (Number(formData.ex_gratia_percentage) > 0 ? (calculatedGross * Number(formData.ex_gratia_percentage) / 100) : Number(formData.ex_gratia_fixed)) +
+                (Number(formData.ex_gratia_percentage) > 0 ? (Number(formData.basic_salary) * Number(formData.ex_gratia_percentage) / 100) : Number(formData.ex_gratia_fixed)) +
                 (Number(formData.employer_incentive) || 0)
               ).toLocaleString()}
             </p>
@@ -461,7 +461,7 @@ export default function SalaryPolicyForm({ isOpen, onClose, policy, allUsers }) 
                   (Number(formData.employer_pf_percentage) > 0 ? (calculatedGross * Number(formData.employer_pf_percentage) / 100) : Number(formData.employer_pf_fixed)) +
                   (Number(formData.employer_esi_percentage) > 0 ? (calculatedGross * Number(formData.employer_esi_percentage) / 100) : Number(formData.employer_esi_fixed)) +
                   (Number(formData.labour_welfare_employer) || 0) +
-                  (Number(formData.ex_gratia_percentage) > 0 ? (calculatedGross * Number(formData.ex_gratia_percentage) / 100) : Number(formData.ex_gratia_fixed)) +
+                  (Number(formData.ex_gratia_percentage) > 0 ? (Number(formData.basic_salary) * Number(formData.ex_gratia_percentage) / 100) : Number(formData.ex_gratia_fixed)) +
                   (Number(formData.employer_incentive) || 0)
                 ).toLocaleString()}</span>
               </div>
@@ -473,7 +473,7 @@ export default function SalaryPolicyForm({ isOpen, onClose, policy, allUsers }) 
                   (Number(formData.employer_pf_percentage) > 0 ? (calculatedGross * Number(formData.employer_pf_percentage) / 100) : Number(formData.employer_pf_fixed)) +
                   (Number(formData.employer_esi_percentage) > 0 ? (calculatedGross * Number(formData.employer_esi_percentage) / 100) : Number(formData.employer_esi_fixed)) +
                   (Number(formData.labour_welfare_employer) || 0) +
-                  (Number(formData.ex_gratia_percentage) > 0 ? (calculatedGross * Number(formData.ex_gratia_percentage) / 100) : Number(formData.ex_gratia_fixed)) +
+                  (Number(formData.ex_gratia_percentage) > 0 ? (Number(formData.basic_salary) * Number(formData.ex_gratia_percentage) / 100) : Number(formData.ex_gratia_fixed)) +
                   (Number(formData.employer_incentive) || 0)
                 ).toLocaleString()}</span>
               </div>
@@ -484,7 +484,7 @@ export default function SalaryPolicyForm({ isOpen, onClose, policy, allUsers }) 
                   (Number(formData.employer_pf_percentage) > 0 ? (calculatedGross * Number(formData.employer_pf_percentage) / 100) : Number(formData.employer_pf_fixed)) +
                   (Number(formData.employer_esi_percentage) > 0 ? (calculatedGross * Number(formData.employer_esi_percentage) / 100) : Number(formData.employer_esi_fixed)) +
                   (Number(formData.labour_welfare_employer) || 0) +
-                  (Number(formData.ex_gratia_percentage) > 0 ? (calculatedGross * Number(formData.ex_gratia_percentage) / 100) : Number(formData.ex_gratia_fixed)) +
+                  (Number(formData.ex_gratia_percentage) > 0 ? (Number(formData.basic_salary) * Number(formData.ex_gratia_percentage) / 100) : Number(formData.ex_gratia_fixed)) +
                   (Number(formData.employer_incentive) || 0)
                 ) * 12).toLocaleString()}</span>
               </div>
