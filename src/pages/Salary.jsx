@@ -65,6 +65,13 @@ export default function SalaryPage() {
 
   const queryClient = useQueryClient();
 
+  const [isHRMember, setIsHRMember] = React.useState(false);
+  const { data: departments = [] } = useQuery({
+    queryKey: ['departments'],
+    queryFn: () => base44.entities.Department.list(),
+    enabled: !!user,
+  });
+
   React.useEffect(() => {
     const fetchUser = async () => {
       const userData = await base44.auth.me();
@@ -72,6 +79,13 @@ export default function SalaryPage() {
     };
     fetchUser();
   }, []);
+
+  React.useEffect(() => {
+    if (user && departments.length > 0) {
+      const hrDept = departments.find(d => d.name?.toLowerCase().includes('hr'));
+      setIsHRMember(user.role === 'admin' || (user.department_id && hrDept && user.department_id === hrDept.id));
+    }
+  }, [user, departments]);
 
   // Auto-sync and calculate on mount and month change
   React.useEffect(() => {
@@ -133,8 +147,8 @@ export default function SalaryPage() {
     enabled: activeTab === 'reports'
   });
 
-  const { data: departments = [] } = useQuery({
-    queryKey: ['departments'],
+  const { data: reportDepartments = [] } = useQuery({
+    queryKey: ['report-departments'],
     queryFn: () => base44.entities.Department.list('name'),
     enabled: activeTab === 'reports'
   });
@@ -442,6 +456,16 @@ export default function SalaryPage() {
   }, {});
 
   const deductionSalaries = reportSalaries.filter(s => (s.total_deductions || 0) > 0);
+
+  if (!isHRMember) {
+    return (
+      <div className="flex flex-col items-center justify-center h-[80vh] text-center p-8">
+        <Lock className="w-12 h-12 text-red-500 mb-4" />
+        <h1 className="text-2xl font-bold text-slate-900 mb-2">Access Restricted</h1>
+        <p className="text-slate-500">Only admin and HR department members can access salary management.</p>
+      </div>
+    );
+  }
 
   return (
     <div className="p-3 sm:p-4 md:p-6 lg:p-8 space-y-4 sm:space-y-6 overflow-x-hidden w-full">
