@@ -208,8 +208,8 @@ export default function SalaryPolicyForm({ isOpen, onClose, policy, allUsers }) 
               <SelectTrigger>
                 <SelectValue placeholder="Select employee" />
               </SelectTrigger>
-              <SelectContent>
-                {allUsers.map(user => (
+              <SelectContent className="max-h-[300px]">
+                {allUsers?.map(user => (
                   <SelectItem key={user.email} value={user.email}>
                     {user.full_name} ({user.email})
                   </SelectItem>
