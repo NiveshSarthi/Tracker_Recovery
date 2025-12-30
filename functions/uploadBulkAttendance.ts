@@ -1,0 +1,168 @@
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.6';
+import * as XLSX from 'npm:xlsx@0.18.5';
+
+Deno.serve(async (req) => {
+    try {
+        const base44 = createClientFromRequest(req);
+        const user = await base44.auth.me();
+
+        if (!user || user.role !== 'admin') {
+            return Response.json({ error: 'Forbidden: Admin access required' }, { status: 403 });
+        }
+
+        const formData = await req.formData();
+        const file = formData.get('file');
+        const month = formData.get('month'); // YYYY-MM format
+
+        if (!file || !month) {
+            return Response.json({ error: 'File and month are required.' }, { status: 400 });
+        }
+
+        // Read file content
+        const arrayBuffer = await file.arrayBuffer();
+        const workbook = XLSX.read(arrayBuffer, { type: 'array' });
+        const sheetName = workbook.SheetNames[0];
+        const sheet = workbook.Sheets[sheetName];
+        const json = XLSX.utils.sheet_to_json(sheet);
+
+        // Fetch all users to map names to emails
+        const users = await base44.asServiceRole.entities.User.list();
+        const userEmailMap = new Map(users.map(u => [u.full_name?.toLowerCase()?.trim(), u.email]));
+        const userDataMap = new Map(users.map(u => [u.email, u]));
+
+        const processingResults = [];
+        let successCount = 0;
+        let errorCount = 0;
+
+        for (const row of json) {
+            const employeeName = row['Employee Name'];
+            if (!employeeName) continue;
+
+            const employeeEmail = userEmailMap.get(employeeName?.toLowerCase()?.trim());
+
+            if (!employeeEmail) {
+                processingResults.push({ 
+                    success: false, 
+                    employeeName, 
+                    error: 'Employee not found in system' 
+                });
+                errorCount++;
+                continue;
+            }
+
+            const userData = userDataMap.get(employeeEmail);
+
+            // Process each day (columns 1-31)
+            for (let day = 1; day <= 31; day++) {
+                const attendanceChar = row[String(day)];
+                if (!attendanceChar || String(attendanceChar).trim() === '' || String(attendanceChar).trim() === '-') {
+                    continue;
+                }
+
+                let status = 'present';
+                let isLate = false;
+                let notes = '';
+
+                switch (String(attendanceChar).toUpperCase().trim()) {
+                    case 'P':
+                        status = 'present';
+                        break;
+                    case 'A':
+                        status = 'absent';
+                        break;
+                    case 'W':
+                        status = 'weekoff';
+                        break;
+                    case 'L':
+                        status = 'present';
+                        isLate = true;
+                        notes = 'Late (bulk upload)';
+                        break;
+                    case 'H':
+                    case 'HD':
+                        status = 'half_day';
+                        notes = 'Half day (bulk upload)';
+                        break;
+                    default:
+                        processingResults.push({ 
+                            success: false, 
+                            employeeName, 
+                            date: `${month}-${day}`, 
+                            error: `Invalid code: ${attendanceChar}` 
+                        });
+                        errorCount++;
+                        continue;
+                }
+
+                // Construct full date
+                const attendanceDate = `${month}-${String(day).padStart(2, '0')}`;
+                
+                // Validate date exists in the month
+                try {
+                    const testDate = new Date(attendanceDate);
+                    if (isNaN(testDate.getTime()) || testDate.getMonth() + 1 !== parseInt(month.split('-')[1])) {
+                        continue; // Skip invalid dates like Feb 30
+                    }
+                } catch {
+                    continue;
+                }
+
+                // Check if attendance already exists
+                const existingAttendance = await base44.asServiceRole.entities.Attendance.filter({
+                    user_email: employeeEmail,
+                    date: attendanceDate
+                });
+
+                const attendanceData = {
+                    user_email: employeeEmail,
+                    user_name: userData.full_name,
+                    department_id: userData.department_id,
+                    role_id: userData.role_id,
+                    date: attendanceDate,
+                    status: status,
+                    source: 'bulk_upload',
+                    marked_by: user.email,
+                    is_late: isLate,
+                    notes: notes || null,
+                };
+
+                try {
+                    if (existingAttendance.length > 0) {
+                        await base44.asServiceRole.entities.Attendance.update(existingAttendance[0].id, attendanceData);
+                    } else {
+                        await base44.asServiceRole.entities.Attendance.create(attendanceData);
+                    }
+                    successCount++;
+                } catch (error) {
+                    processingResults.push({ 
+                        success: false, 
+                        employeeName, 
+                        date: attendanceDate, 
+                        error: error.message 
+                    });
+                    errorCount++;
+                }
+            }
+        }
+
+        // Trigger salary recalculation for the month
+        try {
+            await base44.functions.invoke('syncWorkDayLedger', { month: month });
+            await base44.functions.invoke('calculateMonthlySalary', { month: month });
+        } catch (error) {
+            console.error('Salary calculation error:', error);
+        }
+
+        return Response.json({ 
+            success: true,
+            message: `Bulk upload complete. ${successCount} records processed successfully.`,
+            successCount,
+            errorCount,
+            errors: processingResults.filter(r => !r.success)
+        });
+
+    } catch (error) {
+        console.error('Bulk attendance upload failed:', error);
+        return Response.json({ error: error.message }, { status: 500 });
+    }
+});

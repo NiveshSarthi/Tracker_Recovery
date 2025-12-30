@@ -21,7 +21,8 @@ import {
   BarChart3,
   FileText,
   Settings,
-  DollarSign
+  DollarSign,
+  Upload
 } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import { Link } from 'react-router-dom';
@@ -43,6 +44,7 @@ import TeamAttendanceView from '@/components/attendance/TeamAttendanceView';
 import AIAttendanceInsights from '@/components/attendance/AIAttendanceInsights';
 import SalaryCalculationReport from '@/components/attendance/SalaryCalculationReport';
 import EnhancedSalaryReport from '@/components/attendance/EnhancedSalaryReport';
+import BulkUploadDialog from '@/components/attendance/BulkUploadDialog';
 
 const statusConfig = {
   present: { label: 'Present', color: 'bg-green-100 text-green-700 border-green-200' },
@@ -63,6 +65,7 @@ export default function AttendancePage() {
   const [viewMode, setViewMode] = useState('calendar');
   const [salaryReportOpen, setSalaryReportOpen] = useState(false);
   const [enhancedSalaryOpen, setEnhancedSalaryOpen] = useState(false);
+  const [bulkUploadOpen, setBulkUploadOpen] = useState(false);
   const queryClient = useQueryClient();
 
   useEffect(() => {
@@ -615,6 +618,10 @@ export default function AttendancePage() {
             <div className="flex flex-wrap items-center gap-3">
               {isAdmin && (
                 <>
+                  <Button variant="outline" onClick={() => setBulkUploadOpen(true)} className="bg-amber-500/20 backdrop-blur-lg border-amber-300/50 text-white hover:bg-amber-500/30">
+                    <Upload className="w-4 h-4 mr-2" />
+                    Bulk Upload
+                  </Button>
                   <Button variant="outline" onClick={handleExportCSV} className="bg-white/20 backdrop-blur-lg border-white/30 text-white hover:bg-white/30">
                     <Download className="w-4 h-4 mr-2" />
                     CSV
@@ -835,6 +842,13 @@ export default function AttendancePage() {
         onClose={() => setEnhancedSalaryOpen(false)}
         selectedMonth={selectedMonth}
         allUsers={allUsers}
+      />
+
+      {/* Bulk Upload Dialog */}
+      <BulkUploadDialog
+        isOpen={bulkUploadOpen}
+        onClose={() => setBulkUploadOpen(false)}
+        selectedMonth={format(selectedMonth, 'yyyy-MM')}
       />
     </div>
   );
