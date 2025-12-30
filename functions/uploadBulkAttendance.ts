@@ -19,19 +19,41 @@ Deno.serve(async (req) => {
 
         // Read CSV file content
         const text = await file.text();
-        const lines = text.split('\n').filter(line => line.trim());
+        const lines = text.split(/\r?\n/).filter(line => line.trim());
         
         if (lines.length < 2) {
-            return Response.json({ error: 'CSV file is empty or invalid' }, { status: 400 });
+            return Response.json({ error: 'CSV file is empty or invalid. Please download the template and try again.' }, { status: 400 });
+        }
+
+        // Parse CSV properly handling quoted fields
+        function parseCSVLine(line) {
+            const result = [];
+            let current = '';
+            let inQuotes = false;
+            
+            for (let i = 0; i < line.length; i++) {
+                const char = line[i];
+                
+                if (char === '"') {
+                    inQuotes = !inQuotes;
+                } else if (char === ',' && !inQuotes) {
+                    result.push(current.trim());
+                    current = '';
+                } else {
+                    current += char;
+                }
+            }
+            result.push(current.trim());
+            return result;
         }
 
         // Parse CSV headers
-        const headers = lines[0].split(',').map(h => h.trim().replace(/"/g, ''));
+        const headers = parseCSVLine(lines[0]);
         
         // Parse CSV data rows
         const json = [];
         for (let i = 1; i < lines.length; i++) {
-            const values = lines[i].split(',').map(v => v.trim().replace(/"/g, ''));
+            const values = parseCSVLine(lines[i]);
             const row = {};
             headers.forEach((header, index) => {
                 row[header] = values[index] || '';
