@@ -699,6 +699,7 @@ export default function SalaryPage() {
                   <TableHead>Adjustments</TableHead>
                   <TableHead>Deductions</TableHead>
                   <TableHead>Net Salary</TableHead>
+                  <TableHead>CTC</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Actions</TableHead>
                 </TableRow>
@@ -882,6 +883,46 @@ export default function SalaryPage() {
 
                             const netSalary = totalEarnings - totalDeductions;
                             return `₹${netSalary.toLocaleString()}`;
+                          })()}
+                        </TableCell>
+                        <TableCell>
+                          {(() => {
+                            const policy = allPolicies.find(p => p.user_email === salary.employee_email && p.is_active);
+                            if (!policy) {
+                              return <span className="text-orange-600 text-xs">No Policy</span>;
+                            }
+
+                            // Calculate monthly gross from policy
+                            const monthlyGross = (policy.basic_salary || 0) + (policy.hra || 0) + 
+                                                 (policy.travelling_allowance || 0) + (policy.children_education_allowance || 0) + 
+                                                 (policy.fixed_incentive || 0);
+
+                            // Calculate employer contributions
+                            const employerPF = policy.employer_pf_percentage > 0 
+                              ? Math.round(monthlyGross * policy.employer_pf_percentage / 100)
+                              : (policy.employer_pf_fixed || 0);
+                            
+                            const employerESI = policy.employer_esi_percentage > 0
+                              ? Math.round(monthlyGross * policy.employer_esi_percentage / 100)
+                              : (policy.employer_esi_fixed || 0);
+                            
+                            const exGratia = policy.ex_gratia_percentage > 0
+                              ? Math.round((policy.basic_salary || 0) * policy.ex_gratia_percentage / 100)
+                              : (policy.ex_gratia_fixed || 0);
+
+                            const totalEmployerContribution = employerPF + employerESI + 
+                                                             (policy.labour_welfare_employer || 0) + 
+                                                             exGratia + (policy.employer_incentive || 0);
+
+                            const monthlyCTC = monthlyGross + totalEmployerContribution;
+                            const annualCTC = monthlyCTC * 12;
+
+                            return (
+                              <div className="text-sm">
+                                <div className="font-semibold text-purple-600">₹{monthlyCTC.toLocaleString()}/mo</div>
+                                <div className="text-xs text-slate-500">₹{(annualCTC / 100000).toFixed(2)}L/yr</div>
+                              </div>
+                            );
                           })()}
                         </TableCell>
                         <TableCell>
