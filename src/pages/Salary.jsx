@@ -842,15 +842,62 @@ export default function SalaryPage() {
                         </TableCell>
                         <TableCell>
                           <div className="text-xs space-y-1">
-                            {salary.employee_pf > 0 && <div className="text-red-600">-₹{salary.employee_pf.toLocaleString()} (PF)</div>}
-                            {salary.employee_esi > 0 && <div className="text-red-600">-₹{salary.employee_esi.toLocaleString()} (ESI)</div>}
-                            {salary.labour_welfare_employee > 0 && <div className="text-red-600">-₹{salary.labour_welfare_employee.toLocaleString()} (LWF)</div>}
-                            {salary.late_penalty > 0 && <div className="text-red-600">-₹{salary.late_penalty.toLocaleString()} (Late)</div>}
-                            {salary.absent_deduction > 0 && <div className="text-red-600">-₹{salary.absent_deduction.toLocaleString()} (Abs)</div>}
-                            {salary.unpaid_leave_deduction > 0 && <div className="text-red-600">-₹{salary.unpaid_leave_deduction.toLocaleString()} (UL)</div>}
-                            {salary.advance_recovery > 0 && <div className="text-orange-600 font-semibold">-₹{salary.advance_recovery.toLocaleString()} (Adv)</div>}
-                            {salary.other_deductions > 0 && <div className="text-red-600">-₹{salary.other_deductions.toLocaleString()} (Other)</div>}
-                            {(salary.total_deductions || 0) === 0 && '-'}
+                            {(() => {
+                              const policy = allPolicies.find(p => p.user_email === salary.employee_email && p.is_active);
+                              
+                              if (!policy) {
+                                // Fallback to stored values if no policy
+                                return (
+                                  <>
+                                    {salary.employee_pf > 0 && <div className="text-red-600">-₹{salary.employee_pf.toLocaleString()} (PF)</div>}
+                                    {salary.employee_esi > 0 && <div className="text-red-600">-₹{salary.employee_esi.toLocaleString()} (ESI)</div>}
+                                    {salary.labour_welfare_employee > 0 && <div className="text-red-600">-₹{salary.labour_welfare_employee.toLocaleString()} (LWF)</div>}
+                                    {salary.late_penalty > 0 && <div className="text-red-600">-₹{salary.late_penalty.toLocaleString()} (Late)</div>}
+                                    {salary.absent_deduction > 0 && <div className="text-red-600">-₹{salary.absent_deduction.toLocaleString()} (Abs)</div>}
+                                    {salary.unpaid_leave_deduction > 0 && <div className="text-red-600">-₹{salary.unpaid_leave_deduction.toLocaleString()} (UL)</div>}
+                                    {salary.advance_recovery > 0 && <div className="text-orange-600 font-semibold">-₹{salary.advance_recovery.toLocaleString()} (Adv)</div>}
+                                    {salary.other_deductions > 0 && <div className="text-red-600">-₹{salary.other_deductions.toLocaleString()} (Other)</div>}
+                                  </>
+                                );
+                              }
+
+                              // Calculate real-time deductions from policy
+                              const totalWorkingDays = salary.total_working_days || 26;
+                              const paidDays = salary.total_paid_days || salary.present_days || 0;
+                              const prorationFactor = totalWorkingDays > 0 ? paidDays / totalWorkingDays : 1;
+
+                              const earnedGross = Math.round(
+                                ((policy.basic_salary || 0) + (policy.hra || 0) + 
+                                 (policy.travelling_allowance || 0) + (policy.children_education_allowance || 0) + 
+                                 (policy.fixed_incentive || 0)) * prorationFactor
+                              );
+
+                              const employeePF = policy.employee_pf_percentage > 0
+                                ? Math.round(earnedGross * policy.employee_pf_percentage / 100)
+                                : (policy.employee_pf_fixed || 0);
+
+                              const employeeESI = policy.employee_esi_percentage > 0
+                                ? Math.round(earnedGross * policy.employee_esi_percentage / 100)
+                                : (policy.employee_esi_fixed || 0);
+
+                              const labourWelfareEmployee = policy.labour_welfare_employee || 0;
+
+                              return (
+                                <>
+                                  {employeePF > 0 && <div className="text-red-600">-₹{employeePF.toLocaleString()} (PF)</div>}
+                                  {employeeESI > 0 && <div className="text-red-600">-₹{employeeESI.toLocaleString()} (ESI)</div>}
+                                  {labourWelfareEmployee > 0 && <div className="text-red-600">-₹{labourWelfareEmployee.toLocaleString()} (LWF)</div>}
+                                  {salary.late_penalty > 0 && <div className="text-red-600">-₹{salary.late_penalty.toLocaleString()} (Late)</div>}
+                                  {salary.absent_deduction > 0 && <div className="text-red-600">-₹{salary.absent_deduction.toLocaleString()} (Abs)</div>}
+                                  {salary.unpaid_leave_deduction > 0 && <div className="text-red-600">-₹{salary.unpaid_leave_deduction.toLocaleString()} (UL)</div>}
+                                  {salary.advance_recovery > 0 && <div className="text-orange-600 font-semibold">-₹{salary.advance_recovery.toLocaleString()} (Adv)</div>}
+                                  {salary.other_deductions > 0 && <div className="text-red-600">-₹{salary.other_deductions.toLocaleString()} (Other)</div>}
+                                  {employeePF === 0 && employeeESI === 0 && labourWelfareEmployee === 0 && 
+                                   !salary.late_penalty && !salary.absent_deduction && !salary.unpaid_leave_deduction && 
+                                   !salary.advance_recovery && !salary.other_deductions && '-'}
+                                </>
+                              );
+                            })()}
                           </div>
                         </TableCell>
                         <TableCell className="font-semibold">
@@ -875,11 +922,22 @@ export default function SalaryPage() {
                                                  (salary.overtime_amount || 0) + (salary.reimbursement || 0) + 
                                                  (salary.allowances || 0);
 
-                            // Calculate deductions
-                            const totalDeductions = (salary.employee_pf || 0) + (salary.employee_esi || 0) + 
-                                                   (salary.labour_welfare_employee || 0) + (salary.late_penalty || 0) + 
-                                                   (salary.absent_deduction || 0) + (salary.unpaid_leave_deduction || 0) + 
-                                                   (salary.advance_recovery || 0) + (salary.other_deductions || 0);
+                            // Calculate real-time statutory deductions from policy
+                            const employeePF = policy.employee_pf_percentage > 0
+                              ? Math.round(earnedBase * policy.employee_pf_percentage / 100)
+                              : (policy.employee_pf_fixed || 0);
+
+                            const employeeESI = policy.employee_esi_percentage > 0
+                              ? Math.round(earnedBase * policy.employee_esi_percentage / 100)
+                              : (policy.employee_esi_fixed || 0);
+
+                            const labourWelfareEmployee = policy.labour_welfare_employee || 0;
+
+                            // Calculate total deductions
+                            const totalDeductions = employeePF + employeeESI + labourWelfareEmployee +
+                                                   (salary.late_penalty || 0) + (salary.absent_deduction || 0) + 
+                                                   (salary.unpaid_leave_deduction || 0) + (salary.advance_recovery || 0) + 
+                                                   (salary.other_deductions || 0);
 
                             const netSalary = totalEarnings - totalDeductions;
                             return `₹${netSalary.toLocaleString()}`;
