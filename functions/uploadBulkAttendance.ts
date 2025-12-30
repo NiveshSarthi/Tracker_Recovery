@@ -95,6 +95,9 @@ Deno.serve(async (req) => {
         let errorCount = 0;
         let skippedCount = 0;
 
+        // Collect all records first to avoid rate limits
+        const recordsToCreate = [];
+
         for (const row of json) {
             const employeeName = row['Employee Name'];
             if (!employeeName || !employeeName.trim()) continue;
@@ -168,43 +171,56 @@ Deno.serve(async (req) => {
                     continue;
                 }
 
-                // Check if attendance already exists
-                const existingAttendance = await base44.asServiceRole.entities.Attendance.filter({
-                    user_email: employeeEmail,
-                    date: attendanceDate
+                recordsToCreate.push({
+                    employeeName,
+                    employeeEmail,
+                    userData,
+                    attendanceDate,
+                    status,
+                    isLate,
+                    notes
                 });
+            }
+        }
 
-                // Skip if entry already exists
-                if (existingAttendance.length > 0) {
-                    skippedCount++;
-                    continue;
-                }
+        // Batch check existing records
+        const existingRecords = await base44.asServiceRole.entities.Attendance.filter({
+            date: { $gte: `${month}-01`, $lte: `${month}-31` }
+        });
+        
+        const existingSet = new Set(
+            existingRecords.map(r => `${r.user_email}|${r.date}`)
+        );
 
-                const attendanceData = {
-                    user_email: employeeEmail,
-                    user_name: userData.full_name,
-                    department_id: userData.department_id,
-                    role_id: userData.role_id,
-                    date: attendanceDate,
-                    status: status,
-                    source: 'bulk_upload',
-                    marked_by: user.email,
-                    is_late: isLate,
-                    notes: notes || null,
-                };
+        // Create records using bulkCreate
+        const recordsToInsert = recordsToCreate
+            .filter(r => !existingSet.has(`${r.employeeEmail}|${r.attendanceDate}`))
+            .map(r => ({
+                user_email: r.employeeEmail,
+                user_name: r.userData.full_name,
+                department_id: r.userData.department_id,
+                role_id: r.userData.role_id,
+                date: r.attendanceDate,
+                status: r.status,
+                source: 'bulk_upload',
+                marked_by: user.email,
+                is_late: r.isLate,
+                notes: r.notes || null,
+            }));
 
-                try {
-                    await base44.asServiceRole.entities.Attendance.create(attendanceData);
-                    successCount++;
-                } catch (error) {
-                    processingResults.push({ 
-                        success: false, 
-                        employeeName, 
-                        date: attendanceDate, 
-                        error: error.message 
-                    });
-                    errorCount++;
-                }
+        skippedCount = recordsToCreate.length - recordsToInsert.length;
+
+        if (recordsToInsert.length > 0) {
+            try {
+                await base44.asServiceRole.entities.Attendance.bulkCreate(recordsToInsert);
+                successCount = recordsToInsert.length;
+            } catch (error) {
+                console.error('Bulk create failed:', error);
+                processingResults.push({ 
+                    success: false, 
+                    error: `Bulk create failed: ${error.message}` 
+                });
+                errorCount = recordsToInsert.length;
             }
         }
 
