@@ -73,8 +73,16 @@ export default function BulkUploadDialog({ isOpen, onClose, selectedMonth }) {
         month: uploadMonth || selectedMonth 
       });
       
-      // Create blob from response
-      const blob = new Blob([response.data], { 
+      // Decode base64 to binary
+      const byteCharacters = atob(response.data.excel_base64);
+      const byteNumbers = new Array(byteCharacters.length);
+      for (let i = 0; i < byteCharacters.length; i++) {
+        byteNumbers[i] = byteCharacters.charCodeAt(i);
+      }
+      const byteArray = new Uint8Array(byteNumbers);
+      
+      // Create blob from binary data
+      const blob = new Blob([byteArray], { 
         type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' 
       });
       
@@ -82,7 +90,7 @@ export default function BulkUploadDialog({ isOpen, onClose, selectedMonth }) {
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `attendance_template_${uploadMonth || selectedMonth}.xlsx`;
+      a.download = response.data.filename;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);

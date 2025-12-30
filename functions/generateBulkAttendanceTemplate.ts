@@ -83,15 +83,13 @@ Deno.serve(async (req) => {
         // Add worksheet to workbook
         XLSX.utils.book_append_sheet(workbook, worksheet, 'Attendance');
 
-        // Generate Excel file
+        // Generate Excel file as base64
         const excelBuffer = XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' });
+        const base64Excel = btoa(String.fromCharCode(...new Uint8Array(excelBuffer)));
 
-        return new Response(excelBuffer, {
-            status: 200,
-            headers: {
-                'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-                'Content-Disposition': `attachment; filename=attendance_template_${month}.xlsx`
-            }
+        return Response.json({
+            excel_base64: base64Excel,
+            filename: `attendance_template_${month}.xlsx`
         });
 
     } catch (error) {
