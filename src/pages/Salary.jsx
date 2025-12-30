@@ -128,11 +128,29 @@ export default function SalaryPage() {
     enabled: activeTab === 'policies'
   });
 
-  const { data: allUsers = [] } = useQuery({
-    queryKey: ['users-all'],
-    queryFn: () => base44.entities.User.list('full_name'),
-    enabled: activeTab === 'policies' || advanceDialogOpen
+  const { data: teamData } = useQuery({
+    queryKey: ['team-data-salary'],
+    queryFn: async () => {
+      const response = await base44.functions.invoke('getDashboardUsers');
+      return response.data;
+    },
+    enabled: (activeTab === 'policies' || advanceDialogOpen) && isHRMember,
   });
+
+  const usersFromEntity = teamData?.users || [];
+  const invitations = teamData?.invitations || [];
+
+  const allUsers = React.useMemo(() => [
+    ...usersFromEntity,
+    ...invitations
+      .filter(inv => inv.status === 'accepted')
+      .filter(inv => !usersFromEntity.some(u => u.email?.toLowerCase() === inv.email?.toLowerCase()))
+      .map(inv => ({
+        id: inv.id,
+        email: inv.email,
+        full_name: inv.full_name || inv.email?.split('@')[0],
+      }))
+  ], [usersFromEntity, invitations]);
 
   const { data: leaveTypes = [] } = useQuery({
     queryKey: ['leave-types'],
