@@ -525,8 +525,74 @@ export default function SalaryPage() {
     }
   };
 
-  const totalGross = salaries.reduce((sum, s) => sum + (s.gross_salary || 0), 0);
-  const totalNet = salaries.reduce((sum, s) => sum + (s.net_salary || 0), 0);
+  // Calculate real-time totals based on live attendance and policies
+  const { totalGross, totalNet } = React.useMemo(() => {
+    let gross = 0;
+    let net = 0;
+    
+    salaries.forEach(salary => {
+      const policy = allPolicies.find(p => p.user_email === salary.employee_email && p.is_active);
+      if (!policy) {
+        gross += (salary.gross_salary || 0);
+        net += (salary.net_salary || 0);
+        return;
+      }
+      
+      // Real-time attendance calculation
+      const empAttendance = attendanceRecords.filter(a => a.user_email === salary.employee_email);
+      const presentCount = empAttendance.filter(a => a.status === 'present' || a.status === 'checked_out' || a.status === 'work_from_home').length;
+      const halfDayCount = empAttendance.filter(a => a.status === 'half_day').length;
+      const paidLeaveCount = empAttendance.filter(a => ['leave', 'sick_leave', 'casual_leave'].includes(a.status)).length;
+      const absentCount = empAttendance.filter(a => a.status === 'absent').length;
+      
+      const [year, month] = selectedMonth.split('-');
+      const totalDaysInMonth = new Date(parseInt(year), parseInt(month), 0).getDate();
+      let weekoffCount = 0;
+      for (let day = 1; day <= totalDaysInMonth; day++) {
+        const date = new Date(parseInt(year), parseInt(month) - 1, day);
+        if (date.getDay() === 1) weekoffCount++;
+      }
+      
+      const paidAbsentDays = Math.min(absentCount, 1);
+      const paidDays = presentCount + weekoffCount + paidLeaveCount + paidAbsentDays + (halfDayCount * 0.5);
+      
+      // Calculate base salary
+      const basicPerDay = (policy.basic_salary || 0) / totalDaysInMonth;
+      const hraPerDay = (policy.hra || 0) / totalDaysInMonth;
+      const taPerDay = (policy.travelling_allowance || 0) / totalDaysInMonth;
+      const ceaPerDay = (policy.children_education_allowance || 0) / totalDaysInMonth;
+      const fiPerDay = (policy.fixed_incentive || 0) / totalDaysInMonth;
+      
+      const earnedBase = Math.round(basicPerDay * paidDays) + Math.round(hraPerDay * paidDays) + 
+                        Math.round(taPerDay * paidDays) + Math.round(ceaPerDay * paidDays) + 
+                        Math.round(fiPerDay * paidDays) + (policy.employer_incentive || 0);
+      
+      // Add adjustments
+      const totalEarnings = earnedBase + (salary.incentive || 0) + (salary.bonus || 0) + 
+                           (salary.overtime_amount || 0) + (salary.reimbursement || 0) + 
+                           (salary.allowances || 0);
+      
+      // Calculate deductions
+      const employeePF = policy.employee_pf_percentage > 0
+        ? Math.round(earnedBase * policy.employee_pf_percentage / 100)
+        : (policy.employee_pf_fixed || 0);
+      const employeeESI = policy.employee_esi_percentage > 0
+        ? Math.round(earnedBase * policy.employee_esi_percentage / 100)
+        : (policy.employee_esi_fixed || 0);
+      const labourWelfareEmployee = policy.labour_welfare_employee || 0;
+      
+      const totalDeductions = employeePF + employeeESI + labourWelfareEmployee +
+                             (salary.late_penalty || 0) + (salary.absent_deduction || 0) + 
+                             (salary.unpaid_leave_deduction || 0) + (salary.advance_recovery || 0) + 
+                             (salary.other_deductions || 0);
+      
+      gross += totalEarnings;
+      net += (totalEarnings - totalDeductions);
+    });
+    
+    return { totalGross: gross, totalNet: net };
+  }, [salaries, allPolicies, attendanceRecords, selectedMonth]);
+  
   const lockedCount = salaries.filter(s => s.locked).length;
   const pendingCount = salaries.filter(s => s.status === 'draft' || s.status === 'locked').length;
 
