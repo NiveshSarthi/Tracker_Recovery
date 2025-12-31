@@ -783,7 +783,7 @@ export default function SalaryPage() {
                               const presentCount = empAttendance.filter(a => a.status === 'present' || a.status === 'checked_out' || a.status === 'work_from_home').length;
                               const absentCount = empAttendance.filter(a => a.status === 'absent').length;
                               const halfDayCount = empAttendance.filter(a => a.status === 'half_day').length;
-                              const leaveCount = empAttendance.filter(a => ['leave', 'sick_leave', 'casual_leave', 'work_from_home'].includes(a.status)).length;
+                              const leaveCount = empAttendance.filter(a => ['leave', 'sick_leave', 'casual_leave'].includes(a.status)).length;
                               
                               // Calculate weekoff count for the month based on settings (Mondays only)
                               const [year, month] = selectedMonth.split('-');
@@ -1066,10 +1066,10 @@ export default function SalaryPage() {
 
                             // Real-time attendance calculation
                             const empAttendance = attendanceRecords.filter(a => a.user_email === salary.employee_email);
-                            const presentCount = empAttendance.filter(a => a.status === 'present' || a.status === 'checked_out').length;
+                            const presentCount = empAttendance.filter(a => a.status === 'present' || a.status === 'checked_out' || a.status === 'work_from_home').length;
                             const weekoffCount = empAttendance.filter(a => a.status === 'weekoff').length;
                             const halfDayCount = empAttendance.filter(a => a.status === 'half_day').length;
-                            const paidLeaveCount = empAttendance.filter(a => ['leave', 'sick_leave', 'casual_leave', 'work_from_home'].includes(a.status)).length;
+                            const paidLeaveCount = empAttendance.filter(a => ['leave', 'sick_leave', 'casual_leave'].includes(a.status)).length;
 
                             // Calculate total days in the selected month
                             const [year, month] = selectedMonth.split('-');
