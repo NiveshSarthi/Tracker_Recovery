@@ -214,13 +214,17 @@ Deno.serve(async (req) => {
     
     const fullTotal = fullBasic + fullHra + fullTa + fullCea + fullFi + fullEmployerIncentive + fullMobile;
 
-    // Actual earned amounts from salary record
-    // Note: base_earned_salary already includes employer incentive
-    const actualBasic = salary.basic_salary || 0;
-    const actualHra = salary.hra || 0;
-    const actualTa = salary.travelling_allowance || 0;
-    const actualCea = salary.children_education_allowance || 0;
-    const actualFi = salary.fixed_incentive || 0;
+    // Calculate actual earned amounts based on paid days
+    const totalDaysInMonth = new Date(year, month, 0).getDate();
+    const paidDays = salary.total_paid_days || 0;
+    const daysRatio = totalDaysInMonth > 0 ? paidDays / totalDaysInMonth : 0;
+    
+    // Actual earned amounts (prorated based on days worked)
+    const actualBasic = Math.round(fullBasic * daysRatio);
+    const actualHra = Math.round(fullHra * daysRatio);
+    const actualTa = Math.round(fullTa * daysRatio);
+    const actualCea = Math.round(fullCea * daysRatio);
+    const actualFi = Math.round(fullFi * daysRatio);
     const actualEmployerIncentive = fullEmployerIncentive; // Always fixed, not prorated
     
     const actualTotal = actualBasic + actualHra + actualTa + actualCea + actualFi + actualEmployerIncentive +
@@ -256,13 +260,41 @@ Deno.serve(async (req) => {
       earningsData.push(['REIMBURSEMENT', 0, salary.reimbursement]);
     }
 
+    // Calculate deductions based on earned amounts
+    const earnedGross = actualBasic + actualHra + actualTa + actualCea + actualFi;
+    
+    let calculatedPF = 0;
+    let calculatedESI = 0;
+    let calculatedLWF = 0;
+    
+    if (policy) {
+      // Calculate PF
+      if (policy.employee_pf_percentage > 0) {
+        calculatedPF = Math.round(earnedGross * policy.employee_pf_percentage / 100);
+      } else if (policy.employee_pf_fixed > 0) {
+        calculatedPF = Math.round(policy.employee_pf_fixed * daysRatio);
+      }
+      
+      // Calculate ESI
+      if (policy.employee_esi_percentage > 0) {
+        calculatedESI = Math.round(earnedGross * policy.employee_esi_percentage / 100);
+      } else if (policy.employee_esi_fixed > 0) {
+        calculatedESI = Math.round(policy.employee_esi_fixed * daysRatio);
+      }
+      
+      // Calculate LWF
+      if (policy.labour_welfare_employee > 0) {
+        calculatedLWF = Math.round(policy.labour_welfare_employee * daysRatio);
+      }
+    }
+    
     // Deductions data
     const deductionsData = [];
 
-    if (salary.employee_pf > 0) deductionsData.push(['PF', salary.employee_pf]);
-    if (salary.employee_esi > 0) deductionsData.push(['ESI', salary.employee_esi]);
+    if (calculatedPF > 0) deductionsData.push(['PF', calculatedPF]);
+    if (calculatedESI > 0) deductionsData.push(['ESI', calculatedESI]);
+    if (calculatedLWF > 0) deductionsData.push(['LABOUR WELFARE FUND', calculatedLWF]);
     if (salary.advance_recovery > 0) deductionsData.push(['SALARY ADVANCE', salary.advance_recovery]);
-    if (salary.labour_welfare_employee > 0) deductionsData.push(['LABOUR WELFARE FUND', salary.labour_welfare_employee]);
     if (salary.tds_amount > 0) deductionsData.push(['TDS', salary.tds_amount]);
     if (salary.late_penalty > 0) deductionsData.push(['LATE PENALTY', salary.late_penalty]);
     if (salary.absent_deduction > 0) deductionsData.push(['ABSENT DEDUCTION', salary.absent_deduction]);
@@ -312,11 +344,13 @@ Deno.serve(async (req) => {
     y += 2;
 
     // ===== NET PAY =====
+    const netPay = actualTotal - totalDeductions;
+    
     doc.setFont(undefined, 'bold');
     doc.setFontSize(10);
     doc.text(`Net Pay for the month ( Total Earnings - Total Deductions):`, 15, y + 5);
     doc.setFontSize(12);
-    doc.text((salary.net_salary || 0).toFixed(2), 180, y + 5, { align: 'right' });
+    doc.text(netPay.toFixed(2), 180, y + 5, { align: 'right' });
     
     y += 10;
     doc.line(10, y, 200, y);
@@ -325,7 +359,7 @@ Deno.serve(async (req) => {
     // Amount in words
     doc.setFont(undefined, 'italic');
     doc.setFontSize(9);
-    const amountInWords = numberToWords(Math.round(salary.net_salary || 0));
+    const amountInWords = numberToWords(Math.round(netPay));
     doc.text(`(${amountInWords})`, 15, y + 5);
 
     y += 10;
