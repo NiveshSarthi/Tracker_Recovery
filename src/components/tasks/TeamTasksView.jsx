@@ -557,10 +557,10 @@ export default function TeamTasksView() {
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(14);
     doc.setFont(undefined, 'bold');
-    doc.text(`${totalParentTasks} / ${totalSubtasks}`, 20, y + 12);
+    doc.text(`${totalSubtasks} / ${totalParentTasks}`, 20, y + 12);
     doc.setFontSize(7);
     doc.setFont(undefined, 'normal');
-    doc.text('Tasks / Subtasks', 20, y + 17);
+    doc.text('Subtasks / Tasks', 20, y + 17);
 
     // In Progress
     doc.setFillColor(245, 158, 11); // amber
@@ -819,11 +819,11 @@ export default function TeamTasksView() {
           <div className="absolute top-0 right-0 w-20 h-20 bg-white/10 rounded-full -mr-10 -mt-10 group-hover:scale-110 transition-transform" />
           <CardContent className="p-4 relative">
             <div className="flex items-center justify-between mb-1">
-              <span className="text-indigo-100 text-xs font-medium">Total Tasks / Subtasks</span>
+              <span className="text-indigo-100 text-xs font-medium">Total Subtasks / Tasks</span>
               <Target className="w-4 h-4 text-indigo-200" />
             </div>
             <p className="text-2xl font-bold text-white">
-              {filteredTasks.filter(t => !t.parent_task_id).length} / {filteredTasks.filter(t => t.parent_task_id).length}
+              {filteredTasks.filter(t => t.parent_task_id).length} / {filteredTasks.filter(t => !t.parent_task_id).length}
             </p>
           </CardContent>
         </Card>
