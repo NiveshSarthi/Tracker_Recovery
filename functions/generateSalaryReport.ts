@@ -59,10 +59,75 @@ Deno.serve(async (req) => {
     y = 50;
     doc.setTextColor(0, 0, 0);
 
-    // ===== SUMMARY CARDS =====
-    const totalGross = salaries.reduce((s, r) => s + (r.gross_salary || 0), 0);
-    const totalNet = salaries.reduce((s, r) => s + (r.net_salary || 0), 0);
-    const totalDeductions = salaries.reduce((s, r) => s + (r.total_deductions || 0), 0);
+    // ===== SUMMARY CARDS - CALCULATE REAL-TIME =====
+    let totalGross = 0;
+    let totalNet = 0;
+    let totalDeductions = 0;
+    
+    // Calculate real-time totals for all employees
+    for (const salary of salaries) {
+      const policy = allPolicies.find(p => p.user_email === salary.employee_email && p.is_active);
+      
+      if (!policy) {
+        // Fallback to stored values
+        totalGross += (salary.gross_salary || 0);
+        totalNet += (salary.net_salary || 0);
+        totalDeductions += (salary.total_deductions || 0);
+        continue;
+      }
+      
+      const empAttendance = attendanceRecords.filter(a => a.user_email === salary.employee_email);
+      const presentCount = empAttendance.filter(a => a.status === 'present' || a.status === 'checked_out' || a.status === 'work_from_home').length;
+      const halfDayCount = empAttendance.filter(a => a.status === 'half_day').length;
+      const paidLeaveCount = empAttendance.filter(a => ['leave', 'sick_leave', 'casual_leave'].includes(a.status)).length;
+      const absentCount = empAttendance.filter(a => a.status === 'absent').length;
+      
+      const [year, monthNum] = month.split('-');
+      const totalDaysInMonth = new Date(parseInt(year), parseInt(monthNum), 0).getDate();
+      let weekoffCount = 0;
+      for (let day = 1; day <= totalDaysInMonth; day++) {
+        const date = new Date(parseInt(year), parseInt(monthNum) - 1, day);
+        if (date.getDay() === 1) weekoffCount++;
+      }
+      
+      const paidAbsentDays = Math.min(absentCount, 1);
+      const paidDays = presentCount + weekoffCount + paidLeaveCount + paidAbsentDays + (halfDayCount * 0.5);
+      
+      // Calculate base
+      const basicPerDay = (policy.basic_salary || 0) / totalDaysInMonth;
+      const hraPerDay = (policy.hra || 0) / totalDaysInMonth;
+      const taPerDay = (policy.travelling_allowance || 0) / totalDaysInMonth;
+      const ceaPerDay = (policy.children_education_allowance || 0) / totalDaysInMonth;
+      const fiPerDay = (policy.fixed_incentive || 0) / totalDaysInMonth;
+      
+      const earnedBase = Math.round(basicPerDay * paidDays) + Math.round(hraPerDay * paidDays) + 
+                        Math.round(taPerDay * paidDays) + Math.round(ceaPerDay * paidDays) + 
+                        Math.round(fiPerDay * paidDays) + (policy.employer_incentive || 0);
+      
+      // Add adjustments
+      const adjustments = (salary.incentive || 0) + (salary.bonus || 0) + 
+                         (salary.overtime_amount || 0) + (salary.reimbursement || 0) + 
+                         (salary.allowances || 0);
+      const grossEarnings = earnedBase + adjustments;
+      
+      // Calculate deductions
+      const employeePF = policy.employee_pf_percentage > 0
+        ? Math.round(earnedBase * policy.employee_pf_percentage / 100)
+        : (policy.employee_pf_fixed || 0);
+      const employeeESI = policy.employee_esi_percentage > 0
+        ? Math.round(earnedBase * policy.employee_esi_percentage / 100)
+        : (policy.employee_esi_fixed || 0);
+      const labourWelfareEmployee = policy.labour_welfare_employee || 0;
+      
+      const empTotalDeductions = employeePF + employeeESI + labourWelfareEmployee +
+                                (salary.late_penalty || 0) + (salary.absent_deduction || 0) + 
+                                (salary.unpaid_leave_deduction || 0) + (salary.advance_recovery || 0) + 
+                                (salary.other_deductions || 0);
+      
+      totalGross += grossEarnings;
+      totalDeductions += empTotalDeductions;
+      totalNet += (grossEarnings - empTotalDeductions);
+    }
 
     doc.setFillColor(248, 250, 252);
     doc.roundedRect(14, y, 182, 22, 2, 2, 'F');
