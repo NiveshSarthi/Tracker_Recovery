@@ -146,13 +146,15 @@ Deno.serve(async (req) => {
         doc.setFillColor(79, 70, 229);
         doc.rect(14, y, 182, 8, 'F');
         doc.setTextColor(255, 255, 255);
-        doc.setFontSize(8);
+        doc.setFontSize(7);
         doc.setFont(undefined, 'bold');
         doc.text('Employee', 16, y + 5.5);
-        doc.text('Gross', 90, y + 5.5, { align: 'right' });
-        doc.text('Deductions', 125, y + 5.5, { align: 'right' });
-        doc.text('Net', 160, y + 5.5, { align: 'right' });
-        doc.text('Status', 190, y + 5.5, { align: 'right' });
+        doc.text('Attend', 65, y + 5.5, { align: 'center' });
+        doc.text('Base', 90, y + 5.5, { align: 'right' });
+        doc.text('Deduct', 118, y + 5.5, { align: 'right' });
+        doc.text('Net', 145, y + 5.5, { align: 'right' });
+        doc.text('CTC', 172, y + 5.5, { align: 'right' });
+        doc.text('Sts', 192, y + 5.5, { align: 'right' });
         y += 8;
         doc.setTextColor(0, 0, 0);
         doc.setFont(undefined, 'normal');
@@ -164,27 +166,92 @@ Deno.serve(async (req) => {
         doc.rect(14, y, 182, rowHeight, 'F');
       }
 
-      doc.setFontSize(8);
+      // Calculate real-time attendance
+      const policy = allPolicies.find(p => p.user_email === salary.employee_email && p.is_active);
+      const empAttendance = attendanceRecords.filter(a => a.user_email === salary.employee_email);
+      const presentCount = empAttendance.filter(a => a.status === 'present' || a.status === 'checked_out' || a.status === 'work_from_home').length;
+      const absentCount = empAttendance.filter(a => a.status === 'absent').length;
+      const halfDayCount = empAttendance.filter(a => a.status === 'half_day').length;
+      const leaveCount = empAttendance.filter(a => ['leave', 'sick_leave', 'casual_leave'].includes(a.status)).length;
+      
+      const [year, monthNum] = month.split('-');
+      const totalDaysInMonth = new Date(parseInt(year), parseInt(monthNum), 0).getDate();
+      let weekoffCount = 0;
+      for (let day = 1; day <= totalDaysInMonth; day++) {
+        const date = new Date(parseInt(year), parseInt(monthNum) - 1, day);
+        if (date.getDay() === 1) weekoffCount++;
+      }
+      
+      const paidAbsentCount = Math.min(absentCount, 1);
+      const unpaidAbsentCount = Math.max(0, absentCount - 1);
+      const effectivePresentCount = presentCount + paidAbsentCount;
+      
+      // Calculate real-time base salary
+      let baseSalary = 0;
+      if (policy) {
+        const paidDays = presentCount + weekoffCount + leaveCount + paidAbsentCount + (halfDayCount * 0.5);
+        const basicPerDay = (policy.basic_salary || 0) / totalDaysInMonth;
+        const hraPerDay = (policy.hra || 0) / totalDaysInMonth;
+        const taPerDay = (policy.travelling_allowance || 0) / totalDaysInMonth;
+        const ceaPerDay = (policy.children_education_allowance || 0) / totalDaysInMonth;
+        const fiPerDay = (policy.fixed_incentive || 0) / totalDaysInMonth;
+        baseSalary = Math.round(basicPerDay * paidDays) + Math.round(hraPerDay * paidDays) + 
+                    Math.round(taPerDay * paidDays) + Math.round(ceaPerDay * paidDays) + 
+                    Math.round(fiPerDay * paidDays) + (policy.employer_incentive || 0);
+      } else {
+        baseSalary = salary.base_earned_salary || 0;
+      }
+      
+      // Calculate CTC
+      let monthlyCTC = 0;
+      if (policy) {
+        const monthlyGross = (policy.basic_salary || 0) + (policy.hra || 0) + (policy.travelling_allowance || 0) + 
+                           (policy.children_education_allowance || 0) + (policy.fixed_incentive || 0);
+        const employerPF = policy.employer_pf_percentage > 0 
+          ? Math.round(monthlyGross * policy.employer_pf_percentage / 100)
+          : (policy.employer_pf_fixed || 0);
+        const employerESI = policy.employer_esi_percentage > 0
+          ? Math.round(monthlyGross * policy.employer_esi_percentage / 100)
+          : (policy.employer_esi_fixed || 0);
+        const exGratia = policy.ex_gratia_percentage > 0
+          ? Math.round((policy.basic_salary || 0) * policy.ex_gratia_percentage / 100)
+          : (policy.ex_gratia_fixed || 0);
+        const totalEmployerContribution = employerPF + employerESI + (policy.labour_welfare_employer || 0) + 
+                                        exGratia + (policy.employer_incentive || 0);
+        monthlyCTC = monthlyGross + totalEmployerContribution;
+      }
+
+      doc.setFontSize(7);
       doc.setTextColor(30, 41, 59);
       
       // Name (truncate if too long)
-      const name = salary.employee_name.length > 35 
-        ? salary.employee_name.substring(0, 32) + '...'
+      const name = salary.employee_name.length > 28 
+        ? salary.employee_name.substring(0, 25) + '...'
         : salary.employee_name;
       doc.text(name, 16, y + 4);
       
-      // Gross
+      // Attendance summary
+      doc.setTextColor(100, 116, 139);
+      doc.setFontSize(6);
+      doc.text(`P:${effectivePresentCount} A:${unpaidAbsentCount} W:${weekoffCount}`, 65, y + 4, { align: 'center' });
+      
+      // Base Salary
       doc.setTextColor(34, 197, 94);
       doc.setFont(undefined, 'bold');
-      doc.text(`₹${(salary.gross_salary || 0).toLocaleString()}`, 90, y + 4, { align: 'right' });
+      doc.setFontSize(7);
+      doc.text(`₹${(baseSalary || 0).toLocaleString()}`, 90, y + 4, { align: 'right' });
       
       // Deductions
       doc.setTextColor(239, 68, 68);
-      doc.text(`₹${(salary.total_deductions || 0).toLocaleString()}`, 125, y + 4, { align: 'right' });
+      doc.text(`₹${(salary.total_deductions || 0).toLocaleString()}`, 118, y + 4, { align: 'right' });
       
       // Net
       doc.setTextColor(79, 70, 229);
-      doc.text(`₹${(salary.net_salary || 0).toLocaleString()}`, 160, y + 4, { align: 'right' });
+      doc.text(`₹${(salary.net_salary || 0).toLocaleString()}`, 145, y + 4, { align: 'right' });
+      
+      // CTC
+      doc.setTextColor(147, 51, 234);
+      doc.text(monthlyCTC > 0 ? `₹${(monthlyCTC || 0).toLocaleString()}` : '-', 172, y + 4, { align: 'right' });
       
       // Status badge
       doc.setFont(undefined, 'normal');
@@ -196,10 +263,10 @@ Deno.serve(async (req) => {
       };
       const color = statusColors[salary.status] || [148, 163, 184];
       doc.setFillColor(...color);
-      doc.roundedRect(172, y + 1, 22, 4.5, 1, 1, 'F');
+      doc.roundedRect(180, y + 1, 14, 4.5, 1, 1, 'F');
       doc.setTextColor(255, 255, 255);
       doc.setFontSize(6);
-      doc.text(salary.status.toUpperCase(), 183, y + 4, { align: 'center' });
+      doc.text(salary.status.substring(0, 3).toUpperCase(), 187, y + 4, { align: 'center' });
       
       y += rowHeight;
       rowCount++;
