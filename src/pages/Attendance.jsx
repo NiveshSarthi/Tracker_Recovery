@@ -398,7 +398,8 @@ export default function AttendancePage() {
         { label: 'Half Day (HD)', color: [234, 179, 8] },
         { label: 'Leave (L)', color: [168, 85, 247] },
         { label: 'WFH', color: [59, 130, 246] },
-        { label: 'Late ⚠️', color: [249, 115, 22] }
+        { label: 'Weekoff (WO)', color: [249, 115, 22] },
+        { label: 'Late ⚠️', color: [239, 68, 68] }
       ];
       
       legendItems.forEach((item, index) => {
@@ -506,6 +507,8 @@ export default function AttendancePage() {
         // Daily attendance with colors
         allDaysInMonth.forEach(day => {
           const dayStr = format(day, 'yyyy-MM-dd');
+          const dayOfWeek = day.getDay(); // 0=Sunday, 1=Monday, 6=Saturday
+          const isWeekOff = dayOfWeek === 1; // Monday only
           const record = allMonthRecords.find(r => r.user_email === userEmail && r.date === dayStr);
           
           if (record) {
@@ -520,10 +523,12 @@ export default function AttendancePage() {
               doc.setTextColor(59, 130, 246); // Blue
             } else if (record.status === 'half_day') {
               doc.setTextColor(234, 179, 8); // Yellow
+            } else if (record.status === 'weekoff') {
+              doc.setTextColor(249, 115, 22); // Orange
             }
             
             if (record.is_late) {
-              doc.setTextColor(249, 115, 22); // Orange for late
+              doc.setTextColor(239, 68, 68); // Red for late
             }
             
             const statusCode = {
@@ -535,7 +540,8 @@ export default function AttendancePage() {
               work_from_home: 'W',
               sick_leave: 'SL',
               casual_leave: 'CL',
-              checked_in: 'CI'
+              checked_in: 'CI',
+              weekoff: 'WO'
             };
             
             const statusText = statusCode[record.status] || '-';
@@ -545,9 +551,16 @@ export default function AttendancePage() {
             doc.setFontSize(6);
             doc.text(statusText, x - 1, y - 1);
             
-            // Display hours below status
-            doc.setFontSize(5);
-            doc.text(hours + 'h', x - 1, y + 1.5);
+            // Display hours below status (skip for weekoff)
+            if (record.status !== 'weekoff') {
+              doc.setFontSize(5);
+              doc.text(hours + 'h', x - 1, y + 1.5);
+            }
+          } else if (isWeekOff) {
+            // Show weekoff even if no record exists
+            doc.setTextColor(249, 115, 22); // Orange
+            doc.setFontSize(6);
+            doc.text('WO', x - 1, y);
           } else {
             doc.setTextColor(203, 213, 225); // Light gray for no data
             doc.text('-', x - 1, y);
