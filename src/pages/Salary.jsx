@@ -776,20 +776,33 @@ export default function SalaryPage() {
                         </TableCell>
                         <TableCell>
                           <div className="text-xs space-y-1">
-                            <div className="flex gap-2">
-                              <span className="text-green-600">P: {salary.total_paid_days || salary.present_days || 0}</span>
-                              <span className="text-red-600">A: {salary.absent_days || 0}</span>
-                            </div>
-                            <div className="flex gap-2">
-                              <span className="text-purple-600">PL: {salary.paid_leave_days || 0}</span>
-                              <span className="text-orange-600">UL: {salary.unpaid_leave_days || 0}</span>
-                            </div>
-                            {salary.half_days > 0 && (
-                              <Badge variant="outline" className="text-xs">HD: {salary.half_days}</Badge>
-                            )}
-                            {salary.overtime_hours > 0 && (
-                              <Badge variant="outline" className="text-xs">OT: {salary.overtime_hours}h</Badge>
-                            )}
+                            {(() => {
+                              // Real-time attendance calculation
+                              const empAttendance = attendanceRecords.filter(a => a.user_email === salary.employee_email);
+                              const presentCount = empAttendance.filter(a => a.status === 'present' || a.status === 'checked_out').length;
+                              const absentCount = empAttendance.filter(a => a.status === 'absent').length;
+                              const halfDayCount = empAttendance.filter(a => a.status === 'half_day').length;
+                              const leaveCount = empAttendance.filter(a => ['leave', 'sick_leave', 'casual_leave', 'work_from_home'].includes(a.status)).length;
+                              
+                              return (
+                                <>
+                                  <div className="flex gap-2">
+                                    <span className="text-green-600">P: {presentCount}</span>
+                                    <span className="text-red-600">A: {absentCount}</span>
+                                  </div>
+                                  <div className="flex gap-2">
+                                    <span className="text-purple-600">PL: {leaveCount}</span>
+                                    <span className="text-orange-600">UL: {salary.unpaid_leave_days || 0}</span>
+                                  </div>
+                                  {halfDayCount > 0 && (
+                                    <Badge variant="outline" className="text-xs">HD: {halfDayCount}</Badge>
+                                  )}
+                                  {salary.overtime_hours > 0 && (
+                                    <Badge variant="outline" className="text-xs">OT: {salary.overtime_hours}h</Badge>
+                                  )}
+                                </>
+                              );
+                            })()}
                           </div>
                         </TableCell>
                         <TableCell>
