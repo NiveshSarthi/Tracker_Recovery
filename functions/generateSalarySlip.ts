@@ -211,11 +211,13 @@ Deno.serve(async (req) => {
     const fullFi = policy?.fixed_incentive || 0;
     const fullMobile = 0; // Add if needed
     
-    const fullTotal = fullBasic + fullHra + fullTa + fullCea + fullFi + fullMobile;
+    const fullEmployerIncentive = policy?.employer_incentive || 0;
+    const fullTotal = fullBasic + fullHra + fullTa + fullCea + fullFi + fullEmployerIncentive + fullMobile;
 
     // Actual amounts are the earned amounts stored in salary record
     const actualTotal = (salary.basic_salary || 0) + (salary.hra || 0) + (salary.travelling_allowance || 0) + 
                        (salary.children_education_allowance || 0) + (salary.fixed_incentive || 0) +
+                       (policy?.employer_incentive || 0) +
                        (salary.allowances || 0) + (salary.bonus || 0) + (salary.incentive || 0) + (salary.reimbursement || 0);
 
     // Earnings rows
@@ -227,6 +229,12 @@ Deno.serve(async (req) => {
       ['FIXED INCENTIVE', fullFi, salary.fixed_incentive || 0],
       ['TRAVELLING ALLOWANCE', fullTa, salary.travelling_allowance || 0],
     ];
+
+    // Add employer incentive if present (always show fixed amount)
+    const fullEmployerIncentive = policy?.employer_incentive || 0;
+    if (fullEmployerIncentive > 0) {
+      earningsData.push(['EMPLOYER INCENTIVE', fullEmployerIncentive, fullEmployerIncentive]);
+    }
 
     if (salary.allowances > 0) {
       earningsData.push(['MOBILE ALLOWANCE', fullMobile, salary.allowances]);
