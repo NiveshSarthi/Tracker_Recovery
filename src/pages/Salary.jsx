@@ -910,13 +910,13 @@ export default function SalaryPage() {
                                         <div>Employer Incentive: ₹{policyEmpIncentive.toLocaleString()} (Fixed)</div>
                                       )}
                                       <div className="border-t border-slate-200 pt-1 mt-1">
-                                        <div className="font-medium text-slate-700">Breakdown:</div>
-                                        {policyBasic > 0 && <div>Basic: ₹{earnedBasic.toLocaleString()}</div>}
-                                        {policyHra > 0 && <div>HRA: ₹{earnedHra.toLocaleString()}</div>}
-                                        {policyTa > 0 && <div>TA: ₹{earnedTa.toLocaleString()}</div>}
-                                        {policyCea > 0 && <div>CEA: ₹{earnedCea.toLocaleString()}</div>}
-                                        {policyFi > 0 && <div>FI: ₹{earnedFi.toLocaleString()}</div>}
-                                        {policyEmpIncentive > 0 && <div>Employer Incentive: ₹{earnedEmpIncentive.toLocaleString()}</div>}
+                                        <div className="font-medium text-slate-700">Breakdown (Earned):</div>
+                                        {earnedBasic > 0 && <div>Basic: ₹{earnedBasic.toLocaleString()}</div>}
+                                        {earnedHra > 0 && <div>HRA: ₹{earnedHra.toLocaleString()}</div>}
+                                        {earnedTa > 0 && <div>TA: ₹{earnedTa.toLocaleString()}</div>}
+                                        {earnedCea > 0 && <div>CEA: ₹{earnedCea.toLocaleString()}</div>}
+                                        {earnedFi > 0 && <div>FI: ₹{earnedFi.toLocaleString()}</div>}
+                                        {earnedEmpIncentive > 0 && <div>Employer Incentive: ₹{earnedEmpIncentive.toLocaleString()} (Fixed)</div>}
                                       </div>
                                       <div className="border-t border-slate-200 pt-1 mt-1 font-semibold text-slate-800">
                                         Total Earned: ₹{total.toLocaleString()}
