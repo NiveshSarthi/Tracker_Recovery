@@ -249,6 +249,9 @@ Deno.serve(async (req) => {
         const earnedFi = fullFi * daysRatio;
         const earnedGross = monthlyGross * daysRatio;
         
+        // Employer incentive is FIXED, not pro-rated
+        const employerIncentive = policy.employer_incentive || 0;
+        
         // Store EARNED component amounts (not full monthly amounts)
         emp.basic_salary = earnedBasic;
         emp.hra = earnedHra;
@@ -256,8 +259,8 @@ Deno.serve(async (req) => {
         emp.children_education_allowance = earnedCea;
         emp.fixed_incentive = earnedFi;
         
-        // IMPORTANT: Set base_earned_salary from policy calculation
-        emp.base_earned_salary = earnedGross;
+        // IMPORTANT: Set base_earned_salary = earned components + FIXED employer incentive
+        emp.base_earned_salary = earnedGross + employerIncentive;
 
         // Employee Deductions (pro-rated based on days worked)
         if (policy.employee_pf_percentage) {
@@ -296,7 +299,8 @@ Deno.serve(async (req) => {
           emp.ex_gratia = policy.ex_gratia_fixed * daysRatio;
         }
 
-        emp.employer_incentive = (policy.employer_incentive || 0) * daysRatio;
+        // Employer incentive is FIXED, not pro-rated
+        emp.employer_incentive = policy.employer_incentive || 0;
         emp.total_employer_contribution = emp.employer_pf + emp.employer_esi + emp.labour_welfare_employer + 
                                          emp.ex_gratia + emp.employer_incentive;
 
@@ -357,9 +361,10 @@ Deno.serve(async (req) => {
       emp.other_deductions = other_deductions;
 
       // Calculate totals
+      // Note: base_earned_salary already includes employer incentive (fixed)
       emp.total_credits = emp.base_earned_salary + bonus + incentive + emp.overtime_amount + reimbursement + allowances;
       
-      // Gross Salary = earned salary components
+      // Gross Salary = earned salary components (includes employer incentive)
       emp.gross_salary = emp.base_earned_salary;
       
       // Total Deductions = attendance deductions + statutory deductions + recoveries
