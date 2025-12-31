@@ -140,14 +140,14 @@ export default function AttendancePage() {
         });
       }
       
-      // Filter out 'present' status on weekoff days (Monday = day 1)
+      // Filter out attendance records on weekoff days (Monday = day 1)
       return records.filter(record => {
         const recordDate = parseISO(record.date);
         const dayOfWeek = recordDate.getDay();
         const isWeekOff = dayOfWeek === 1; // Monday only
         
-        // If it's a weekoff day and status is present/checked_out/work_from_home, exclude it
-        if (isWeekOff && (record.status === 'present' || record.status === 'checked_out' || record.status === 'work_from_home')) {
+        // If it's a weekoff day, exclude all attendance statuses except weekoff itself
+        if (isWeekOff && record.status !== 'weekoff') {
           return false;
         }
         return true;
@@ -179,14 +179,14 @@ export default function AttendancePage() {
         date: { $gte: start, $lte: end }
       });
       
-      // Filter out 'present' status on weekoff days (Monday = day 1)
+      // Filter out attendance records on weekoff days (Monday = day 1)
       return records.filter(record => {
         const recordDate = parseISO(record.date);
         const dayOfWeek = recordDate.getDay();
         const isWeekOff = dayOfWeek === 1; // Monday only
         
-        // If it's a weekoff day and status is present/checked_out/work_from_home, exclude it
-        if (isWeekOff && (record.status === 'present' || record.status === 'checked_out' || record.status === 'work_from_home')) {
+        // If it's a weekoff day, exclude all attendance statuses except weekoff itself
+        if (isWeekOff && record.status !== 'weekoff') {
           return false;
         }
         return true;
