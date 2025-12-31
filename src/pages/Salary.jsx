@@ -942,7 +942,7 @@ export default function SalaryPage() {
                           <div className="text-xs space-y-1">
                             {(() => {
                               const policy = allPolicies.find(p => p.user_email === salary.employee_email && p.is_active);
-                              
+
                               if (!policy) {
                                 // Fallback to stored values if no policy
                                 return (
@@ -959,16 +959,41 @@ export default function SalaryPage() {
                                 );
                               }
 
-                              // Calculate real-time deductions from policy
-                              const totalWorkingDays = salary.total_working_days || 26;
-                              const paidDays = salary.total_paid_days || salary.present_days || 0;
-                              const prorationFactor = totalWorkingDays > 0 ? paidDays / totalWorkingDays : 1;
+                              // Real-time attendance calculation
+                              const empAttendance = attendanceRecords.filter(a => a.user_email === salary.employee_email);
+                              const presentCount = empAttendance.filter(a => a.status === 'present' || a.status === 'checked_out').length;
+                              const weekoffCount = empAttendance.filter(a => a.status === 'weekoff').length;
+                              const halfDayCount = empAttendance.filter(a => a.status === 'half_day').length;
+                              const paidLeaveCount = empAttendance.filter(a => ['leave', 'sick_leave', 'casual_leave', 'work_from_home'].includes(a.status)).length;
 
-                              const earnedGross = Math.round(
-                                ((policy.basic_salary || 0) + (policy.hra || 0) + 
-                                 (policy.travelling_allowance || 0) + (policy.children_education_allowance || 0) + 
-                                 (policy.fixed_incentive || 0)) * prorationFactor
-                              );
+                              // Calculate total days in the selected month
+                              const [year, month] = selectedMonth.split('-');
+                              const totalDaysInMonth = new Date(parseInt(year), parseInt(month), 0).getDate();
+
+                              // Calculate paid days (present + weekoff + paid leaves + half days counted as 0.5)
+                              const paidDays = presentCount + weekoffCount + paidLeaveCount + (halfDayCount * 0.5);
+
+                              // Monthly salary components from policy
+                              const policyBasic = policy.basic_salary || 0;
+                              const policyHra = policy.hra || 0;
+                              const policyTa = policy.travelling_allowance || 0;
+                              const policyCea = policy.children_education_allowance || 0;
+                              const policyFi = policy.fixed_incentive || 0;
+
+                              // Calculate per day rates
+                              const basicPerDay = policyBasic / totalDaysInMonth;
+                              const hraPerDay = policyHra / totalDaysInMonth;
+                              const taPerDay = policyTa / totalDaysInMonth;
+                              const ceaPerDay = policyCea / totalDaysInMonth;
+                              const fiPerDay = policyFi / totalDaysInMonth;
+
+                              // Calculate earned amounts (per day × paid days)
+                              const earnedBasic = Math.round(basicPerDay * paidDays);
+                              const earnedHra = Math.round(hraPerDay * paidDays);
+                              const earnedTa = Math.round(taPerDay * paidDays);
+                              const earnedCea = Math.round(ceaPerDay * paidDays);
+                              const earnedFi = Math.round(fiPerDay * paidDays);
+                              const earnedGross = earnedBasic + earnedHra + earnedTa + earnedCea + earnedFi;
 
                               const employeePF = policy.employee_pf_percentage > 0
                                 ? Math.round(earnedGross * policy.employee_pf_percentage / 100)
