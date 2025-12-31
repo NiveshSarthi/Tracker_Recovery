@@ -526,15 +526,21 @@ export default function SalaryPage() {
   };
 
   // Calculate real-time totals based on live attendance and policies
-  const { totalGross, totalNet } = React.useMemo(() => {
-    let gross = 0;
-    let net = 0;
+  const { totalGross, totalNet, totalDeductions: aggregateTotalDeductions } = React.useMemo(() => {
+    let grossSum = 0;
+    let netSum = 0;
+    let deductionsSum = 0;
     
     salaries.forEach(salary => {
       const policy = allPolicies.find(p => p.user_email === salary.employee_email && p.is_active);
+      
       if (!policy) {
-        gross += (salary.gross_salary || 0);
-        net += (salary.net_salary || 0);
+        // Fallback to stored values if no policy
+        const storedGross = (salary.base_earned_salary || 0) + (salary.incentive || 0) + (salary.bonus || 0) + 
+                           (salary.overtime_amount || 0) + (salary.reimbursement || 0) + (salary.allowances || 0);
+        grossSum += storedGross;
+        netSum += (salary.net_salary || 0);
+        deductionsSum += (salary.total_deductions || 0);
         return;
       }
       
@@ -556,23 +562,28 @@ export default function SalaryPage() {
       const paidAbsentDays = Math.min(absentCount, 1);
       const paidDays = presentCount + weekoffCount + paidLeaveCount + paidAbsentDays + (halfDayCount * 0.5);
       
-      // Calculate base salary
+      // Calculate earned base salary components
       const basicPerDay = (policy.basic_salary || 0) / totalDaysInMonth;
       const hraPerDay = (policy.hra || 0) / totalDaysInMonth;
       const taPerDay = (policy.travelling_allowance || 0) / totalDaysInMonth;
       const ceaPerDay = (policy.children_education_allowance || 0) / totalDaysInMonth;
       const fiPerDay = (policy.fixed_incentive || 0) / totalDaysInMonth;
       
-      const earnedBase = Math.round(basicPerDay * paidDays) + Math.round(hraPerDay * paidDays) + 
-                        Math.round(taPerDay * paidDays) + Math.round(ceaPerDay * paidDays) + 
-                        Math.round(fiPerDay * paidDays) + (policy.employer_incentive || 0);
+      const earnedBasic = Math.round(basicPerDay * paidDays);
+      const earnedHra = Math.round(hraPerDay * paidDays);
+      const earnedTa = Math.round(taPerDay * paidDays);
+      const earnedCea = Math.round(ceaPerDay * paidDays);
+      const earnedFi = Math.round(fiPerDay * paidDays);
+      const earnedEmpIncentive = policy.employer_incentive || 0;
+      const earnedBase = earnedBasic + earnedHra + earnedTa + earnedCea + earnedFi + earnedEmpIncentive;
       
-      // Add adjustments
-      const totalEarnings = earnedBase + (salary.incentive || 0) + (salary.bonus || 0) + 
-                           (salary.overtime_amount || 0) + (salary.reimbursement || 0) + 
-                           (salary.allowances || 0);
+      // Add adjustments to get gross
+      const adjustments = (salary.incentive || 0) + (salary.bonus || 0) + 
+                         (salary.overtime_amount || 0) + (salary.reimbursement || 0) + 
+                         (salary.allowances || 0);
+      const grossEarnings = earnedBase + adjustments;
       
-      // Calculate deductions
+      // Calculate statutory deductions (based on earned base for percentage calculations)
       const employeePF = policy.employee_pf_percentage > 0
         ? Math.round(earnedBase * policy.employee_pf_percentage / 100)
         : (policy.employee_pf_fixed || 0);
@@ -581,16 +592,24 @@ export default function SalaryPage() {
         : (policy.employee_esi_fixed || 0);
       const labourWelfareEmployee = policy.labour_welfare_employee || 0;
       
+      // Total deductions including statutory and other deductions
       const totalDeductions = employeePF + employeeESI + labourWelfareEmployee +
                              (salary.late_penalty || 0) + (salary.absent_deduction || 0) + 
                              (salary.unpaid_leave_deduction || 0) + (salary.advance_recovery || 0) + 
                              (salary.other_deductions || 0);
       
-      gross += totalEarnings;
-      net += (totalEarnings - totalDeductions);
+      const netSalary = grossEarnings - totalDeductions;
+      
+      grossSum += grossEarnings;
+      deductionsSum += totalDeductions;
+      netSum += netSalary;
     });
     
-    return { totalGross: gross, totalNet: net };
+    return { 
+      totalGross: grossSum, 
+      totalNet: netSum, 
+      totalDeductions: deductionsSum 
+    };
   }, [salaries, allPolicies, attendanceRecords, selectedMonth]);
   
   const lockedCount = salaries.filter(s => s.locked).length;
