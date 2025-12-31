@@ -781,6 +781,7 @@ export default function SalaryPage() {
                               const empAttendance = attendanceRecords.filter(a => a.user_email === salary.employee_email);
                               const presentCount = empAttendance.filter(a => a.status === 'present' || a.status === 'checked_out').length;
                               const absentCount = empAttendance.filter(a => a.status === 'absent').length;
+                              const weekoffCount = empAttendance.filter(a => a.status === 'weekoff').length;
                               const halfDayCount = empAttendance.filter(a => a.status === 'half_day').length;
                               const leaveCount = empAttendance.filter(a => ['leave', 'sick_leave', 'casual_leave', 'work_from_home'].includes(a.status)).length;
                               
@@ -789,6 +790,7 @@ export default function SalaryPage() {
                                   <div className="flex gap-2">
                                     <span className="text-green-600">P: {presentCount}</span>
                                     <span className="text-red-600">A: {absentCount}</span>
+                                    <span className="text-slate-600">W: {weekoffCount}</span>
                                   </div>
                                   <div className="flex gap-2">
                                     <span className="text-purple-600">PL: {leaveCount}</span>
