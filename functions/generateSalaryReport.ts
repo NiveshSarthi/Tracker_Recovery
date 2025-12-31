@@ -28,10 +28,32 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'No salary records found for the selected criteria' }, { status: 404 });
     }
 
-    // Fetch policies and attendance for accurate calculations
+    // Fetch policies, attendance, and users for accurate calculations and names
     const allPolicies = await base44.asServiceRole.entities.SalaryPolicy.list();
     const attendanceRecords = await base44.asServiceRole.entities.Attendance.filter({
       date: { $gte: `${month}-01`, $lte: `${month}-31` }
+    });
+
+    // Fetch users and invitations to get proper names
+    const usersResponse = await base44.functions.invoke('getDashboardUsers');
+    const usersData = usersResponse.data;
+    const allUsers = [
+      ...usersData.users,
+      ...usersData.invitations
+        .filter(inv => inv.status === 'accepted')
+        .filter(inv => !usersData.users.some(u => u.email?.toLowerCase() === inv.email?.toLowerCase()))
+        .map(inv => ({
+          email: inv.email,
+          full_name: inv.full_name || inv.email?.split('@')[0]
+        }))
+    ];
+
+    // Create email to name mapping
+    const emailToName = {};
+    allUsers.forEach(u => {
+      if (u.email) {
+        emailToName[u.email.toLowerCase()] = u.full_name || u.name || u.email;
+      }
     });
 
     // Generate modern PDF
@@ -318,11 +340,13 @@ Deno.serve(async (req) => {
 
       doc.setFontSize(7);
       doc.setTextColor(30, 41, 59);
-      
+
+      // Get proper name from mapping or fallback to salary record
+      const employeeName = emailToName[salary.employee_email?.toLowerCase()] || salary.employee_name || salary.employee_email;
       // Name (truncate if too long)
-      const name = salary.employee_name.length > 28 
-        ? salary.employee_name.substring(0, 25) + '...'
-        : salary.employee_name;
+      const name = employeeName.length > 28 
+        ? employeeName.substring(0, 25) + '...'
+        : employeeName;
       doc.text(name, 16, y + 4);
       
       // Attendance summary
