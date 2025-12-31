@@ -790,7 +790,7 @@ export default function SalaryPage() {
                                   <div className="flex gap-2">
                                     <span className="text-green-600">P: {presentCount}</span>
                                     <span className="text-red-600">A: {absentCount}</span>
-                                    <span className="text-slate-600">W: {weekoffCount}</span>
+                                    <span className="text-slate-600">W: {salary.weekoff_days || weekoffCount}</span>
                                   </div>
                                   <div className="flex gap-2">
                                     <span className="text-purple-600">PL: {leaveCount}</span>
