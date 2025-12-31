@@ -825,6 +825,7 @@ export default function SalaryPage() {
                               // Real-time attendance calculation
                               const empAttendance = attendanceRecords.filter(a => a.user_email === salary.employee_email);
                               const presentCount = empAttendance.filter(a => a.status === 'present' || a.status === 'checked_out').length;
+                              const weekoffCount = empAttendance.filter(a => a.status === 'weekoff').length;
                               const halfDayCount = empAttendance.filter(a => a.status === 'half_day').length;
                               const paidLeaveCount = empAttendance.filter(a => ['leave', 'sick_leave', 'casual_leave', 'work_from_home'].includes(a.status)).length;
 
@@ -832,8 +833,8 @@ export default function SalaryPage() {
                               const [year, month] = selectedMonth.split('-');
                               const totalDaysInMonth = new Date(parseInt(year), parseInt(month), 0).getDate();
 
-                              // Calculate paid days (present + paid leaves + half days counted as 0.5)
-                              const paidDays = presentCount + paidLeaveCount + (halfDayCount * 0.5);
+                              // Calculate paid days (present + weekoff + paid leaves + half days counted as 0.5)
+                              const paidDays = presentCount + weekoffCount + paidLeaveCount + (halfDayCount * 0.5);
 
                               // Monthly salary components from policy
                               const policyBasic = policy.basic_salary || 0;
