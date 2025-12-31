@@ -557,10 +557,10 @@ export default function TeamTasksView() {
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(14);
     doc.setFont(undefined, 'bold');
-    doc.text(`${totalSubtasks} / ${totalParentTasks}`, 20, y + 12);
-    doc.setFontSize(7);
+    doc.text(`${totalSubtasks} / ${totalParentTasks}`, 20, y + 10);
+    doc.setFontSize(6);
     doc.setFont(undefined, 'normal');
-    doc.text('Subtasks / Tasks', 20, y + 17);
+    doc.text('Subtasks / Tasks', 20, y + 16);
 
     // In Progress - Subtasks / Tasks
     const inProgressSubtasks = filteredByDept.filter(t => t.parent_task_id && t.status === 'in_progress').length;
@@ -569,11 +569,11 @@ export default function TeamTasksView() {
     doc.roundedRect(14 + statsBoxWidth + spacing, y, statsBoxWidth, statsBoxHeight, 3, 3, 'F');
     doc.setFontSize(14);
     doc.setFont(undefined, 'bold');
-    doc.text(`${inProgressSubtasks} / ${inProgressParentTasks}`, 20 + statsBoxWidth + spacing, y + 12);
-    doc.setFontSize(7);
+    doc.text(`${inProgressSubtasks} / ${inProgressParentTasks}`, 20 + statsBoxWidth + spacing, y + 10);
+    doc.setFontSize(6);
     doc.setFont(undefined, 'normal');
-    doc.text('Subtasks / Tasks', 20 + statsBoxWidth + spacing, y + 17);
-    doc.text('In Progress', 20 + statsBoxWidth + spacing, y + 17.8);
+    doc.text('Subtasks / Tasks', 20 + statsBoxWidth + spacing, y + 15.5);
+    doc.text('In Progress', 20 + statsBoxWidth + spacing, y + 17.5);
 
     // Completed Subtasks / Tasks
     const completedParentTasks = filteredByDept.filter(t => !t.parent_task_id && t.status === 'done').length;
@@ -582,11 +582,11 @@ export default function TeamTasksView() {
     doc.roundedRect(14 + (statsBoxWidth + spacing) * 2, y, statsBoxWidth, statsBoxHeight, 3, 3, 'F');
     doc.setFontSize(14);
     doc.setFont(undefined, 'bold');
-    doc.text(`${completedSubtasks} / ${completedParentTasks}`, 20 + (statsBoxWidth + spacing) * 2, y + 12);
-    doc.setFontSize(7);
+    doc.text(`${completedSubtasks} / ${completedParentTasks}`, 20 + (statsBoxWidth + spacing) * 2, y + 10);
+    doc.setFontSize(6);
     doc.setFont(undefined, 'normal');
-    doc.text('Subtasks / Tasks', 20 + (statsBoxWidth + spacing) * 2, y + 17);
-    doc.text('Done', 20 + (statsBoxWidth + spacing) * 2, y + 17.8);
+    doc.text('Subtasks / Tasks', 20 + (statsBoxWidth + spacing) * 2, y + 15.5);
+    doc.text('Done', 20 + (statsBoxWidth + spacing) * 2, y + 17.5);
 
     // Overdue - Subtasks / Tasks
     const overdueSubtasks = filteredByDept.filter(t => t.parent_task_id && t.due_date && t.status !== 'done' && isPast(new Date(t.due_date))).length;
@@ -595,11 +595,11 @@ export default function TeamTasksView() {
     doc.roundedRect(14 + (statsBoxWidth + spacing) * 3, y, statsBoxWidth, statsBoxHeight, 3, 3, 'F');
     doc.setFontSize(14);
     doc.setFont(undefined, 'bold');
-    doc.text(`${overdueSubtasks} / ${overdueParentTasks}`, 20 + (statsBoxWidth + spacing) * 3, y + 12);
-    doc.setFontSize(7);
+    doc.text(`${overdueSubtasks} / ${overdueParentTasks}`, 20 + (statsBoxWidth + spacing) * 3, y + 10);
+    doc.setFontSize(6);
     doc.setFont(undefined, 'normal');
-    doc.text('Subtasks / Tasks', 20 + (statsBoxWidth + spacing) * 3, y + 17);
-    doc.text('Overdue', 20 + (statsBoxWidth + spacing) * 3, y + 17.8);
+    doc.text('Subtasks / Tasks', 20 + (statsBoxWidth + spacing) * 3, y + 15.5);
+    doc.text('Overdue', 20 + (statsBoxWidth + spacing) * 3, y + 17.5);
 
     y += 30;
 
