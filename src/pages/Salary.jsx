@@ -835,7 +835,7 @@ export default function SalaryPage() {
                               // Calculate paid days (present + paid leaves + half days counted as 0.5)
                               const paidDays = presentCount + paidLeaveCount + (halfDayCount * 0.5);
 
-                              // Per day rate calculation from monthly salary
+                              // Monthly salary components from policy
                               const policyBasic = policy.basic_salary || 0;
                               const policyHra = policy.hra || 0;
                               const policyTa = policy.travelling_allowance || 0;
@@ -862,13 +862,35 @@ export default function SalaryPage() {
                                   <div className="font-semibold">₹{total.toLocaleString()}</div>
                                   {total > 0 && (
                                     <div className="text-xs text-slate-600 space-y-0.5 mt-1 border-t border-slate-200 pt-1">
-                                      <div className="font-medium text-slate-700">Breakdown:</div>
-                                      <div>Basic: ₹{earnedBasic.toLocaleString()}</div>
-                                      <div>HRA: ₹{earnedHra.toLocaleString()}</div>
-                                      <div>TA: ₹{earnedTa.toLocaleString()}</div>
-                                      <div>CEA: ₹{earnedCea.toLocaleString()}</div>
-                                      <div>FI: ₹{earnedFi.toLocaleString()}</div>
-                                      <div className="text-xs text-slate-500 mt-1">({paidDays.toFixed(1)}/{totalDaysInMonth} days)</div>
+                                      <div className="font-medium text-slate-700">Complete Calculation:</div>
+                                      {policyBasic > 0 && (
+                                        <div className="space-y-0.5">
+                                          <div className="text-slate-500">Basic: ₹{policyBasic.toLocaleString()}/mo ÷ {totalDaysInMonth} × {paidDays.toFixed(1)} = ₹{earnedBasic.toLocaleString()}</div>
+                                        </div>
+                                      )}
+                                      {policyHra > 0 && (
+                                        <div className="space-y-0.5">
+                                          <div className="text-slate-500">HRA: ₹{policyHra.toLocaleString()}/mo ÷ {totalDaysInMonth} × {paidDays.toFixed(1)} = ₹{earnedHra.toLocaleString()}</div>
+                                        </div>
+                                      )}
+                                      {policyTa > 0 && (
+                                        <div className="space-y-0.5">
+                                          <div className="text-slate-500">TA: ₹{policyTa.toLocaleString()}/mo ÷ {totalDaysInMonth} × {paidDays.toFixed(1)} = ₹{earnedTa.toLocaleString()}</div>
+                                        </div>
+                                      )}
+                                      {policyCea > 0 && (
+                                        <div className="space-y-0.5">
+                                          <div className="text-slate-500">CEA: ₹{policyCea.toLocaleString()}/mo ÷ {totalDaysInMonth} × {paidDays.toFixed(1)} = ₹{earnedCea.toLocaleString()}</div>
+                                        </div>
+                                      )}
+                                      {policyFi > 0 && (
+                                        <div className="space-y-0.5">
+                                          <div className="text-slate-500">FI: ₹{policyFi.toLocaleString()}/mo ÷ {totalDaysInMonth} × {paidDays.toFixed(1)} = ₹{earnedFi.toLocaleString()}</div>
+                                        </div>
+                                      )}
+                                      <div className="border-t border-slate-200 pt-1 mt-1 font-medium text-slate-700">
+                                        Total Earned: ₹{total.toLocaleString()}
+                                      </div>
                                     </div>
                                   )}
                                 </>
