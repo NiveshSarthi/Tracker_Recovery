@@ -48,6 +48,7 @@ import RELeadCapture from './pages/RELeadCapture';
 import Receivables from './pages/Receivables';
 import Reports from './pages/Reports';
 import RoleManagement from './pages/RoleManagement';
+import Salary from './pages/Salary';
 import SalaryManagement from './pages/SalaryManagement';
 import SalaryPolicyManagement from './pages/SalaryPolicyManagement';
 import SalesActivity from './pages/SalesActivity';
@@ -64,7 +65,6 @@ import Team from './pages/Team';
 import TeamCostRevenue from './pages/TeamCostRevenue';
 import TeamTasks from './pages/TeamTasks';
 import UserManagement from './pages/UserManagement';
-import Salary from './pages/Salary';
 import __Layout from './Layout.jsx';
 
 
@@ -119,6 +119,7 @@ export const PAGES = {
     "Receivables": Receivables,
     "Reports": Reports,
     "RoleManagement": RoleManagement,
+    "Salary": Salary,
     "SalaryManagement": SalaryManagement,
     "SalaryPolicyManagement": SalaryPolicyManagement,
     "SalesActivity": SalesActivity,
@@ -135,7 +136,6 @@ export const PAGES = {
     "TeamCostRevenue": TeamCostRevenue,
     "TeamTasks": TeamTasks,
     "UserManagement": UserManagement,
-    "Salary": Salary,
 }
 
 export const pagesConfig = {

@@ -53,7 +53,8 @@ const statusConfig = {
   leave: { label: 'Leave', color: 'bg-purple-100 text-purple-700 border-purple-200' },
   work_from_home: { label: 'WFH', color: 'bg-blue-100 text-blue-700 border-blue-200' },
   sick_leave: { label: 'Sick Leave', color: 'bg-orange-100 text-orange-700 border-orange-200' },
-  casual_leave: { label: 'Casual Leave', color: 'bg-indigo-100 text-indigo-700 border-indigo-200' }
+  casual_leave: { label: 'Casual Leave', color: 'bg-indigo-100 text-indigo-700 border-indigo-200' },
+  holiday: { label: 'Holiday', color: 'bg-pink-100 text-pink-700 border-pink-200' }
 };
 
 export default function AttendancePage() {
@@ -398,6 +399,7 @@ export default function AttendancePage() {
         { label: 'Half Day (HD)', color: [234, 179, 8] },
         { label: 'Leave (L)', color: [168, 85, 247] },
         { label: 'WFH', color: [59, 130, 246] },
+        { label: 'Holiday (H)', color: [236, 72, 153] },
         { label: 'Weekoff (WO)', color: [249, 115, 22] },
         { label: 'Late ⚠️', color: [239, 68, 68] }
       ];
@@ -541,7 +543,8 @@ export default function AttendancePage() {
               sick_leave: 'SL',
               casual_leave: 'CL',
               checked_in: 'CI',
-              weekoff: 'WO'
+              weekoff: 'WO',
+              holiday: 'H'
             };
             
             const statusText = statusCode[record.status] || '-';
@@ -551,8 +554,8 @@ export default function AttendancePage() {
             doc.setFontSize(6);
             doc.text(statusText, x - 1, y - 1);
             
-            // Display hours below status (skip for weekoff)
-            if (record.status !== 'weekoff') {
+            // Display hours below status (skip for weekoff and holiday)
+            if (record.status !== 'weekoff' && record.status !== 'holiday') {
               doc.setFontSize(5);
               doc.text(hours + 'h', x - 1, y + 1.5);
             }

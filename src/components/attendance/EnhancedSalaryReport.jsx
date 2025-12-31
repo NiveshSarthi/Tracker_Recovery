@@ -76,7 +76,7 @@ export default function EnhancedSalaryReport({ isOpen, onClose, selectedMonth, a
       
       if (wd.leave_status === 'approved') {
         emp.leave_days++;
-      } else if (wd.attendance_status === 'present') {
+      } else if (wd.attendance_status === 'present' || wd.attendance_status === 'holiday' || wd.attendance_status === 'weekoff') {
         emp.present_days += 1;
       } else if (wd.attendance_status === 'absent') {
         emp.absent_days++;

@@ -10,7 +10,8 @@ const statusConfig = {
   leave: { label: 'L', color: 'bg-purple-500 text-white' },
   work_from_home: { label: 'WFH', color: 'bg-blue-500 text-white' },
   sick_leave: { label: 'SL', color: 'bg-orange-500 text-white' },
-  casual_leave: { label: 'CL', color: 'bg-indigo-500 text-white' }
+  casual_leave: { label: 'CL', color: 'bg-indigo-500 text-white' },
+  holiday: { label: 'H', color: 'bg-pink-500 text-white' }
 };
 
 export default function AttendanceCalendar({ selectedMonth, records, onMarkAttendance, isAdmin, currentUserEmail, approvedLeaves = [] }) {

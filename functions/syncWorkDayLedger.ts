@@ -147,20 +147,21 @@ Deno.serve(async (req) => {
             workDay.salary_earned = perDayRate;
           }
         } else if (isHoliday && !attendance && !leave) {
-          workDay.is_paid_day = policy?.holiday_paid !== false;
-          workDay.attendance_status = 'not_marked';
+          workDay.is_paid_day = true; // Holidays are always paid
+          workDay.attendance_status = 'holiday';
           workDay.notes = settings.holidays.find(h => h.date === dateStr)?.name || 'Holiday';
+          workDay.salary_earned = perDayRate;
         }
         // Process attendance
         else if (attendance) {
           workDay.attendance_id = attendance.id;
           workDay.source = 'attendance';
-          
+
           // Recalculate is_late flag if attendance has check_in_time
           if (attendance.check_in_time) {
             const workStartTime = settings.work_start_time || '10:00';
             const lateThresholdMinutes = settings.late_threshold_minutes || 1;
-            
+
             // Parse check-in time (handle both ISO and time string formats)
             let checkInDate;
             if (attendance.check_in_time.includes('T') || attendance.check_in_time.includes('Z')) {
@@ -171,30 +172,30 @@ Deno.serve(async (req) => {
               checkInDate = new Date(dateStr);
               checkInDate.setHours(parseInt(hours), parseInt(minutes), 0, 0);
             }
-            
+
             // Create work start time
             const [startHours, startMinutes] = workStartTime.split(':');
             const workStartDate = new Date(dateStr);
             workStartDate.setHours(parseInt(startHours), parseInt(startMinutes), 0, 0);
-            
+
             // Add late threshold
             const lateThresholdDate = new Date(workStartDate.getTime() + lateThresholdMinutes * 60 * 1000);
-            
+
             // Check if late
             const isLate = checkInDate > lateThresholdDate;
-            
+
             // Update attendance record if is_late flag doesn't match
             if (attendance.is_late !== isLate) {
               await base44.asServiceRole.entities.Attendance.update(attendance.id, { is_late: isLate });
               attendance.is_late = isLate; // Update local copy
             }
           }
-          
+
           if (attendance.status === 'present' || attendance.status === 'checked_out' || attendance.status === 'work_from_home') {
             workDay.attendance_status = 'present';
             workDay.work_hours = attendance.total_hours || 0;
             workDay.is_paid_day = true;
-            
+
             // Calculate late minutes with grace period (only for present employees)
             if (attendance.is_late && (attendance.status === 'present' || attendance.status === 'checked_out' || attendance.status === 'work_from_home')) {
               const gracePeriod = policy?.late_grace_minutes || 10;
@@ -211,6 +212,11 @@ Deno.serve(async (req) => {
             workDay.attendance_status = 'half_day';
             workDay.is_paid_day = true;
             workDay.work_hours = attendance.total_hours || 4;
+          } else if (attendance.status === 'holiday') {
+            workDay.attendance_status = 'holiday';
+            workDay.is_paid_day = true;
+            workDay.work_hours = 0;
+            workDay.salary_earned = perDayRate;
           }
         }
 
