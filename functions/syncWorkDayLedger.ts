@@ -13,7 +13,7 @@ Deno.serve(async (req) => {
     
     // Fetch attendance settings for week-off and holiday info
     const attendanceSettings = await base44.asServiceRole.entities.AttendanceSettings.list();
-    const settings = attendanceSettings[0] || { week_off_days: [0, 1, 6], holidays: [] }; // Sunday, Monday, Saturday
+    const settings = attendanceSettings[0] || { week_off_days: [1], holidays: [] }; // Monday only
 
     // Determine date range
     let startDate, endDate, totalCalendarDays;
