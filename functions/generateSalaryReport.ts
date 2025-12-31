@@ -118,12 +118,14 @@ Deno.serve(async (req) => {
     doc.setFillColor(79, 70, 229);
     doc.rect(14, y, 182, 8, 'F');
     doc.setTextColor(255, 255, 255);
-    doc.setFontSize(8);
+    doc.setFontSize(7);
     doc.text('Employee', 16, y + 5.5);
-    doc.text('Gross', 90, y + 5.5, { align: 'right' });
-    doc.text('Deductions', 125, y + 5.5, { align: 'right' });
-    doc.text('Net', 160, y + 5.5, { align: 'right' });
-    doc.text('Status', 190, y + 5.5, { align: 'right' });
+    doc.text('Attend', 65, y + 5.5, { align: 'center' });
+    doc.text('Base', 90, y + 5.5, { align: 'right' });
+    doc.text('Deduct', 118, y + 5.5, { align: 'right' });
+    doc.text('Net', 145, y + 5.5, { align: 'right' });
+    doc.text('CTC', 172, y + 5.5, { align: 'right' });
+    doc.text('Sts', 192, y + 5.5, { align: 'right' });
     y += 8;
 
     doc.setTextColor(0, 0, 0);
