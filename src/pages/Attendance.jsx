@@ -226,17 +226,13 @@ export default function AttendancePage() {
       const today = format(new Date(), 'yyyy-MM-dd');
       const records = await base44.entities.Attendance.filter({ date: today });
       
-      // Filter out 'present' status on weekoff days (Monday = day 1)
+      // Filter out attendance records on weekoff days (Monday = day 1)
       const todayDate = new Date();
       const dayOfWeek = todayDate.getDay();
       const isWeekOff = dayOfWeek === 1; // Monday only
       
       if (isWeekOff) {
-        return records.filter(record => 
-          record.status !== 'present' && 
-          record.status !== 'checked_out' && 
-          record.status !== 'work_from_home'
-        );
+        return records.filter(record => record.status === 'weekoff');
       }
       
       return records;
