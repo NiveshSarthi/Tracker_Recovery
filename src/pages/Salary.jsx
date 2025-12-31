@@ -128,6 +128,15 @@ export default function SalaryPage() {
     enabled: activeTab === 'management'
   });
 
+  const { data: attendanceRecords = [] } = useQuery({
+    queryKey: ['attendance-records-salary', selectedMonth],
+    queryFn: () => base44.entities.Attendance.filter({
+      date: { $gte: `${selectedMonth}-01`, $lte: `${selectedMonth}-31` }
+    }),
+    enabled: activeTab === 'management',
+    refetchInterval: 10000 // Refetch every 10 seconds
+  });
+
   // Salary Policy Queries
   const { data: policies = [], isLoading: policiesLoading } = useQuery({
     queryKey: ['salary-policies'],
