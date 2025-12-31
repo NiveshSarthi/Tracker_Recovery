@@ -293,15 +293,19 @@ Deno.serve(async (req) => {
     const halfDayCount = attendanceRecords.filter(a => a.status === 'half_day').length;
     const paidLeaveCount = attendanceRecords.filter(a => ['leave', 'sick_leave', 'casual_leave'].includes(a.status)).length;
     const absentCount = attendanceRecords.filter(a => a.status === 'absent').length;
-    
-    // Count paid weekoffs from WorkDay records (based on salary policy)
-    const paidWeekoffCount = workDays.filter(wd => wd.attendance_status === 'weekoff' && wd.is_paid_day).length;
-    
+
+    // Calculate weekoff count (Mondays only) - same as Salary page
+    let weekoffCount = 0;
+    for (let day = 1; day <= totalDaysInMonth; day++) {
+      const date = new Date(parseInt(year), parseInt(month) - 1, day);
+      if (date.getDay() === 1) weekoffCount++;
+    }
+
     // First absent day is paid
     const paidAbsentDays = Math.min(absentCount, 1);
-    
-    // Calculate paid days with first absent as paid and policy-based weekoffs
-    const paidDays = presentCount + paidWeekoffCount + paidLeaveCount + paidAbsentDays + (halfDayCount * 0.5);
+
+    // Calculate paid days with first absent as paid and Monday weekoffs
+    const paidDays = presentCount + weekoffCount + paidLeaveCount + paidAbsentDays + (halfDayCount * 0.5);
     const daysRatio = actualTotalDaysInMonth > 0 ? paidDays / actualTotalDaysInMonth : 0;
     
     // Actual earned amounts (prorated based on days worked)
