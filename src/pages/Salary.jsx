@@ -62,6 +62,7 @@ export default function SalaryPage() {
   const [selectedEmployee, setSelectedEmployee] = useState(null);
   const [advanceDialogOpen, setAdvanceDialogOpen] = useState(false);
   const [isCalculating, setIsCalculating] = useState(false);
+  const [expandedCalculations, setExpandedCalculations] = useState({});
 
   const queryClient = useQueryClient();
 
@@ -858,10 +859,33 @@ export default function SalaryPage() {
                               const earnedFi = Math.round(fiPerDay * paidDays);
                               const total = earnedBasic + earnedHra + earnedTa + earnedCea + earnedFi;
 
+                              const isExpanded = expandedCalculations[salary.id];
+
                               return (
                                 <>
-                                  <div className="font-semibold">₹{total.toLocaleString()}</div>
-                                  {total > 0 && (
+                                  <div className="flex items-center gap-2">
+                                    <div className="font-semibold">₹{total.toLocaleString()}</div>
+                                    {total > 0 && (
+                                      <button
+                                        onClick={() => setExpandedCalculations(prev => ({
+                                          ...prev,
+                                          [salary.id]: !prev[salary.id]
+                                        }))}
+                                        className="text-indigo-600 hover:text-indigo-800 transition-colors"
+                                      >
+                                        {isExpanded ? (
+                                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 15l7-7 7 7" />
+                                          </svg>
+                                        ) : (
+                                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                                          </svg>
+                                        )}
+                                      </button>
+                                    )}
+                                  </div>
+                                  {isExpanded && total > 0 && (
                                     <div className="text-xs text-slate-600 space-y-0.5 mt-1 border-t border-slate-200 pt-1">
                                       <div className="font-medium text-slate-700">Complete Calculation:</div>
                                       {policyBasic > 0 && (
