@@ -171,13 +171,29 @@ Deno.serve(async (req) => {
     doc.text(invitation?.territory || 'N/A', leftX + 35, leftY);
     leftY += 6;
     
-    // Calculate from WorkDay records
-    const paidWeekoffCount = workDays.filter(wd => wd.attendance_status === 'weekoff' && wd.is_paid_day).length;
-    const effectiveWorkDays = workDays.filter(wd => wd.is_paid_day && wd.attendance_status !== 'weekoff').length;
-    const totalPaidDays = effectiveWorkDays + paidWeekoffCount;
+    // Calculate paid days same as Salary page
+    const presentCount = attendanceRecords.filter(a => a.status === 'present' || a.status === 'checked_out' || a.status === 'work_from_home').length;
+    const halfDayCount = attendanceRecords.filter(a => a.status === 'half_day').length;
+    const paidLeaveCount = attendanceRecords.filter(a => ['leave', 'sick_leave', 'casual_leave', 'work_from_home'].includes(a.status)).length;
+    const absentCount = attendanceRecords.filter(a => a.status === 'absent').length;
+    
+    // Calculate weekoff count (Mondays only)
+    const totalDaysInMonth = new Date(parseInt(year), parseInt(month), 0).getDate();
+    let weekoffCount = 0;
+    for (let day = 1; day <= totalDaysInMonth; day++) {
+      const date = new Date(parseInt(year), parseInt(month) - 1, day);
+      if (date.getDay() === 1) weekoffCount++;
+    }
+    
+    // First absent day is paid
+    const paidAbsentDays = Math.min(absentCount, 1);
+    
+    // Calculate paid days (present + weekoff + paid leaves + first absent + half days counted as 0.5)
+    const paidDays = presentCount + weekoffCount + paidLeaveCount + paidAbsentDays + (halfDayCount * 0.5);
+    const effectiveWorkDays = Math.round(paidDays - weekoffCount);
     
     doc.text(`Paid Days:`, leftX, leftY);
-    doc.text(`${totalPaidDays} (${effectiveWorkDays} + ${paidWeekoffCount})`, leftX + 35, leftY);
+    doc.text(`${Math.round(paidDays)} (${effectiveWorkDays} + ${weekoffCount})`, leftX + 35, leftY);
     leftY += 6;
     
     doc.text(`Days In Month:`, leftX, leftY);
