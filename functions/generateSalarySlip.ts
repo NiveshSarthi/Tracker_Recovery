@@ -171,7 +171,7 @@ Deno.serve(async (req) => {
     doc.text(invitation?.territory || 'N/A', leftX + 35, leftY);
     leftY += 6;
     
-    // Calculate weekoff count (Mondays only)
+    // Calculate weekoff count (Mondays only) - paid weekoffs
     const daysInMonth = new Date(parseInt(year), parseInt(month), 0).getDate();
     let displayWeekoffCount = 0;
     for (let day = 1; day <= daysInMonth; day++) {
@@ -179,11 +179,16 @@ Deno.serve(async (req) => {
       if (date.getDay() === 1) displayWeekoffCount++;
     }
     
-    const effectiveWorkDays = Math.round(salary.total_paid_days || 0);
-    const totalPaidDays = effectiveWorkDays + displayWeekoffCount;
+    // Calculate paid weekoffs from WorkDay records
+    const paidWeekoffCount = workDays.filter(wd => wd.attendance_status === 'weekoff' && wd.is_paid_day).length;
+    
+    // Effective work days = total paid days - paid weekoff days
+    const totalPaidDaysFromSalary = Math.round(salary.total_paid_days || 0);
+    const effectiveWorkDays = totalPaidDaysFromSalary - paidWeekoffCount;
+    const totalPaidDays = effectiveWorkDays + paidWeekoffCount;
     
     doc.text(`Paid Days:`, leftX, leftY);
-    doc.text(`${totalPaidDays} (${effectiveWorkDays} + ${displayWeekoffCount})`, leftX + 35, leftY);
+    doc.text(`${totalPaidDays} (${effectiveWorkDays} + ${paidWeekoffCount})`, leftX + 35, leftY);
     leftY += 6;
     
     doc.text(`Days In Month:`, leftX, leftY);
