@@ -200,20 +200,20 @@ Deno.serve(async (req) => {
     doc.text(String(totalDaysInMonth), leftX + 35, leftY);
     leftY += 6;
     
-    // Calculate and display per day rate × paid days
+    // Calculate and display per day rate × paid days (use exact decimal value)
     if (policy) {
       const monthlyGross = (policy.basic_salary || 0) + (policy.hra || 0) + 
                           (policy.travelling_allowance || 0) + 
                           (policy.children_education_allowance || 0) + 
                           (policy.fixed_incentive || 0);
       const perDayRate = monthlyGross / totalDaysInMonth;
-      const calculatedSalary = Math.round(perDayRate * Math.round(paidDays));
+      const calculatedSalary = Math.round(perDayRate * paidDays);
       
       doc.text(`Per Day Rate:`, leftX, leftY);
       doc.text(`₹${perDayRate.toFixed(2)}`, leftX + 35, leftY);
       leftY += 6;
       
-      doc.text(`Calculated (${Math.round(paidDays)} × ₹${perDayRate.toFixed(2)}):`, leftX, leftY);
+      doc.text(`Calculated (${paidDays.toFixed(1)} × ₹${perDayRate.toFixed(2)}):`, leftX, leftY);
       doc.text(`₹${calculatedSalary.toLocaleString()}`, leftX + 35, leftY);
       leftY += 6;
     }
