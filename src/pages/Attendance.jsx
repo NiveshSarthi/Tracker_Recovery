@@ -128,16 +128,30 @@ export default function AttendancePage() {
       const start = format(startOfMonth(selectedMonth), 'yyyy-MM-dd');
       const end = format(endOfMonth(selectedMonth), 'yyyy-MM-dd');
       
+      let records;
       if (isAdmin) {
-        return await base44.entities.Attendance.filter({
+        records = await base44.entities.Attendance.filter({
           date: { $gte: start, $lte: end }
         });
       } else {
-        return await base44.entities.Attendance.filter({
+        records = await base44.entities.Attendance.filter({
           user_email: user?.email,
           date: { $gte: start, $lte: end }
         });
       }
+      
+      // Filter out 'present' status on weekoff days (Monday = day 1)
+      return records.filter(record => {
+        const recordDate = parseISO(record.date);
+        const dayOfWeek = recordDate.getDay();
+        const isWeekOff = dayOfWeek === 1; // Monday only
+        
+        // If it's a weekoff day and status is present/checked_out/work_from_home, exclude it
+        if (isWeekOff && (record.status === 'present' || record.status === 'checked_out' || record.status === 'work_from_home')) {
+          return false;
+        }
+        return true;
+      });
     },
     enabled: !!user,
   });
@@ -161,8 +175,21 @@ export default function AttendancePage() {
     queryFn: async () => {
       const start = format(startOfMonth(selectedMonth), 'yyyy-MM-dd');
       const end = format(new Date(), 'yyyy-MM-dd');
-      return await base44.entities.Attendance.filter({
+      const records = await base44.entities.Attendance.filter({
         date: { $gte: start, $lte: end }
+      });
+      
+      // Filter out 'present' status on weekoff days (Monday = day 1)
+      return records.filter(record => {
+        const recordDate = parseISO(record.date);
+        const dayOfWeek = recordDate.getDay();
+        const isWeekOff = dayOfWeek === 1; // Monday only
+        
+        // If it's a weekoff day and status is present/checked_out/work_from_home, exclude it
+        if (isWeekOff && (record.status === 'present' || record.status === 'checked_out' || record.status === 'work_from_home')) {
+          return false;
+        }
+        return true;
       });
     },
     enabled: isAdmin,
@@ -197,7 +224,22 @@ export default function AttendancePage() {
     queryKey: ['today-all-attendance', format(new Date(), 'yyyy-MM-dd')],
     queryFn: async () => {
       const today = format(new Date(), 'yyyy-MM-dd');
-      return await base44.entities.Attendance.filter({ date: today });
+      const records = await base44.entities.Attendance.filter({ date: today });
+      
+      // Filter out 'present' status on weekoff days (Monday = day 1)
+      const todayDate = new Date();
+      const dayOfWeek = todayDate.getDay();
+      const isWeekOff = dayOfWeek === 1; // Monday only
+      
+      if (isWeekOff) {
+        return records.filter(record => 
+          record.status !== 'present' && 
+          record.status !== 'checked_out' && 
+          record.status !== 'work_from_home'
+        );
+      }
+      
+      return records;
     },
     enabled: isAdmin,
     refetchInterval: 60000,
