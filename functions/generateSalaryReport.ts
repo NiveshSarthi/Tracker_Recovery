@@ -28,6 +28,12 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'No salary records found for the selected criteria' }, { status: 404 });
     }
 
+    // Fetch policies and attendance for accurate calculations
+    const allPolicies = await base44.asServiceRole.entities.SalaryPolicy.list();
+    const attendanceRecords = await base44.asServiceRole.entities.Attendance.filter({
+      date: { $gte: `${month}-01`, $lte: `${month}-31` }
+    });
+
     // Generate modern PDF
     const doc = new jsPDF();
     let y = 0;
