@@ -17,7 +17,8 @@ const statusOptions = [
   { value: 'leave', label: 'Leave' },
   { value: 'work_from_home', label: 'Work From Home' },
   { value: 'sick_leave', label: 'Sick Leave' },
-  { value: 'casual_leave', label: 'Casual Leave' }
+  { value: 'casual_leave', label: 'Casual Leave' },
+  { value: 'holiday', label: 'Holiday' }
 ];
 
 export default function MarkAttendanceDialog({ isOpen, onClose, selectedDate, currentUser, isAdmin, allUsers }) {
