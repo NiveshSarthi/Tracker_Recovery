@@ -141,8 +141,11 @@ Deno.serve(async (req) => {
         // Handle week-off and holidays
         if (isWeekOff && !attendance && !leave) {
           workDay.is_paid_day = policy?.weekend_paid || false;
-          workDay.attendance_status = 'not_marked';
+          workDay.attendance_status = 'weekoff';
           workDay.notes = 'Week-off';
+          if (workDay.is_paid_day) {
+            workDay.salary_earned = perDayRate;
+          }
         } else if (isHoliday && !attendance && !leave) {
           workDay.is_paid_day = policy?.holiday_paid !== false;
           workDay.attendance_status = 'not_marked';
