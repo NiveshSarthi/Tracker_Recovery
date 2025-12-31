@@ -330,53 +330,125 @@ export default function SalaryPage() {
           'Employee Name',
           'Email',
           'Month',
-          'Working Days',
-          'Present',
-          'Absent',
+          'Total Days',
+          'Present (Eff)',
+          'Absent (Unpaid)',
+          'Week Off',
           'Paid Leave',
           'Unpaid Leave',
           'Half Days',
-          'Late Count',
-          'OT Hours',
+          'Not Marked',
           'Base Salary',
-          'Bonus',
-          'Incentive',
-          'Reimbursement',
-          'Gross Salary',
+          'Adjustments',
+          'Gross Earnings',
+          'PF/ESI/LWF',
           'Late Penalty',
-          'Absent Deduction',
           'Advance Recovery',
           'Other Deductions',
           'Total Deductions',
           'Net Salary',
+          'Monthly CTC',
           'Status'
         ];
 
-        const rows = filteredSalaries.map(s => [
-          s.employee_name,
-          s.employee_email,
-          s.month,
-          s.total_working_days || 0,
-          s.present_days || 0,
-          s.absent_days || 0,
-          s.paid_leave_days || 0,
-          s.unpaid_leave_days || 0,
-          s.half_days || 0,
-          s.late_count || 0,
-          s.overtime_hours || 0,
-          s.base_salary || 0,
-          s.bonus || 0,
-          s.incentive || 0,
-          s.reimbursement || 0,
-          s.gross_salary || 0,
-          s.late_penalty || 0,
-          s.absent_deduction || 0,
-          s.advance_recovery || 0,
-          s.other_deductions || 0,
-          s.total_deductions || 0,
-          s.net_salary || 0,
-          s.status
-        ]);
+        const rows = filteredSalaries.map(s => {
+          const policy = allPolicies.find(p => p.user_email === s.employee_email && p.is_active);
+          const empAttendance = attendanceRecords.filter(a => a.user_email === s.employee_email);
+          const presentCount = empAttendance.filter(a => a.status === 'present' || a.status === 'checked_out' || a.status === 'work_from_home').length;
+          const absentCount = empAttendance.filter(a => a.status === 'absent').length;
+          const halfDayCount = empAttendance.filter(a => a.status === 'half_day').length;
+          const leaveCount = empAttendance.filter(a => ['leave', 'sick_leave', 'casual_leave'].includes(a.status)).length;
+          
+          const [year, month] = selectedMonth.split('-');
+          const totalDaysInMonth = new Date(parseInt(year), parseInt(month), 0).getDate();
+          let weekoffCount = 0;
+          for (let day = 1; day <= totalDaysInMonth; day++) {
+            const date = new Date(parseInt(year), parseInt(month) - 1, day);
+            if (date.getDay() === 1) weekoffCount++;
+          }
+          
+          const paidAbsentCount = Math.min(absentCount, 1);
+          const unpaidAbsentCount = Math.max(0, absentCount - 1);
+          const effectivePresentCount = presentCount + paidAbsentCount;
+          
+          const recordedDays = presentCount + absentCount + weekoffCount + (s.unpaid_leave_days || 0) + leaveCount + halfDayCount;
+          const unrecordedDays = totalDaysInMonth - recordedDays;
+          
+          // Calculate real-time base salary
+          let baseSalary = 0;
+          if (policy) {
+            const paidDays = presentCount + weekoffCount + leaveCount + paidAbsentCount + (halfDayCount * 0.5);
+            const basicPerDay = (policy.basic_salary || 0) / totalDaysInMonth;
+            const hraPerDay = (policy.hra || 0) / totalDaysInMonth;
+            const taPerDay = (policy.travelling_allowance || 0) / totalDaysInMonth;
+            const ceaPerDay = (policy.children_education_allowance || 0) / totalDaysInMonth;
+            const fiPerDay = (policy.fixed_incentive || 0) / totalDaysInMonth;
+            baseSalary = Math.round(basicPerDay * paidDays) + Math.round(hraPerDay * paidDays) + 
+                        Math.round(taPerDay * paidDays) + Math.round(ceaPerDay * paidDays) + 
+                        Math.round(fiPerDay * paidDays) + (policy.employer_incentive || 0);
+          } else {
+            baseSalary = s.base_earned_salary || 0;
+          }
+          
+          const adjustments = (s.incentive || 0) + (s.bonus || 0) + (s.overtime_amount || 0) + (s.reimbursement || 0) + (s.allowances || 0);
+          const grossEarnings = baseSalary + adjustments;
+          
+          // Calculate statutory deductions
+          let statutoryDeductions = 0;
+          if (policy) {
+            const employeePF = policy.employee_pf_percentage > 0
+              ? Math.round(baseSalary * policy.employee_pf_percentage / 100)
+              : (policy.employee_pf_fixed || 0);
+            const employeeESI = policy.employee_esi_percentage > 0
+              ? Math.round(baseSalary * policy.employee_esi_percentage / 100)
+              : (policy.employee_esi_fixed || 0);
+            statutoryDeductions = employeePF + employeeESI + (policy.labour_welfare_employee || 0);
+          }
+          
+          // Calculate CTC
+          let monthlyCTC = 0;
+          if (policy) {
+            const monthlyGross = (policy.basic_salary || 0) + (policy.hra || 0) + (policy.travelling_allowance || 0) + 
+                               (policy.children_education_allowance || 0) + (policy.fixed_incentive || 0);
+            const employerPF = policy.employer_pf_percentage > 0 
+              ? Math.round(monthlyGross * policy.employer_pf_percentage / 100)
+              : (policy.employer_pf_fixed || 0);
+            const employerESI = policy.employer_esi_percentage > 0
+              ? Math.round(monthlyGross * policy.employer_esi_percentage / 100)
+              : (policy.employer_esi_fixed || 0);
+            const exGratia = policy.ex_gratia_percentage > 0
+              ? Math.round((policy.basic_salary || 0) * policy.ex_gratia_percentage / 100)
+              : (policy.ex_gratia_fixed || 0);
+            const totalEmployerContribution = employerPF + employerESI + (policy.labour_welfare_employer || 0) + 
+                                            exGratia + (policy.employer_incentive || 0);
+            monthlyCTC = monthlyGross + totalEmployerContribution;
+          }
+          
+          return [
+            s.employee_name,
+            s.employee_email,
+            s.month,
+            totalDaysInMonth,
+            effectivePresentCount,
+            unpaidAbsentCount,
+            weekoffCount,
+            leaveCount,
+            s.unpaid_leave_days || 0,
+            halfDayCount,
+            unrecordedDays,
+            baseSalary,
+            adjustments,
+            grossEarnings,
+            statutoryDeductions,
+            s.late_penalty || 0,
+            s.advance_recovery || 0,
+            s.other_deductions || 0,
+            s.total_deductions || 0,
+            s.net_salary || 0,
+            monthlyCTC,
+            s.status
+          ];
+        });
 
         const csvContent = [
           headers.join(','),
