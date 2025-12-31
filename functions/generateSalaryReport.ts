@@ -239,19 +239,19 @@ Deno.serve(async (req) => {
       doc.setTextColor(34, 197, 94);
       doc.setFont(undefined, 'bold');
       doc.setFontSize(7);
-      doc.text(`₹${(baseSalary || 0).toLocaleString()}`, 90, y + 4, { align: 'right' });
+      doc.text(`₹${Math.round(baseSalary || 0).toLocaleString('en-IN')}`, 90, y + 4, { align: 'right' });
       
       // Deductions
       doc.setTextColor(239, 68, 68);
-      doc.text(`₹${(salary.total_deductions || 0).toLocaleString()}`, 118, y + 4, { align: 'right' });
+      doc.text(`₹${Math.round(salary.total_deductions || 0).toLocaleString('en-IN')}`, 118, y + 4, { align: 'right' });
       
       // Net
       doc.setTextColor(79, 70, 229);
-      doc.text(`₹${(salary.net_salary || 0).toLocaleString()}`, 145, y + 4, { align: 'right' });
+      doc.text(`₹${Math.round(salary.net_salary || 0).toLocaleString('en-IN')}`, 145, y + 4, { align: 'right' });
       
       // CTC
       doc.setTextColor(147, 51, 234);
-      doc.text(monthlyCTC > 0 ? `₹${(monthlyCTC || 0).toLocaleString()}` : '-', 172, y + 4, { align: 'right' });
+      doc.text(monthlyCTC > 0 ? `₹${Math.round(monthlyCTC || 0).toLocaleString('en-IN')}` : '-', 172, y + 4, { align: 'right' });
       
       // Status badge
       doc.setFont(undefined, 'normal');
