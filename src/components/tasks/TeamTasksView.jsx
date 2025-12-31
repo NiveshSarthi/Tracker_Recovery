@@ -192,17 +192,20 @@ export default function TeamTasksView() {
     return rootTasks;
   }, [tasks]);
 
-  // Flatten hierarchy for display - recursive
+  // Flatten hierarchy for display - recursive (subtasks first, then parent tasks)
   const flattenedTasks = useMemo(() => {
     const result = [];
     
     const flatten = (task, level = 0) => {
       const hasSubtasks = task.subtasks && task.subtasks.length > 0;
-      result.push({ ...task, level, hasSubtasks, isSubtask: level > 0 });
       
+      // Add subtasks first if not collapsed
       if (!collapsedParents.has(task.id) && hasSubtasks) {
         task.subtasks.forEach(subtask => flatten(subtask, level + 1));
       }
+      
+      // Then add the parent task
+      result.push({ ...task, level, hasSubtasks, isSubtask: level > 0 });
     };
     
     taskHierarchy.forEach(task => flatten(task));
