@@ -228,6 +228,22 @@ Deno.serve(async (req) => {
         is_active: true
       });
       const policy = policies[0];
+      
+      // Post-process weekoff days if policy says weekends are paid
+      if (policy?.weekend_paid) {
+        const employeeWorkDays = workDays.filter(wd => wd.user_email === empEmail);
+        const weekoffDays = employeeWorkDays.filter(wd => wd.attendance_status === 'weekoff');
+        const weekoffCount = weekoffDays.length;
+        
+        // Add weekoffs to paid days if not already counted
+        const currentWeekoffInPaid = emp.weekoff_days || 0;
+        const additionalWeekoffs = weekoffCount - currentWeekoffInPaid;
+        
+        if (additionalWeekoffs > 0) {
+          emp.weekoff_days = weekoffCount;
+          emp.total_paid_days += additionalWeekoffs;
+        }
+      }
 
       // Calculate salary components and per day rate based on policy
       if (policy) {
