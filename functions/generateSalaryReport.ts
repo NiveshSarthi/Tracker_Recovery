@@ -48,7 +48,7 @@ Deno.serve(async (req) => {
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(24);
     doc.setFont(undefined, 'bold');
-    doc.text('📊 SALARY REPORT', 105, 18, { align: 'center' });
+    doc.text('SALARY REPORT', 105, 18, { align: 'center' });
     
     const monthName = new Date(month + '-01').toLocaleString('default', { month: 'long', year: 'numeric' });
     doc.setFontSize(12);
@@ -83,7 +83,8 @@ Deno.serve(async (req) => {
     doc.text('Gross Payroll', 75, y + 8);
     doc.setFontSize(16);
     doc.setTextColor(34, 197, 94);
-    doc.text(`₹${(totalGross / 100000).toFixed(2)}L`, 75, y + 16);
+    const grossLakh = (totalGross / 100000).toFixed(2);
+    doc.text(`Rs.${grossLakh}L`, 75, y + 16);
     
     // Right: Deductions
     doc.setFontSize(10);
@@ -91,7 +92,8 @@ Deno.serve(async (req) => {
     doc.text('Total Deductions', 135, y + 8);
     doc.setFontSize(16);
     doc.setTextColor(239, 68, 68);
-    doc.text(`₹${(totalDeductions / 100000).toFixed(2)}L`, 135, y + 16);
+    const dedLakh = (totalDeductions / 100000).toFixed(2);
+    doc.text(`Rs.${dedLakh}L`, 135, y + 16);
 
     y += 30;
 
@@ -103,7 +105,8 @@ Deno.serve(async (req) => {
     doc.setFont(undefined, 'bold');
     doc.text('NET PAYROLL (TAKE HOME)', 20, y + 8);
     doc.setFontSize(14);
-    doc.text(`₹${(totalNet / 100000).toFixed(2)}L`, 185, y + 8, { align: 'right' });
+    const netLakh = (totalNet / 100000).toFixed(2);
+    doc.text(`Rs.${netLakh}L`, 185, y + 8, { align: 'right' });
 
     y += 20;
 
@@ -239,19 +242,27 @@ Deno.serve(async (req) => {
       doc.setTextColor(34, 197, 94);
       doc.setFont(undefined, 'bold');
       doc.setFontSize(7);
-      doc.text(`₹${Math.round(baseSalary || 0).toLocaleString('en-IN')}`, 90, y + 4, { align: 'right' });
+      const baseStr = Math.round(baseSalary || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+      doc.text(`Rs.${baseStr}`, 90, y + 4, { align: 'right' });
       
       // Deductions
       doc.setTextColor(239, 68, 68);
-      doc.text(`₹${Math.round(salary.total_deductions || 0).toLocaleString('en-IN')}`, 118, y + 4, { align: 'right' });
+      const dedStr = Math.round(salary.total_deductions || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+      doc.text(`Rs.${dedStr}`, 118, y + 4, { align: 'right' });
       
       // Net
       doc.setTextColor(79, 70, 229);
-      doc.text(`₹${Math.round(salary.net_salary || 0).toLocaleString('en-IN')}`, 145, y + 4, { align: 'right' });
+      const netStr = Math.round(salary.net_salary || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+      doc.text(`Rs.${netStr}`, 145, y + 4, { align: 'right' });
       
       // CTC
       doc.setTextColor(147, 51, 234);
-      doc.text(monthlyCTC > 0 ? `₹${Math.round(monthlyCTC || 0).toLocaleString('en-IN')}` : '-', 172, y + 4, { align: 'right' });
+      if (monthlyCTC > 0) {
+        const ctcStr = Math.round(monthlyCTC || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+        doc.text(`Rs.${ctcStr}`, 172, y + 4, { align: 'right' });
+      } else {
+        doc.text('-', 172, y + 4, { align: 'right' });
+      }
       
       // Status badge
       doc.setFont(undefined, 'normal');
