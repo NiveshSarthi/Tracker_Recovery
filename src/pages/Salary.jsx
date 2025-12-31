@@ -780,7 +780,7 @@ export default function SalaryPage() {
                             {(() => {
                               // Real-time attendance calculation
                               const empAttendance = attendanceRecords.filter(a => a.user_email === salary.employee_email);
-                              const presentCount = empAttendance.filter(a => a.status === 'present' || a.status === 'checked_out').length;
+                              const presentCount = empAttendance.filter(a => a.status === 'present' || a.status === 'checked_out' || a.status === 'work_from_home').length;
                               const absentCount = empAttendance.filter(a => a.status === 'absent').length;
                               const weekoffCount = empAttendance.filter(a => a.status === 'weekoff').length;
                               const halfDayCount = empAttendance.filter(a => a.status === 'half_day').length;
