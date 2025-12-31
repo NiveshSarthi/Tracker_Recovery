@@ -30,6 +30,11 @@ export default function AttendanceCalendar({ selectedMonth, records, onMarkAtten
     return dayRecords;
   };
 
+  const isWeekOff = (day) => {
+    const dayOfWeek = day.getDay(); // 0=Sunday, 1=Monday, 6=Saturday
+    return dayOfWeek === 1; // Monday only
+  };
+
   const getLeavesForDay = (day) => {
     const dayStr = format(day, 'yyyy-MM-dd');
     const dayLeaves = approvedLeaves.filter(leave => {
@@ -64,6 +69,7 @@ export default function AttendanceCalendar({ selectedMonth, records, onMarkAtten
           const dayRecords = getRecordsForDay(day);
           const isCurrentMonth = isSameMonth(day, selectedMonth);
           const isToday = isSameDay(day, new Date());
+          const isWeekOffDay = isWeekOff(day);
 
           return (
             <div
@@ -73,7 +79,8 @@ export default function AttendanceCalendar({ selectedMonth, records, onMarkAtten
                 isCurrentMonth 
                   ? "bg-white border-slate-200 hover:border-indigo-400 shadow-sm" 
                   : "bg-slate-50/50 border-slate-100 hover:border-slate-300",
-                isToday && "border-indigo-600 bg-gradient-to-br from-indigo-50 to-purple-50 ring-2 ring-indigo-300 shadow-lg"
+                isToday && "border-indigo-600 bg-gradient-to-br from-indigo-50 to-purple-50 ring-2 ring-indigo-300 shadow-lg",
+                isWeekOffDay && "bg-orange-50 border-orange-300"
               )}
               onClick={() => onMarkAttendance(day)}
             >
@@ -81,10 +88,15 @@ export default function AttendanceCalendar({ selectedMonth, records, onMarkAtten
                 "text-sm font-bold mb-2 flex items-center justify-center w-8 h-8 rounded-full",
                 isToday 
                   ? "bg-gradient-to-br from-indigo-600 to-purple-600 text-white shadow-md" 
+                  : isWeekOffDay
+                  ? "bg-orange-500 text-white"
                   : "text-slate-700"
               )}>
                 {format(day, 'd')}
               </div>
+              {isWeekOffDay && (
+                <div className="text-[10px] text-orange-600 font-bold text-center mb-1">WEEKOFF</div>
+              )}
 
               <div className="space-y-1.5">
                 {dayRecords.map(record => {
