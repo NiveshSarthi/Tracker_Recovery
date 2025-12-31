@@ -174,7 +174,7 @@ Deno.serve(async (req) => {
     // Calculate paid days same as Salary page
     const presentCount = attendanceRecords.filter(a => a.status === 'present' || a.status === 'checked_out' || a.status === 'work_from_home').length;
     const halfDayCount = attendanceRecords.filter(a => a.status === 'half_day').length;
-    const paidLeaveCount = attendanceRecords.filter(a => ['leave', 'sick_leave', 'casual_leave', 'work_from_home'].includes(a.status)).length;
+    const paidLeaveCount = attendanceRecords.filter(a => ['leave', 'sick_leave', 'casual_leave'].includes(a.status)).length;
     const absentCount = attendanceRecords.filter(a => a.status === 'absent').length;
     
     // Calculate weekoff count (Mondays only)
