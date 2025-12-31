@@ -851,7 +851,7 @@ export default function TeamTasksView() {
           <div className="absolute top-0 right-0 w-20 h-20 bg-white/10 rounded-full -mr-10 -mt-10 group-hover:scale-110 transition-transform" />
           <CardContent className="p-4 relative">
             <div className="flex items-center justify-between mb-1">
-              <span className="text-green-100 text-[10px] font-medium leading-tight">Subtasks Done / Tasks Done</span>
+              <span className="text-green-100 text-[10px] font-medium leading-tight">Subtasks Completed / Tasks Completed</span>
               <CheckCircle2 className="w-4 h-4 text-green-200" />
             </div>
             <p className="text-2xl font-bold text-white">
