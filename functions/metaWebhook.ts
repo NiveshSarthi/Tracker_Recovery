@@ -270,7 +270,8 @@ Deno.serve(async (req) => {
                 
                 // Name: try all variations
                 let leadName = fieldData['full name'] || fieldData.full_name || fieldData.fullname || 
-                              fieldData.name || fieldData['full_name'] || fieldData.your_name || fieldData['your name'];
+                              fieldData.name || fieldData['full_name'] || fieldData.your_name || fieldData['your name'] ||
+                              fieldData['name'] || fieldData['customer_name'];
                 
                 // If still not found, search for any field containing 'name'
                 if (!leadName || leadName === 'Unknown') {
@@ -278,27 +279,29 @@ Deno.serve(async (req) => {
                     key.toLowerCase().includes('name') && 
                     !key.toLowerCase().includes('page') && 
                     !key.toLowerCase().includes('form') &&
-                    !key.toLowerCase().includes('campaign')
+                    !key.toLowerCase().includes('campaign') &&
+                    !key.toLowerCase().includes('file')
                   );
                   if (nameField) leadName = fieldData[nameField];
                 }
                 
-                // If STILL not found, try the first non-empty text field
+                // If STILL not found, try phone number as name (temporary)
                 if (!leadName || leadName === 'Unknown') {
-                  const excludePatterns = ['location', 'city', 'email', 'phone', 'property', 'looking', 'interest'];
-                  const firstTextField = Object.keys(fieldData).find(key => {
-                    const val = fieldData[key];
-                    const keyLower = key.toLowerCase();
-                    return val && 
-                           typeof val === 'string' && 
-                           val.length > 2 && 
-                           val.length < 100 &&
-                           !excludePatterns.some(pattern => keyLower.includes(pattern));
-                  });
-                  if (firstTextField) leadName = fieldData[firstTextField];
+                  if (phoneNumber && phoneNumber.length > 5) {
+                    leadName = `Lead ${phoneNumber.slice(-4)}`;
+                  }
                 }
                 
                 leadName = leadName || 'Unknown';
+                
+                console.log('=== FINAL NAME EXTRACTION ===');
+                console.log('Extracted name:', leadName);
+                console.log('Name source: ', 
+                  fieldData['full name'] ? 'full name' :
+                  fieldData.full_name ? 'full_name' :
+                  fieldData.name ? 'name' :
+                  phoneNumber ? 'phone number' : 'default'
+                );
                 
                 // Email: try all variations
                 let leadEmail = fieldData.email || fieldData['email address'] || fieldData.email_address;
