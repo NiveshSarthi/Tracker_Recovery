@@ -273,14 +273,13 @@ Deno.serve(async (req) => {
         // Per day rate = Gross Salary / Actual calendar days in month
         emp.per_day_rate = monthlyGross / totalCalendarDays;
 
-        // Calculate earned amounts based on days worked
-        const daysRatio = emp.total_paid_days / totalCalendarDays;
-        const earnedBasic = fullBasic * daysRatio;
-        const earnedHra = fullHra * daysRatio;
-        const earnedTa = fullTa * daysRatio;
-        const earnedCea = fullCea * daysRatio;
-        const earnedFi = fullFi * daysRatio;
-        const earnedGross = monthlyGross * daysRatio;
+        // Calculate earned amounts based on days worked - use exact paid days
+        const earnedBasic = Math.round((fullBasic / totalCalendarDays) * emp.total_paid_days);
+        const earnedHra = Math.round((fullHra / totalCalendarDays) * emp.total_paid_days);
+        const earnedTa = Math.round((fullTa / totalCalendarDays) * emp.total_paid_days);
+        const earnedCea = Math.round((fullCea / totalCalendarDays) * emp.total_paid_days);
+        const earnedFi = Math.round((fullFi / totalCalendarDays) * emp.total_paid_days);
+        const earnedGross = earnedBasic + earnedHra + earnedTa + earnedCea + earnedFi;
         
         // Employer incentive is FIXED, not pro-rated
         const employerIncentive = policy.employer_incentive || 0;
