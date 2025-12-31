@@ -177,8 +177,9 @@ Deno.serve(async (req) => {
     
     doc.text(`Weekoff Days:`, leftX, leftY);
     // Calculate weekoff count (Mondays only)
+    const daysInMonth = new Date(parseInt(year), parseInt(month), 0).getDate();
     let displayWeekoffCount = 0;
-    for (let day = 1; day <= totalDaysInMonth; day++) {
+    for (let day = 1; day <= daysInMonth; day++) {
       const date = new Date(parseInt(year), parseInt(month) - 1, day);
       if (date.getDay() === 1) displayWeekoffCount++;
     }
