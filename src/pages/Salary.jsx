@@ -825,29 +825,36 @@ export default function SalaryPage() {
                               // Real-time attendance calculation
                               const empAttendance = attendanceRecords.filter(a => a.user_email === salary.employee_email);
                               const presentCount = empAttendance.filter(a => a.status === 'present' || a.status === 'checked_out').length;
-                              const weekoffCount = empAttendance.filter(a => a.status === 'weekoff').length;
                               const halfDayCount = empAttendance.filter(a => a.status === 'half_day').length;
                               const paidLeaveCount = empAttendance.filter(a => ['leave', 'sick_leave', 'casual_leave', 'work_from_home'].includes(a.status)).length;
 
-                              // Calculate total working days (excluding weekoffs and holidays)
-                              const totalWorkingDays = salary.total_working_days || 26;
+                              // Calculate total days in the selected month
+                              const [year, month] = selectedMonth.split('-');
+                              const totalDaysInMonth = new Date(parseInt(year), parseInt(month), 0).getDate();
 
                               // Calculate paid days (present + paid leaves + half days counted as 0.5)
                               const paidDays = presentCount + paidLeaveCount + (halfDayCount * 0.5);
-                              const prorationFactor = totalWorkingDays > 0 ? paidDays / totalWorkingDays : 1;
 
-                              // Real-time calculation from policy
+                              // Per day rate calculation from monthly salary
                               const policyBasic = policy.basic_salary || 0;
                               const policyHra = policy.hra || 0;
                               const policyTa = policy.travelling_allowance || 0;
                               const policyCea = policy.children_education_allowance || 0;
                               const policyFi = policy.fixed_incentive || 0;
 
-                              const earnedBasic = Math.round(policyBasic * prorationFactor);
-                              const earnedHra = Math.round(policyHra * prorationFactor);
-                              const earnedTa = Math.round(policyTa * prorationFactor);
-                              const earnedCea = Math.round(policyCea * prorationFactor);
-                              const earnedFi = Math.round(policyFi * prorationFactor);
+                              // Calculate per day rates
+                              const basicPerDay = policyBasic / totalDaysInMonth;
+                              const hraPerDay = policyHra / totalDaysInMonth;
+                              const taPerDay = policyTa / totalDaysInMonth;
+                              const ceaPerDay = policyCea / totalDaysInMonth;
+                              const fiPerDay = policyFi / totalDaysInMonth;
+
+                              // Calculate earned amounts (per day × paid days)
+                              const earnedBasic = Math.round(basicPerDay * paidDays);
+                              const earnedHra = Math.round(hraPerDay * paidDays);
+                              const earnedTa = Math.round(taPerDay * paidDays);
+                              const earnedCea = Math.round(ceaPerDay * paidDays);
+                              const earnedFi = Math.round(fiPerDay * paidDays);
                               const total = earnedBasic + earnedHra + earnedTa + earnedCea + earnedFi;
 
                               return (
@@ -861,7 +868,7 @@ export default function SalaryPage() {
                                       <div>TA: ₹{earnedTa.toLocaleString()}</div>
                                       <div>CEA: ₹{earnedCea.toLocaleString()}</div>
                                       <div>FI: ₹{earnedFi.toLocaleString()}</div>
-                                      <div className="text-xs text-slate-500 mt-1">({paidDays.toFixed(1)}/{totalWorkingDays} days)</div>
+                                      <div className="text-xs text-slate-500 mt-1">({paidDays.toFixed(1)}/{totalDaysInMonth} days)</div>
                                     </div>
                                   )}
                                 </>
