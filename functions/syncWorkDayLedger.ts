@@ -74,7 +74,10 @@ Deno.serve(async (req) => {
 
     while (currentDate <= endDateObj) {
       const dateStr = currentDate.toISOString().split('T')[0];
-      
+      const dayOfWeek = currentDate.getDay();
+      const isWeekOff = settings.week_off_days?.includes(dayOfWeek);
+      const isHoliday = settings.holidays?.some(h => h.date === dateStr);
+
       // Get all users who have attendance or leave on this date
       const usersForDate = new Set();
       attendanceRecords.filter(a => a.date === dateStr).forEach(a => usersForDate.add(a.user_email));
@@ -85,6 +88,13 @@ Deno.serve(async (req) => {
           usersForDate.add(leave.user_email);
         }
       });
+
+      // For weekoffs and holidays, add ALL users with salary policies
+      if (isWeekOff || isHoliday) {
+        salaryPolicies.forEach(policy => {
+          usersForDate.add(policy.user_email);
+        });
+      }
 
       // For each user, create/update WorkDay
       for (const userEmail of usersForDate) {
@@ -116,10 +126,7 @@ Deno.serve(async (req) => {
           }
         }
         
-        // Check if it's a week-off or holiday
-        const dayOfWeek = currentDate.getDay();
-        const isWeekOff = settings.week_off_days?.includes(dayOfWeek);
-        const isHoliday = settings.holidays?.some(h => h.date === dateStr);
+        // Week-off and holiday flags are already calculated above
 
         let workDay = {
           user_email: userEmail,
