@@ -128,30 +128,16 @@ export default function AttendancePage() {
       const start = format(startOfMonth(selectedMonth), 'yyyy-MM-dd');
       const end = format(endOfMonth(selectedMonth), 'yyyy-MM-dd');
       
-      let records;
       if (isAdmin) {
-        records = await base44.entities.Attendance.filter({
+        return await base44.entities.Attendance.filter({
           date: { $gte: start, $lte: end }
         });
       } else {
-        records = await base44.entities.Attendance.filter({
+        return await base44.entities.Attendance.filter({
           user_email: user?.email,
           date: { $gte: start, $lte: end }
         });
       }
-      
-      // Filter out attendance records on weekoff days (Monday = day 1)
-      return records.filter(record => {
-        const recordDate = parseISO(record.date);
-        const dayOfWeek = recordDate.getDay();
-        const isWeekOff = dayOfWeek === 1; // Monday only
-        
-        // If it's a weekoff day, exclude all attendance statuses except weekoff itself
-        if (isWeekOff && record.status !== 'weekoff') {
-          return false;
-        }
-        return true;
-      });
     },
     enabled: !!user,
   });
@@ -175,21 +161,8 @@ export default function AttendancePage() {
     queryFn: async () => {
       const start = format(startOfMonth(selectedMonth), 'yyyy-MM-dd');
       const end = format(new Date(), 'yyyy-MM-dd');
-      const records = await base44.entities.Attendance.filter({
+      return await base44.entities.Attendance.filter({
         date: { $gte: start, $lte: end }
-      });
-      
-      // Filter out attendance records on weekoff days (Monday = day 1)
-      return records.filter(record => {
-        const recordDate = parseISO(record.date);
-        const dayOfWeek = recordDate.getDay();
-        const isWeekOff = dayOfWeek === 1; // Monday only
-        
-        // If it's a weekoff day, exclude all attendance statuses except weekoff itself
-        if (isWeekOff && record.status !== 'weekoff') {
-          return false;
-        }
-        return true;
       });
     },
     enabled: isAdmin,
@@ -224,18 +197,7 @@ export default function AttendancePage() {
     queryKey: ['today-all-attendance', format(new Date(), 'yyyy-MM-dd')],
     queryFn: async () => {
       const today = format(new Date(), 'yyyy-MM-dd');
-      const records = await base44.entities.Attendance.filter({ date: today });
-      
-      // Filter out attendance records on weekoff days (Monday = day 1)
-      const todayDate = new Date();
-      const dayOfWeek = todayDate.getDay();
-      const isWeekOff = dayOfWeek === 1; // Monday only
-      
-      if (isWeekOff) {
-        return records.filter(record => record.status === 'weekoff');
-      }
-      
-      return records;
+      return await base44.entities.Attendance.filter({ date: today });
     },
     enabled: isAdmin,
     refetchInterval: 60000,
