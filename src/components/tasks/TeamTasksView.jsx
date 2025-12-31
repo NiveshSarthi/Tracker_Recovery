@@ -562,15 +562,18 @@ export default function TeamTasksView() {
     doc.setFont(undefined, 'normal');
     doc.text('Subtasks / Tasks', 20, y + 17);
 
-    // In Progress
+    // In Progress - Subtasks / Tasks
+    const inProgressSubtasks = filteredByDept.filter(t => t.parent_task_id && t.status === 'in_progress').length;
+    const inProgressParentTasks = filteredByDept.filter(t => !t.parent_task_id && t.status === 'in_progress').length;
     doc.setFillColor(245, 158, 11); // amber
     doc.roundedRect(14 + statsBoxWidth + spacing, y, statsBoxWidth, statsBoxHeight, 3, 3, 'F');
-    doc.setFontSize(18);
+    doc.setFontSize(14);
     doc.setFont(undefined, 'bold');
-    doc.text(inProgressExport.toString(), 20 + statsBoxWidth + spacing, y + 12);
-    doc.setFontSize(8);
+    doc.text(`${inProgressSubtasks} / ${inProgressParentTasks}`, 20 + statsBoxWidth + spacing, y + 12);
+    doc.setFontSize(7);
     doc.setFont(undefined, 'normal');
-    doc.text('In Progress', 20 + statsBoxWidth + spacing, y + 17);
+    doc.text('Subtasks / Tasks', 20 + statsBoxWidth + spacing, y + 17);
+    doc.text('In Progress', 20 + statsBoxWidth + spacing, y + 17.8);
 
     // Completed Tasks / Subtasks
     const completedParentTasks = filteredByDept.filter(t => !t.parent_task_id && t.status === 'done').length;
@@ -832,10 +835,12 @@ export default function TeamTasksView() {
           <div className="absolute top-0 right-0 w-20 h-20 bg-white/10 rounded-full -mr-10 -mt-10 group-hover:scale-110 transition-transform" />
           <CardContent className="p-4 relative">
             <div className="flex items-center justify-between mb-1">
-              <span className="text-orange-100 text-xs font-medium">In Progress</span>
+              <span className="text-orange-100 text-xs font-medium">Subtasks In Progress / Tasks In Progress</span>
               <ArrowUpCircle className="w-4 h-4 text-orange-200" />
             </div>
-            <p className="text-2xl font-bold text-white">{inProgressTasks}</p>
+            <p className="text-2xl font-bold text-white">
+              {filteredTasks.filter(t => t.parent_task_id && t.status === 'in_progress').length} / {filteredTasks.filter(t => !t.parent_task_id && t.status === 'in_progress').length}
+            </p>
           </CardContent>
         </Card>
 
