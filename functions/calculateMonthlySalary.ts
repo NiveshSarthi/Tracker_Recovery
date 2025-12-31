@@ -111,7 +111,7 @@ Deno.serve(async (req) => {
       emp.total_working_days++;
 
       // Count attendance properly
-      if (wd.attendance_status === 'present') {
+      if (wd.attendance_status === 'present' || wd.attendance_status === 'work_from_home') {
         emp.present_days++;
         emp.total_paid_days++;
       } else if (wd.attendance_status === 'absent') {
