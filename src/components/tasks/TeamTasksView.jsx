@@ -575,14 +575,14 @@ export default function TeamTasksView() {
     doc.text('Subtasks / Tasks', 20 + statsBoxWidth + spacing, y + 17);
     doc.text('In Progress', 20 + statsBoxWidth + spacing, y + 17.8);
 
-    // Completed Tasks / Subtasks
+    // Completed Subtasks / Tasks
     const completedParentTasks = filteredByDept.filter(t => !t.parent_task_id && t.status === 'done').length;
     const completedSubtasks = filteredByDept.filter(t => t.parent_task_id && t.status === 'done').length;
     doc.setFillColor(16, 185, 129); // emerald
     doc.roundedRect(14 + (statsBoxWidth + spacing) * 2, y, statsBoxWidth, statsBoxHeight, 3, 3, 'F');
     doc.setFontSize(14);
     doc.setFont(undefined, 'bold');
-    doc.text(`${completedParentTasks} / ${completedSubtasks}`, 20 + (statsBoxWidth + spacing) * 2, y + 12);
+    doc.text(`${completedSubtasks} / ${completedParentTasks}`, 20 + (statsBoxWidth + spacing) * 2, y + 12);
     doc.setFontSize(7);
     doc.setFont(undefined, 'normal');
     doc.text(`Done (${completionRateExport}%)`, 20 + (statsBoxWidth + spacing) * 2, y + 17);
@@ -848,11 +848,11 @@ export default function TeamTasksView() {
           <div className="absolute top-0 right-0 w-20 h-20 bg-white/10 rounded-full -mr-10 -mt-10 group-hover:scale-110 transition-transform" />
           <CardContent className="p-4 relative">
             <div className="flex items-center justify-between mb-1">
-              <span className="text-green-100 text-xs font-medium">Tasks / Subtasks Completed</span>
+              <span className="text-green-100 text-xs font-medium">Subtasks Completed / Tasks Completed</span>
               <CheckCircle2 className="w-4 h-4 text-green-200" />
             </div>
             <p className="text-2xl font-bold text-white">
-              {filteredTasks.filter(t => !t.parent_task_id && t.status === 'done').length} / {filteredTasks.filter(t => t.parent_task_id && t.status === 'done').length}
+              {filteredTasks.filter(t => t.parent_task_id && t.status === 'done').length} / {filteredTasks.filter(t => !t.parent_task_id && t.status === 'done').length}
             </p>
             <p className="text-xs text-green-100 mt-0.5">{completionRate}%</p>
           </CardContent>
