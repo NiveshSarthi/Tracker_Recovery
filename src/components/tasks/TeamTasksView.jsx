@@ -587,15 +587,18 @@ export default function TeamTasksView() {
     doc.setFont(undefined, 'normal');
     doc.text(`Done (${completionRateExport}%)`, 20 + (statsBoxWidth + spacing) * 2, y + 17);
 
-    // Overdue
+    // Overdue - Subtasks / Tasks
+    const overdueSubtasks = filteredByDept.filter(t => t.parent_task_id && t.due_date && t.status !== 'done' && isPast(new Date(t.due_date))).length;
+    const overdueParentTasks = filteredByDept.filter(t => !t.parent_task_id && t.due_date && t.status !== 'done' && isPast(new Date(t.due_date))).length;
     doc.setFillColor(239, 68, 68); // red
     doc.roundedRect(14 + (statsBoxWidth + spacing) * 3, y, statsBoxWidth, statsBoxHeight, 3, 3, 'F');
-    doc.setFontSize(18);
+    doc.setFontSize(14);
     doc.setFont(undefined, 'bold');
-    doc.text(overdueExport.toString(), 20 + (statsBoxWidth + spacing) * 3, y + 12);
-    doc.setFontSize(8);
+    doc.text(`${overdueSubtasks} / ${overdueParentTasks}`, 20 + (statsBoxWidth + spacing) * 3, y + 12);
+    doc.setFontSize(7);
     doc.setFont(undefined, 'normal');
-    doc.text('Overdue', 20 + (statsBoxWidth + spacing) * 3, y + 17);
+    doc.text('Subtasks / Tasks', 20 + (statsBoxWidth + spacing) * 3, y + 17);
+    doc.text('Overdue', 20 + (statsBoxWidth + spacing) * 3, y + 17.8);
 
     y += 30;
 
@@ -862,10 +865,12 @@ export default function TeamTasksView() {
           <div className="absolute top-0 right-0 w-20 h-20 bg-white/10 rounded-full -mr-10 -mt-10 group-hover:scale-110 transition-transform" />
           <CardContent className="p-4 relative">
             <div className="flex items-center justify-between mb-1">
-              <span className="text-red-100 text-xs font-medium">Overdue</span>
+              <span className="text-red-100 text-xs font-medium">Subtasks Overdue / Tasks Overdue</span>
               <Flame className="w-4 h-4 text-red-200" />
             </div>
-            <p className="text-2xl font-bold text-white">{overdueTasks}</p>
+            <p className="text-2xl font-bold text-white">
+              {filteredTasks.filter(t => t.parent_task_id && t.due_date && t.status !== 'done' && isPast(new Date(t.due_date)) && !isToday(new Date(t.due_date))).length} / {filteredTasks.filter(t => !t.parent_task_id && t.due_date && t.status !== 'done' && isPast(new Date(t.due_date)) && !isToday(new Date(t.due_date))).length}
+            </p>
           </CardContent>
         </Card>
 
