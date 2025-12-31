@@ -154,6 +154,11 @@ Deno.serve(async (req) => {
     doc.text(String(Math.round(salary.total_paid_days || 0)), leftX + 35, leftY);
     leftY += 6;
     
+    doc.text(`Weekoff Days:`, leftX, leftY);
+    const weekoffCount = workDays.filter(wd => wd.attendance_status === 'weekoff').length;
+    doc.text(String(weekoffCount), leftX + 35, leftY);
+    leftY += 6;
+    
     doc.text(`Days In Month:`, leftX, leftY);
     const totalDaysInMonth = new Date(year, month, 0).getDate();
     doc.text(String(totalDaysInMonth), leftX + 35, leftY);
