@@ -812,7 +812,7 @@ export default function SalaryPage() {
                             {(() => {
                               // Get policy for real-time calculation
                               const policy = allPolicies.find(p => p.user_email === salary.employee_email && p.is_active);
-                              
+
                               if (!policy) {
                                 return (
                                   <div className="text-orange-600 text-xs">
@@ -822,9 +822,18 @@ export default function SalaryPage() {
                                 );
                               }
 
-                              // Calculate proration based on attendance
+                              // Real-time attendance calculation
+                              const empAttendance = attendanceRecords.filter(a => a.user_email === salary.employee_email);
+                              const presentCount = empAttendance.filter(a => a.status === 'present' || a.status === 'checked_out').length;
+                              const weekoffCount = empAttendance.filter(a => a.status === 'weekoff').length;
+                              const halfDayCount = empAttendance.filter(a => a.status === 'half_day').length;
+                              const paidLeaveCount = empAttendance.filter(a => ['leave', 'sick_leave', 'casual_leave', 'work_from_home'].includes(a.status)).length;
+
+                              // Calculate total working days (excluding weekoffs and holidays)
                               const totalWorkingDays = salary.total_working_days || 26;
-                              const paidDays = salary.total_paid_days || salary.present_days || 0;
+
+                              // Calculate paid days (present + paid leaves + half days counted as 0.5)
+                              const paidDays = presentCount + paidLeaveCount + (halfDayCount * 0.5);
                               const prorationFactor = totalWorkingDays > 0 ? paidDays / totalWorkingDays : 1;
 
                               // Real-time calculation from policy
@@ -852,6 +861,7 @@ export default function SalaryPage() {
                                       <div>TA: ₹{earnedTa.toLocaleString()}</div>
                                       <div>CEA: ₹{earnedCea.toLocaleString()}</div>
                                       <div>FI: ₹{earnedFi.toLocaleString()}</div>
+                                      <div className="text-xs text-slate-500 mt-1">({paidDays.toFixed(1)}/{totalWorkingDays} days)</div>
                                     </div>
                                   )}
                                 </>
