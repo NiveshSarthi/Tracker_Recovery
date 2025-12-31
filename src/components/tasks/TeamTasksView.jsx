@@ -585,7 +585,8 @@ export default function TeamTasksView() {
     doc.text(`${completedSubtasks} / ${completedParentTasks}`, 20 + (statsBoxWidth + spacing) * 2, y + 12);
     doc.setFontSize(7);
     doc.setFont(undefined, 'normal');
-    doc.text(`Done (${completionRateExport}%)`, 20 + (statsBoxWidth + spacing) * 2, y + 17);
+    doc.text('Subtasks / Tasks', 20 + (statsBoxWidth + spacing) * 2, y + 17);
+    doc.text('Done', 20 + (statsBoxWidth + spacing) * 2, y + 17.8);
 
     // Overdue - Subtasks / Tasks
     const overdueSubtasks = filteredByDept.filter(t => t.parent_task_id && t.due_date && t.status !== 'done' && isPast(new Date(t.due_date))).length;
