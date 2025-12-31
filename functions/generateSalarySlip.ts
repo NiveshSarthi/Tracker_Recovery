@@ -209,35 +209,42 @@ Deno.serve(async (req) => {
     const fullTa = policy?.travelling_allowance || 0;
     const fullCea = policy?.children_education_allowance || 0;
     const fullFi = policy?.fixed_incentive || 0;
+    const fullEmployerIncentive = policy?.employer_incentive || 0;
     const fullMobile = 0; // Add if needed
     
-    const fullEmployerIncentive = policy?.employer_incentive || 0;
     const fullTotal = fullBasic + fullHra + fullTa + fullCea + fullFi + fullEmployerIncentive + fullMobile;
 
-    // Actual amounts are the earned amounts stored in salary record
-    const actualTotal = (salary.basic_salary || 0) + (salary.hra || 0) + (salary.travelling_allowance || 0) + 
-                       (salary.children_education_allowance || 0) + (salary.fixed_incentive || 0) +
-                       (policy?.employer_incentive || 0) +
+    // Actual earned amounts from salary record
+    // Note: base_earned_salary already includes employer incentive
+    const actualBasic = salary.basic_salary || 0;
+    const actualHra = salary.hra || 0;
+    const actualTa = salary.travelling_allowance || 0;
+    const actualCea = salary.children_education_allowance || 0;
+    const actualFi = salary.fixed_incentive || 0;
+    const actualEmployerIncentive = fullEmployerIncentive; // Always fixed, not prorated
+    
+    const actualTotal = actualBasic + actualHra + actualTa + actualCea + actualFi + actualEmployerIncentive +
                        (salary.allowances || 0) + (salary.bonus || 0) + (salary.incentive || 0) + (salary.reimbursement || 0);
 
-    // Earnings rows
+    // Earnings rows - show full monthly and actual earned
     doc.setFont(undefined, 'normal');
-    const earningsData = [
-      ['BASIC', fullBasic, salary.basic_salary || 0],
-      ['HRA', fullHra, salary.hra || 0],
-      ['CHILDREN EDUCATION ALLOWANCE', fullCea, salary.children_education_allowance || 0],
-      ['FIXED INCENTIVE', fullFi, salary.fixed_incentive || 0],
-      ['TRAVELLING ALLOWANCE', fullTa, salary.travelling_allowance || 0],
-    ];
-
-    // Add employer incentive if present (always show fixed amount)
-    const fullEmployerIncentive = policy?.employer_incentive || 0;
+    const earningsData = [];
+    
+    // Always show basic components
+    if (fullBasic > 0) earningsData.push(['BASIC', fullBasic, actualBasic]);
+    if (fullHra > 0) earningsData.push(['HRA', fullHra, actualHra]);
+    if (fullTa > 0) earningsData.push(['TRAVELLING ALLOWANCE', fullTa, actualTa]);
+    if (fullCea > 0) earningsData.push(['CHILDREN EDUCATION ALLOWANCE', fullCea, actualCea]);
+    if (fullFi > 0) earningsData.push(['FIXED INCENTIVE', fullFi, actualFi]);
+    
+    // Employer incentive - always fixed amount (show same in both columns)
     if (fullEmployerIncentive > 0) {
-      earningsData.push(['EMPLOYER INCENTIVE', fullEmployerIncentive, fullEmployerIncentive]);
+      earningsData.push(['EMPLOYER INCENTIVE (Fixed)', fullEmployerIncentive, actualEmployerIncentive]);
     }
 
+    // Additional earnings (variable - only show in actual column)
     if (salary.allowances > 0) {
-      earningsData.push(['MOBILE ALLOWANCE', fullMobile, salary.allowances]);
+      earningsData.push(['MOBILE ALLOWANCE', 0, salary.allowances]);
     }
     if (salary.bonus > 0) {
       earningsData.push(['BONUS', 0, salary.bonus]);
