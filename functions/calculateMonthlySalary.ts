@@ -158,7 +158,18 @@ Deno.serve(async (req) => {
 
       emp.base_earned_salary += wd.salary_earned || 0;
       emp.late_penalty += wd.salary_deducted || 0;
-      emp.absent_deduction += wd.attendance_status === 'absent' ? (wd.salary_unit_value || 0) : 0;
+      
+      // Absent day logic: First absent day is paid (no deduction), rest are unpaid
+      if (wd.attendance_status === 'absent') {
+        if (emp.absent_days === 1) {
+          // First absent day - treat as paid, add to paid days
+          emp.total_paid_days++;
+        } else if (emp.absent_days > 1) {
+          // 2nd, 3rd... absent days - unpaid, deduct salary
+          emp.absent_deduction += (wd.salary_unit_value || 0);
+        }
+      }
+      
       emp.unpaid_leave_deduction += !wd.is_paid_day && wd.leave_status === 'approved' ? (wd.salary_unit_value || 0) : 0;
     });
 
