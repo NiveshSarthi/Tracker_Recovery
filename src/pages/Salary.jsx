@@ -843,6 +843,7 @@ export default function SalaryPage() {
                               const policyTa = policy.travelling_allowance || 0;
                               const policyCea = policy.children_education_allowance || 0;
                               const policyFi = policy.fixed_incentive || 0;
+                              const policyEmpIncentive = policy.employer_incentive || 0;
 
                               // Calculate per day rates
                               const basicPerDay = policyBasic / totalDaysInMonth;
@@ -850,6 +851,7 @@ export default function SalaryPage() {
                               const taPerDay = policyTa / totalDaysInMonth;
                               const ceaPerDay = policyCea / totalDaysInMonth;
                               const fiPerDay = policyFi / totalDaysInMonth;
+                              const empIncentivePerDay = policyEmpIncentive / totalDaysInMonth;
 
                               // Calculate earned amounts (per day × paid days)
                               const earnedBasic = Math.round(basicPerDay * paidDays);
@@ -857,7 +859,8 @@ export default function SalaryPage() {
                               const earnedTa = Math.round(taPerDay * paidDays);
                               const earnedCea = Math.round(ceaPerDay * paidDays);
                               const earnedFi = Math.round(fiPerDay * paidDays);
-                              const total = earnedBasic + earnedHra + earnedTa + earnedCea + earnedFi;
+                              const earnedEmpIncentive = Math.round(empIncentivePerDay * paidDays);
+                              const total = earnedBasic + earnedHra + earnedTa + earnedCea + earnedFi + earnedEmpIncentive;
 
                               const isExpanded = expandedCalculations[salary.id];
 
@@ -903,6 +906,9 @@ export default function SalaryPage() {
                                       {policyFi > 0 && (
                                         <div>FI: ₹{policyFi.toLocaleString()} ÷ {totalDaysInMonth} × {paidDays.toFixed(1)}</div>
                                       )}
+                                      {policyEmpIncentive > 0 && (
+                                        <div>Employer Incentive: ₹{policyEmpIncentive.toLocaleString()} ÷ {totalDaysInMonth} × {paidDays.toFixed(1)}</div>
+                                      )}
                                       <div className="border-t border-slate-200 pt-1 mt-1">
                                         <div className="font-medium text-slate-700">Breakdown:</div>
                                         {policyBasic > 0 && <div>Basic: ₹{earnedBasic.toLocaleString()}</div>}
@@ -910,6 +916,7 @@ export default function SalaryPage() {
                                         {policyTa > 0 && <div>TA: ₹{earnedTa.toLocaleString()}</div>}
                                         {policyCea > 0 && <div>CEA: ₹{earnedCea.toLocaleString()}</div>}
                                         {policyFi > 0 && <div>FI: ₹{earnedFi.toLocaleString()}</div>}
+                                        {policyEmpIncentive > 0 && <div>Employer Incentive: ₹{earnedEmpIncentive.toLocaleString()}</div>}
                                       </div>
                                       <div className="border-t border-slate-200 pt-1 mt-1 font-semibold text-slate-800">
                                         Total Earned: ₹{total.toLocaleString()}
@@ -1017,6 +1024,7 @@ export default function SalaryPage() {
                             const policyTa = policy.travelling_allowance || 0;
                             const policyCea = policy.children_education_allowance || 0;
                             const policyFi = policy.fixed_incentive || 0;
+                            const policyEmpIncentive = policy.employer_incentive || 0;
 
                             // Calculate per day rates
                             const basicPerDay = policyBasic / totalDaysInMonth;
@@ -1024,6 +1032,7 @@ export default function SalaryPage() {
                             const taPerDay = policyTa / totalDaysInMonth;
                             const ceaPerDay = policyCea / totalDaysInMonth;
                             const fiPerDay = policyFi / totalDaysInMonth;
+                            const empIncentivePerDay = policyEmpIncentive / totalDaysInMonth;
 
                             // Calculate earned amounts (per day × paid days)
                             const earnedBasic = Math.round(basicPerDay * paidDays);
@@ -1031,7 +1040,8 @@ export default function SalaryPage() {
                             const earnedTa = Math.round(taPerDay * paidDays);
                             const earnedCea = Math.round(ceaPerDay * paidDays);
                             const earnedFi = Math.round(fiPerDay * paidDays);
-                            const earnedBase = earnedBasic + earnedHra + earnedTa + earnedCea + earnedFi;
+                            const earnedEmpIncentive = Math.round(empIncentivePerDay * paidDays);
+                            const earnedBase = earnedBasic + earnedHra + earnedTa + earnedCea + earnedFi + earnedEmpIncentive;
 
                             // Add adjustments
                             const totalEarnings = earnedBase + (salary.incentive || 0) + (salary.bonus || 0) + 
