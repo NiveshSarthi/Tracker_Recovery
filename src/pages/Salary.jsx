@@ -801,19 +801,26 @@ export default function SalaryPage() {
                               const unpaidAbsentCount = Math.max(0, absentCount - 1); // Rest are unpaid
                               const effectivePresentCount = presentCount + paidAbsentCount;
                               
+                              // Calculate unrecorded days
+                              const recordedDays = presentCount + absentCount + weekoffCount + (salary.unpaid_leave_days || 0) + leaveCount + halfDayCount;
+                              const unrecordedDays = totalDaysInMonth - recordedDays;
+                              
                               return (
                                 <>
-                                  <div className="flex gap-2">
+                                  <div className="flex gap-2 flex-wrap">
                                     <span className="text-green-600">P: {effectivePresentCount}</span>
                                     <span className="text-red-600">A: {unpaidAbsentCount}</span>
                                     <span className="text-slate-600">W: {salary.weekoff_days || weekoffCount}</span>
                                   </div>
-                                  <div className="flex gap-2">
+                                  <div className="flex gap-2 flex-wrap">
                                     <span className="text-purple-600">PL: {leaveCount}</span>
                                     <span className="text-orange-600">UL: {salary.unpaid_leave_days || 0}</span>
                                   </div>
                                   {halfDayCount > 0 && (
                                     <Badge variant="outline" className="text-xs">HD: {halfDayCount}</Badge>
+                                  )}
+                                  {unrecordedDays > 0 && (
+                                    <Badge variant="outline" className="text-xs text-gray-400">Not Marked: {unrecordedDays}</Badge>
                                   )}
                                   {salary.overtime_hours > 0 && (
                                     <Badge variant="outline" className="text-xs">OT: {salary.overtime_hours}h</Badge>
