@@ -112,7 +112,8 @@ export default function SalaryPage() {
   const { data: salaries = [], isLoading: salariesLoading } = useQuery({
     queryKey: ['salary-records', selectedMonth],
     queryFn: () => base44.entities.SalaryRecord.filter({ month: selectedMonth }, '-employee_name'),
-    enabled: activeTab === 'management'
+    enabled: activeTab === 'management',
+    refetchInterval: 30000 // Refetch every 30 seconds to keep data fresh
   });
 
   const { data: allPolicies = [] } = useQuery({
