@@ -782,9 +782,19 @@ export default function SalaryPage() {
                               const empAttendance = attendanceRecords.filter(a => a.user_email === salary.employee_email);
                               const presentCount = empAttendance.filter(a => a.status === 'present' || a.status === 'checked_out' || a.status === 'work_from_home').length;
                               const absentCount = empAttendance.filter(a => a.status === 'absent').length;
-                              const weekoffCount = empAttendance.filter(a => a.status === 'weekoff').length;
                               const halfDayCount = empAttendance.filter(a => a.status === 'half_day').length;
                               const leaveCount = empAttendance.filter(a => ['leave', 'sick_leave', 'casual_leave', 'work_from_home'].includes(a.status)).length;
+                              
+                              // Calculate weekoff count for the month based on settings (Mondays only)
+                              const [year, month] = selectedMonth.split('-');
+                              const totalDaysInMonth = new Date(parseInt(year), parseInt(month), 0).getDate();
+                              let weekoffCount = 0;
+                              for (let day = 1; day <= totalDaysInMonth; day++) {
+                                const date = new Date(parseInt(year), parseInt(month) - 1, day);
+                                if (date.getDay() === 1) { // Monday = 1
+                                  weekoffCount++;
+                                }
+                              }
                               
                               return (
                                 <>
