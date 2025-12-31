@@ -69,7 +69,7 @@ Deno.serve(async (req) => {
     });
     const policy = policies[0];
 
-    // Fetch WorkDay records for this month
+    // Fetch WorkDay records and attendance for this month
     const [year, month] = salary.month.split('-');
     const startDate = `${year}-${month}-01`;
     const lastDay = new Date(year, month, 0).getDate();
@@ -79,6 +79,27 @@ Deno.serve(async (req) => {
       user_email: salary.employee_email,
       date: { $gte: startDate, $lte: endDate }
     });
+
+    const attendanceRecords = await base44.asServiceRole.entities.Attendance.filter({
+      user_email: salary.employee_email,
+      date: { $gte: startDate, $lte: endDate }
+    });
+
+    // Fetch UserInvitation for department and location
+    const invitations = await base44.asServiceRole.entities.UserInvitation.filter({ 
+      email: salary.employee_email,
+      status: 'accepted'
+    });
+    const invitation = invitations[0];
+
+    // Fetch department info
+    let departmentName = 'N/A';
+    if (invitation?.department_id) {
+      const departments = await base44.asServiceRole.entities.Department.filter({ id: invitation.department_id });
+      if (departments.length > 0) {
+        departmentName = departments[0].name;
+      }
+    }
 
     // Generate PDF matching the Bony Polymers sample format
     const doc = new jsPDF();
@@ -143,11 +164,11 @@ Deno.serve(async (req) => {
     leftY += 6;
     
     doc.text(`Department:`, leftX, leftY);
-    doc.text(salary.department || 'N/A', leftX + 35, leftY);
+    doc.text(departmentName, leftX + 35, leftY);
     leftY += 6;
     
     doc.text(`Location:`, leftX, leftY);
-    doc.text('N/A', leftX + 35, leftY);
+    doc.text(invitation?.territory || 'N/A', leftX + 35, leftY);
     leftY += 6;
     
     doc.text(`Effective Work Days:`, leftX, leftY);
@@ -231,9 +252,27 @@ Deno.serve(async (req) => {
     
     const fullTotal = fullBasic + fullHra + fullTa + fullCea + fullFi + fullEmployerIncentive + fullMobile;
 
-    // Calculate actual earned amounts based on paid days
+    // Calculate actual earned amounts based on paid days (with first absent day as paid logic)
     const actualTotalDaysInMonth = new Date(year, month, 0).getDate();
-    const paidDays = salary.total_paid_days || 0;
+    
+    // Real-time attendance calculation with first absent day as paid logic
+    const presentCount = attendanceRecords.filter(a => a.status === 'present' || a.status === 'checked_out').length;
+    const halfDayCount = attendanceRecords.filter(a => a.status === 'half_day').length;
+    const paidLeaveCount = attendanceRecords.filter(a => ['leave', 'sick_leave', 'casual_leave', 'work_from_home'].includes(a.status)).length;
+    const absentCount = attendanceRecords.filter(a => a.status === 'absent').length;
+    
+    // Calculate weekoff count (Mondays only)
+    let weekoffCount = 0;
+    for (let day = 1; day <= actualTotalDaysInMonth; day++) {
+      const date = new Date(parseInt(year), parseInt(month) - 1, day);
+      if (date.getDay() === 1) weekoffCount++;
+    }
+    
+    // First absent day is paid
+    const paidAbsentDays = Math.min(absentCount, 1);
+    
+    // Calculate paid days with first absent as paid
+    const paidDays = presentCount + weekoffCount + paidLeaveCount + paidAbsentDays + (halfDayCount * 0.5);
     const daysRatio = actualTotalDaysInMonth > 0 ? paidDays / actualTotalDaysInMonth : 0;
     
     // Actual earned amounts (prorated based on days worked)
