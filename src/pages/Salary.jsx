@@ -1067,13 +1067,19 @@ export default function SalaryPage() {
                             // Real-time attendance calculation
                             const empAttendance = attendanceRecords.filter(a => a.user_email === salary.employee_email);
                             const presentCount = empAttendance.filter(a => a.status === 'present' || a.status === 'checked_out' || a.status === 'work_from_home').length;
-                            const weekoffCount = empAttendance.filter(a => a.status === 'weekoff').length;
                             const halfDayCount = empAttendance.filter(a => a.status === 'half_day').length;
                             const paidLeaveCount = empAttendance.filter(a => ['leave', 'sick_leave', 'casual_leave'].includes(a.status)).length;
 
                             // Calculate total days in the selected month
                             const [year, month] = selectedMonth.split('-');
                             const totalDaysInMonth = new Date(parseInt(year), parseInt(month), 0).getDate();
+
+                            // Calculate weekoff count (Mondays only) - same as Base Salary column
+                            let weekoffCount = 0;
+                            for (let day = 1; day <= totalDaysInMonth; day++) {
+                              const date = new Date(parseInt(year), parseInt(month) - 1, day);
+                              if (date.getDay() === 1) weekoffCount++;
+                            }
 
                             // Apply first absent day as paid logic
                             const paidAbsentDays = Math.min(empAttendance.filter(a => a.status === 'absent').length, 1);
