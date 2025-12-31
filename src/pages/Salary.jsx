@@ -865,31 +865,29 @@ export default function SalaryPage() {
                                     <div className="text-xs text-slate-600 space-y-0.5 mt-1 border-t border-slate-200 pt-1">
                                       <div className="font-medium text-slate-700">Complete Calculation:</div>
                                       {policyBasic > 0 && (
-                                        <div className="space-y-0.5">
-                                          <div className="text-slate-500">Basic: ₹{policyBasic.toLocaleString()}/mo ÷ {totalDaysInMonth} × {paidDays.toFixed(1)} = ₹{earnedBasic.toLocaleString()}</div>
-                                        </div>
+                                        <div>Basic: ₹{policyBasic.toLocaleString()} ÷ {totalDaysInMonth} × {paidDays.toFixed(1)}</div>
                                       )}
                                       {policyHra > 0 && (
-                                        <div className="space-y-0.5">
-                                          <div className="text-slate-500">HRA: ₹{policyHra.toLocaleString()}/mo ÷ {totalDaysInMonth} × {paidDays.toFixed(1)} = ₹{earnedHra.toLocaleString()}</div>
-                                        </div>
+                                        <div>HRA: ₹{policyHra.toLocaleString()} ÷ {totalDaysInMonth} × {paidDays.toFixed(1)}</div>
                                       )}
                                       {policyTa > 0 && (
-                                        <div className="space-y-0.5">
-                                          <div className="text-slate-500">TA: ₹{policyTa.toLocaleString()}/mo ÷ {totalDaysInMonth} × {paidDays.toFixed(1)} = ₹{earnedTa.toLocaleString()}</div>
-                                        </div>
+                                        <div>TA: ₹{policyTa.toLocaleString()} ÷ {totalDaysInMonth} × {paidDays.toFixed(1)}</div>
                                       )}
                                       {policyCea > 0 && (
-                                        <div className="space-y-0.5">
-                                          <div className="text-slate-500">CEA: ₹{policyCea.toLocaleString()}/mo ÷ {totalDaysInMonth} × {paidDays.toFixed(1)} = ₹{earnedCea.toLocaleString()}</div>
-                                        </div>
+                                        <div>CEA: ₹{policyCea.toLocaleString()} ÷ {totalDaysInMonth} × {paidDays.toFixed(1)}</div>
                                       )}
                                       {policyFi > 0 && (
-                                        <div className="space-y-0.5">
-                                          <div className="text-slate-500">FI: ₹{policyFi.toLocaleString()}/mo ÷ {totalDaysInMonth} × {paidDays.toFixed(1)} = ₹{earnedFi.toLocaleString()}</div>
-                                        </div>
+                                        <div>FI: ₹{policyFi.toLocaleString()} ÷ {totalDaysInMonth} × {paidDays.toFixed(1)}</div>
                                       )}
-                                      <div className="border-t border-slate-200 pt-1 mt-1 font-medium text-slate-700">
+                                      <div className="border-t border-slate-200 pt-1 mt-1">
+                                        <div className="font-medium text-slate-700">Breakdown:</div>
+                                        {policyBasic > 0 && <div>Basic: ₹{earnedBasic.toLocaleString()}</div>}
+                                        {policyHra > 0 && <div>HRA: ₹{earnedHra.toLocaleString()}</div>}
+                                        {policyTa > 0 && <div>TA: ₹{earnedTa.toLocaleString()}</div>}
+                                        {policyCea > 0 && <div>CEA: ₹{earnedCea.toLocaleString()}</div>}
+                                        {policyFi > 0 && <div>FI: ₹{earnedFi.toLocaleString()}</div>}
+                                      </div>
+                                      <div className="border-t border-slate-200 pt-1 mt-1 font-semibold text-slate-800">
                                         Total Earned: ₹{total.toLocaleString()}
                                       </div>
                                     </div>
