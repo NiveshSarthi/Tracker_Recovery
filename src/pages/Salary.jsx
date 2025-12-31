@@ -851,7 +851,6 @@ export default function SalaryPage() {
                               const taPerDay = policyTa / totalDaysInMonth;
                               const ceaPerDay = policyCea / totalDaysInMonth;
                               const fiPerDay = policyFi / totalDaysInMonth;
-                              const empIncentivePerDay = policyEmpIncentive / totalDaysInMonth;
 
                               // Calculate earned amounts (per day × paid days)
                               const earnedBasic = Math.round(basicPerDay * paidDays);
@@ -859,7 +858,8 @@ export default function SalaryPage() {
                               const earnedTa = Math.round(taPerDay * paidDays);
                               const earnedCea = Math.round(ceaPerDay * paidDays);
                               const earnedFi = Math.round(fiPerDay * paidDays);
-                              const earnedEmpIncentive = Math.round(empIncentivePerDay * paidDays);
+                              // Employer incentive is fixed, not prorated
+                              const earnedEmpIncentive = policyEmpIncentive;
                               const total = earnedBasic + earnedHra + earnedTa + earnedCea + earnedFi + earnedEmpIncentive;
 
                               const isExpanded = expandedCalculations[salary.id];
@@ -907,7 +907,7 @@ export default function SalaryPage() {
                                         <div>FI: ₹{policyFi.toLocaleString()} ÷ {totalDaysInMonth} × {paidDays.toFixed(1)}</div>
                                       )}
                                       {policyEmpIncentive > 0 && (
-                                        <div>Employer Incentive: ₹{policyEmpIncentive.toLocaleString()} ÷ {totalDaysInMonth} × {paidDays.toFixed(1)}</div>
+                                        <div>Employer Incentive: ₹{policyEmpIncentive.toLocaleString()} (Fixed)</div>
                                       )}
                                       <div className="border-t border-slate-200 pt-1 mt-1">
                                         <div className="font-medium text-slate-700">Breakdown:</div>
@@ -1032,7 +1032,6 @@ export default function SalaryPage() {
                             const taPerDay = policyTa / totalDaysInMonth;
                             const ceaPerDay = policyCea / totalDaysInMonth;
                             const fiPerDay = policyFi / totalDaysInMonth;
-                            const empIncentivePerDay = policyEmpIncentive / totalDaysInMonth;
 
                             // Calculate earned amounts (per day × paid days)
                             const earnedBasic = Math.round(basicPerDay * paidDays);
@@ -1040,7 +1039,8 @@ export default function SalaryPage() {
                             const earnedTa = Math.round(taPerDay * paidDays);
                             const earnedCea = Math.round(ceaPerDay * paidDays);
                             const earnedFi = Math.round(fiPerDay * paidDays);
-                            const earnedEmpIncentive = Math.round(empIncentivePerDay * paidDays);
+                            // Employer incentive is fixed, not prorated
+                            const earnedEmpIncentive = policyEmpIncentive;
                             const earnedBase = earnedBasic + earnedHra + earnedTa + earnedCea + earnedFi + earnedEmpIncentive;
 
                             // Add adjustments
