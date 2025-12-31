@@ -254,8 +254,11 @@ Deno.serve(async (req) => {
       const unpaidAbsentCount = Math.max(0, absentCount - 1);
       const effectivePresentCount = presentCount + paidAbsentCount;
       
-      // Calculate real-time base salary
+      // Calculate real-time base salary, deductions, and net
       let baseSalary = 0;
+      let totalDeductions = 0;
+      let netSalary = 0;
+      
       if (policy) {
         const paidDays = presentCount + weekoffCount + leaveCount + paidAbsentCount + (halfDayCount * 0.5);
         const basicPerDay = (policy.basic_salary || 0) / totalDaysInMonth;
@@ -266,8 +269,32 @@ Deno.serve(async (req) => {
         baseSalary = Math.round(basicPerDay * paidDays) + Math.round(hraPerDay * paidDays) + 
                     Math.round(taPerDay * paidDays) + Math.round(ceaPerDay * paidDays) + 
                     Math.round(fiPerDay * paidDays) + (policy.employer_incentive || 0);
+        
+        // Add adjustments to get gross
+        const adjustments = (salary.incentive || 0) + (salary.bonus || 0) + 
+                           (salary.overtime_amount || 0) + (salary.reimbursement || 0) + 
+                           (salary.allowances || 0);
+        const grossEarnings = baseSalary + adjustments;
+        
+        // Calculate deductions
+        const employeePF = policy.employee_pf_percentage > 0
+          ? Math.round(baseSalary * policy.employee_pf_percentage / 100)
+          : (policy.employee_pf_fixed || 0);
+        const employeeESI = policy.employee_esi_percentage > 0
+          ? Math.round(baseSalary * policy.employee_esi_percentage / 100)
+          : (policy.employee_esi_fixed || 0);
+        const labourWelfareEmployee = policy.labour_welfare_employee || 0;
+        
+        totalDeductions = employeePF + employeeESI + labourWelfareEmployee +
+                         (salary.late_penalty || 0) + (salary.absent_deduction || 0) + 
+                         (salary.unpaid_leave_deduction || 0) + (salary.advance_recovery || 0) + 
+                         (salary.other_deductions || 0);
+        
+        netSalary = grossEarnings - totalDeductions;
       } else {
         baseSalary = salary.base_earned_salary || 0;
+        totalDeductions = salary.total_deductions || 0;
+        netSalary = salary.net_salary || 0;
       }
       
       // Calculate CTC
@@ -312,12 +339,12 @@ Deno.serve(async (req) => {
       
       // Deductions
       doc.setTextColor(239, 68, 68);
-      const dedStr = Math.round(salary.total_deductions || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+      const dedStr = Math.round(totalDeductions || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
       doc.text(`Rs.${dedStr}`, 118, y + 4, { align: 'right' });
       
       // Net
       doc.setTextColor(79, 70, 229);
-      const netStr = Math.round(salary.net_salary || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+      const netStr = Math.round(netSalary || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
       doc.text(`Rs.${netStr}`, 145, y + 4, { align: 'right' });
       
       // CTC
