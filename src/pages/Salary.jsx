@@ -915,33 +915,28 @@ export default function SalaryPage() {
                                   </div>
                                   {isExpanded && total > 0 && (
                                     <div className="text-xs text-slate-600 space-y-0.5 mt-1 border-t border-slate-200 pt-1">
-                                      <div className="font-medium text-slate-700">Complete Calculation:</div>
-                                      {policyBasic > 0 && (
-                                        <div>Basic: ₹{policyBasic.toLocaleString()} ÷ {totalDaysInMonth} × {paidDays.toFixed(1)}</div>
-                                      )}
-                                      {policyHra > 0 && (
-                                        <div>HRA: ₹{policyHra.toLocaleString()} ÷ {totalDaysInMonth} × {paidDays.toFixed(1)}</div>
-                                      )}
-                                      {policyTa > 0 && (
-                                        <div>TA: ₹{policyTa.toLocaleString()} ÷ {totalDaysInMonth} × {paidDays.toFixed(1)}</div>
-                                      )}
-                                      {policyCea > 0 && (
-                                        <div>CEA: ₹{policyCea.toLocaleString()} ÷ {totalDaysInMonth} × {paidDays.toFixed(1)}</div>
-                                      )}
-                                      {policyFi > 0 && (
-                                        <div>FI: ₹{policyFi.toLocaleString()} ÷ {totalDaysInMonth} × {paidDays.toFixed(1)}</div>
-                                      )}
-                                      {policyEmpIncentive > 0 && (
-                                        <div>Employer Incentive: ₹{policyEmpIncentive.toLocaleString()} (Fixed)</div>
-                                      )}
+                                      <div className="font-medium text-slate-700">Paid Days Calculation:</div>
+                                      <div>Present: {presentCount} + Weekoff: {weekoffCount} + Paid Leaves: {paidLeaveCount} + First Absent: {paidAbsentDays} + Half Days: {halfDayCount * 0.5} = <span className="font-bold">{paidDays.toFixed(1)} days</span></div>
                                       <div className="border-t border-slate-200 pt-1 mt-1">
-                                        <div className="font-medium text-slate-700">Breakdown (Earned):</div>
-                                        {earnedBasic > 0 && <div>Basic: ₹{earnedBasic.toLocaleString()}</div>}
-                                        {earnedHra > 0 && <div>HRA: ₹{earnedHra.toLocaleString()}</div>}
-                                        {earnedTa > 0 && <div>TA: ₹{earnedTa.toLocaleString()}</div>}
-                                        {earnedCea > 0 && <div>CEA: ₹{earnedCea.toLocaleString()}</div>}
-                                        {earnedFi > 0 && <div>FI: ₹{earnedFi.toLocaleString()}</div>}
-                                        {earnedEmpIncentive > 0 && <div>Employer Incentive: ₹{earnedEmpIncentive.toLocaleString()} (Fixed)</div>}
+                                        <div className="font-medium text-slate-700">Per Component Calculation (Monthly ÷ {totalDaysInMonth} × {paidDays.toFixed(1)}):</div>
+                                        {policyBasic > 0 && (
+                                          <div>Basic: ₹{policyBasic.toLocaleString()} ÷ {totalDaysInMonth} × {paidDays.toFixed(1)} = ₹{earnedBasic.toLocaleString()}</div>
+                                        )}
+                                        {policyHra > 0 && (
+                                          <div>HRA: ₹{policyHra.toLocaleString()} ÷ {totalDaysInMonth} × {paidDays.toFixed(1)} = ₹{earnedHra.toLocaleString()}</div>
+                                        )}
+                                        {policyTa > 0 && (
+                                          <div>TA: ₹{policyTa.toLocaleString()} ÷ {totalDaysInMonth} × {paidDays.toFixed(1)} = ₹{earnedTa.toLocaleString()}</div>
+                                        )}
+                                        {policyCea > 0 && (
+                                          <div>CEA: ₹{policyCea.toLocaleString()} ÷ {totalDaysInMonth} × {paidDays.toFixed(1)} = ₹{earnedCea.toLocaleString()}</div>
+                                        )}
+                                        {policyFi > 0 && (
+                                          <div>FI: ₹{policyFi.toLocaleString()} ÷ {totalDaysInMonth} × {paidDays.toFixed(1)} = ₹{earnedFi.toLocaleString()}</div>
+                                        )}
+                                        {policyEmpIncentive > 0 && (
+                                          <div>Employer Incentive: ₹{policyEmpIncentive.toLocaleString()} (Fixed, not prorated)</div>
+                                        )}
                                       </div>
                                       <div className="border-t border-slate-200 pt-1 mt-1 font-semibold text-slate-800">
                                         Total Earned: ₹{total.toLocaleString()}
