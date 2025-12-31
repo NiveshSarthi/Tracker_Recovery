@@ -128,7 +128,18 @@ Deno.serve(async (req) => {
     leftY += 6;
     
     doc.text(`Designation:`, leftX, leftY);
-    doc.text(employee?.job_title || 'N/A', leftX + 35, leftY);
+    // Fetch from UserInvitation if not in User entity
+    let designation = employee?.job_title || employee?.designation || 'N/A';
+    if (designation === 'N/A') {
+      const invitations = await base44.asServiceRole.entities.UserInvitation.filter({ 
+        email: salary.employee_email,
+        status: 'accepted'
+      });
+      if (invitations.length > 0) {
+        designation = invitations[0].job_title || 'N/A';
+      }
+    }
+    doc.text(designation, leftX + 35, leftY);
     leftY += 6;
     
     doc.text(`Department:`, leftX, leftY);
@@ -144,7 +155,8 @@ Deno.serve(async (req) => {
     leftY += 6;
     
     doc.text(`Days In Month:`, leftX, leftY);
-    doc.text(String(salary.total_working_days || 0), leftX + 35, leftY);
+    const totalDaysInMonth = new Date(year, month, 0).getDate();
+    doc.text(String(totalDaysInMonth), leftX + 35, leftY);
     leftY += 6;
     
     doc.text(`Leaving Date:`, leftX, leftY);
@@ -215,9 +227,9 @@ Deno.serve(async (req) => {
     const fullTotal = fullBasic + fullHra + fullTa + fullCea + fullFi + fullEmployerIncentive + fullMobile;
 
     // Calculate actual earned amounts based on paid days
-    const totalDaysInMonth = new Date(year, month, 0).getDate();
+    const actualTotalDaysInMonth = new Date(year, month, 0).getDate();
     const paidDays = salary.total_paid_days || 0;
-    const daysRatio = totalDaysInMonth > 0 ? paidDays / totalDaysInMonth : 0;
+    const daysRatio = actualTotalDaysInMonth > 0 ? paidDays / actualTotalDaysInMonth : 0;
     
     // Actual earned amounts (prorated based on days worked)
     const actualBasic = Math.round(fullBasic * daysRatio);
