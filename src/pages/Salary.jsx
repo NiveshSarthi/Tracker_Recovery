@@ -796,11 +796,16 @@ export default function SalaryPage() {
                                 }
                               }
                               
+                              // Apply first absent day as paid logic
+                              const paidAbsentCount = Math.min(absentCount, 1); // First absent is paid
+                              const unpaidAbsentCount = Math.max(0, absentCount - 1); // Rest are unpaid
+                              const effectivePresentCount = presentCount + paidAbsentCount;
+                              
                               return (
                                 <>
                                   <div className="flex gap-2">
-                                    <span className="text-green-600">P: {presentCount}</span>
-                                    <span className="text-red-600">A: {absentCount}</span>
+                                    <span className="text-green-600">P: {effectivePresentCount}</span>
+                                    <span className="text-red-600">A: {unpaidAbsentCount}</span>
                                     <span className="text-slate-600">W: {salary.weekoff_days || weekoffCount}</span>
                                   </div>
                                   <div className="flex gap-2">
@@ -1050,8 +1055,11 @@ export default function SalaryPage() {
                             const [year, month] = selectedMonth.split('-');
                             const totalDaysInMonth = new Date(parseInt(year), parseInt(month), 0).getDate();
 
-                            // Calculate paid days (present + weekoff + paid leaves + half days counted as 0.5)
-                            const paidDays = presentCount + weekoffCount + paidLeaveCount + (halfDayCount * 0.5);
+                            // Apply first absent day as paid logic
+                            const paidAbsentDays = Math.min(empAttendance.filter(a => a.status === 'absent').length, 1);
+                            
+                            // Calculate paid days (present + weekoff + paid leaves + first absent + half days counted as 0.5)
+                            const paidDays = presentCount + weekoffCount + paidLeaveCount + paidAbsentDays + (halfDayCount * 0.5);
 
                             // Monthly salary components from policy
                             const policyBasic = policy.basic_salary || 0;
