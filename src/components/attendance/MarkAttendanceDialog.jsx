@@ -53,9 +53,9 @@ export default function MarkAttendanceDialog({ isOpen, onClose, selectedDate, cu
   }, [selectedDate, currentUser, isAdmin]);
 
   const getLocation = () => {
-    return new Promise((resolve) => {
+    return new Promise((resolve, reject) => {
       if (!navigator.geolocation) {
-        resolve(null);
+        reject(new Error('Location services not available'));
         return;
       }
 
@@ -67,16 +67,58 @@ export default function MarkAttendanceDialog({ isOpen, onClose, selectedDate, cu
             accuracy: position.coords.accuracy
           });
         },
-        () => {
-          resolve(null);
+        (error) => {
+          let errorMsg = 'Failed to get location. ';
+          if (error.code === 1) {
+            errorMsg += 'Please allow location access.';
+          } else if (error.code === 2) {
+            errorMsg += 'Location unavailable.';
+          } else if (error.code === 3) {
+            errorMsg += 'Location request timed out.';
+          }
+          reject(new Error(errorMsg));
         },
-        { timeout: 5000, enableHighAccuracy: true }
+        { timeout: 10000, enableHighAccuracy: true }
       );
     });
   };
 
   const markAttendanceMutation = useMutation({
     mutationFn: async (data) => {
+      // Fetch location, IP, and device info first
+      let location = null;
+      let ip = null;
+      let deviceInfo = null;
+      
+      try {
+        location = await getLocation();
+        if (!location || !location.latitude || !location.longitude) {
+          throw new Error('Location is required for attendance. Please enable location access in your browser.');
+        }
+      } catch (error) {
+        console.error('Location error:', error);
+        toast.error(error.message);
+        throw error;
+      }
+      
+      // Get IP address
+      try {
+        const response = await fetch('https://api.ipify.org?format=json');
+        const ipData = await response.json();
+        ip = ipData.ip;
+      } catch (e) {
+        console.error('Failed to get IP:', e);
+      }
+      
+      // Get device info
+      const ua = navigator.userAgent;
+      let browser = "Unknown";
+      if (ua.includes("Firefox")) browser = "Firefox";
+      else if (ua.includes("Chrome")) browser = "Chrome";
+      else if (ua.includes("Safari")) browser = "Safari";
+      else if (ua.includes("Edge")) browser = "Edge";
+      deviceInfo = `${browser} - ${navigator.platform}`;
+      
       // Fetch user data to populate user_name, department_id, role_id
       const users = await base44.entities.User.list();
       const userRecord = users.find(u => u.email === data.user_email);
@@ -86,7 +128,11 @@ export default function MarkAttendanceDialog({ isOpen, onClose, selectedDate, cu
         ...data,
         user_name: userRecord?.full_name || data.user_email,
         department_id: userRecord?.department_id || null,
-        role_id: userRecord?.role_id || null
+        role_id: userRecord?.role_id || null,
+        location: location,
+        ip_address: ip,
+        device_info: deviceInfo,
+        source: 'web'
       };
       
       if (data.check_in_time && data.check_in_time.includes(':')) {
@@ -111,12 +157,6 @@ export default function MarkAttendanceDialog({ isOpen, onClose, selectedDate, cu
           attendanceData.is_late = checkInDate > lateThresholdDate;
         } else {
           attendanceData.is_late = false;
-        }
-        
-        // Capture location if check-in time is provided
-        const location = await getLocation();
-        if (location) {
-          attendanceData.location = location;
         }
       }
       
