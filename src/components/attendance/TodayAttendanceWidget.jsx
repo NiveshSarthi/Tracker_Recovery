@@ -18,7 +18,7 @@ export default function TodayAttendanceWidget({ user }) {
     return () => clearInterval(timer);
   }, []);
 
-  useEffect(() => {
+  const requestLocation = () => {
     if (navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
         (position) => {
@@ -26,15 +26,25 @@ export default function TodayAttendanceWidget({ user }) {
             latitude: position.coords.latitude,
             longitude: position.coords.longitude
           });
+          toast.success('Location enabled successfully');
         },
         (error) => {
           console.log('Location error:', error);
-          toast.error('Location permission is required for attendance tracking');
-        }
+          if (error.code === 1) {
+            toast.error('Please allow location access in browser settings');
+          } else {
+            toast.error('Failed to get location. Please try again.');
+          }
+        },
+        { timeout: 10000, enableHighAccuracy: true }
       );
     } else {
       toast.error('Geolocation is not supported by your browser');
     }
+  };
+
+  useEffect(() => {
+    requestLocation();
   }, []);
 
   const today = format(new Date(), 'yyyy-MM-dd');
@@ -296,17 +306,29 @@ export default function TodayAttendanceWidget({ user }) {
         </div>
 
         {/* Location Info */}
-        <div className="flex items-center gap-2 text-xs pt-2 border-t">
-          {location ? (
-            <>
-              <MapPin className="w-3 h-3 text-green-600" />
-              <span className="text-green-600 font-medium">✓ Location enabled</span>
-            </>
-          ) : (
-            <>
-              <MapPin className="w-3 h-3 text-red-600" />
-              <span className="text-red-600 font-medium">⚠ Location permission required</span>
-            </>
+        <div className="flex items-center justify-between pt-2 border-t">
+          <div className="flex items-center gap-2 text-xs">
+            {location ? (
+              <>
+                <MapPin className="w-3 h-3 text-green-600" />
+                <span className="text-green-600 font-medium">✓ Location enabled</span>
+              </>
+            ) : (
+              <>
+                <MapPin className="w-3 h-3 text-red-600" />
+                <span className="text-red-600 font-medium">⚠ Location permission required</span>
+              </>
+            )}
+          </div>
+          {!location && (
+            <Button
+              onClick={requestLocation}
+              size="sm"
+              variant="outline"
+              className="h-7 text-xs"
+            >
+              Enable Location
+            </Button>
           )}
         </div>
       </CardContent>
