@@ -18,14 +18,31 @@ export default function TodayAttendanceWidget({ user }) {
     return () => clearInterval(timer);
   }, []);
 
-  const requestLocation = () => {
+  const requestLocation = async () => {
     console.log('Requesting location...');
-    toast.info('Requesting location access...');
     
     if (!navigator.geolocation) {
       toast.error('Geolocation is not supported by your browser');
       return;
     }
+
+    // Check permission state first
+    try {
+      const permissionStatus = await navigator.permissions.query({ name: 'geolocation' });
+      console.log('Permission state:', permissionStatus.state);
+      
+      if (permissionStatus.state === 'denied') {
+        toast.error('Location is blocked in browser settings', {
+          duration: 7000,
+          description: 'Click the lock/info icon in address bar → Site settings → Location → Allow'
+        });
+        return;
+      }
+    } catch (e) {
+      console.log('Permission API not available:', e);
+    }
+    
+    toast.info('Requesting location access...');
 
     navigator.geolocation.getCurrentPosition(
       (position) => {
@@ -40,7 +57,10 @@ export default function TodayAttendanceWidget({ user }) {
       (error) => {
         console.error('Location error:', error);
         if (error.code === 1) {
-          toast.error('Location access denied. Please allow location in your browser settings.');
+          toast.error('Location permission denied', {
+            duration: 7000,
+            description: 'To enable: Click lock icon in address bar → Site settings → Location → Allow, then refresh page'
+          });
         } else if (error.code === 2) {
           toast.error('Location unavailable. Please check your device settings.');
         } else if (error.code === 3) {
