@@ -37,7 +37,7 @@ export default function TaskListTable({ tasks, projects, users, onTaskClick, onR
     task: true,
     status: true,
     priority: true,
-    project: true,
+    type: true,
     assignee: true,
     dueDate: true,
     progress: true,
@@ -95,10 +95,10 @@ export default function TaskListTable({ tasks, projects, users, onTaskClick, onR
               Priority
             </DropdownMenuCheckboxItem>
             <DropdownMenuCheckboxItem
-              checked={visibleColumns.project}
-              onCheckedChange={() => toggleColumn('project')}
+              checked={visibleColumns.type}
+              onCheckedChange={() => toggleColumn('type')}
             >
-              Project
+              Type
             </DropdownMenuCheckboxItem>
             <DropdownMenuCheckboxItem
               checked={visibleColumns.assignee}
@@ -142,9 +142,9 @@ export default function TaskListTable({ tasks, projects, users, onTaskClick, onR
                   Priority
                 </th>
               )}
-              {visibleColumns.project && (
+              {visibleColumns.type && (
                 <th className="px-4 py-3 text-left text-xs font-semibold text-slate-700 uppercase tracking-wider">
-                  Project
+                  Type
                 </th>
               )}
               {visibleColumns.assignee && (
@@ -230,21 +230,11 @@ export default function TaskListTable({ tasks, projects, users, onTaskClick, onR
                                 </Badge>
                               </td>
                             )}
-                            {visibleColumns.project && (
+                            {visibleColumns.type && (
                               <td className="px-4 py-3">
-                                {project ? (
-                                  <span
-                                    className="text-xs font-medium px-2 py-1 rounded-lg"
-                                    style={{
-                                      backgroundColor: `${project.color}20`,
-                                      color: project.color
-                                    }}
-                                  >
-                                    {project.name}
-                                  </span>
-                                ) : (
-                                  <span className="text-slate-400 text-xs">-</span>
-                                )}
+                                <Badge variant="outline" className="text-xs capitalize">
+                                  {task.task_type || 'task'}
+                                </Badge>
                               </td>
                             )}
                             {visibleColumns.assignee && (
