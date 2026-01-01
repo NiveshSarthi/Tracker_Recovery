@@ -170,6 +170,7 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
           <div className="px-3 space-y-1">
             <Link 
               to={createPageUrl('Dashboard')}
+              onClick={() => window.innerWidth < 1024 && onToggle()}
               className={cn(
                 "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200",
                 currentPage === 'Dashboard'
@@ -195,6 +196,7 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
                 <CollapsibleContent className="space-y-1">
                   <Link 
                     to={createPageUrl('TeamTasks')}
+                    onClick={() => window.innerWidth < 1024 && onToggle()}
                     className={cn(
                       "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200",
                       currentPage === 'TeamTasks'
@@ -223,6 +225,7 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
                 <CollapsibleContent className="space-y-1">
                   <Link 
                     to={createPageUrl('MyActivity')}
+                    onClick={() => window.innerWidth < 1024 && onToggle()}
                     className={cn(
                       "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200",
                       currentPage === 'MyActivity'
@@ -235,6 +238,7 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
                   </Link>
                   <Link 
                     to={createPageUrl('SalesPerformance')}
+                    onClick={() => window.innerWidth < 1024 && onToggle()}
                     className={cn(
                       "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200",
                       currentPage === 'SalesPerformance'
@@ -263,6 +267,7 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
                 <CollapsibleContent className="space-y-1">
                   <Link 
                     to={createPageUrl('LeadManagement')}
+                    onClick={() => window.innerWidth < 1024 && onToggle()}
                     className={cn(
                       "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200",
                       currentPage === 'LeadManagement'
@@ -275,6 +280,7 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
                   </Link>
                   <Link 
                     to={createPageUrl('Leads')}
+                    onClick={() => window.innerWidth < 1024 && onToggle()}
                     className={cn(
                       "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200",
                       currentPage === 'Leads'
@@ -303,6 +309,7 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
                 <CollapsibleContent className="space-y-1">
                   <Link 
                     to={createPageUrl('Accounts')}
+                    onClick={() => window.innerWidth < 1024 && onToggle()}
                     className={cn(
                       "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200",
                       currentPage === 'Accounts'
@@ -315,6 +322,7 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
                   </Link>
                   <Link 
                     to={createPageUrl('Receivables')}
+                    onClick={() => window.innerWidth < 1024 && onToggle()}
                     className={cn(
                       "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200",
                       currentPage === 'Receivables'
@@ -327,6 +335,7 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
                   </Link>
                   <Link 
                     to={createPageUrl('Payables')}
+                    onClick={() => window.innerWidth < 1024 && onToggle()}
                     className={cn(
                       "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200",
                       currentPage === 'Payables'
@@ -339,6 +348,7 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
                   </Link>
                   <Link 
                     to={createPageUrl('MarketingExpenses')}
+                    onClick={() => window.innerWidth < 1024 && onToggle()}
                     className={cn(
                       "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200",
                       currentPage === 'MarketingExpenses'
@@ -351,6 +361,7 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
                   </Link>
                   <Link 
                     to={createPageUrl('CashFlowForecast')}
+                    onClick={() => window.innerWidth < 1024 && onToggle()}
                     className={cn(
                       "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200",
                       currentPage === 'CashFlowForecast'
@@ -390,6 +401,7 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
                 <Link 
                   key={item.name} 
                   to={createPageUrl(item.page)}
+                  onClick={() => window.innerWidth < 1024 && onToggle()}
                   className={cn(
                     "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200",
                     isActive 
@@ -422,6 +434,7 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
                       <Link 
                         key={item.name} 
                         to={createPageUrl(item.page)}
+                        onClick={() => window.innerWidth < 1024 && onToggle()}
                         className={cn(
                           "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200",
                           isActive 
@@ -461,6 +474,7 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
                       <Link 
                         key={project.id} 
                         to={createPageUrl(`ProjectBoard?id=${project.id}`)}
+                        onClick={() => window.innerWidth < 1024 && onToggle()}
                         className="flex items-center gap-3 px-3 py-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
                       >
                         <div 
@@ -500,6 +514,7 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
               <Link 
                 key={item.name} 
                 to={createPageUrl(item.page)}
+                onClick={() => window.innerWidth < 1024 && onToggle()}
                 className={cn(
                   "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200",
                   isActive 
