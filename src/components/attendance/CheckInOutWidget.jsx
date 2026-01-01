@@ -145,10 +145,11 @@ export default function CheckInOutWidget({ user, todayRecord, onUpdate }) {
       
       try {
         location = await getLocation();
-        if (!location) {
-          throw new Error('Location is required for check-in. Please enable location access.');
+        if (!location || !location.latitude || !location.longitude) {
+          throw new Error('Location is required for check-in. Please enable location access in your browser.');
         }
       } catch (error) {
+        console.error('Location error:', error);
         toast.error(error.message);
         throw error;
       }
