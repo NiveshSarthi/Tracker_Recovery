@@ -187,6 +187,14 @@ export default function CheckInOutWidget({ user, todayRecord, onUpdate }) {
         marked_by: user.email
       };
 
+      console.log('Check-in data being saved:', {
+        ...attendanceData,
+        location: JSON.stringify(location),
+        has_location: !!location,
+        has_lat: !!location?.latitude,
+        has_lng: !!location?.longitude
+      });
+
       if (todayRecord) {
         await base44.entities.Attendance.update(todayRecord.id, attendanceData);
       } else {
