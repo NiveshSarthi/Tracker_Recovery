@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { format } from 'date-fns';
+import { useQuery } from '@tanstack/react-query';
+import { base44 } from '@/api/base44Client';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -39,8 +41,16 @@ export default function TeamAttendanceView({ allUsers, todayRecords }) {
   const [selectedUsers, setSelectedUsers] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
 
+  // Fetch attendance records for the selected date
+  const { data: dateRecords = [] } = useQuery({
+    queryKey: ['team-attendance-by-date', selectedDate],
+    queryFn: async () => {
+      return await base44.entities.Attendance.filter({ date: selectedDate });
+    },
+  });
+
   const teamAttendance = allUsers.map(user => {
-    const record = todayRecords.find(r => r.user_email === user.email && r.date === selectedDate);
+    const record = dateRecords.find(r => r.user_email === user.email);
     
     return {
       user,
