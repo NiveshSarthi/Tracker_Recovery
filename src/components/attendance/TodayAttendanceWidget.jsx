@@ -61,25 +61,64 @@ export default function TodayAttendanceWidget({ user }) {
 
   const checkInMutation = useMutation({
     mutationFn: async () => {
-      if (!location) {
-        throw new Error('Location permission is required to check in');
+      if (!location || !location.latitude || !location.longitude) {
+        throw new Error('Location is required for check-in. Please enable location access in your browser.');
       }
+
+      const now = new Date();
       
-      const checkInTime = format(new Date(), 'HH:mm:ss');
+      // Get IP address
+      let ip = null;
+      try {
+        const response = await fetch('https://api.ipify.org?format=json');
+        const ipData = await response.json();
+        ip = ipData.ip;
+      } catch (e) {
+        console.error('Failed to get IP:', e);
+      }
+
+      // Get device info
+      const ua = navigator.userAgent;
+      let browser = "Unknown";
+      if (ua.includes("Firefox")) browser = "Firefox";
+      else if (ua.includes("Chrome")) browser = "Chrome";
+      else if (ua.includes("Safari")) browser = "Safari";
+      else if (ua.includes("Edge")) browser = "Edge";
+      const deviceInfo = `${browser} - ${navigator.platform}`;
+
+      // Calculate is_late
+      let isLate = false;
+      if (settings && settings.work_start_time) {
+        const [hours, minutes] = settings.work_start_time.split(':').map(Number);
+        const workStartTime = new Date(now);
+        workStartTime.setHours(hours, minutes, 0, 0);
+        
+        const lateThreshold = settings.late_threshold_minutes || 1;
+        const lateTime = new Date(workStartTime.getTime() + lateThreshold * 60000);
+        
+        isLate = now > lateTime;
+      }
+
+      const attendanceData = {
+        user_email: user.email,
+        user_name: user.full_name || user.email,
+        department_id: user.department_id,
+        role_id: user.role_id,
+        date: today,
+        check_in_time: now.toISOString(),
+        status: 'checked_in',
+        source: 'web',
+        ip_address: ip,
+        location: location,
+        device_info: deviceInfo,
+        is_late: isLate,
+        marked_by: user.email
+      };
       
       if (todayRecord) {
-        return await base44.entities.Attendance.update(todayRecord.id, {
-          check_in_time: checkInTime,
-          check_in_location: location
-        });
+        return await base44.entities.Attendance.update(todayRecord.id, attendanceData);
       } else {
-        return await base44.entities.Attendance.create({
-          user_email: user.email,
-          date: today,
-          check_in_time: checkInTime,
-          check_in_location: location,
-          status: 'present'
-        });
+        return await base44.entities.Attendance.create(attendanceData);
       }
     },
     onSuccess: () => {
@@ -93,14 +132,24 @@ export default function TodayAttendanceWidget({ user }) {
 
   const checkOutMutation = useMutation({
     mutationFn: async () => {
-      if (!location) {
-        throw new Error('Location permission is required to check out');
+      if (!todayRecord || !todayRecord.check_in_time) {
+        throw new Error('Please check in first');
       }
-      
-      const checkOutTime = format(new Date(), 'HH:mm:ss');
+
+      const now = new Date();
+      const checkInTime = new Date(todayRecord.check_in_time);
+      const diffMs = now - checkInTime;
+      const totalHours = Math.round((diffMs / (1000 * 60 * 60)) * 100) / 100;
+
+      const isEarlyCheckout = settings && settings.early_checkout_threshold_hours 
+        ? totalHours < settings.early_checkout_threshold_hours 
+        : false;
+
       return await base44.entities.Attendance.update(todayRecord.id, {
-        check_out_time: checkOutTime,
-        check_out_location: location
+        check_out_time: now.toISOString(),
+        total_hours: totalHours,
+        status: 'present',
+        is_early_checkout: isEarlyCheckout
       });
     },
     onSuccess: () => {
