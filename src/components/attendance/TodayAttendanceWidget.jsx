@@ -19,28 +19,42 @@ export default function TodayAttendanceWidget({ user }) {
   }, []);
 
   const requestLocation = () => {
-    if (navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(
-        (position) => {
-          setLocation({
-            latitude: position.coords.latitude,
-            longitude: position.coords.longitude
-          });
-          toast.success('Location enabled successfully');
-        },
-        (error) => {
-          console.log('Location error:', error);
-          if (error.code === 1) {
-            toast.error('Please allow location access in browser settings');
-          } else {
-            toast.error('Failed to get location. Please try again.');
-          }
-        },
-        { timeout: 10000, enableHighAccuracy: true }
-      );
-    } else {
+    console.log('Requesting location...');
+    toast.info('Requesting location access...');
+    
+    if (!navigator.geolocation) {
       toast.error('Geolocation is not supported by your browser');
+      return;
     }
+
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        console.log('Location received:', position.coords);
+        setLocation({
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude,
+          accuracy: position.coords.accuracy
+        });
+        toast.success('Location enabled successfully');
+      },
+      (error) => {
+        console.error('Location error:', error);
+        if (error.code === 1) {
+          toast.error('Location access denied. Please allow location in your browser settings.');
+        } else if (error.code === 2) {
+          toast.error('Location unavailable. Please check your device settings.');
+        } else if (error.code === 3) {
+          toast.error('Location request timed out. Please try again.');
+        } else {
+          toast.error('Failed to get location. Please try again.');
+        }
+      },
+      { 
+        enableHighAccuracy: true,
+        timeout: 15000,
+        maximumAge: 0
+      }
+    );
   };
 
   useEffect(() => {
