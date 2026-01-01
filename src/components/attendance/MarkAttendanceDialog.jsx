@@ -77,8 +77,17 @@ export default function MarkAttendanceDialog({ isOpen, onClose, selectedDate, cu
 
   const markAttendanceMutation = useMutation({
     mutationFn: async (data) => {
+      // Fetch user data to populate user_name, department_id, role_id
+      const users = await base44.entities.User.list();
+      const userRecord = users.find(u => u.email === data.user_email);
+      
       // Convert time strings to ISO timestamps
-      const attendanceData = { ...data };
+      const attendanceData = { 
+        ...data,
+        user_name: userRecord?.full_name || data.user_email,
+        department_id: userRecord?.department_id || null,
+        role_id: userRecord?.role_id || null
+      };
       
       if (data.check_in_time && data.check_in_time.includes(':')) {
         const [hours, minutes] = data.check_in_time.split(':');
