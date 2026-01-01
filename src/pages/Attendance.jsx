@@ -157,10 +157,10 @@ export default function AttendancePage() {
   });
 
   const { data: allAttendanceRecords = [] } = useQuery({
-    queryKey: ['all-attendance-records'],
+    queryKey: ['all-attendance-records', format(selectedMonth, 'yyyy-MM')],
     queryFn: async () => {
       const start = format(startOfMonth(selectedMonth), 'yyyy-MM-dd');
-      const end = format(new Date(), 'yyyy-MM-dd');
+      const end = format(endOfMonth(selectedMonth), 'yyyy-MM-dd');
       return await base44.entities.Attendance.filter({
         date: { $gte: start, $lte: end }
       });
