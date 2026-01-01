@@ -37,7 +37,7 @@ import TaskListFilters from '@/components/tasks/TaskListFilters';
 
 export default function TaskList() {
   const [search, setSearch] = useState('');
-  const [viewMode, setViewMode] = useState('cards'); // cards, table, timeline
+  const [viewMode, setViewMode] = useState('table'); // cards, table, timeline
   const [groupBy, setGroupBy] = useState('none'); // none, status, priority, project, due_date
   const [showFilters, setShowFilters] = useState(false);
   const [selectedTask, setSelectedTask] = useState(null);
@@ -260,13 +260,13 @@ export default function TaskList() {
           {/* View Mode Switcher */}
           <Tabs value={viewMode} onValueChange={setViewMode} className="w-full sm:w-auto">
             <TabsList className="grid w-full grid-cols-3 sm:w-auto">
-              <TabsTrigger value="cards" className="flex items-center gap-1.5">
-                <Grid3x3 className="w-4 h-4" />
-                <span className="hidden sm:inline">Cards</span>
-              </TabsTrigger>
               <TabsTrigger value="table" className="flex items-center gap-1.5">
                 <List className="w-4 h-4" />
                 <span className="hidden sm:inline">Table</span>
+              </TabsTrigger>
+              <TabsTrigger value="cards" className="flex items-center gap-1.5">
+                <Grid3x3 className="w-4 h-4" />
+                <span className="hidden sm:inline">Cards</span>
               </TabsTrigger>
               <TabsTrigger value="timeline" className="flex items-center gap-1.5">
                 <Calendar className="w-4 h-4" />
