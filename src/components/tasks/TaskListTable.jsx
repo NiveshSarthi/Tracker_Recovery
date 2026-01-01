@@ -4,6 +4,8 @@ import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { motion } from 'framer-motion';
+import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
+import { GripVertical } from 'lucide-react';
 
 const statusConfig = {
   backlog: { label: 'Backlog', color: 'bg-slate-100 text-slate-700' },
@@ -21,13 +23,25 @@ const priorityConfig = {
   low: { label: 'Low', color: 'bg-slate-100 text-slate-700' },
 };
 
-export default function TaskListTable({ tasks, projects, users, onTaskClick }) {
+export default function TaskListTable({ tasks, projects, users, onTaskClick, onReorder }) {
+  const handleDragEnd = (result) => {
+    if (!result.destination || !onReorder) return;
+    if (result.source.index === result.destination.index) return;
+
+    const reorderedTasks = Array.from(tasks);
+    const [movedTask] = reorderedTasks.splice(result.source.index, 1);
+    reorderedTasks.splice(result.destination.index, 0, movedTask);
+
+    onReorder(reorderedTasks);
+  };
+
   return (
     <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-lg">
       <div className="overflow-x-auto">
         <table className="w-full">
           <thead className="bg-gradient-to-r from-slate-50 to-slate-100 border-b border-slate-200">
             <tr>
+              <th className="px-2 py-3 w-8"></th>
               <th className="px-4 py-3 text-left text-xs font-semibold text-slate-700 uppercase tracking-wider">
                 Task
               </th>
@@ -51,22 +65,41 @@ export default function TaskListTable({ tasks, projects, users, onTaskClick }) {
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
-            {tasks.map((task, index) => {
-              const project = projects.find(p => p.id === task.project_id);
-              const assignee = users.find(u => u.email === task.assignee_email);
-              const status = statusConfig[task.status] || statusConfig.todo;
-              const priority = priorityConfig[task.priority] || priorityConfig.medium;
-
-              return (
-                <motion.tr
-                  key={task.id}
-                  initial={{ opacity: 0, x: -20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: index * 0.05 }}
-                  onClick={() => onTaskClick(task)}
-                  className="hover:bg-indigo-50/50 cursor-pointer transition-colors group"
+          <DragDropContext onDragEnd={handleDragEnd}>
+            <Droppable droppableId="task-table">
+              {(provided) => (
+                <tbody 
+                  ref={provided.innerRef}
+                  {...provided.droppableProps}
+                  className="divide-y divide-slate-100"
                 >
+                  {tasks.map((task, index) => {
+                    const project = projects.find(p => p.id === task.project_id);
+                    const assignee = users.find(u => u.email === task.assignee_email);
+                    const status = statusConfig[task.status] || statusConfig.todo;
+                    const priority = priorityConfig[task.priority] || priorityConfig.medium;
+
+                    return (
+                      <Draggable key={task.id} draggableId={task.id} index={index}>
+                        {(provided, snapshot) => (
+                          <tr
+                            ref={provided.innerRef}
+                            {...provided.draggableProps}
+                            onClick={() => onTaskClick(task)}
+                            className={cn(
+                              "hover:bg-indigo-50/50 cursor-pointer transition-colors group",
+                              snapshot.isDragging && "shadow-2xl bg-white"
+                            )}
+                          >
+                            <td 
+                              {...provided.dragHandleProps}
+                              className="px-2 py-3 w-8"
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <div className="cursor-grab active:cursor-grabbing text-slate-400 hover:text-slate-600">
+                                <GripVertical className="w-4 h-4" />
+                              </div>
+                            </td>
                   <td className="px-4 py-3">
                     <div className="flex flex-col">
                       <span className={cn(
@@ -125,10 +158,16 @@ export default function TaskListTable({ tasks, projects, users, onTaskClick }) {
                       </span>
                     </div>
                   </td>
-                </motion.tr>
-              );
-            })}
-          </tbody>
+                          </tr>
+                        )}
+                      </Draggable>
+                    );
+                  })}
+                  {provided.placeholder}
+                </tbody>
+              )}
+            </Droppable>
+          </DragDropContext>
         </table>
 
         {tasks.length === 0 && (

@@ -58,6 +58,13 @@ export default function TaskList() {
     queryFn: () => base44.auth.me(),
   });
 
+  const updateTaskMutation = useMutation({
+    mutationFn: ({ id, data }) => base44.entities.Task.update(id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['all-tasks'] });
+    },
+  });
+
   const { data: rawTasks = [], isLoading } = useQuery({
     queryKey: ['all-tasks'],
     queryFn: async () => {
@@ -218,6 +225,15 @@ export default function TaskList() {
   };
 
   const activeFilterCount = Object.values(filters).filter(v => v !== 'all').length + (search ? 1 : 0);
+
+  const handleReorder = (reorderedTasks) => {
+    // Update task order in backend
+    reorderedTasks.forEach((task, index) => {
+      if (task.order !== index) {
+        updateTaskMutation.mutate({ id: task.id, data: { order: index } });
+      }
+    });
+  };
 
   if (isLoading) {
     return (
@@ -456,6 +472,7 @@ export default function TaskList() {
             projects={projects}
             users={users}
             onTaskClick={setSelectedTask}
+            onReorder={handleReorder}
           />
         )}
 
