@@ -336,10 +336,15 @@ export default function TodayAttendanceWidget({ user }) {
           </div>
           {!location && (
             <Button
-              onClick={requestLocation}
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                requestLocation();
+              }}
               size="sm"
               variant="outline"
-              className="h-7 text-xs"
+              className="h-7 text-xs border-red-300 text-red-700 hover:bg-red-50"
+              type="button"
             >
               Enable Location
             </Button>
