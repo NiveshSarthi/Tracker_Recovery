@@ -145,6 +145,9 @@ export default function CheckInOutWidget({ user, todayRecord, onUpdate }) {
       
       try {
         location = await getLocation();
+        if (!location) {
+          throw new Error('Location is required for check-in. Please enable location access.');
+        }
       } catch (error) {
         toast.error(error.message);
         throw error;
@@ -152,7 +155,7 @@ export default function CheckInOutWidget({ user, todayRecord, onUpdate }) {
       
       ip = await getIPAddress();
 
-      if (settings && settings.enable_geofencing && location) {
+      if (settings && settings.enable_geofencing) {
         const distance = calculateDistance(
           location.latitude,
           location.longitude,
