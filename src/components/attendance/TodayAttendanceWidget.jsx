@@ -181,6 +181,13 @@ export default function TodayAttendanceWidget({ user }) {
 
   const formatTime = (timeStr) => {
     if (!timeStr) return '';
+    
+    // Handle ISO timestamp format
+    if (timeStr.includes('T') || timeStr.includes('Z')) {
+      return format(new Date(timeStr), 'hh:mm a');
+    }
+    
+    // Handle HH:mm:ss format
     const [hours, minutes] = timeStr.split(':');
     const hour = parseInt(hours);
     const ampm = hour >= 12 ? 'PM' : 'AM';
