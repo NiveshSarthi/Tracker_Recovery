@@ -39,9 +39,9 @@ export default function CheckInOutWidget({ user, todayRecord, onUpdate }) {
   };
 
   const getLocation = () => {
-    return new Promise((resolve) => {
+    return new Promise((resolve, reject) => {
       if (!navigator.geolocation) {
-        resolve(null);
+        reject(new Error('Location services not available on this device'));
         return;
       }
 
@@ -55,11 +55,19 @@ export default function CheckInOutWidget({ user, todayRecord, onUpdate }) {
             accuracy: position.coords.accuracy
           });
         },
-        () => {
+        (error) => {
           setGettingLocation(false);
-          resolve(null);
+          let errorMsg = 'Failed to get location. ';
+          if (error.code === 1) {
+            errorMsg += 'Please allow location access in browser settings.';
+          } else if (error.code === 2) {
+            errorMsg += 'Location unavailable.';
+          } else if (error.code === 3) {
+            errorMsg += 'Location request timed out.';
+          }
+          reject(new Error(errorMsg));
         },
-        { timeout: 5000 }
+        { timeout: 10000, enableHighAccuracy: true }
       );
     });
   };
@@ -131,7 +139,18 @@ export default function CheckInOutWidget({ user, todayRecord, onUpdate }) {
       }
 
       const today = format(now, 'yyyy-MM-dd');
-      const [location, ip] = await Promise.all([getLocation(), getIPAddress()]);
+      
+      let location = null;
+      let ip = null;
+      
+      try {
+        location = await getLocation();
+      } catch (error) {
+        toast.error(error.message);
+        throw error;
+      }
+      
+      ip = await getIPAddress();
 
       if (settings && settings.enable_geofencing && location) {
         const distance = calculateDistance(
