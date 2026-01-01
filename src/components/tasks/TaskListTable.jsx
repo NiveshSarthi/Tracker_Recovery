@@ -1,0 +1,142 @@
+import React from 'react';
+import { format } from 'date-fns';
+import { cn } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge';
+import { Progress } from '@/components/ui/progress';
+import { motion } from 'framer-motion';
+
+const statusConfig = {
+  backlog: { label: 'Backlog', color: 'bg-slate-100 text-slate-700' },
+  todo: { label: 'To Do', color: 'bg-blue-100 text-blue-700' },
+  in_progress: { label: 'In Progress', color: 'bg-amber-100 text-amber-700' },
+  review: { label: 'Review', color: 'bg-purple-100 text-purple-700' },
+  done: { label: 'Done', color: 'bg-emerald-100 text-emerald-700' },
+  blocked: { label: 'Blocked', color: 'bg-red-100 text-red-700' },
+};
+
+const priorityConfig = {
+  critical: { label: 'Critical', color: 'bg-red-100 text-red-700' },
+  high: { label: 'High', color: 'bg-orange-100 text-orange-700' },
+  medium: { label: 'Medium', color: 'bg-blue-100 text-blue-700' },
+  low: { label: 'Low', color: 'bg-slate-100 text-slate-700' },
+};
+
+export default function TaskListTable({ tasks, projects, users, onTaskClick }) {
+  return (
+    <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-lg">
+      <div className="overflow-x-auto">
+        <table className="w-full">
+          <thead className="bg-gradient-to-r from-slate-50 to-slate-100 border-b border-slate-200">
+            <tr>
+              <th className="px-4 py-3 text-left text-xs font-semibold text-slate-700 uppercase tracking-wider">
+                Task
+              </th>
+              <th className="px-4 py-3 text-left text-xs font-semibold text-slate-700 uppercase tracking-wider">
+                Status
+              </th>
+              <th className="px-4 py-3 text-left text-xs font-semibold text-slate-700 uppercase tracking-wider">
+                Priority
+              </th>
+              <th className="px-4 py-3 text-left text-xs font-semibold text-slate-700 uppercase tracking-wider">
+                Project
+              </th>
+              <th className="px-4 py-3 text-left text-xs font-semibold text-slate-700 uppercase tracking-wider">
+                Assignee
+              </th>
+              <th className="px-4 py-3 text-left text-xs font-semibold text-slate-700 uppercase tracking-wider">
+                Due Date
+              </th>
+              <th className="px-4 py-3 text-left text-xs font-semibold text-slate-700 uppercase tracking-wider">
+                Progress
+              </th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {tasks.map((task, index) => {
+              const project = projects.find(p => p.id === task.project_id);
+              const assignee = users.find(u => u.email === task.assignee_email);
+              const status = statusConfig[task.status] || statusConfig.todo;
+              const priority = priorityConfig[task.priority] || priorityConfig.medium;
+
+              return (
+                <motion.tr
+                  key={task.id}
+                  initial={{ opacity: 0, x: -20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: index * 0.05 }}
+                  onClick={() => onTaskClick(task)}
+                  className="hover:bg-indigo-50/50 cursor-pointer transition-colors group"
+                >
+                  <td className="px-4 py-3">
+                    <div className="flex flex-col">
+                      <span className={cn(
+                        "font-medium text-slate-900 group-hover:text-indigo-600 transition-colors",
+                        task.status === 'done' && "line-through text-slate-500"
+                      )}>
+                        {task.title}
+                      </span>
+                      {task.task_type && (
+                        <span className="text-xs text-slate-500 capitalize mt-0.5">
+                          {task.task_type}
+                        </span>
+                      )}
+                    </div>
+                  </td>
+                  <td className="px-4 py-3">
+                    <Badge className={cn("text-xs", status.color)}>
+                      {status.label}
+                    </Badge>
+                  </td>
+                  <td className="px-4 py-3">
+                    <Badge className={cn("text-xs", priority.color)}>
+                      {priority.label}
+                    </Badge>
+                  </td>
+                  <td className="px-4 py-3">
+                    {project ? (
+                      <span
+                        className="text-xs font-medium px-2 py-1 rounded-lg"
+                        style={{
+                          backgroundColor: `${project.color}20`,
+                          color: project.color
+                        }}
+                      >
+                        {project.name}
+                      </span>
+                    ) : (
+                      <span className="text-slate-400 text-xs">-</span>
+                    )}
+                  </td>
+                  <td className="px-4 py-3">
+                    <span className="text-sm text-slate-600">
+                      {assignee?.full_name || assignee?.email.split('@')[0] || '-'}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3">
+                    <span className="text-sm text-slate-600">
+                      {task.due_date ? format(new Date(task.due_date), 'MMM d, yyyy') : '-'}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3">
+                    <div className="flex items-center gap-2">
+                      <Progress value={task.progress || 0} className="w-20 h-2" />
+                      <span className="text-xs text-slate-500 w-10 text-right">
+                        {task.progress || 0}%
+                      </span>
+                    </div>
+                  </td>
+                </motion.tr>
+              );
+            })}
+          </tbody>
+        </table>
+
+        {tasks.length === 0 && (
+          <div className="text-center py-12 text-slate-500">
+            No tasks found
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
