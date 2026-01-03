@@ -502,7 +502,25 @@ export default function MarketingReports({ tasks = [], users = [], departments =
       doc.text(`Period: ${format(range.start, 'MMM d, yyyy')} - ${format(range.end, 'MMM d, yyyy')}`, 14, 36);
     }
 
-    let y = 58;
+    // Applied Filters
+    let y = 42;
+    const filters = [];
+    if (selectedCampaign !== 'all') filters.push(`Collateral: ${selectedCampaign}`);
+    if (selectedType !== 'all') filters.push(`Type: ${TYPE_LABELS[selectedType] || selectedType}`);
+    if (selectedVideoSubcategory !== 'all') filters.push(`Video: ${selectedVideoSubcategory.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())}`);
+    if (selectedPlatform !== 'all') filters.push(`Platform: ${selectedPlatform}`);
+    if (selectedMember !== 'all') {
+      const member = users.find(u => u.email === selectedMember);
+      filters.push(`Member: ${member?.full_name || selectedMember}`);
+    }
+    if (selectedStatus !== 'all') filters.push(`Status: ${STATUS_LABELS[selectedStatus] || selectedStatus}`);
+    
+    if (filters.length > 0) {
+      doc.text(`Filters: ${filters.join(' | ')}`, 14, y);
+      y += 6;
+    }
+
+    y = 58;
 
     // Summary Stats Section with modern cards
     doc.setTextColor(0, 0, 0);
