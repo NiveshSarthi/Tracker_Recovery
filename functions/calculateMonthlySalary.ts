@@ -147,12 +147,12 @@ Deno.serve(async (req) => {
         } else {
           emp.unpaid_half_days++;
         }
-      } else if (wd.attendance_status === 'weekoff' && wd.is_paid_day) {
-        // Count weekoff as paid day if policy says weekends are paid
+      } else if (wd.attendance_status === 'weekoff') {
+        // Weekoffs are ALWAYS paid days
         emp.weekoff_days = (emp.weekoff_days || 0) + 1;
         emp.total_paid_days++;
-      } else if (wd.attendance_status === 'holiday' && wd.is_paid_day) {
-        // Count holiday as paid day
+      } else if (wd.attendance_status === 'holiday') {
+        // Holidays are ALWAYS paid days
         emp.holiday_days = (emp.holiday_days || 0) + 1;
         emp.total_paid_days++;
       }
