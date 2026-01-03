@@ -315,7 +315,12 @@ export default function AttendancePage() {
       // Calculate summary statistics
       const totalEmployees = allUsers.length;
       const totalWorkingDays = allDaysInMonth.length;
-      const totalAttendanceRecords = allMonthRecords.filter(r => r.status === 'checked_out' || r.status === 'present').length;
+      const totalAttendanceRecords = allMonthRecords.filter(r => 
+        r.status === 'checked_out' || 
+        r.status === 'present' || 
+        r.status === 'checked_in' ||
+        r.status === 'work_from_home'
+      ).length;
       const averageAttendanceRate = ((totalAttendanceRecords / (totalEmployees * totalWorkingDays)) * 100).toFixed(1);
       const totalHoursWorked = allMonthRecords.reduce((sum, r) => sum + (r.total_hours || 0), 0).toFixed(1);
       const lateCheckIns = allMonthRecords.filter(r => r.is_late).length;

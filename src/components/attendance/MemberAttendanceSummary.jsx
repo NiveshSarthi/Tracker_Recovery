@@ -17,7 +17,10 @@ export default function MemberAttendanceSummary({ records, selectedMonth }) {
   
   // Calculate statistics
   const presentDays = records.filter(r => 
-    r.status === 'present' || r.status === 'checked_out'
+    r.status === 'present' || 
+    r.status === 'checked_out' || 
+    r.status === 'checked_in' ||
+    r.status === 'work_from_home'
   ).length;
   
   const totalWorkingDays = Math.min(
@@ -35,7 +38,12 @@ export default function MemberAttendanceSummary({ records, selectedMonth }) {
   
   // Calculate streak
   const sortedRecords = [...records]
-    .filter(r => r.status === 'present' || r.status === 'checked_out')
+    .filter(r => 
+      r.status === 'present' || 
+      r.status === 'checked_out' || 
+      r.status === 'checked_in' ||
+      r.status === 'work_from_home'
+    )
     .sort((a, b) => new Date(b.date) - new Date(a.date));
   
   let currentStreak = 0;

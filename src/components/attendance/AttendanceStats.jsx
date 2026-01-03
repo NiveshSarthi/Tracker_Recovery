@@ -24,6 +24,7 @@ export default function AttendanceStats({ records, selectedMonth, isAdmin, allUs
   const presentDays = records.filter(r => 
     r.status === 'present' || 
     r.status === 'checked_out' || 
+    r.status === 'checked_in' ||
     r.status === 'work_from_home'
   ).length;
   const absentDays = records.filter(r => r.status === 'absent').length;
