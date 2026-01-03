@@ -768,9 +768,12 @@ export default function MarketingReports({ tasks = [], users = [], departments =
     doc.setFontSize(7);
     doc.setTextColor(51, 65, 85);
     
+    // Set page height threshold based on orientation
+    const pageHeightThreshold = orientation === 'landscape' ? 185 : 270;
+    
     productionData.forEach((task, idx) => {
-      if (y > 270) {
-        doc.addPage();
+      if (y > pageHeightThreshold) {
+        doc.addPage(orientation);
         y = 25;
         
         // Repeat modern header
