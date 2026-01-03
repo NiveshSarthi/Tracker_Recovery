@@ -475,19 +475,22 @@ export default function MarketingReports({ tasks = [], users = [], departments =
 
   // Export to PDF
   const exportToPDF = () => {
-    const doc = new jsPDF();
+    // Use landscape if video subcategory filter is active
+    const orientation = selectedVideoSubcategory !== 'all' ? 'landscape' : 'portrait';
+    const doc = new jsPDF(orientation);
     const range = getDateRange();
 
     // Modern gradient header with decorative elements
+    const pageWidth = orientation === 'landscape' ? 297 : 210;
     doc.setFillColor(79, 70, 229);
-    doc.rect(0, 0, 210, 45, 'F');
+    doc.rect(0, 0, pageWidth, 45, 'F');
     
     // Decorative circles
     doc.setFillColor(99, 102, 241);
-    doc.circle(190, 10, 8, 'F');
+    doc.circle(pageWidth - 20, 10, 8, 'F');
     doc.setFillColor(139, 92, 246);
-    doc.circle(185, 25, 5, 'F');
-    doc.circle(198, 30, 3, 'F');
+    doc.circle(pageWidth - 25, 25, 5, 'F');
+    doc.circle(pageWidth - 12, 30, 3, 'F');
     
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(24);
@@ -729,21 +732,35 @@ export default function MarketingReports({ tasks = [], users = [], departments =
     y += 16;
 
     // Modern Table Header with gradient effect
+    const tableWidth = orientation === 'landscape' ? pageWidth - 28 : 182;
     doc.setFillColor(238, 242, 255);
-    doc.roundedRect(14, y - 4, 182, 9, 1.5, 1.5, 'F');
+    doc.roundedRect(14, y - 4, tableWidth, 9, 1.5, 1.5, 'F');
     doc.setDrawColor(199, 210, 254);
     doc.setLineWidth(0.3);
-    doc.roundedRect(14, y - 4, 182, 9, 1.5, 1.5, 'S');
+    doc.roundedRect(14, y - 4, tableWidth, 9, 1.5, 1.5, 'S');
     
     doc.setTextColor(79, 70, 229);
     doc.setFontSize(7.5);
     doc.setFont(undefined, 'bold');
-    doc.text('COLLATERAL', 16, y);
-    doc.text('TYPE / CATEGORY', 55, y);
-    doc.text('EDITOR', 82, y);
-    doc.text('REVIEWER', 110, y);
-    doc.text('PUBLISHER', 138, y);
-    doc.text('STATUS', 166, y);
+    
+    if (orientation === 'landscape' && selectedVideoSubcategory !== 'all') {
+      // Landscape layout with video category column
+      doc.text('COLLATERAL', 16, y);
+      doc.text('TYPE', 70, y);
+      doc.text('VIDEO CATEGORY', 100, y);
+      doc.text('EDITOR', 140, y);
+      doc.text('REVIEWER', 175, y);
+      doc.text('PUBLISHER', 210, y);
+      doc.text('STATUS', 245, y);
+    } else {
+      // Portrait layout
+      doc.text('COLLATERAL', 16, y);
+      doc.text('TYPE / CATEGORY', 55, y);
+      doc.text('EDITOR', 82, y);
+      doc.text('REVIEWER', 110, y);
+      doc.text('PUBLISHER', 138, y);
+      doc.text('STATUS', 166, y);
+    }
     y += 10;
 
     // Table Rows with modern styling
@@ -758,19 +775,30 @@ export default function MarketingReports({ tasks = [], users = [], departments =
         
         // Repeat modern header
         doc.setFillColor(238, 242, 255);
-        doc.roundedRect(14, y - 4, 182, 9, 1.5, 1.5, 'F');
+        doc.roundedRect(14, y - 4, tableWidth, 9, 1.5, 1.5, 'F');
         doc.setDrawColor(199, 210, 254);
         doc.setLineWidth(0.3);
-        doc.roundedRect(14, y - 4, 182, 9, 1.5, 1.5, 'S');
+        doc.roundedRect(14, y - 4, tableWidth, 9, 1.5, 1.5, 'S');
         doc.setTextColor(79, 70, 229);
         doc.setFontSize(7.5);
         doc.setFont(undefined, 'bold');
-        doc.text('COLLATERAL', 16, y);
-        doc.text('TYPE / CATEGORY', 55, y);
-        doc.text('EDITOR', 82, y);
-        doc.text('REVIEWER', 110, y);
-        doc.text('PUBLISHER', 138, y);
-        doc.text('STATUS', 166, y);
+        
+        if (orientation === 'landscape' && selectedVideoSubcategory !== 'all') {
+          doc.text('COLLATERAL', 16, y);
+          doc.text('TYPE', 70, y);
+          doc.text('VIDEO CATEGORY', 100, y);
+          doc.text('EDITOR', 140, y);
+          doc.text('REVIEWER', 175, y);
+          doc.text('PUBLISHER', 210, y);
+          doc.text('STATUS', 245, y);
+        } else {
+          doc.text('COLLATERAL', 16, y);
+          doc.text('TYPE / CATEGORY', 55, y);
+          doc.text('EDITOR', 82, y);
+          doc.text('REVIEWER', 110, y);
+          doc.text('PUBLISHER', 138, y);
+          doc.text('STATUS', 166, y);
+        }
         y += 10;
         doc.setFont(undefined, 'normal');
         doc.setFontSize(7);
@@ -783,36 +811,51 @@ export default function MarketingReports({ tasks = [], users = [], departments =
       } else {
         doc.setFillColor(255, 255, 255);
       }
-      doc.roundedRect(14, y - 3.5, 182, 7, 1, 1, 'F');
+      doc.roundedRect(14, y - 3.5, tableWidth, 7, 1, 1, 'F');
       
       // Subtle border
       doc.setDrawColor(241, 245, 249);
       doc.setLineWidth(0.2);
-      doc.line(14, y + 3.5, 196, y + 3.5);
+      doc.line(14, y + 3.5, 14 + tableWidth, y + 3.5);
       
-      const collateralName = (task.campaign_name || 'N/A').substring(0, 20);
-      let taskType = (TYPE_LABELS[task.task_type] || task.task_type || 'N/A').substring(0, 10);
-      if (task.task_type === 'video' && task.video_subcategory) {
-        taskType += ` (${task.video_subcategory.replace('_', ' ').split(' ').map(w => w[0].toUpperCase()).join('')})`;
-      }
+      const collateralName = (task.campaign_name || 'N/A').substring(0, orientation === 'landscape' ? 30 : 20);
+      const taskType = (TYPE_LABELS[task.task_type] || task.task_type || 'N/A').substring(0, 10);
+      const videoCategory = task.task_type === 'video' && task.video_subcategory 
+        ? task.video_subcategory.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase()).substring(0, 18)
+        : '-';
       const editor = (task.editorName || '-').substring(0, 15);
       const reviewer = (task.reviewerName || '-').substring(0, 15);
       const publisher = (task.publisherName || '-').substring(0, 15);
       const statusLabel = (STATUS_LABELS[task.status] || task.status || 'N/A').substring(0, 12);
       
-      // Collateral name (bold)
-      doc.setFont(undefined, 'bold');
-      doc.text(collateralName, 16, y);
-      
-      // Type with indicator
       doc.setFont(undefined, 'normal');
-      const typePrefix = task.task_type === 'video' ? '[V]' : '[C]';
-      doc.text(`${typePrefix} ${taskType}`, 55, y);
+      doc.setTextColor(51, 65, 85);
       
-      // Team members
-      doc.text(editor, 82, y);
-      doc.text(reviewer, 110, y);
-      doc.text(publisher, 138, y);
+      if (orientation === 'landscape' && selectedVideoSubcategory !== 'all') {
+        // Landscape layout with separate video category column
+        doc.setFont(undefined, 'bold');
+        doc.text(collateralName, 16, y);
+        doc.setFont(undefined, 'normal');
+        doc.text(taskType, 70, y);
+        doc.text(videoCategory, 100, y);
+        doc.text(editor, 140, y);
+        doc.text(reviewer, 175, y);
+        doc.text(publisher, 210, y);
+      } else {
+        // Portrait layout - combine type and category
+        let taskTypeDisplay = taskType;
+        if (task.task_type === 'video' && task.video_subcategory) {
+          taskTypeDisplay += ` (${task.video_subcategory.replace('_', ' ').split(' ').map(w => w[0].toUpperCase()).join('')})`;
+        }
+        doc.setFont(undefined, 'bold');
+        doc.text(collateralName, 16, y);
+        doc.setFont(undefined, 'normal');
+        const typePrefix = task.task_type === 'video' ? '[V]' : '[C]';
+        doc.text(`${typePrefix} ${taskTypeDisplay}`, 55, y);
+        doc.text(editor, 82, y);
+        doc.text(reviewer, 110, y);
+        doc.text(publisher, 138, y);
+      }
       
       // Status with color coding
       if (task.status === 'closed' || task.status === 'published') {
@@ -825,7 +868,7 @@ export default function MarketingReports({ tasks = [], users = [], departments =
         doc.setTextColor(100, 116, 139);
       }
       doc.setFont(undefined, 'bold');
-      doc.text(statusLabel, 166, y);
+      doc.text(statusLabel, orientation === 'landscape' ? 245 : 166, y);
       doc.setTextColor(51, 65, 85);
       doc.setFont(undefined, 'normal');
       
@@ -838,17 +881,18 @@ export default function MarketingReports({ tasks = [], users = [], departments =
       doc.setPage(i);
       
       // Footer line
+      const footerY = orientation === 'landscape' ? 200 : 282;
       doc.setDrawColor(226, 232, 240);
       doc.setLineWidth(0.3);
-      doc.line(14, 282, 196, 282);
+      doc.line(14, footerY, pageWidth - 14, footerY);
       
       // Footer content
       doc.setFontSize(7);
       doc.setTextColor(148, 163, 184);
       doc.setFont(undefined, 'normal');
-      doc.text(`Page ${i} of ${pageCount}`, 14, 287);
-      doc.text('Marketing System Report', 105, 287, { align: 'center' });
-      doc.text(`© ${new Date().getFullYear()}`, 186, 287, { align: 'right' });
+      doc.text(`Page ${i} of ${pageCount}`, 14, footerY + 5);
+      doc.text('Marketing System Report', pageWidth / 2, footerY + 5, { align: 'center' });
+      doc.text(`© ${new Date().getFullYear()}`, pageWidth - 14, footerY + 5, { align: 'right' });
     }
 
     doc.save(`marketing-report-${reportType}-${format(new Date(), 'yyyy-MM-dd')}.pdf`);
