@@ -402,7 +402,7 @@ export default function SalaryManagement() {
                     </TableCell>
                     <TableCell className="font-medium">
                       <div>
-                        <div>{getUserName(salary.employee_email)}</div>
+                        <div>{getDisplayName(salary)}</div>
                         <div className="text-xs text-slate-500">{salary.employee_email}</div>
                       </div>
                     </TableCell>
