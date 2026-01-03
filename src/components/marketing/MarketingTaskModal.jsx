@@ -667,35 +667,56 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
                      <h3 className="font-semibold text-slate-900">Campaign Details</h3>
                    </div>
                    <div className="space-y-4">
-                      <div className="grid grid-cols-3 gap-4">
-                        <div className="col-span-2 space-y-2">
-                            <Label className="text-xs font-medium text-slate-600">Campaign Name</Label>
-                            <Input 
-                                value={formData.campaign_name} 
-                                onChange={(e) => setFormData({...formData, campaign_name: e.target.value})}
-                                placeholder="e.g. Summer Product Launch Campaign"
-                                disabled={!canAction}
-                                className="border-slate-300 focus:border-indigo-500 focus:ring-indigo-500"
-                            />
+                      <div className="space-y-4">
+                        <div className="grid grid-cols-3 gap-4">
+                          <div className="col-span-2 space-y-2">
+                              <Label className="text-xs font-medium text-slate-600">Campaign Name</Label>
+                              <Input 
+                                  value={formData.campaign_name} 
+                                  onChange={(e) => setFormData({...formData, campaign_name: e.target.value})}
+                                  placeholder="e.g. Summer Product Launch Campaign"
+                                  disabled={!canAction}
+                                  className="border-slate-300 focus:border-indigo-500 focus:ring-indigo-500"
+                              />
+                          </div>
+                          <div className="space-y-2">
+                              <Label className="text-xs font-medium text-slate-600">Content Type</Label>
+                              <Select 
+                                  value={formData.task_type} 
+                                  onValueChange={(v) => setFormData({...formData, task_type: v})}
+                                  disabled={!canAction}
+                              >
+                                 <SelectTrigger className="border-slate-300"><SelectValue placeholder="Type" /></SelectTrigger>
+                                 <SelectContent>
+                                    <SelectItem value="video">🎥 Video</SelectItem>
+                                    <SelectItem value="flyer">📄 Flyer</SelectItem>
+                                    <SelectItem value="poster">🖼️ Poster</SelectItem>
+                                    <SelectItem value="social_post">📱 Social Post</SelectItem>
+                                    <SelectItem value="article">📝 Article</SelectItem>
+                                    <SelectItem value="other">✨ Other</SelectItem>
+                                 </SelectContent>
+                              </Select>
+                          </div>
                         </div>
-                        <div className="space-y-2">
-                            <Label className="text-xs font-medium text-slate-600">Content Type</Label>
+                        
+                        {formData.task_type === 'video' && (
+                          <div className="space-y-2">
+                            <Label className="text-xs font-medium text-slate-600">Video Category</Label>
                             <Select 
-                                value={formData.task_type} 
-                                onValueChange={(v) => setFormData({...formData, task_type: v})}
+                                value={formData.video_subcategory} 
+                                onValueChange={(v) => setFormData({...formData, video_subcategory: v})}
                                 disabled={!canAction}
                             >
-                               <SelectTrigger className="border-slate-300"><SelectValue placeholder="Type" /></SelectTrigger>
+                               <SelectTrigger className="border-slate-300"><SelectValue placeholder="Select video category" /></SelectTrigger>
                                <SelectContent>
-                                  <SelectItem value="video">🎥 Video</SelectItem>
-                                  <SelectItem value="flyer">📄 Flyer</SelectItem>
-                                  <SelectItem value="poster">🖼️ Poster</SelectItem>
-                                  <SelectItem value="social_post">📱 Social Post</SelectItem>
-                                  <SelectItem value="article">📝 Article</SelectItem>
-                                  <SelectItem value="other">✨ Other</SelectItem>
+                                  <SelectItem value="samarpan_video">Samarpan Video</SelectItem>
+                                  <SelectItem value="egc_videos">EGC Videos</SelectItem>
+                                  <SelectItem value="campaign_video">Campaign Video</SelectItem>
+                                  <SelectItem value="awareness_video">Awareness Video</SelectItem>
                                </SelectContent>
                             </Select>
-                        </div>
+                          </div>
+                        )}
                       </div>
                       <div className="grid grid-cols-2 gap-4">
                         <div className="space-y-2">
