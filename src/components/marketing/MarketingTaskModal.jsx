@@ -260,7 +260,14 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
   }, [task, isOpen, user]);
 
   const createMutation = useMutation({
-    mutationFn: (data) => base44.entities.MarketingTask.create(data),
+    mutationFn: (data) => {
+      // Ensure campaign_name is never empty
+      const taskData = {
+        ...data,
+        campaign_name: data.campaign_name?.trim() || 'Untitled Campaign'
+      };
+      return base44.entities.MarketingTask.create(taskData);
+    },
     onSuccess: () => {
       queryClient.invalidateQueries(['marketing-tasks']);
       toast.success('Task created successfully');

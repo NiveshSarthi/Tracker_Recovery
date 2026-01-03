@@ -282,10 +282,10 @@ export default function TaskDetail() {
 
   const createMarketingTaskMutation = useMutation({
     mutationFn: async () => {
-      // 1. Create Marketing Task
+      // 1. Create Marketing Task with guaranteed campaign_name
       const mTask = await base44.entities.MarketingTask.create({
-        campaign_name: task.title,
-        description: task.description,
+        campaign_name: task.title || 'Untitled Campaign',
+        description: task.description || '',
         related_task_id: task.id,
         status: 'editing',
         task_type: 'video', // Default
