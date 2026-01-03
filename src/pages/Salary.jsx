@@ -1082,7 +1082,45 @@ export default function SalaryPage() {
                                     <Badge variant="outline" className="text-xs">HD: {halfDayCount}</Badge>
                                   )}
                                   {unrecordedDays > 0 && (
-                                    <Badge variant="outline" className="text-xs text-gray-400">Not Marked: {unrecordedDays}</Badge>
+                                    <Badge 
+                                      variant="outline" 
+                                      className="text-xs text-gray-400 cursor-help" 
+                                      title={(() => {
+                                        // Find unrecorded dates
+                                        const [year, month] = selectedMonth.split('-');
+                                        const totalDays = new Date(parseInt(year), parseInt(month), 0).getDate();
+                                        const recordedDates = empAttendance.map(a => new Date(a.date).getDate());
+                                        const unrecordedDates = [];
+                                        
+                                        for (let day = 1; day <= totalDays; day++) {
+                                          const date = new Date(parseInt(year), parseInt(month) - 1, day);
+                                          if (date.getDay() !== 1 && !recordedDates.includes(day)) { // Exclude Mondays (weekoff)
+                                            unrecordedDates.push(day);
+                                          }
+                                        }
+                                        
+                                        return `Unmarked dates: ${unrecordedDates.join(', ')}`;
+                                      })()}
+                                    >
+                                      Not Marked: {unrecordedDays} (
+                                        {(() => {
+                                          const [year, month] = selectedMonth.split('-');
+                                          const totalDays = new Date(parseInt(year), parseInt(month), 0).getDate();
+                                          const recordedDates = empAttendance.map(a => new Date(a.date).getDate());
+                                          const unrecordedDates = [];
+                                          
+                                          for (let day = 1; day <= totalDays; day++) {
+                                            const date = new Date(parseInt(year), parseInt(month) - 1, day);
+                                            if (date.getDay() !== 1 && !recordedDates.includes(day)) {
+                                              unrecordedDates.push(day);
+                                            }
+                                          }
+                                          
+                                          return unrecordedDates.slice(0, 3).join(',');
+                                        })()}
+                                        {unrecordedDays > 3 ? '...' : ''}
+                                      )
+                                    </Badge>
                                   )}
                                   {salary.overtime_hours > 0 && (
                                     <Badge variant="outline" className="text-xs">OT: {salary.overtime_hours}h</Badge>
