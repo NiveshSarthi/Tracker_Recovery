@@ -181,16 +181,28 @@ export default function NewTask() {
     fetchUser();
   }, []);
 
-  // Set marketing project and group when marketing category is selected
+  // Set marketing project, group, and assignees when marketing category is selected
   React.useEffect(() => {
-    if (taskCategory === 'marketing' && marketingProject && marketingGroup) {
+    if (taskCategory === 'marketing' && marketingProject && marketingGroup && marketingDepartment && users.length > 0) {
+      // Get all active marketing department members
+      const marketingMemberEmails = users
+        .filter(u => u.department_id === marketingDepartment.id && u.status !== 'inactive' && u.is_active !== false)
+        .map(u => u.email);
+      
       setFormData(prev => ({
         ...prev,
         project_id: marketingProject.id,
-        assigned_group_id: marketingGroup.id
+        assigned_group_id: marketingGroup.id,
+        assignees: marketingMemberEmails
+      }));
+    } else if (taskCategory === 'normal') {
+      // Clear assignees when switching back to normal
+      setFormData(prev => ({
+        ...prev,
+        assignees: []
       }));
     }
-  }, [taskCategory, marketingProject, marketingGroup]);
+  }, [taskCategory, marketingProject, marketingGroup, marketingDepartment, users]);
 
   // Apply marketing template when selected
   React.useEffect(() => {
