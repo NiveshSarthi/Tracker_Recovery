@@ -206,18 +206,41 @@ Deno.serve(async (req) => {
             const existingLeadById = allExistingLeads.find(l => l.notes?.includes(`Lead ID: ${lead.id}`));
             
             if (existingLeadById) {
+              const updates = {};
+              
               // If existing lead has "Unknown" name but we now have a real name, update it
               if ((existingLeadById.lead_name === 'Unknown' || existingLeadById.name === 'Unknown') && 
                   leadName !== 'Unknown') {
                 console.log(`Updating existing lead ${existingLeadById.id} from "Unknown" to "${leadName}"`);
-                await base44.asServiceRole.entities.Lead.update(existingLeadById.id, {
-                  lead_name: leadName,
-                  name: leadName,
-                  title: `FB Lead - ${leadName}`
-                });
+                updates.lead_name = leadName;
+                updates.name = leadName;
+                updates.title = `${leadSource === 'instagram' ? 'IG' : 'FB'} Lead - ${leadName}`;
+              }
+              
+              // Update lead source if it's Instagram but marked as Facebook
+              if (leadSource === 'instagram' && existingLeadById.lead_source === 'facebook') {
+                console.log(`Updating existing lead ${existingLeadById.id} source from Facebook to Instagram`);
+                updates.lead_source = 'instagram';
+                if (!updates.title) {
+                  updates.title = `IG Lead - ${existingLeadById.lead_name}`;
+                }
+                
+                // Update tags to reflect Instagram source
+                const tags = existingLeadById.tags || [];
+                const updatedTags = tags.filter(t => t !== 'facebook-ads');
+                if (!updatedTags.includes('instagram-ads')) {
+                  updatedTags.push('instagram-ads');
+                }
+                updates.tags = updatedTags;
+              }
+              
+              // Apply updates if any
+              if (Object.keys(updates).length > 0) {
+                await base44.asServiceRole.entities.Lead.update(existingLeadById.id, updates);
               } else {
                 console.log('Duplicate Facebook lead ID skipped:', lead.id);
               }
+              
               continue;
             }
 
