@@ -70,6 +70,29 @@ export default function SalaryManagement() {
     queryFn: () => base44.entities.SalaryRecord.filter({ month: selectedMonth }, '-employee_name'),
   });
 
+  const { data: allUsers = [] } = useQuery({
+    queryKey: ['dashboard-users'],
+    queryFn: async () => {
+      const response = await base44.functions.invoke('getDashboardUsers');
+      const usersData = response.data;
+      return [
+        ...usersData.users,
+        ...usersData.invitations
+          .filter(inv => inv.status === 'accepted')
+          .filter(inv => !usersData.users.some(u => u.email?.toLowerCase() === inv.email?.toLowerCase()))
+          .map(inv => ({
+            email: inv.email,
+            full_name: inv.full_name || inv.email?.split('@')[0]
+          }))
+      ];
+    },
+  });
+
+  const getUserName = (email) => {
+    const user = allUsers.find(u => u.email === email);
+    return user?.full_name || user?.name || email;
+  };
+
   const { data: adjustments = [] } = useQuery({
     queryKey: ['salary-adjustments', selectedMonth],
     queryFn: () => base44.entities.SalaryAdjustment.filter({ month: selectedMonth }),
@@ -370,7 +393,7 @@ export default function SalaryManagement() {
                     </TableCell>
                     <TableCell className="font-medium">
                       <div>
-                        <div>{salary.employee_name}</div>
+                        <div>{getUserName(salary.employee_email)}</div>
                         <div className="text-xs text-slate-500">{salary.employee_email}</div>
                       </div>
                     </TableCell>
