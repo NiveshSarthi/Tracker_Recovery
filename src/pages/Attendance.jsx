@@ -673,26 +673,46 @@ export default function AttendancePage() {
           </div>
 
           {/* Month Navigation - Glassmorphism Style */}
-          <div className="mt-6 flex items-center justify-between gap-4 bg-white/20 backdrop-blur-lg rounded-2xl border border-white/30 p-4 shadow-xl">
-            <Button variant="ghost" onClick={() => handleMonthChange(-1)} className="text-white hover:bg-white/20">
-              <ChevronLeft className="w-5 h-5" />
-            </Button>
-            
-            <div className="flex-1 max-w-xs">
-              <Input
-                type="month"
-                value={format(selectedMonth, 'yyyy-MM')}
-                onChange={(e) => {
-                  const [year, month] = e.target.value.split('-');
-                  setSelectedMonth(new Date(parseInt(year), parseInt(month) - 1, 1));
-                }}
-                className="bg-white/30 border-white/40 text-white placeholder:text-white/60 text-center font-bold text-lg"
-              />
+          <div className="mt-6 flex flex-col sm:flex-row items-center justify-between gap-4 bg-white/20 backdrop-blur-lg rounded-2xl border border-white/30 p-4 shadow-xl">
+            <div className="flex items-center gap-4 w-full sm:w-auto">
+              <Button variant="ghost" onClick={() => handleMonthChange(-1)} className="text-white hover:bg-white/20">
+                <ChevronLeft className="w-5 h-5" />
+              </Button>
+
+              <div className="flex-1 sm:flex-none sm:w-48">
+                <Input
+                  type="month"
+                  value={format(selectedMonth, 'yyyy-MM')}
+                  onChange={(e) => {
+                    const [year, month] = e.target.value.split('-');
+                    setSelectedMonth(new Date(parseInt(year), parseInt(month) - 1, 1));
+                  }}
+                  className="bg-white/30 border-white/40 text-white placeholder:text-white/60 text-center font-bold text-lg"
+                />
+              </div>
+
+              <Button variant="ghost" onClick={() => handleMonthChange(1)} className="text-white hover:bg-white/20">
+                <ChevronRight className="w-5 h-5" />
+              </Button>
             </div>
-            
-            <Button variant="ghost" onClick={() => handleMonthChange(1)} className="text-white hover:bg-white/20">
-              <ChevronRight className="w-5 h-5" />
-            </Button>
+
+            {isAdmin && (
+              <div className="w-full sm:w-64">
+                <Select value={selectedMemberFilter} onValueChange={setSelectedMemberFilter}>
+                  <SelectTrigger className="bg-white/30 border-white/40 text-white">
+                    <SelectValue placeholder="Filter by member" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Members</SelectItem>
+                    {allUsers.map(u => (
+                      <SelectItem key={u.email} value={u.email}>
+                        {u.full_name || u.email}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
           </div>
         </div>
       </div>
