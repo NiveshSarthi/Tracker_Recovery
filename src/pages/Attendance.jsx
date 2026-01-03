@@ -67,6 +67,7 @@ export default function AttendancePage() {
   const [salaryReportOpen, setSalaryReportOpen] = useState(false);
   const [enhancedSalaryOpen, setEnhancedSalaryOpen] = useState(false);
   const [bulkUploadOpen, setBulkUploadOpen] = useState(false);
+  const [selectedMemberFilter, setSelectedMemberFilter] = useState('all');
   const queryClient = useQueryClient();
 
   useEffect(() => {
