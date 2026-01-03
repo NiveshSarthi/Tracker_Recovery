@@ -409,7 +409,21 @@ export default function SalaryManagement() {
                     <TableCell>
                       <div className="text-xs space-y-1">
                         <div>P: {salary.present_days || 0} | A: {salary.absent_days || 0} | W: {salary.weekoff_days || 0}</div>
-                        <div>PL: {salary.paid_leave_days || 0} | UL: {salary.unpaid_leave_days || 0} | H: {salary.holiday_days || 0}</div>
+                        <div>PL: {salary.paid_leave_days || 0} | UL: {salary.unpaid_leave_days || 0}</div>
+                        {salary.not_marked_days > 0 && (
+                          <div 
+                            className="text-orange-600 font-medium cursor-help" 
+                            title={salary.not_marked_dates ? `Dates: ${salary.not_marked_dates.join(', ')}` : 'Not marked days'}
+                          >
+                            Not Marked: {salary.not_marked_days}
+                            {salary.not_marked_dates && salary.not_marked_dates.length > 0 && (
+                              <span className="text-[10px] text-slate-500 ml-1">
+                                ({salary.not_marked_dates.slice(0, 3).map(d => format(new Date(d), 'dd')).join(', ')}
+                                {salary.not_marked_dates.length > 3 && '...'})
+                              </span>
+                            )}
+                          </div>
+                        )}
                         {salary.overtime_hours > 0 && (
                           <Badge variant="outline" className="text-xs">OT: {salary.overtime_hours}h</Badge>
                         )}
