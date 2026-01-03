@@ -47,6 +47,7 @@ export default function MarketingPage() {
   const [assigneeFilter, setAssigneeFilter] = useState('all');
   const [tagFilter, setTagFilter] = useState('all');
   const [selectedTasks, setSelectedTasks] = useState([]);
+  const [bulkMoveStage, setBulkMoveStage] = useState('');
 
   // Auth Check
   useEffect(() => {
@@ -254,31 +255,21 @@ export default function MarketingPage() {
     refetch();
   };
 
-  const handleBulkMoveToNext = async () => {
-    if (selectedTasks.length === 0) return;
-
-    const stageOrder = ['editing', 'review', 'revision', 'compliance', 'compliance_revision', 'approved', 'published', 'tracking', 'closed'];
+  const handleBulkMoveToStage = async () => {
+    if (selectedTasks.length === 0 || !bulkMoveStage) return;
     
     try {
       const updates = selectedTasks.map(taskId => {
-        const task = tasks.find(t => t.id === taskId);
-        if (task) {
-          const currentIndex = stageOrder.indexOf(task.status);
-          const nextStage = currentIndex < stageOrder.length - 1 ? stageOrder[currentIndex + 1] : task.status;
-          
-          if (nextStage !== task.status) {
-            return base44.entities.MarketingTask.update(taskId, { status: nextStage });
-          }
-        }
-        return null;
-      }).filter(Boolean);
+        return base44.entities.MarketingTask.update(taskId, { status: bulkMoveStage });
+      });
 
       await Promise.all(updates);
       
       setSelectedTasks([]);
+      setBulkMoveStage('');
       refetch();
       const toast = await import('sonner');
-      toast.toast.success(`Moved ${selectedTasks.length} tasks to next stage`);
+      toast.toast.success(`Moved ${selectedTasks.length} tasks to ${bulkMoveStage}`);
     } catch (error) {
       const toast = await import('sonner');
       toast.toast.error('Failed to move tasks');
@@ -499,13 +490,32 @@ export default function MarketingPage() {
                   Clear Selection
                 </Button>
               </div>
-              <Button
-                variant="secondary"
-                onClick={handleBulkMoveToNext}
-                className="bg-white text-indigo-600 hover:bg-indigo-50 text-sm w-full sm:w-auto"
-              >
-                Move All to Next Stage
-              </Button>
+              <div className="flex items-center gap-2">
+                <Select value={bulkMoveStage} onValueChange={setBulkMoveStage}>
+                  <SelectTrigger className="w-[180px] bg-white text-indigo-600">
+                    <SelectValue placeholder="Select stage..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="editing">Editing</SelectItem>
+                    <SelectItem value="review">Review</SelectItem>
+                    <SelectItem value="revision">Revision</SelectItem>
+                    <SelectItem value="compliance">Compliance</SelectItem>
+                    <SelectItem value="compliance_revision">Compliance Revision</SelectItem>
+                    <SelectItem value="approved">Approved</SelectItem>
+                    <SelectItem value="published">Published</SelectItem>
+                    <SelectItem value="tracking">Tracking</SelectItem>
+                    <SelectItem value="closed">Closed</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Button
+                  variant="secondary"
+                  onClick={handleBulkMoveToStage}
+                  disabled={!bulkMoveStage}
+                  className="bg-white text-indigo-600 hover:bg-indigo-50 text-sm"
+                >
+                  Move to Stage
+                </Button>
+              </div>
             </div>
           )}
 

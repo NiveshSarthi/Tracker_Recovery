@@ -24,6 +24,7 @@ import LeaveApprovals from './pages/LeaveApprovals';
 import LeaveManagement from './pages/LeaveManagement';
 import LeaveSettings from './pages/LeaveSettings';
 import LogSalesActivity from './pages/LogSalesActivity';
+import Marketing from './pages/Marketing';
 import MarketingExpenses from './pages/MarketingExpenses';
 import MarketingKPITracking from './pages/MarketingKPITracking';
 import MarketingReports from './pages/MarketingReports';
@@ -64,7 +65,6 @@ import Team from './pages/Team';
 import TeamCostRevenue from './pages/TeamCostRevenue';
 import TeamTasks from './pages/TeamTasks';
 import UserManagement from './pages/UserManagement';
-import Marketing from './pages/Marketing';
 import __Layout from './Layout.jsx';
 
 
@@ -95,6 +95,7 @@ export const PAGES = {
     "LeaveManagement": LeaveManagement,
     "LeaveSettings": LeaveSettings,
     "LogSalesActivity": LogSalesActivity,
+    "Marketing": Marketing,
     "MarketingExpenses": MarketingExpenses,
     "MarketingKPITracking": MarketingKPITracking,
     "MarketingReports": MarketingReports,
@@ -135,7 +136,6 @@ export const PAGES = {
     "TeamCostRevenue": TeamCostRevenue,
     "TeamTasks": TeamTasks,
     "UserManagement": UserManagement,
-    "Marketing": Marketing,
 }
 
 export const pagesConfig = {
