@@ -135,7 +135,7 @@ export default function MarketingReports({ tasks = [], users = [], departments =
 
       return true;
     });
-  }, [tasks, dateRange, customStartDate, customEndDate, selectedCampaign, selectedType, selectedPlatform, selectedMember, selectedStatus]);
+  }, [tasks, dateRange, customStartDate, customEndDate, selectedCampaign, selectedType, selectedVideoSubcategory, selectedPlatform, selectedMember, selectedStatus]);
 
   // Get unique collateral
   const collateral = useMemo(() => {
