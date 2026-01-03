@@ -276,7 +276,7 @@ export default function NewTask() {
       if (taskCategory === 'marketing' && marketingTemplate) {
         const template = MARKETING_TEMPLATES[marketingTemplate];
         const marketingTask = await base44.entities.MarketingTask.create({
-          campaign_name: template.campaign_name,
+          campaign_name: task.title,
           related_task_id: task.id,
           task_type: 'video',
           description: template.description,
