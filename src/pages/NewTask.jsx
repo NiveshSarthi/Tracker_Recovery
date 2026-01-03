@@ -111,6 +111,8 @@ export default function NewTask() {
   const [dueDateOpen, setDueDateOpen] = useState(false);
   const [marketingDepartment, setMarketingDepartment] = useState(null);
   const [marketingProject, setMarketingProject] = useState(null);
+  const [marketingGroup, setMarketingGroup] = useState(null);
+  const [marketingMembers, setMarketingMembers] = useState([]);
 
   useEffect(() => {
     const fetchUser = async () => {
@@ -119,15 +121,22 @@ export default function NewTask() {
         setUser(userData);
         setFormData(prev => ({ ...prev, reporter_email: userData.email }));
 
-        // Fetch Marketing department and project
+        // Fetch Marketing department
         const depts = await base44.entities.Department.filter({ name: 'Marketing' });
         if (depts.length > 0) {
           setMarketingDepartment(depts[0]);
         }
 
-        const projs = await base44.entities.Project.filter({ name: 'Marketing' });
+        // Fetch Marketing_Collateral project
+        const projs = await base44.entities.Project.filter({ name: 'Marketing_Collateral' });
         if (projs.length > 0) {
           setMarketingProject(projs[0]);
+        }
+
+        // Fetch Digital Marketing group
+        const groups = await base44.entities.Group.filter({ name: 'Digital Marketing' });
+        if (groups.length > 0) {
+          setMarketingGroup(groups[0]);
         }
       } catch (e) {
         console.log('User not logged in');
@@ -137,8 +146,14 @@ export default function NewTask() {
   }, []);
 
   useEffect(() => {
-    if (taskCategory === 'marketing' && marketingTemplate && marketingProject) {
+    if (taskCategory === 'marketing' && marketingTemplate && marketingProject && marketingDepartment) {
       const template = MARKETING_TEMPLATES[marketingTemplate];
+      
+      // Get all marketing department members
+      const marketingMemberEmails = users
+        .filter(u => u.department_id === marketingDepartment.id)
+        .map(u => u.email);
+      
       if (template) {
         setFormData(prev => ({
           ...prev,
@@ -146,11 +161,13 @@ export default function NewTask() {
           description: template.description,
           tags: template.tags,
           project_id: marketingProject.id,
+          assigned_group_id: marketingGroup?.id || '',
+          assignees: marketingMemberEmails,
           task_type: 'feature'
         }));
       }
     }
-  }, [taskCategory, marketingTemplate, marketingProject]);
+  }, [taskCategory, marketingTemplate, marketingProject, marketingDepartment, marketingGroup, users]);
 
   const { data: projects = [] } = useQuery({
     queryKey: ['projects'],
@@ -413,7 +430,7 @@ export default function NewTask() {
                     <div className="mt-3 p-4 bg-fuchsia-50 border border-fuchsia-200 rounded-xl">
                       <p className="text-sm text-fuchsia-900 font-medium mb-1">Template Applied ✓</p>
                       <p className="text-xs text-fuchsia-700">
-                        Project set to "Marketing" • Department set to "Marketing" • Marketing workflow will be auto-created
+                        Project: "Marketing_Collateral" • Group: "Digital Marketing" • All marketing members assigned • Marketing workflow will be auto-created
                       </p>
                     </div>
                   )}
