@@ -237,10 +237,14 @@ Deno.serve(async (req) => {
             // Check if weekoff or holiday falls during absence period
             if (isWeekOff) {
               workDay.attendance_status = 'weekoff';
-              workDay.notes = 'Unpaid Week-off (during absence)';
+              workDay.is_paid_day = true; // Weekoffs are ALWAYS paid, even sandwiched between absences
+              workDay.notes = 'Week-off';
+              workDay.salary_earned = perDayRate;
             } else if (isHoliday) {
               workDay.attendance_status = 'holiday';
-              workDay.notes = 'Unpaid Holiday (during absence)';
+              workDay.is_paid_day = true; // Holidays are ALWAYS paid
+              workDay.notes = settings.holidays.find(h => h.date === dateStr)?.name || 'Holiday';
+              workDay.salary_earned = perDayRate;
             }
           } else if (attendance.status === 'half_day') {
             workDay.attendance_status = 'half_day';
