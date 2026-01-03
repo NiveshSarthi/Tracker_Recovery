@@ -399,8 +399,8 @@ export default function SalaryManagement() {
                     </TableCell>
                     <TableCell>
                       <div className="text-xs space-y-1">
-                        <div>P: {salary.present_days || 0} | A: {salary.absent_days || 0}</div>
-                        <div>PL: {salary.paid_leave_days || 0} | UL: {salary.unpaid_leave_days || 0}</div>
+                        <div>P: {salary.present_days || 0} | A: {salary.absent_days || 0} | W: {salary.weekoff_days || 0}</div>
+                        <div>PL: {salary.paid_leave_days || 0} | UL: {salary.unpaid_leave_days || 0} | H: {salary.holiday_days || 0}</div>
                         {salary.overtime_hours > 0 && (
                           <Badge variant="outline" className="text-xs">OT: {salary.overtime_hours}h</Badge>
                         )}
