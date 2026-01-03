@@ -818,6 +818,30 @@ export default function AttendancePage() {
             </TabsList>
 
             <TabsContent value="calendar" className="mt-6">
+              <div className="mb-4 flex items-center justify-between bg-gradient-to-r from-indigo-50 to-purple-50 p-4 rounded-2xl border border-indigo-200 shadow-sm">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => handleMonthChange(-1)}
+                  className="gap-2 bg-white hover:bg-indigo-50 border-indigo-200"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                  Previous
+                </Button>
+                <div className="text-lg font-bold text-indigo-900">
+                  {format(selectedMonth, 'MMMM yyyy')}
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => handleMonthChange(1)}
+                  className="gap-2 bg-white hover:bg-indigo-50 border-indigo-200"
+                  disabled={format(selectedMonth, 'yyyy-MM') >= format(new Date(), 'yyyy-MM')}
+                >
+                  Next
+                  <ChevronRight className="w-4 h-4" />
+                </Button>
+              </div>
               <AttendanceCalendar
                 selectedMonth={selectedMonth}
                 records={attendanceRecords}
