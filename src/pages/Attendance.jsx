@@ -124,15 +124,17 @@ export default function AttendancePage() {
   ];
 
   const { data: attendanceRecords = [] } = useQuery({
-    queryKey: ['attendance', format(selectedMonth, 'yyyy-MM')],
+    queryKey: ['attendance', format(selectedMonth, 'yyyy-MM'), selectedMemberFilter],
     queryFn: async () => {
       const start = format(startOfMonth(selectedMonth), 'yyyy-MM-dd');
       const end = format(endOfMonth(selectedMonth), 'yyyy-MM-dd');
-      
+
       if (isAdmin) {
-        return await base44.entities.Attendance.filter({
-          date: { $gte: start, $lte: end }
-        });
+        const filter = { date: { $gte: start, $lte: end } };
+        if (selectedMemberFilter !== 'all') {
+          filter.user_email = selectedMemberFilter;
+        }
+        return await base44.entities.Attendance.filter(filter);
       } else {
         return await base44.entities.Attendance.filter({
           user_email: user?.email,
