@@ -146,7 +146,7 @@ export default function NewTask() {
   }, []);
 
   // Apply marketing template when selected
-  useEffect(() => {
+  React.useEffect(() => {
     if (taskCategory === 'marketing' && marketingTemplate && marketingProject && marketingDepartment && users.length > 0) {
       const template = MARKETING_TEMPLATES[marketingTemplate];
       
@@ -168,7 +168,7 @@ export default function NewTask() {
         }));
       }
     }
-  }, [taskCategory, marketingTemplate, marketingProject, marketingDepartment, marketingGroup, dashboardData]);
+  }, [taskCategory, marketingTemplate, marketingProject, marketingDepartment, marketingGroup, users]);
 
   const { data: projects = [] } = useQuery({
     queryKey: ['projects'],
@@ -192,7 +192,7 @@ export default function NewTask() {
   const usersFromEntity = dashboardData?.users || [];
   const invitations = dashboardData?.invitations || [];
 
-  const users = [
+  const users = React.useMemo(() => [
     ...usersFromEntity,
     ...invitations
       .filter(inv => inv.status === 'accepted')
@@ -204,7 +204,7 @@ export default function NewTask() {
         department_id: inv.department_id,
         role_id: inv.role_id,
       }))
-  ];
+  ], [usersFromEntity, invitations]);
 
   const { data: customFields = [] } = useQuery({
     queryKey: ['custom-fields'],
