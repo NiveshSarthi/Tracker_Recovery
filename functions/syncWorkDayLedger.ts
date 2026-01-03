@@ -233,19 +233,10 @@ Deno.serve(async (req) => {
           } else if (attendance.status === 'absent') {
             workDay.attendance_status = 'absent';
             workDay.is_paid_day = false;
-            
-            // Check if weekoff or holiday falls during absence period
-            if (isWeekOff) {
-              workDay.attendance_status = 'weekoff';
-              workDay.is_paid_day = true; // Weekoffs are ALWAYS paid, even sandwiched between absences
-              workDay.notes = 'Week-off';
-              workDay.salary_earned = perDayRate;
-            } else if (isHoliday) {
-              workDay.attendance_status = 'holiday';
-              workDay.is_paid_day = true; // Holidays are ALWAYS paid
-              workDay.notes = settings.holidays.find(h => h.date === dateStr)?.name || 'Holiday';
-              workDay.salary_earned = perDayRate;
-            }
+          } else if (attendance.status === 'weekoff') {
+            workDay.attendance_status = 'weekoff';
+            workDay.is_paid_day = true; // Weekoffs are ALWAYS paid
+            workDay.salary_earned = perDayRate;
           } else if (attendance.status === 'half_day') {
             workDay.attendance_status = 'half_day';
             workDay.is_paid_day = true;
