@@ -763,6 +763,22 @@ export default function MarketingReports({ tasks = [], users = [], departments =
     }
     y += 10;
 
+    // Group production data by video category if video type is selected
+    const shouldGroupByCategory = selectedType === 'video' || selectedVideoSubcategory !== 'all';
+    let groupedData = {};
+    
+    if (shouldGroupByCategory) {
+      productionData.forEach(task => {
+        const category = task.video_subcategory || 'Other Videos';
+        if (!groupedData[category]) {
+          groupedData[category] = [];
+        }
+        groupedData[category].push(task);
+      });
+    } else {
+      groupedData = { 'All Content': productionData };
+    }
+
     // Table Rows with modern styling
     doc.setFont(undefined, 'normal');
     doc.setFontSize(7);
@@ -771,12 +787,29 @@ export default function MarketingReports({ tasks = [], users = [], departments =
     // Set page height threshold based on orientation
     const pageHeightThreshold = orientation === 'landscape' ? 185 : 270;
     
-    productionData.forEach((task, idx) => {
-      if (y > pageHeightThreshold) {
-        doc.addPage(orientation);
-        y = 25;
+    let globalSerialNumber = 0;
+    
+    Object.entries(groupedData).forEach(([category, categoryTasks]) => {
+      // Add category heading if grouping by category
+      if (shouldGroupByCategory && Object.keys(groupedData).length > 1) {
+        if (y > pageHeightThreshold - 20) {
+          doc.addPage(orientation);
+          y = 25;
+        }
         
-        // Repeat modern header
+        // Category Section Header
+        doc.setFillColor(79, 70, 229);
+        doc.roundedRect(14, y, tableWidth, 10, 2, 2, 'F');
+        doc.setTextColor(255, 255, 255);
+        doc.setFontSize(10);
+        doc.setFont(undefined, 'bold');
+        const categoryLabel = category.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase());
+        doc.text(categoryLabel, 18, y + 7);
+        doc.setFontSize(7);
+        doc.text(`(${categoryTasks.length} items)`, tableWidth - 30, y + 7);
+        y += 16;
+        
+        // Repeat table header after category heading
         doc.setFillColor(238, 242, 255);
         doc.roundedRect(14, y - 4, tableWidth, 9, 1.5, 1.5, 'F');
         doc.setDrawColor(199, 210, 254);
@@ -787,95 +820,145 @@ export default function MarketingReports({ tasks = [], users = [], departments =
         doc.setFont(undefined, 'bold');
         
         if (orientation === 'landscape' && selectedVideoSubcategory !== 'all') {
-          doc.text('COLLATERAL', 16, y);
-          doc.text('TYPE', 70, y);
-          doc.text('VIDEO CATEGORY', 100, y);
-          doc.text('EDITOR', 140, y);
-          doc.text('REVIEWER', 175, y);
-          doc.text('PUBLISHER', 210, y);
-          doc.text('STATUS', 245, y);
+          doc.text('S.NO', 16, y);
+          doc.text('COLLATERAL', 30, y);
+          doc.text('TYPE', 85, y);
+          doc.text('VIDEO CATEGORY', 115, y);
+          doc.text('EDITOR', 155, y);
+          doc.text('REVIEWER', 190, y);
+          doc.text('PUBLISHER', 225, y);
+          doc.text('STATUS', 260, y);
         } else {
-          doc.text('COLLATERAL', 16, y);
-          doc.text('TYPE / CATEGORY', 55, y);
-          doc.text('EDITOR', 82, y);
-          doc.text('REVIEWER', 110, y);
-          doc.text('PUBLISHER', 138, y);
-          doc.text('STATUS', 166, y);
+          doc.text('S.NO', 16, y);
+          doc.text('COLLATERAL', 28, y);
+          doc.text('TYPE / CATEGORY', 67, y);
+          doc.text('EDITOR', 94, y);
+          doc.text('REVIEWER', 122, y);
+          doc.text('PUBLISHER', 150, y);
+          doc.text('STATUS', 178, y);
         }
         y += 10;
         doc.setFont(undefined, 'normal');
         doc.setFontSize(7);
         doc.setTextColor(51, 65, 85);
       }
+      
+      categoryTasks.forEach((task, idx) => {
+        globalSerialNumber++;
+        if (y > pageHeightThreshold) {
+          doc.addPage(orientation);
+          y = 25;
+          
+          // Repeat modern header
+          doc.setFillColor(238, 242, 255);
+          doc.roundedRect(14, y - 4, tableWidth, 9, 1.5, 1.5, 'F');
+          doc.setDrawColor(199, 210, 254);
+          doc.setLineWidth(0.3);
+          doc.roundedRect(14, y - 4, tableWidth, 9, 1.5, 1.5, 'S');
+          doc.setTextColor(79, 70, 229);
+          doc.setFontSize(7.5);
+          doc.setFont(undefined, 'bold');
+          
+          if (orientation === 'landscape' && selectedVideoSubcategory !== 'all') {
+            doc.text('S.NO', 16, y);
+            doc.text('COLLATERAL', 30, y);
+            doc.text('TYPE', 85, y);
+            doc.text('VIDEO CATEGORY', 115, y);
+            doc.text('EDITOR', 155, y);
+            doc.text('REVIEWER', 190, y);
+            doc.text('PUBLISHER', 225, y);
+            doc.text('STATUS', 260, y);
+          } else {
+            doc.text('S.NO', 16, y);
+            doc.text('COLLATERAL', 28, y);
+            doc.text('TYPE / CATEGORY', 67, y);
+            doc.text('EDITOR', 94, y);
+            doc.text('REVIEWER', 122, y);
+            doc.text('PUBLISHER', 150, y);
+            doc.text('STATUS', 178, y);
+          }
+          y += 10;
+          doc.setFont(undefined, 'normal');
+          doc.setFontSize(7);
+          doc.setTextColor(51, 65, 85);
+        }
 
-      // Alternate row colors with rounded corners
-      if (idx % 2 === 0) {
-        doc.setFillColor(248, 250, 252);
-      } else {
-        doc.setFillColor(255, 255, 255);
-      }
-      doc.roundedRect(14, y - 3.5, tableWidth, 7, 1, 1, 'F');
-      
-      // Subtle border
-      doc.setDrawColor(241, 245, 249);
-      doc.setLineWidth(0.2);
-      doc.line(14, y + 3.5, 14 + tableWidth, y + 3.5);
-      
-      const collateralName = (task.campaign_name || 'N/A').substring(0, orientation === 'landscape' ? 30 : 20);
-      const taskType = (TYPE_LABELS[task.task_type] || task.task_type || 'N/A').substring(0, 10);
-      const videoCategory = task.task_type === 'video' && task.video_subcategory 
-        ? task.video_subcategory.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase()).substring(0, 18)
-        : '-';
-      const editor = (task.editorName || '-').substring(0, 15);
-      const reviewer = (task.reviewerName || '-').substring(0, 15);
-      const publisher = (task.publisherName || '-').substring(0, 15);
-      const statusLabel = (STATUS_LABELS[task.status] || task.status || 'N/A').substring(0, 12);
-      
-      doc.setFont(undefined, 'normal');
-      doc.setTextColor(51, 65, 85);
-      
-      if (orientation === 'landscape' && selectedVideoSubcategory !== 'all') {
-        // Landscape layout with separate video category column
-        doc.setFont(undefined, 'bold');
-        doc.text(collateralName, 16, y);
+        // Alternate row colors with rounded corners
+        if (idx % 2 === 0) {
+          doc.setFillColor(248, 250, 252);
+        } else {
+          doc.setFillColor(255, 255, 255);
+        }
+        doc.roundedRect(14, y - 3.5, tableWidth, 7, 1, 1, 'F');
+        
+        // Subtle border
+        doc.setDrawColor(241, 245, 249);
+        doc.setLineWidth(0.2);
+        doc.line(14, y + 3.5, 14 + tableWidth, y + 3.5);
+        
+        const collateralName = (task.campaign_name || 'N/A').substring(0, orientation === 'landscape' ? 25 : 18);
+        const taskType = (TYPE_LABELS[task.task_type] || task.task_type || 'N/A').substring(0, 10);
+        const videoCategory = task.task_type === 'video' && task.video_subcategory 
+          ? task.video_subcategory.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase()).substring(0, 18)
+          : '-';
+        const editor = (task.editorName || '-').substring(0, 15);
+        const reviewer = (task.reviewerName || '-').substring(0, 15);
+        const publisher = (task.publisherName || '-').substring(0, 15);
+        const statusLabel = (STATUS_LABELS[task.status] || task.status || 'N/A').substring(0, 12);
+        
         doc.setFont(undefined, 'normal');
-        doc.text(taskType, 70, y);
-        doc.text(videoCategory, 100, y);
-        doc.text(editor, 140, y);
-        doc.text(reviewer, 175, y);
-        doc.text(publisher, 210, y);
-      } else {
-        // Portrait layout - combine type and category
-        let taskTypeDisplay = taskType;
-        if (task.task_type === 'video' && task.video_subcategory) {
-          taskTypeDisplay += ` (${task.video_subcategory.replace('_', ' ').split(' ').map(w => w[0].toUpperCase()).join('')})`;
+        doc.setTextColor(51, 65, 85);
+        
+        if (orientation === 'landscape' && selectedVideoSubcategory !== 'all') {
+          // Landscape layout with serial number and separate video category column
+          doc.setFont(undefined, 'bold');
+          doc.text(globalSerialNumber.toString(), 16, y);
+          doc.text(collateralName, 30, y);
+          doc.setFont(undefined, 'normal');
+          doc.text(taskType, 85, y);
+          doc.text(videoCategory, 115, y);
+          doc.text(editor, 155, y);
+          doc.text(reviewer, 190, y);
+          doc.text(publisher, 225, y);
+        } else {
+          // Portrait layout with serial number
+          let taskTypeDisplay = taskType;
+          if (task.task_type === 'video' && task.video_subcategory) {
+            taskTypeDisplay += ` (${task.video_subcategory.replace('_', ' ').split(' ').map(w => w[0].toUpperCase()).join('')})`;
+          }
+          doc.setFont(undefined, 'bold');
+          doc.text(globalSerialNumber.toString(), 16, y);
+          doc.text(collateralName, 28, y);
+          doc.setFont(undefined, 'normal');
+          const typePrefix = task.task_type === 'video' ? '[V]' : '[C]';
+          doc.text(`${typePrefix} ${taskTypeDisplay}`, 67, y);
+          doc.text(editor, 94, y);
+          doc.text(reviewer, 122, y);
+          doc.text(publisher, 150, y);
+        }
+        
+        // Status with color coding
+        if (task.status === 'closed' || task.status === 'published') {
+          doc.setTextColor(16, 185, 129);
+        } else if (task.status.includes('revision')) {
+          doc.setTextColor(239, 68, 68);
+        } else if (task.status === 'review' || task.status === 'compliance') {
+          doc.setTextColor(59, 130, 246);
+        } else {
+          doc.setTextColor(100, 116, 139);
         }
         doc.setFont(undefined, 'bold');
-        doc.text(collateralName, 16, y);
+        doc.text(statusLabel, orientation === 'landscape' ? 260 : 178, y);
+        doc.setTextColor(51, 65, 85);
         doc.setFont(undefined, 'normal');
-        const typePrefix = task.task_type === 'video' ? '[V]' : '[C]';
-        doc.text(`${typePrefix} ${taskTypeDisplay}`, 55, y);
-        doc.text(editor, 82, y);
-        doc.text(reviewer, 110, y);
-        doc.text(publisher, 138, y);
-      }
+        
+        y += 7;
+      });
       
-      // Status with color coding
-      if (task.status === 'closed' || task.status === 'published') {
-        doc.setTextColor(16, 185, 129);
-      } else if (task.status.includes('revision')) {
-        doc.setTextColor(239, 68, 68);
-      } else if (task.status === 'review' || task.status === 'compliance') {
-        doc.setTextColor(59, 130, 246);
-      } else {
-        doc.setTextColor(100, 116, 139);
+      // Add spacing between categories
+      if (shouldGroupByCategory && Object.keys(groupedData).length > 1) {
+        y += 5;
       }
-      doc.setFont(undefined, 'bold');
-      doc.text(statusLabel, orientation === 'landscape' ? 245 : 166, y);
-      doc.setTextColor(51, 65, 85);
-      doc.setFont(undefined, 'normal');
-      
-      y += 7;
     });
 
     // Footer with decorative elements
