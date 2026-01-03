@@ -45,7 +45,6 @@ import SalaryAdjustmentDialog from '@/components/salary/SalaryAdjustmentDialog';
 import SalaryLockDialog from '@/components/salary/SalaryLockDialog';
 import SalaryPolicyForm from '@/components/salary/SalaryPolicyForm';
 import AdvanceManagementDialog from '@/components/salary/AdvanceManagementDialog';
-import AutomationPanel from '@/components/salary/AutomationPanel';
 
 export default function SalaryPage() {
   const [activeTab, setActiveTab] = useState('management');
@@ -782,7 +781,7 @@ export default function SalaryPage() {
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-        <TabsList className="grid w-full max-w-2xl grid-cols-4">
+        <TabsList className="grid w-full max-w-md grid-cols-3">
           <TabsTrigger value="management" className="gap-2">
             <Users className="w-4 h-4" />
             Management
@@ -794,10 +793,6 @@ export default function SalaryPage() {
           <TabsTrigger value="reports" className="gap-2">
             <BarChart3 className="w-4 h-4" />
             Reports
-          </TabsTrigger>
-          <TabsTrigger value="automation" className="gap-2">
-            <RefreshCw className="w-4 h-4" />
-            Automation
           </TabsTrigger>
         </TabsList>
 
@@ -2169,11 +2164,6 @@ export default function SalaryPage() {
               </div>
             </CardContent>
           </Card>
-        </TabsContent>
-
-        {/* Automation Tab */}
-        <TabsContent value="automation" className="space-y-6">
-          <AutomationPanel currentMonth={selectedMonth} />
         </TabsContent>
       </Tabs>
 
