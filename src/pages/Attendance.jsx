@@ -666,13 +666,23 @@ export default function AttendancePage() {
           </div>
 
           {/* Month Navigation - Glassmorphism Style */}
-          <div className="mt-6 flex items-center justify-between bg-white/20 backdrop-blur-lg rounded-2xl border border-white/30 p-4 shadow-xl">
+          <div className="mt-6 flex items-center justify-between gap-4 bg-white/20 backdrop-blur-lg rounded-2xl border border-white/30 p-4 shadow-xl">
             <Button variant="ghost" onClick={() => handleMonthChange(-1)} className="text-white hover:bg-white/20">
               <ChevronLeft className="w-5 h-5" />
             </Button>
-            <h2 className="text-xl lg:text-2xl font-bold">
-              {format(selectedMonth, 'MMMM yyyy')}
-            </h2>
+            
+            <div className="flex-1 max-w-xs">
+              <Input
+                type="month"
+                value={format(selectedMonth, 'yyyy-MM')}
+                onChange={(e) => {
+                  const [year, month] = e.target.value.split('-');
+                  setSelectedMonth(new Date(parseInt(year), parseInt(month) - 1, 1));
+                }}
+                className="bg-white/30 border-white/40 text-white placeholder:text-white/60 text-center font-bold text-lg"
+              />
+            </div>
+            
             <Button variant="ghost" onClick={() => handleMonthChange(1)} className="text-white hover:bg-white/20">
               <ChevronRight className="w-5 h-5" />
             </Button>
