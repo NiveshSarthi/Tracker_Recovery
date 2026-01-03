@@ -43,7 +43,9 @@ export default function MarketingList({ tasks, onEditTask, selectedTasks = [], o
                 <TableCell onClick={(e) => e.stopPropagation()}>
                   <Checkbox
                     checked={selectedTasks.includes(task.id)}
-                    onCheckedChange={() => onSelectTask(task.id)}
+                    onCheckedChange={(checked) => {
+                      onSelectTask(task.id);
+                    }}
                   />
                 </TableCell>
               )}
