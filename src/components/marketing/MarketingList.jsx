@@ -53,9 +53,16 @@ export default function MarketingList({ tasks, onEditTask, selectedTasks = [], o
                         {task.campaign_name}
                         <Badge variant="outline" className="text-[10px]">V{task.version}</Badge>
                     </div>
-                    <span className="text-xs text-slate-400 capitalize flex items-center gap-1 mt-0.5">
-                       {task.task_type || 'video'}
-                    </span>
+                    <div className="flex items-center gap-2 mt-0.5">
+                      <span className="text-xs text-slate-400 capitalize">
+                         {task.task_type || 'video'}
+                      </span>
+                      {task.task_type === 'video' && task.video_subcategory && (
+                        <Badge variant="secondary" className="text-[10px] bg-indigo-50 text-indigo-700 border-indigo-200">
+                          {task.video_subcategory.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())}
+                        </Badge>
+                      )}
+                    </div>
                     {task.description && (
                       <div 
                         className="text-xs text-slate-500 line-clamp-1 mt-1" 

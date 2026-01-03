@@ -98,11 +98,16 @@ export default function MarketingTaskCard({ task, onClick, onDelete }) {
         </div>
         <CardContent className="p-3 space-y-3">
           <div className="flex justify-between items-start gap-2">
-            <div className="space-y-1">
+            <div className="space-y-1 flex-1">
                <div className="flex items-center gap-1.5 text-xs text-slate-500 uppercase tracking-wider font-semibold">
                   {TYPE_ICONS[task.task_type || 'video']}
                   {task.task_type || 'Video'}
                </div>
+               {task.task_type === 'video' && task.video_subcategory && (
+                 <Badge variant="secondary" className="text-[10px] h-5 bg-indigo-50 text-indigo-700 border-indigo-200">
+                   {task.video_subcategory.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())}
+                 </Badge>
+               )}
                <h4 className="font-medium text-sm text-slate-900 line-clamp-2 leading-tight group-hover:text-indigo-600 transition-colors">
                   {task.campaign_name}
                </h4>

@@ -155,6 +155,10 @@ export default function MarketingPage() {
     if (advancedFilters.task_type?.length > 0 && !advancedFilters.task_type.includes(task.task_type)) {
       return false;
     }
+    // Video subcategory filter
+    if (advancedFilters.video_subcategory?.length > 0 && !advancedFilters.video_subcategory.includes(task.video_subcategory)) {
+      return false;
+    }
     // Assignee filter
     if (advancedFilters.assignee_email?.length > 0 && !advancedFilters.assignee_email.includes(task.assignee_email)) {
       return false;
