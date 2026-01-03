@@ -242,6 +242,23 @@ Deno.serve(async (req) => {
             const campaign_name = lead.campaign_name || 'N/A';
             const adset_name = lead.adset_name || 'N/A';
             const ad_name = lead.ad_name || 'N/A';
+            
+            // Detect if lead is from Instagram or Facebook
+            // Check platform field, or infer from ad/campaign names containing "instagram" or "ig"
+            let leadSource = 'facebook';
+            if (lead.platform && lead.platform.toLowerCase() === 'instagram') {
+              leadSource = 'instagram';
+            } else if (campaign_name && campaign_name.toLowerCase().includes('instagram')) {
+              leadSource = 'instagram';
+            } else if (campaign_name && campaign_name.toLowerCase().includes('ig')) {
+              leadSource = 'instagram';
+            } else if (adset_name && adset_name.toLowerCase().includes('instagram')) {
+              leadSource = 'instagram';
+            } else if (ad_name && ad_name.toLowerCase().includes('instagram')) {
+              leadSource = 'instagram';
+            }
+            
+            console.log(`Lead source detected: ${leadSource} (Platform: ${lead.platform || 'N/A'})`);
 
             // Build complete notes with ALL form fields
             let notesContent = `Page Name: ${page.page_name}\nPage ID: ${page.page_id}\nForm Name: ${form.form_name}\nForm: ${form.form_id}\nLead ID: ${lead.id}\nCreated Time: ${lead.created_time}\n\n`;
@@ -276,12 +293,12 @@ Deno.serve(async (req) => {
 
             // Create lead in database
             const newLead = await base44.asServiceRole.entities.Lead.create({
-              title: `FB Lead - ${leadName}`,
+              title: `${leadSource === 'instagram' ? 'IG' : 'FB'} Lead - ${leadName}`,
               lead_name: leadName,
               phone: phoneNumber,
               email: leadEmail,
               status: 'new',
-              lead_source: 'facebook',
+              lead_source: leadSource,
               priority: 'medium',
               property_interest: propertyInterest,
               location: location,
@@ -289,16 +306,16 @@ Deno.serve(async (req) => {
               import_date: new Date().toISOString(),
               last_activity_date: new Date().toISOString(),
               fb_created_time: lead.created_time,
-              tags: ['facebook-ads', 'manual-fetch'],
+              tags: [leadSource === 'instagram' ? 'instagram-ads' : 'facebook-ads', 'manual-fetch'],
               assigned_to: assignedTo
             });
 
             // Log activity
             const activityLog = [{
-              action: 'Lead imported from Facebook',
+              action: `Lead imported from ${leadSource === 'instagram' ? 'Instagram' : 'Facebook'}`,
               actor_email: 'system',
               timestamp: new Date().toISOString(),
-              note: `Page: ${page.page_name}, Form: ${form.form_name}`
+              note: `Page: ${page.page_name}, Form: ${form.form_name}, Platform: ${leadSource}`
             }];
 
             if (assignedTo) {
@@ -313,8 +330,8 @@ Deno.serve(async (req) => {
               await base44.asServiceRole.entities.Notification.create({
                 user_email: assignedTo,
                 type: 'lead_assigned',
-                title: 'New Facebook Lead Assigned',
-                message: `System auto-assigned you a new Facebook lead: ${leadName}`,
+                title: `New ${leadSource === 'instagram' ? 'Instagram' : 'Facebook'} Lead Assigned`,
+                message: `System auto-assigned you a new ${leadSource === 'instagram' ? 'Instagram' : 'Facebook'} lead: ${leadName}`,
                 actor_email: 'system',
                 link: `LeadDetail?id=${newLead.id}`,
                 read: false
@@ -338,7 +355,7 @@ Deno.serve(async (req) => {
 
     return Response.json({
       success: true,
-      message: `Fetched ${totalLeadsFetched} leads from Facebook, created ${newLeadsCreated} new leads`,
+      message: `Fetched ${totalLeadsFetched} leads from Facebook/Instagram, created ${newLeadsCreated} new leads`,
       totalLeadsFetched,
       newLeadsCreated,
       duplicatesSkipped: totalLeadsFetched - newLeadsCreated,
