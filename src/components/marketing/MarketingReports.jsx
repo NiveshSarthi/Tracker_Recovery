@@ -54,6 +54,7 @@ export default function MarketingReports({ tasks = [], users = [], departments =
   const [customEndDate, setCustomEndDate] = useState('');
   const [selectedCampaign, setSelectedCampaign] = useState('all');
   const [selectedType, setSelectedType] = useState('all');
+  const [selectedVideoSubcategory, setSelectedVideoSubcategory] = useState('all');
   const [selectedPlatform, setSelectedPlatform] = useState('all');
   const [selectedMember, setSelectedMember] = useState('all');
   const [selectedStatus, setSelectedStatus] = useState('all');
@@ -117,6 +118,9 @@ export default function MarketingReports({ tasks = [], users = [], departments =
 
       // Type filter
       if (selectedType !== 'all' && task.task_type !== selectedType) return false;
+
+      // Video subcategory filter
+      if (selectedVideoSubcategory !== 'all' && task.video_subcategory !== selectedVideoSubcategory) return false;
 
       // Platform filter
       if (selectedPlatform !== 'all') {
@@ -900,7 +904,10 @@ export default function MarketingReports({ tasks = [], users = [], departments =
 
             <div className="space-y-2">
               <label className="text-sm font-medium text-slate-700">Content Type</label>
-              <Select value={selectedType} onValueChange={setSelectedType}>
+              <Select value={selectedType} onValueChange={(v) => {
+                setSelectedType(v);
+                if (v !== 'video') setSelectedVideoSubcategory('all');
+              }}>
                 <SelectTrigger className="bg-white">
                   <SelectValue />
                 </SelectTrigger>
@@ -915,6 +922,24 @@ export default function MarketingReports({ tasks = [], users = [], departments =
                 </SelectContent>
               </Select>
             </div>
+
+            {selectedType === 'video' && (
+              <div className="space-y-2">
+                <label className="text-sm font-medium text-slate-700">Video Category</label>
+                <Select value={selectedVideoSubcategory} onValueChange={setSelectedVideoSubcategory}>
+                  <SelectTrigger className="bg-white">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Video Types</SelectItem>
+                    <SelectItem value="samarpan_video">Samarpan Video</SelectItem>
+                    <SelectItem value="egc_videos">EGC Videos</SelectItem>
+                    <SelectItem value="campaign_video">Campaign Video</SelectItem>
+                    <SelectItem value="awareness_video">Awareness Video</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
 
             <div className="space-y-2">
               <label className="text-sm font-medium text-slate-700">Platform</label>
