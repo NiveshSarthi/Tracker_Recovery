@@ -100,7 +100,7 @@ export default function AttendanceCalendar({ selectedMonth, records, onMarkAtten
               )}
 
               <div className="space-y-1.5">
-                {dayRecords.map(record => {
+                {!isWeekOffDay && dayRecords.map(record => {
                   const config = statusConfig[record.status] || statusConfig.present;
                   return (
                     <div key={record.id} className="text-xs">
