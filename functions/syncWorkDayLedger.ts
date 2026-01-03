@@ -161,11 +161,23 @@ Deno.serve(async (req) => {
           if (workDay.is_paid_day) {
             workDay.salary_earned = perDayRate;
           }
+        } else if (isWeekOff && leave) {
+          // Weekoff during leave - unpaid weekoff
+          workDay.is_paid_day = false;
+          workDay.attendance_status = 'weekoff';
+          workDay.notes = 'Unpaid Week-off (during leave)';
+          workDay.salary_earned = 0;
         } else if (isHoliday && !attendance && !leave) {
           workDay.is_paid_day = true; // Holidays are always paid
           workDay.attendance_status = 'holiday';
           workDay.notes = settings.holidays.find(h => h.date === dateStr)?.name || 'Holiday';
           workDay.salary_earned = perDayRate;
+        } else if (isHoliday && leave) {
+          // Holiday during leave - unpaid holiday
+          workDay.is_paid_day = false;
+          workDay.attendance_status = 'holiday';
+          workDay.notes = 'Unpaid Holiday (during leave)';
+          workDay.salary_earned = 0;
         }
         // Process attendance
         else if (attendance) {
