@@ -90,15 +90,19 @@ export default function MarkAttendanceDialog({ isOpen, onClose, selectedDate, cu
       let ip = null;
       let deviceInfo = null;
       
+      // Try to get location, but make it optional for admin users
       try {
         location = await getLocation();
-        if (!location || !location.latitude || !location.longitude) {
-          throw new Error('Location is required for attendance. Please enable location access in your browser.');
-        }
       } catch (error) {
         console.error('Location error:', error);
-        toast.error(error.message);
-        throw error;
+        // If admin is marking attendance, allow without location
+        if (!isAdmin) {
+          toast.error(error.message || 'Location is required for attendance. Please enable location access in your browser.');
+          throw error;
+        } else {
+          // Admin can proceed without location
+          toast.warning('Attendance saved without location data');
+        }
       }
       
       // Get IP address
