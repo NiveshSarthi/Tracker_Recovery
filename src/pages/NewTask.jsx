@@ -685,7 +685,7 @@ export default function NewTask() {
                   Assignees
                 </Label>
                 <UserMultiSelect
-                  users={users}
+                  users={users.filter(u => u.status !== 'inactive' && u.is_active !== false)}
                   departments={departments}
                   selectedEmails={formData.assignees}
                   onChange={(newAssignees) => setFormData(prev => ({ ...prev, assignees: newAssignees }))}
