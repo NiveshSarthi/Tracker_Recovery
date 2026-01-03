@@ -212,6 +212,10 @@ export default function AttendancePage() {
   };
 
   const handleMarkAttendance = (date) => {
+    if (!isAdmin) {
+      toast.error('Only admins can mark attendance');
+      return;
+    }
     setSelectedDate(date);
     setMarkDialogOpen(true);
   };
