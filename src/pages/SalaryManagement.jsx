@@ -93,6 +93,15 @@ export default function SalaryManagement() {
     return user?.full_name || user?.name || email;
   };
 
+  const getDisplayName = (salary) => {
+    // If employee_name exists and doesn't look like an email, use it
+    if (salary.employee_name && !salary.employee_name.includes('@')) {
+      return salary.employee_name;
+    }
+    // Otherwise look up by email
+    return getUserName(salary.employee_email);
+  };
+
   const { data: adjustments = [] } = useQuery({
     queryKey: ['salary-adjustments', selectedMonth],
     queryFn: () => base44.entities.SalaryAdjustment.filter({ month: selectedMonth }),
