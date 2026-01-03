@@ -151,6 +151,10 @@ Deno.serve(async (req) => {
         // Count weekoff as paid day if policy says weekends are paid
         emp.weekoff_days = (emp.weekoff_days || 0) + 1;
         emp.total_paid_days++;
+      } else if (wd.attendance_status === 'holiday' && wd.is_paid_day) {
+        // Count holiday as paid day
+        emp.holiday_days = (emp.holiday_days || 0) + 1;
+        emp.total_paid_days++;
       }
 
       // Count leaves separately
