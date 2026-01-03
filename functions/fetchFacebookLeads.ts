@@ -114,9 +114,10 @@ Deno.serve(async (req) => {
             }
             phoneNumber = phoneNumber || '';
             
-            // Name: try all variations
+            // Name: try all variations with extensive fallback logic
             let leadName = fieldData['full name'] || fieldData.full_name || fieldData.fullname || 
-                          fieldData.name || fieldData['full_name'] || fieldData.your_name || fieldData['your name'];
+                          fieldData.name || fieldData['full_name'] || fieldData.your_name || fieldData['your name'] ||
+                          fieldData['Name'] || fieldData['Full Name'] || fieldData['YOUR NAME'];
             
             // If still not found, search for any field containing 'name'
             if (!leadName) {
@@ -124,24 +125,60 @@ Deno.serve(async (req) => {
                 key.toLowerCase().includes('name') && 
                 !key.toLowerCase().includes('page') && 
                 !key.toLowerCase().includes('form') &&
-                !key.toLowerCase().includes('campaign')
+                !key.toLowerCase().includes('campaign') &&
+                !key.toLowerCase().includes('company') &&
+                !key.toLowerCase().includes('business')
               );
               if (nameField) leadName = fieldData[nameField];
             }
             
-            // If STILL not found, try the first non-empty text field (excluding specific patterns)
+            // Try concatenating first_name + last_name if available
+            if (!leadName) {
+              const firstName = fieldData.first_name || fieldData['first name'] || fieldData.firstname;
+              const lastName = fieldData.last_name || fieldData['last name'] || fieldData.lastname;
+              if (firstName && lastName) {
+                leadName = `${firstName} ${lastName}`;
+              } else if (firstName) {
+                leadName = firstName;
+              } else if (lastName) {
+                leadName = lastName;
+              }
+            }
+            
+            // If STILL not found, try the first non-empty text field that looks like a name
             if (!leadName || leadName === 'Unknown') {
-              const excludePatterns = ['location', 'city', 'email', 'phone', 'property', 'looking', 'interest'];
+              const excludePatterns = ['location', 'city', 'email', 'phone', 'property', 'looking', 'interest', 
+                                       'plot', 'size', 'budget', 'preferred', 'gaj', 'sector', 'requirement'];
               const firstTextField = Object.keys(fieldData).find(key => {
                 const val = fieldData[key];
                 const keyLower = key.toLowerCase();
-                return val && 
+                // Check if value looks like a name (contains letters, spaces, no numbers at start)
+                const looksLikeName = val && 
                        typeof val === 'string' && 
-                       val.length > 2 && 
+                       val.length >= 2 && 
                        val.length < 100 &&
+                       /^[a-zA-Z\s]+$/.test(val.trim()) && // Only letters and spaces
                        !excludePatterns.some(pattern => keyLower.includes(pattern));
+                return looksLikeName;
               });
-              if (firstTextField) leadName = fieldData[firstTextField];
+              if (firstTextField) {
+                leadName = fieldData[firstTextField];
+                console.log(`Used fallback field "${firstTextField}" for name: ${leadName}`);
+              }
+            }
+            
+            // Last resort: use email username or phone as identifier
+            if (!leadName || leadName === 'Unknown') {
+              if (leadEmail) {
+                leadName = leadEmail.split('@')[0].replace(/[._-]/g, ' ').trim();
+                console.log(`Used email username as name: ${leadName}`);
+              } else if (phoneNumber) {
+                leadName = `Lead ${phoneNumber.slice(-4)}`;
+                console.log(`Used phone suffix as name: ${leadName}`);
+              } else {
+                leadName = 'Unknown';
+                console.warn('⚠️ UNABLE TO EXTRACT NAME - All fields:', Object.keys(fieldData));
+              }
             }
             
             leadName = leadName || 'Unknown';
@@ -166,10 +203,21 @@ Deno.serve(async (req) => {
                                     fieldData.interest || '';
 
             // Check for duplicate by Facebook lead ID first (most reliable)
-            const isDuplicateById = allExistingLeads.some(l => l.notes?.includes(`Lead ID: ${lead.id}`));
+            const existingLeadById = allExistingLeads.find(l => l.notes?.includes(`Lead ID: ${lead.id}`));
             
-            if (isDuplicateById) {
-              console.log('Duplicate Facebook lead ID skipped:', lead.id);
+            if (existingLeadById) {
+              // If existing lead has "Unknown" name but we now have a real name, update it
+              if ((existingLeadById.lead_name === 'Unknown' || existingLeadById.name === 'Unknown') && 
+                  leadName !== 'Unknown') {
+                console.log(`Updating existing lead ${existingLeadById.id} from "Unknown" to "${leadName}"`);
+                await base44.asServiceRole.entities.Lead.update(existingLeadById.id, {
+                  lead_name: leadName,
+                  name: leadName,
+                  title: `FB Lead - ${leadName}`
+                });
+              } else {
+                console.log('Duplicate Facebook lead ID skipped:', lead.id);
+              }
               continue;
             }
 
