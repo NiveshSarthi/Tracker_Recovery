@@ -717,7 +717,7 @@ export default function MarketingReports({ tasks = [], users = [], departments =
     doc.setFontSize(7.5);
     doc.setFont(undefined, 'bold');
     doc.text('COLLATERAL', 16, y);
-    doc.text('TYPE', 60, y);
+    doc.text('TYPE / CATEGORY', 55, y);
     doc.text('EDITOR', 82, y);
     doc.text('REVIEWER', 110, y);
     doc.text('PUBLISHER', 138, y);
@@ -744,7 +744,7 @@ export default function MarketingReports({ tasks = [], users = [], departments =
         doc.setFontSize(7.5);
         doc.setFont(undefined, 'bold');
         doc.text('COLLATERAL', 16, y);
-        doc.text('TYPE', 60, y);
+        doc.text('TYPE / CATEGORY', 55, y);
         doc.text('EDITOR', 82, y);
         doc.text('REVIEWER', 110, y);
         doc.text('PUBLISHER', 138, y);
@@ -769,7 +769,10 @@ export default function MarketingReports({ tasks = [], users = [], departments =
       doc.line(14, y + 3.5, 196, y + 3.5);
       
       const collateralName = (task.campaign_name || 'N/A').substring(0, 20);
-      const taskType = (TYPE_LABELS[task.task_type] || task.task_type || 'N/A').substring(0, 10);
+      let taskType = (TYPE_LABELS[task.task_type] || task.task_type || 'N/A').substring(0, 10);
+      if (task.task_type === 'video' && task.video_subcategory) {
+        taskType += ` (${task.video_subcategory.replace('_', ' ').split(' ').map(w => w[0].toUpperCase()).join('')})`;
+      }
       const editor = (task.editorName || '-').substring(0, 15);
       const reviewer = (task.reviewerName || '-').substring(0, 15);
       const publisher = (task.publisherName || '-').substring(0, 15);
@@ -782,7 +785,7 @@ export default function MarketingReports({ tasks = [], users = [], departments =
       // Type with indicator
       doc.setFont(undefined, 'normal');
       const typePrefix = task.task_type === 'video' ? '[V]' : '[C]';
-      doc.text(`${typePrefix} ${taskType}`, 60, y);
+      doc.text(`${typePrefix} ${taskType}`, 55, y);
       
       // Team members
       doc.text(editor, 82, y);
@@ -1297,7 +1300,14 @@ export default function MarketingReports({ tasks = [], users = [], departments =
                         <TableRow key={task.id || idx}>
                           <TableCell className="font-medium max-w-[200px] truncate">{task.campaign_name}</TableCell>
                           <TableCell>
-                            <Badge variant="outline">{TYPE_LABELS[task.task_type] || task.task_type}</Badge>
+                            <div className="flex flex-col gap-1">
+                              <Badge variant="outline">{TYPE_LABELS[task.task_type] || task.task_type}</Badge>
+                              {task.task_type === 'video' && task.video_subcategory && (
+                                <Badge className="text-[10px] bg-indigo-50 text-indigo-700 border-indigo-200">
+                                  {task.video_subcategory.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())}
+                                </Badge>
+                              )}
+                            </div>
                           </TableCell>
                           <TableCell>
                             <div className="flex gap-1">
