@@ -181,6 +181,17 @@ export default function NewTask() {
     fetchUser();
   }, []);
 
+  // Set marketing project and group when marketing category is selected
+  React.useEffect(() => {
+    if (taskCategory === 'marketing' && marketingProject && marketingGroup) {
+      setFormData(prev => ({
+        ...prev,
+        project_id: marketingProject.id,
+        assigned_group_id: marketingGroup.id
+      }));
+    }
+  }, [taskCategory, marketingProject, marketingGroup]);
+
   // Apply marketing template when selected
   React.useEffect(() => {
     if (taskCategory === 'marketing' && marketingTemplate && marketingProject && marketingDepartment && users.length > 0) {
