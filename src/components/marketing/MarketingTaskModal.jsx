@@ -704,7 +704,13 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
                             <Label className="text-xs font-medium text-slate-600">Video Category</Label>
                             <Select 
                                 value={formData.video_subcategory} 
-                                onValueChange={(v) => setFormData({...formData, video_subcategory: v})}
+                                onValueChange={(v) => {
+                                  setFormData({...formData, video_subcategory: v});
+                                  // Auto-save when video category changes
+                                  if (isEdit) {
+                                    updateMutation.mutate({...formData, video_subcategory: v});
+                                  }
+                                }}
                                 disabled={!canAction}
                             >
                                <SelectTrigger className="border-slate-300"><SelectValue placeholder="Select video category" /></SelectTrigger>
