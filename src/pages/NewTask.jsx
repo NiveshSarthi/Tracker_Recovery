@@ -14,7 +14,8 @@ import {
   Tag,
   Paperclip,
   Plus,
-  Loader2
+  Loader2,
+  Video
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -45,12 +46,41 @@ import AIAssigneeSuggestions from '@/components/tasks/AIAssigneeSuggestions';
 import AICompletionPredictor from '@/components/tasks/AICompletionPredictor';
 import AITaskSuggestions from '@/components/tasks/AITaskSuggestions';
 
+const MARKETING_TEMPLATES = {
+  samarpan: {
+    title: 'Samarpan Video',
+    description: 'Samarpan spiritual content video production',
+    tags: ['video', 'samarpan', 'spiritual'],
+    campaign_name: 'Samarpan Videos'
+  },
+  egc: {
+    title: 'EGC Video',
+    description: 'Employee Generated Content video',
+    tags: ['video', 'egc', 'employee-content'],
+    campaign_name: 'EGC Videos'
+  },
+  campaign: {
+    title: 'Campaign Video',
+    description: 'Marketing campaign video production',
+    tags: ['video', 'campaign', 'marketing'],
+    campaign_name: 'Campaign Videos'
+  },
+  awareness: {
+    title: 'Awareness Video',
+    description: 'Brand awareness video content',
+    tags: ['video', 'awareness', 'branding'],
+    campaign_name: 'Awareness Videos'
+  }
+};
+
 export default function NewTask() {
   const urlParams = new URLSearchParams(window.location.search);
   const presetProjectId = urlParams.get('project');
   const presetStatus = urlParams.get('status');
 
   const [selectedDepartment, setSelectedDepartment] = useState('all');
+  const [taskCategory, setTaskCategory] = useState('normal');
+  const [marketingTemplate, setMarketingTemplate] = useState('');
   const [formData, setFormData] = useState({
     title: '',
     description: '',
@@ -73,11 +103,14 @@ export default function NewTask() {
     recurrence_type: null,
     recurrence_day_of_week: null,
     recurrence_day_of_month: null,
+    marketing_task_id: null,
   });
   const [tagInput, setTagInput] = useState('');
   const [user, setUser] = useState(null);
   const [startDateOpen, setStartDateOpen] = useState(false);
   const [dueDateOpen, setDueDateOpen] = useState(false);
+  const [marketingDepartment, setMarketingDepartment] = useState(null);
+  const [marketingProject, setMarketingProject] = useState(null);
 
   useEffect(() => {
     const fetchUser = async () => {
@@ -85,12 +118,39 @@ export default function NewTask() {
         const userData = await base44.auth.me();
         setUser(userData);
         setFormData(prev => ({ ...prev, reporter_email: userData.email }));
+
+        // Fetch Marketing department and project
+        const depts = await base44.entities.Department.filter({ name: 'Marketing' });
+        if (depts.length > 0) {
+          setMarketingDepartment(depts[0]);
+        }
+
+        const projs = await base44.entities.Project.filter({ name: 'Marketing' });
+        if (projs.length > 0) {
+          setMarketingProject(projs[0]);
+        }
       } catch (e) {
         console.log('User not logged in');
       }
     };
     fetchUser();
   }, []);
+
+  useEffect(() => {
+    if (taskCategory === 'marketing' && marketingTemplate && marketingProject) {
+      const template = MARKETING_TEMPLATES[marketingTemplate];
+      if (template) {
+        setFormData(prev => ({
+          ...prev,
+          title: template.title,
+          description: template.description,
+          tags: template.tags,
+          project_id: marketingProject.id,
+          task_type: 'feature'
+        }));
+      }
+    }
+  }, [taskCategory, marketingTemplate, marketingProject]);
 
   const { data: projects = [] } = useQuery({
     queryKey: ['projects'],
@@ -114,7 +174,6 @@ export default function NewTask() {
   const usersFromEntity = dashboardData?.users || [];
   const invitations = dashboardData?.invitations || [];
 
-  // Merge users from entity and accepted invitations
   const users = [
     ...usersFromEntity,
     ...invitations
@@ -171,6 +230,26 @@ export default function NewTask() {
     mutationFn: async (data) => {
       const task = await base44.entities.Task.create(data);
       
+      // If marketing collateral task, create MarketingTask
+      if (taskCategory === 'marketing' && marketingTemplate) {
+        const template = MARKETING_TEMPLATES[marketingTemplate];
+        const marketingTask = await base44.entities.MarketingTask.create({
+          campaign_name: template.campaign_name,
+          related_task_id: task.id,
+          task_type: 'video',
+          description: template.description,
+          status: 'editing',
+          assignee_email: data.assignees?.[0] || user?.email,
+          platforms: [],
+          tags: template.tags
+        });
+
+        // Update task with marketing_task_id
+        await base44.entities.Task.update(task.id, {
+          marketing_task_id: marketingTask.id
+        });
+      }
+      
       // Log activity
       await base44.entities.Activity.create({
         task_id: task.id,
@@ -211,7 +290,7 @@ export default function NewTask() {
       estimated_hours: formData.estimated_hours ? parseFloat(formData.estimated_hours) : null,
       story_points: formData.story_points ? parseInt(formData.story_points) : null,
       reporter_email: user?.email,
-      assignee_email: formData.assignees.length > 0 ? formData.assignees[0] : null, // Backward compatibility
+      assignee_email: formData.assignees.length > 0 ? formData.assignees[0] : null,
     };
     createTaskMutation.mutate(dataToSubmit);
   };
@@ -252,9 +331,99 @@ export default function NewTask() {
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-6">
+          {/* Task Category Selection */}
+          <div className="bg-white/80 backdrop-blur-sm rounded-3xl shadow-xl border border-slate-200/50 overflow-hidden">
+            <div className="bg-gradient-to-r from-violet-500 to-fuchsia-600 p-6 sm:p-8">
+              <h2 className="text-xl font-bold text-white mb-2">Task Category</h2>
+              <p className="text-violet-100 text-sm">Choose the type of task you're creating</p>
+            </div>
+            <div className="p-6 sm:p-8 space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTaskCategory('normal');
+                    setMarketingTemplate('');
+                  }}
+                  className={cn(
+                    "p-6 rounded-2xl border-2 transition-all text-left",
+                    taskCategory === 'normal' 
+                      ? "border-indigo-500 bg-indigo-50 shadow-lg" 
+                      : "border-slate-200 hover:border-slate-300"
+                  )}
+                >
+                  <div className="flex items-center gap-3 mb-2">
+                    <div className={cn(
+                      "w-12 h-12 rounded-xl flex items-center justify-center",
+                      taskCategory === 'normal' ? "bg-indigo-500" : "bg-slate-200"
+                    )}>
+                      <Flag className={cn("w-6 h-6", taskCategory === 'normal' ? "text-white" : "text-slate-600")} />
+                    </div>
+                    <div>
+                      <div className="font-semibold text-lg">Normal Task</div>
+                      <div className="text-sm text-slate-600">Standard project task</div>
+                    </div>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setTaskCategory('marketing')}
+                  className={cn(
+                    "p-6 rounded-2xl border-2 transition-all text-left",
+                    taskCategory === 'marketing' 
+                      ? "border-fuchsia-500 bg-fuchsia-50 shadow-lg" 
+                      : "border-slate-200 hover:border-slate-300"
+                  )}
+                >
+                  <div className="flex items-center gap-3 mb-2">
+                    <div className={cn(
+                      "w-12 h-12 rounded-xl flex items-center justify-center",
+                      taskCategory === 'marketing' ? "bg-fuchsia-500" : "bg-slate-200"
+                    )}>
+                      <Video className={cn("w-6 h-6", taskCategory === 'marketing' ? "text-white" : "text-slate-600")} />
+                    </div>
+                    <div>
+                      <div className="font-semibold text-lg">Marketing Collateral</div>
+                      <div className="text-sm text-slate-600">Video & content production</div>
+                    </div>
+                  </div>
+                </button>
+              </div>
+
+              {/* Marketing Template Selection */}
+              {taskCategory === 'marketing' && (
+                <div className="space-y-3 animate-in fade-in slide-in-from-top-4">
+                  <Label className="text-base font-semibold text-slate-900 flex items-center gap-2">
+                    <div className="w-1 h-5 bg-gradient-to-b from-fuchsia-500 to-violet-600 rounded-full"></div>
+                    Video Template
+                  </Label>
+                  <Select value={marketingTemplate} onValueChange={setMarketingTemplate}>
+                    <SelectTrigger className="border-2 border-slate-200 focus:border-fuchsia-500 rounded-xl h-12 transition-all">
+                      <SelectValue placeholder="Choose a template" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="samarpan">🙏 Samarpan Videos</SelectItem>
+                      <SelectItem value="egc">👥 EGC Videos (Employee Content)</SelectItem>
+                      <SelectItem value="campaign">📢 Campaign Videos</SelectItem>
+                      <SelectItem value="awareness">✨ Awareness Videos</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  {marketingTemplate && (
+                    <div className="mt-3 p-4 bg-fuchsia-50 border border-fuchsia-200 rounded-xl">
+                      <p className="text-sm text-fuchsia-900 font-medium mb-1">Template Applied ✓</p>
+                      <p className="text-xs text-fuchsia-700">
+                        Project set to "Marketing" • Department set to "Marketing" • Marketing workflow will be auto-created
+                      </p>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+
           {/* Main Form Card */}
           <div className="bg-white/80 backdrop-blur-sm rounded-3xl shadow-xl border border-slate-200/50 overflow-hidden">
-            {/* Header Section */}
             <div className="bg-gradient-to-r from-indigo-500 to-purple-600 p-6 sm:p-8">
               <h2 className="text-xl font-bold text-white mb-2">Task Details</h2>
               <p className="text-indigo-100 text-sm">Essential information about your task</p>
@@ -329,6 +498,7 @@ export default function NewTask() {
                   <Select 
                     value={formData.project_id} 
                     onValueChange={(value) => setFormData(prev => ({ ...prev, project_id: value, group_id: '' }))}
+                    disabled={taskCategory === 'marketing'}
                   >
                     <SelectTrigger className="border-2 border-slate-200 focus:border-blue-500 rounded-xl h-12 transition-all">
                       <SelectValue placeholder="Choose a project" />
