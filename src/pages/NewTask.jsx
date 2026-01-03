@@ -276,14 +276,14 @@ export default function NewTask() {
       if (taskCategory === 'marketing' && marketingTemplate) {
         const template = MARKETING_TEMPLATES[marketingTemplate];
         const marketingTask = await base44.entities.MarketingTask.create({
-          campaign_name: task.title,
+          campaign_name: data.title,
           related_task_id: task.id,
           task_type: 'video',
-          description: task.description || template.description,
+          description: data.description || template.description,
           status: 'editing',
           assignee_email: data.assignees?.[0] || user?.email,
-          shoot_date: task.start_date || null,
-          due_date: task.due_date || null,
+          shoot_date: data.start_date || null,
+          due_date: data.due_date || null,
           platforms: [],
           tags: template.tags
         });
