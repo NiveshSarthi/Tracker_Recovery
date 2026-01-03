@@ -279,9 +279,11 @@ export default function NewTask() {
           campaign_name: task.title,
           related_task_id: task.id,
           task_type: 'video',
-          description: template.description,
+          description: task.description || template.description,
           status: 'editing',
           assignee_email: data.assignees?.[0] || user?.email,
+          shoot_date: task.start_date || null,
+          due_date: task.due_date || null,
           platforms: [],
           tags: template.tags
         });
