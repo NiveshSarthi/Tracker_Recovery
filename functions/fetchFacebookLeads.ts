@@ -54,8 +54,8 @@ Deno.serve(async (req) => {
 
       for (const form of page.lead_forms) {
         try {
-          // Add delay between requests to avoid rate limits
-          await new Promise(resolve => setTimeout(resolve, 1000));
+          // Add 3-second delay between requests to avoid rate limits
+          await new Promise(resolve => setTimeout(resolve, 3000));
 
           // Fetch all leads from this form (no date filtering)
           const leadsUrl = `https://graph.facebook.com/v21.0/${form.form_id}/leads?access_token=${pageAccessToken}`;
@@ -70,8 +70,17 @@ Deno.serve(async (req) => {
             if (leadsData.error.code === 4 || leadsData.error.code === 17) {
               errors.push({
                 form: form.form_name,
-                error: `Rate limit reached. Please try again in a few minutes.`,
+                error: `Rate limit reached. Skipping remaining forms.`,
                 isRateLimit: true
+              });
+              // Stop processing more forms when rate limit is hit
+              return Response.json({
+                success: true,
+                message: `Rate limit reached after processing ${newLeadsCreated} leads. Please wait 5-10 minutes before running again.`,
+                totalLeadsFetched,
+                newLeadsCreated,
+                duplicatesSkipped: totalLeadsFetched - newLeadsCreated,
+                errors
               });
             } else {
               errors.push({
