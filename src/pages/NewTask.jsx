@@ -249,10 +249,11 @@ export default function NewTask() {
   );
 
   const filteredUsers = users.filter(u => {
+    const isActive = u.status !== 'inactive' && u.is_active !== false;
     const matchesDepartment = selectedDepartment === 'all' || u.department_id === selectedDepartment;
     const selectedGroup = userGroups.find(g => g.id === formData.assigned_group_id);
     const matchesGroup = !formData.assigned_group_id || (selectedGroup?.members?.includes(u.email));
-    return matchesDepartment && matchesGroup;
+    return isActive && matchesDepartment && matchesGroup;
   });
 
   const createTaskMutation = useMutation({
