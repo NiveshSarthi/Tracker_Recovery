@@ -121,7 +121,9 @@ Deno.serve(async (req) => {
           employer_incentive: 0,
           total_employer_contribution: 0,
           ctc_monthly: 0,
-          ctc_annual: 0
+          ctc_annual: 0,
+          not_marked_days: 0,
+          not_marked_dates: []
         };
       }
 
@@ -131,6 +133,13 @@ Deno.serve(async (req) => {
       if (wd.salary_unit_value && emp.per_day_rate === 0) {
         emp.per_day_rate = wd.salary_unit_value;
       }
+      
+      // Track not marked days
+      if (wd.attendance_status === 'not_marked') {
+        emp.not_marked_days++;
+        emp.not_marked_dates.push(wd.date);
+      }
+      
       emp.total_working_days++;
 
       // Count attendance properly
@@ -251,7 +260,9 @@ Deno.serve(async (req) => {
           employer_incentive: 0,
           total_employer_contribution: 0,
           ctc_monthly: 0,
-          ctc_annual: 0
+          ctc_annual: 0,
+          not_marked_days: 0,
+          not_marked_dates: []
         };
       }
     });
