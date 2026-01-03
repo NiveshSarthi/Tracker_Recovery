@@ -145,8 +145,9 @@ export default function NewTask() {
     fetchUser();
   }, []);
 
+  // Apply marketing template when selected
   useEffect(() => {
-    if (taskCategory === 'marketing' && marketingTemplate && marketingProject && marketingDepartment) {
+    if (taskCategory === 'marketing' && marketingTemplate && marketingProject && marketingDepartment && users.length > 0) {
       const template = MARKETING_TEMPLATES[marketingTemplate];
       
       // Get all marketing department members
@@ -167,7 +168,7 @@ export default function NewTask() {
         }));
       }
     }
-  }, [taskCategory, marketingTemplate, marketingProject, marketingDepartment, marketingGroup, users]);
+  }, [taskCategory, marketingTemplate, marketingProject, marketingDepartment, marketingGroup, dashboardData]);
 
   const { data: projects = [] } = useQuery({
     queryKey: ['projects'],
