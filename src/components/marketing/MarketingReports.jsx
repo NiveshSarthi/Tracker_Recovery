@@ -787,9 +787,8 @@ export default function MarketingReports({ tasks = [], users = [], departments =
     // Set page height threshold based on orientation
     const pageHeightThreshold = orientation === 'landscape' ? 185 : 270;
     
-    let globalSerialNumber = 0;
-    
     Object.entries(groupedData).forEach(([category, categoryTasks]) => {
+      let categorySerialNumber = 0;
       // Add category heading if grouping by category
       if (shouldGroupByCategory && Object.keys(groupedData).length > 1) {
         if (y > pageHeightThreshold - 20) {
@@ -844,7 +843,7 @@ export default function MarketingReports({ tasks = [], users = [], departments =
       }
       
       categoryTasks.forEach((task, idx) => {
-        globalSerialNumber++;
+        categorySerialNumber++;
         if (y > pageHeightThreshold) {
           doc.addPage(orientation);
           y = 25;
@@ -912,7 +911,7 @@ export default function MarketingReports({ tasks = [], users = [], departments =
         if (orientation === 'landscape' && selectedVideoSubcategory !== 'all') {
           // Landscape layout with serial number and separate video category column
           doc.setFont(undefined, 'bold');
-          doc.text(globalSerialNumber.toString(), 16, y);
+          doc.text(categorySerialNumber.toString(), 16, y);
           doc.text(collateralName, 30, y);
           doc.setFont(undefined, 'normal');
           doc.text(taskType, 85, y);
@@ -927,7 +926,7 @@ export default function MarketingReports({ tasks = [], users = [], departments =
             taskTypeDisplay += ` (${task.video_subcategory.replace('_', ' ').split(' ').map(w => w[0].toUpperCase()).join('')})`;
           }
           doc.setFont(undefined, 'bold');
-          doc.text(globalSerialNumber.toString(), 16, y);
+          doc.text(categorySerialNumber.toString(), 16, y);
           doc.text(collateralName, 28, y);
           doc.setFont(undefined, 'normal');
           const typePrefix = task.task_type === 'video' ? '[V]' : '[C]';
