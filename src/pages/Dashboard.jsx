@@ -87,12 +87,17 @@ export default function Dashboard() {
   const tasks = useMemo(() => {
     if (!user) return [];
     if (user.role === 'admin') return rawTasks;
+    
+    // Get Syndicate project ID
+    const syndicateProject = projects.find(p => p.name === 'Syndicate');
+    
     return rawTasks.filter(t => 
+      t.project_id === syndicateProject?.id || // Show all Syndicate project tasks
       t.reporter_email === user.email || 
       t.assignee_email === user.email || 
       (t.assignees && t.assignees.includes(user.email))
     );
-  }, [rawTasks, user]);
+  }, [rawTasks, user, projects]);
 
   const { data: projects = [], isLoading: projectsLoading } = useQuery({
     queryKey: ['projects'],

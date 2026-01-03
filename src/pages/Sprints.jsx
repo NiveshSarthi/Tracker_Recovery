@@ -92,8 +92,9 @@ export default function Sprints() {
     if (!user) return [];
     if (user.role === 'admin') return projects;
     
-    // Show projects where user is owner or member
+    // Show projects where user is owner or member, OR if it's the Syndicate project (visible to all)
     return projects.filter(p => 
+      p.name === 'Syndicate' ||
       p.owner_email === user.email || 
       (p.members && p.members.includes(user.email))
     );
