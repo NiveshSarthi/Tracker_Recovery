@@ -43,6 +43,28 @@ Deno.serve(async (req) => {
     // Fetch all users with salary policies
     const allPolicies = await base44.asServiceRole.entities.SalaryPolicy.filter({ is_active: true });
 
+    // Fetch users and invitations to get proper names
+    const usersResponse = await base44.functions.invoke('getDashboardUsers');
+    const usersData = usersResponse.data;
+    const allUsers = [
+      ...usersData.users,
+      ...usersData.invitations
+        .filter(inv => inv.status === 'accepted')
+        .filter(inv => !usersData.users.some(u => u.email?.toLowerCase() === inv.email?.toLowerCase()))
+        .map(inv => ({
+          email: inv.email,
+          full_name: inv.full_name || inv.email?.split('@')[0]
+        }))
+    ];
+
+    // Create email to name mapping
+    const emailToName = {};
+    allUsers.forEach(u => {
+      if (u.email) {
+        emailToName[u.email.toLowerCase()] = u.full_name || u.name || u.email;
+      }
+    });
+
     // Group by employee - ONLY initialize from WorkDay data, NOT from old salary records
     const employeeSalaries = {};
     // Process WorkDay records
@@ -54,7 +76,7 @@ Deno.serve(async (req) => {
         
         employeeSalaries[wd.user_email] = {
           employee_email: wd.user_email,
-          employee_name: wd.user_name || existingRecord?.employee_name || policy?.user_name || wd.user_email.split('@')[0],
+          employee_name: emailToName[wd.user_email.toLowerCase()] || wd.user_name || existingRecord?.employee_name || policy?.user_name || wd.user_email.split('@')[0],
           month,
           total_working_days: 0,
           total_paid_days: 0,
@@ -179,7 +201,7 @@ Deno.serve(async (req) => {
         const policy = allPolicies.find(p => p.user_email === existingRecord.employee_email);
         employeeSalaries[existingRecord.employee_email] = {
           employee_email: existingRecord.employee_email,
-          employee_name: existingRecord.employee_name,
+          employee_name: emailToName[existingRecord.employee_email.toLowerCase()] || existingRecord.employee_name,
           month,
           total_working_days: 0,
           total_paid_days: 0,
