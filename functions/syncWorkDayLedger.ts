@@ -155,18 +155,16 @@ Deno.serve(async (req) => {
 
         // Handle week-off and holidays
         if (isWeekOff && !attendance && !leave) {
-          workDay.is_paid_day = policy?.weekend_paid || false;
+          workDay.is_paid_day = true; // Weekoffs are ALWAYS paid
           workDay.attendance_status = 'weekoff';
           workDay.notes = 'Week-off';
-          if (workDay.is_paid_day) {
-            workDay.salary_earned = perDayRate;
-          }
+          workDay.salary_earned = perDayRate;
         } else if (isWeekOff && leave) {
-          // Weekoff during leave - unpaid weekoff
-          workDay.is_paid_day = false;
+          // Weekoff during leave - still paid
+          workDay.is_paid_day = true; // Weekoffs are ALWAYS paid, even during leave
           workDay.attendance_status = 'weekoff';
-          workDay.notes = 'Unpaid Week-off (during leave)';
-          workDay.salary_earned = 0;
+          workDay.notes = 'Week-off (during leave period)';
+          workDay.salary_earned = perDayRate;
         } else if (isHoliday && !attendance && !leave) {
           workDay.is_paid_day = true; // Holidays are always paid
           workDay.attendance_status = 'holiday';
