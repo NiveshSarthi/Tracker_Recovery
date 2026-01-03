@@ -191,6 +191,21 @@ export default function SalaryPage() {
     enabled: activeTab === 'reports'
   });
 
+  const { data: reportPolicies = [] } = useQuery({
+    queryKey: ['report-policies'],
+    queryFn: () => base44.entities.SalaryPolicy.list(),
+    enabled: activeTab === 'reports'
+  });
+
+  const { data: reportAttendance = [] } = useQuery({
+    queryKey: ['report-attendance', selectedMonth],
+    queryFn: () => base44.entities.Attendance.filter({
+      date: { $gte: `${selectedMonth}-01`, $lte: `${selectedMonth}-31` }
+    }),
+    enabled: activeTab === 'reports',
+    refetchInterval: 30000
+  });
+
   // Mutations
 
   const approveMutation = useMutation({
@@ -642,7 +657,93 @@ export default function SalaryPage() {
     return matchesSearch && matchesStatus;
   });
 
-  // Reports calculations
+  // Reports calculations with real-time data
+  const reportTotals = React.useMemo(() => {
+    let grossSum = 0;
+    let netSum = 0;
+    let deductionsSum = 0;
+    
+    reportSalaries.forEach(salary => {
+      const policy = reportPolicies.find(p => p.user_email === salary.employee_email && p.is_active);
+      
+      if (!policy) {
+        // Fallback to stored values if no policy
+        const storedGross = (salary.base_earned_salary || 0) + (salary.incentive || 0) + (salary.bonus || 0) + 
+                           (salary.overtime_amount || 0) + (salary.reimbursement || 0) + (salary.allowances || 0);
+        grossSum += storedGross;
+        netSum += (salary.net_salary || 0);
+        deductionsSum += (salary.total_deductions || 0);
+        return;
+      }
+      
+      // Real-time attendance calculation
+      const empAttendance = reportAttendance.filter(a => a.user_email === salary.employee_email);
+      const presentCount = empAttendance.filter(a => a.status === 'present' || a.status === 'checked_out' || a.status === 'work_from_home').length;
+      const halfDayCount = empAttendance.filter(a => a.status === 'half_day').length;
+      const paidLeaveCount = empAttendance.filter(a => ['leave', 'sick_leave', 'casual_leave'].includes(a.status)).length;
+      const absentCount = empAttendance.filter(a => a.status === 'absent').length;
+      
+      const [year, month] = selectedMonth.split('-');
+      const totalDaysInMonth = new Date(parseInt(year), parseInt(month), 0).getDate();
+      let weekoffCount = 0;
+      for (let day = 1; day <= totalDaysInMonth; day++) {
+        const date = new Date(parseInt(year), parseInt(month) - 1, day);
+        if (date.getDay() === 1) weekoffCount++;
+      }
+      
+      const paidAbsentDays = Math.min(absentCount, 1);
+      const paidDays = presentCount + weekoffCount + paidLeaveCount + paidAbsentDays + (halfDayCount * 0.5);
+      
+      // Calculate earned base salary components
+      const basicPerDay = (policy.basic_salary || 0) / totalDaysInMonth;
+      const hraPerDay = (policy.hra || 0) / totalDaysInMonth;
+      const taPerDay = (policy.travelling_allowance || 0) / totalDaysInMonth;
+      const ceaPerDay = (policy.children_education_allowance || 0) / totalDaysInMonth;
+      const fiPerDay = (policy.fixed_incentive || 0) / totalDaysInMonth;
+      
+      const earnedBasic = Math.round(basicPerDay * paidDays);
+      const earnedHra = Math.round(hraPerDay * paidDays);
+      const earnedTa = Math.round(taPerDay * paidDays);
+      const earnedCea = Math.round(ceaPerDay * paidDays);
+      const earnedFi = Math.round(fiPerDay * paidDays);
+      const earnedEmpIncentive = policy.employer_incentive || 0;
+      const earnedBase = earnedBasic + earnedHra + earnedTa + earnedCea + earnedFi + earnedEmpIncentive;
+      
+      // Add adjustments to get gross
+      const adjustments = (salary.incentive || 0) + (salary.bonus || 0) + 
+                         (salary.overtime_amount || 0) + (salary.reimbursement || 0) + 
+                         (salary.allowances || 0);
+      const grossEarnings = earnedBase + adjustments;
+      
+      // Calculate statutory deductions (based on earned base for percentage calculations)
+      const employeePF = policy.employee_pf_percentage > 0
+        ? Math.round(earnedBase * policy.employee_pf_percentage / 100)
+        : (policy.employee_pf_fixed || 0);
+      const employeeESI = policy.employee_esi_percentage > 0
+        ? Math.round(earnedBase * policy.employee_esi_percentage / 100)
+        : (policy.employee_esi_fixed || 0);
+      const labourWelfareEmployee = policy.labour_welfare_employee || 0;
+      
+      // Total deductions including statutory and other deductions
+      const totalDeductions = employeePF + employeeESI + labourWelfareEmployee +
+                             (salary.late_penalty || 0) + (salary.absent_deduction || 0) + 
+                             (salary.unpaid_leave_deduction || 0) + (salary.advance_recovery || 0) + 
+                             (salary.other_deductions || 0);
+      
+      const netSalary = grossEarnings - totalDeductions;
+      
+      grossSum += grossEarnings;
+      deductionsSum += totalDeductions;
+      netSum += netSalary;
+    });
+    
+    return { 
+      totalGross: grossSum, 
+      totalNet: netSum, 
+      totalDeductions: deductionsSum 
+    };
+  }, [reportSalaries, reportPolicies, reportAttendance, selectedMonth]);
+
   const statusCounts = reportSalaries.reduce((acc, s) => {
     acc[s.status] = (acc[s.status] || 0) + 1;
     return acc;
@@ -1638,7 +1739,7 @@ export default function SalaryPage() {
                   <div>
                     <p className="text-xs text-green-600 font-medium">Gross Payroll</p>
                     <p className="text-3xl font-bold text-green-900 mt-1">
-                      ₹{(reportSalaries.reduce((sum, s) => sum + (s.gross_salary || 0), 0) / 100000).toFixed(2)}L
+                      ₹{(reportTotals.totalGross / 100000).toFixed(2)}L
                     </p>
                   </div>
                   <DollarSign className="w-10 h-10 text-green-600 opacity-80" />
@@ -1652,7 +1753,7 @@ export default function SalaryPage() {
                   <div>
                     <p className="text-xs text-red-600 font-medium">Total Deductions</p>
                     <p className="text-3xl font-bold text-red-900 mt-1">
-                      ₹{(reportSalaries.reduce((sum, s) => sum + (s.total_deductions || 0), 0) / 100000).toFixed(2)}L
+                      ₹{(reportTotals.totalDeductions / 100000).toFixed(2)}L
                     </p>
                   </div>
                   <FileText className="w-10 h-10 text-red-600 opacity-80" />
@@ -1666,7 +1767,7 @@ export default function SalaryPage() {
                   <div>
                     <p className="text-xs text-purple-600 font-medium">Net Payable</p>
                     <p className="text-3xl font-bold text-purple-900 mt-1">
-                      ₹{(reportSalaries.reduce((sum, s) => sum + (s.net_salary || 0), 0) / 100000).toFixed(2)}L
+                      ₹{(reportTotals.totalNet / 100000).toFixed(2)}L
                     </p>
                   </div>
                   <CheckCircle className="w-10 h-10 text-purple-600 opacity-80" />
@@ -1680,7 +1781,7 @@ export default function SalaryPage() {
                   <div>
                     <p className="text-xs text-amber-600 font-medium">Avg Salary</p>
                     <p className="text-3xl font-bold text-amber-900 mt-1">
-                      ₹{reportSalaries.length > 0 ? ((reportSalaries.reduce((sum, s) => sum + (s.net_salary || 0), 0) / reportSalaries.length) / 1000).toFixed(0) : 0}K
+                      ₹{reportSalaries.length > 0 ? ((reportTotals.totalNet / reportSalaries.length) / 1000).toFixed(0) : 0}K
                     </p>
                   </div>
                   <BarChart3 className="w-10 h-10 text-amber-600 opacity-80" />
