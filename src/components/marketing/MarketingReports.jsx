@@ -722,15 +722,6 @@ export default function MarketingReports({ tasks = [], users = [], departments =
     
     y += cardHeight + 10;
 
-    // Content Production Report Section
-    doc.setFillColor(79, 70, 229);
-    doc.roundedRect(14, y, 182, 10, 2, 2, 'F');
-    doc.setTextColor(255, 255, 255);
-    doc.setFontSize(11);
-    doc.setFont(undefined, 'bold');
-    doc.text('Content Production Details', 18, y + 7);
-    y += 16;
-
     // Modern Table Header with gradient effect
     const tableWidth = orientation === 'landscape' ? pageWidth - 28 : 182;
     doc.setFillColor(238, 242, 255);
