@@ -181,7 +181,8 @@ export default function SalaryPage() {
   const { data: reportSalaries = [] } = useQuery({
     queryKey: ['report-salaries', selectedMonth],
     queryFn: () => base44.entities.SalaryRecord.filter({ month: selectedMonth }),
-    enabled: activeTab === 'reports'
+    enabled: activeTab === 'reports',
+    refetchInterval: 30000 // Refetch every 30 seconds
   });
 
   const { data: reportDepartments = [] } = useQuery({
@@ -318,6 +319,7 @@ export default function SalaryPage() {
     onSuccess: () => {
       queryClient.invalidateQueries(['salary-records', selectedMonth]);
       queryClient.invalidateQueries(['salary-adjustments', selectedMonth]);
+      queryClient.invalidateQueries(['report-salaries', selectedMonth]);
       toast.success('Salaries recalculated successfully');
     },
     onError: (error) => {
