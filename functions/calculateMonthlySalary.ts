@@ -218,6 +218,7 @@ Deno.serve(async (req) => {
           paid_half_days: 0,
           unpaid_half_days: 0,
           weekoff_days: 0,
+          holiday_days: 0,
           wfh_days: 0,
           late_count: 0,
           early_checkout_count: 0,
