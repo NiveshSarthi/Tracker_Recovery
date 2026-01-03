@@ -1954,25 +1954,84 @@ export default function SalaryPage() {
                   Top 5 Earners
                 </h3>
                 <div className="space-y-3 mb-6">
-                  {reportSalaries
-                    .sort((a, b) => (b.net_salary || 0) - (a.net_salary || 0))
-                    .slice(0, 5)
-                    .map((salary, idx) => (
-                      <div key={salary.id} className="flex items-center justify-between p-3 bg-green-50 rounded-lg">
-                        <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 rounded-full bg-green-600 text-white flex items-center justify-center font-bold text-sm">
-                            {idx + 1}
+                  {(() => {
+                    // Calculate real-time net salary for each employee to sort correctly
+                    const salariesWithRealTimeNet = reportSalaries.map(salary => {
+                      const policy = reportPolicies.find(p => p.user_email === salary.employee_email && p.is_active);
+                      
+                      if (!policy) {
+                        return { ...salary, realTimeNet: salary.net_salary || 0 };
+                      }
+                      
+                      // Real-time calculation
+                      const empAttendance = reportAttendance.filter(a => a.user_email === salary.employee_email);
+                      const presentCount = empAttendance.filter(a => a.status === 'present' || a.status === 'checked_out' || a.status === 'work_from_home').length;
+                      const halfDayCount = empAttendance.filter(a => a.status === 'half_day').length;
+                      const paidLeaveCount = empAttendance.filter(a => ['leave', 'sick_leave', 'casual_leave'].includes(a.status)).length;
+                      const absentCount = empAttendance.filter(a => a.status === 'absent').length;
+                      
+                      const [year, month] = selectedMonth.split('-');
+                      const totalDaysInMonth = new Date(parseInt(year), parseInt(month), 0).getDate();
+                      let weekoffCount = 0;
+                      for (let day = 1; day <= totalDaysInMonth; day++) {
+                        const date = new Date(parseInt(year), parseInt(month) - 1, day);
+                        if (date.getDay() === 1) weekoffCount++;
+                      }
+                      
+                      const paidAbsentDays = Math.min(absentCount, 1);
+                      const paidDays = presentCount + weekoffCount + paidLeaveCount + paidAbsentDays + (halfDayCount * 0.5);
+                      
+                      const basicPerDay = (policy.basic_salary || 0) / totalDaysInMonth;
+                      const hraPerDay = (policy.hra || 0) / totalDaysInMonth;
+                      const taPerDay = (policy.travelling_allowance || 0) / totalDaysInMonth;
+                      const ceaPerDay = (policy.children_education_allowance || 0) / totalDaysInMonth;
+                      const fiPerDay = (policy.fixed_incentive || 0) / totalDaysInMonth;
+                      
+                      const earnedBase = Math.round(basicPerDay * paidDays) + Math.round(hraPerDay * paidDays) + 
+                                        Math.round(taPerDay * paidDays) + Math.round(ceaPerDay * paidDays) + 
+                                        Math.round(fiPerDay * paidDays) + (policy.employer_incentive || 0);
+                      
+                      const adjustments = (salary.incentive || 0) + (salary.bonus || 0) + 
+                                         (salary.overtime_amount || 0) + (salary.reimbursement || 0) + 
+                                         (salary.allowances || 0);
+                      const grossEarnings = earnedBase + adjustments;
+                      
+                      const employeePF = policy.employee_pf_percentage > 0
+                        ? Math.round(earnedBase * policy.employee_pf_percentage / 100)
+                        : (policy.employee_pf_fixed || 0);
+                      const employeeESI = policy.employee_esi_percentage > 0
+                        ? Math.round(earnedBase * policy.employee_esi_percentage / 100)
+                        : (policy.employee_esi_fixed || 0);
+                      const labourWelfareEmployee = policy.labour_welfare_employee || 0;
+                      
+                      const totalDeductions = employeePF + employeeESI + labourWelfareEmployee +
+                                             (salary.late_penalty || 0) + (salary.absent_deduction || 0) + 
+                                             (salary.unpaid_leave_deduction || 0) + (salary.advance_recovery || 0) + 
+                                             (salary.other_deductions || 0);
+                      
+                      return { ...salary, realTimeNet: grossEarnings - totalDeductions };
+                    });
+                    
+                    return salariesWithRealTimeNet
+                      .sort((a, b) => b.realTimeNet - a.realTimeNet)
+                      .slice(0, 5)
+                      .map((salary, idx) => (
+                        <div key={salary.id} className="flex items-center justify-between p-3 bg-green-50 rounded-lg">
+                          <div className="flex items-center gap-3">
+                            <div className="w-8 h-8 rounded-full bg-green-600 text-white flex items-center justify-center font-bold text-sm">
+                              {idx + 1}
+                            </div>
+                            <div>
+                              <div className="font-medium text-sm">{salary.employee_name}</div>
+                              <div className="text-xs text-slate-500">{salary.employee_email}</div>
+                            </div>
                           </div>
-                          <div>
-                            <div className="font-medium text-sm">{salary.employee_name}</div>
-                            <div className="text-xs text-slate-500">{salary.employee_email}</div>
+                          <div className="font-bold text-green-600">
+                            ₹{salary.realTimeNet.toLocaleString()}
                           </div>
                         </div>
-                        <div className="font-bold text-green-600">
-                          ₹{(salary.net_salary || 0).toLocaleString()}
-                        </div>
-                      </div>
-                    ))}
+                      ));
+                  })()}
                 </div>
 
                 <h3 className="font-semibold text-lg mb-4 flex items-center gap-2 mt-6">
@@ -1980,29 +2039,85 @@ export default function SalaryPage() {
                   Highest Deductions
                 </h3>
                 <div className="space-y-3">
-                  {reportSalaries
-                    .filter(s => (s.total_deductions || 0) > 0)
-                    .sort((a, b) => (b.total_deductions || 0) - (a.total_deductions || 0))
-                    .slice(0, 5)
-                    .map((salary, idx) => (
-                      <div key={salary.id} className="flex items-center justify-between p-3 bg-red-50 rounded-lg">
-                        <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 rounded-full bg-red-600 text-white flex items-center justify-center font-bold text-sm">
-                            {idx + 1}
+                  {(() => {
+                    // Calculate real-time total deductions for each employee
+                    const salariesWithRealTimeDeductions = reportSalaries.map(salary => {
+                      const policy = reportPolicies.find(p => p.user_email === salary.employee_email && p.is_active);
+                      
+                      if (!policy) {
+                        return { ...salary, realTimeDeductions: salary.total_deductions || 0 };
+                      }
+                      
+                      // Real-time calculation
+                      const empAttendance = reportAttendance.filter(a => a.user_email === salary.employee_email);
+                      const presentCount = empAttendance.filter(a => a.status === 'present' || a.status === 'checked_out' || a.status === 'work_from_home').length;
+                      const halfDayCount = empAttendance.filter(a => a.status === 'half_day').length;
+                      const paidLeaveCount = empAttendance.filter(a => ['leave', 'sick_leave', 'casual_leave'].includes(a.status)).length;
+                      const absentCount = empAttendance.filter(a => a.status === 'absent').length;
+                      
+                      const [year, month] = selectedMonth.split('-');
+                      const totalDaysInMonth = new Date(parseInt(year), parseInt(month), 0).getDate();
+                      let weekoffCount = 0;
+                      for (let day = 1; day <= totalDaysInMonth; day++) {
+                        const date = new Date(parseInt(year), parseInt(month) - 1, day);
+                        if (date.getDay() === 1) weekoffCount++;
+                      }
+                      
+                      const paidAbsentDays = Math.min(absentCount, 1);
+                      const paidDays = presentCount + weekoffCount + paidLeaveCount + paidAbsentDays + (halfDayCount * 0.5);
+                      
+                      const basicPerDay = (policy.basic_salary || 0) / totalDaysInMonth;
+                      const hraPerDay = (policy.hra || 0) / totalDaysInMonth;
+                      const taPerDay = (policy.travelling_allowance || 0) / totalDaysInMonth;
+                      const ceaPerDay = (policy.children_education_allowance || 0) / totalDaysInMonth;
+                      const fiPerDay = (policy.fixed_incentive || 0) / totalDaysInMonth;
+                      
+                      const earnedBase = Math.round(basicPerDay * paidDays) + Math.round(hraPerDay * paidDays) + 
+                                        Math.round(taPerDay * paidDays) + Math.round(ceaPerDay * paidDays) + 
+                                        Math.round(fiPerDay * paidDays) + (policy.employer_incentive || 0);
+                      
+                      const employeePF = policy.employee_pf_percentage > 0
+                        ? Math.round(earnedBase * policy.employee_pf_percentage / 100)
+                        : (policy.employee_pf_fixed || 0);
+                      const employeeESI = policy.employee_esi_percentage > 0
+                        ? Math.round(earnedBase * policy.employee_esi_percentage / 100)
+                        : (policy.employee_esi_fixed || 0);
+                      const labourWelfareEmployee = policy.labour_welfare_employee || 0;
+                      
+                      const totalDeductions = employeePF + employeeESI + labourWelfareEmployee +
+                                             (salary.late_penalty || 0) + (salary.absent_deduction || 0) + 
+                                             (salary.unpaid_leave_deduction || 0) + (salary.advance_recovery || 0) + 
+                                             (salary.other_deductions || 0);
+                      
+                      return { ...salary, realTimeDeductions: totalDeductions };
+                    });
+                    
+                    const topDeductions = salariesWithRealTimeDeductions
+                      .filter(s => s.realTimeDeductions > 0)
+                      .sort((a, b) => b.realTimeDeductions - a.realTimeDeductions)
+                      .slice(0, 5);
+                    
+                    return topDeductions.length > 0 ? (
+                      topDeductions.map((salary, idx) => (
+                        <div key={salary.id} className="flex items-center justify-between p-3 bg-red-50 rounded-lg">
+                          <div className="flex items-center gap-3">
+                            <div className="w-8 h-8 rounded-full bg-red-600 text-white flex items-center justify-center font-bold text-sm">
+                              {idx + 1}
+                            </div>
+                            <div>
+                              <div className="font-medium text-sm">{salary.employee_name}</div>
+                              <div className="text-xs text-slate-500">{salary.employee_email}</div>
+                            </div>
                           </div>
-                          <div>
-                            <div className="font-medium text-sm">{salary.employee_name}</div>
-                            <div className="text-xs text-slate-500">{salary.employee_email}</div>
+                          <div className="font-bold text-red-600">
+                            -₹{salary.realTimeDeductions.toLocaleString()}
                           </div>
                         </div>
-                        <div className="font-bold text-red-600">
-                          -₹{(salary.total_deductions || 0).toLocaleString()}
-                        </div>
-                      </div>
-                    ))}
-                  {reportSalaries.filter(s => (s.total_deductions || 0) > 0).length === 0 && (
-                    <div className="text-center py-4 text-slate-400">No deductions this month</div>
-                  )}
+                      ))
+                    ) : (
+                      <div className="text-center py-4 text-slate-400">No deductions this month</div>
+                    );
+                  })()}
                 </div>
               </CardContent>
             </Card>
