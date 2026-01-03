@@ -109,7 +109,7 @@ export default function MarketingTaskCard({ task, onClick, onDelete }) {
                  </Badge>
                )}
                <h4 className="font-medium text-sm text-slate-900 line-clamp-2 leading-tight group-hover:text-indigo-600 transition-colors">
-                  {task.campaign_name}
+                  {task.campaign_name || 'Untitled Campaign'}
                </h4>
             </div>
             <Badge variant="outline" className="text-[10px] h-5 px-1 shrink-0 bg-slate-50">
