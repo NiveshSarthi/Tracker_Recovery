@@ -235,6 +235,15 @@ Deno.serve(async (req) => {
           } else if (attendance.status === 'absent') {
             workDay.attendance_status = 'absent';
             workDay.is_paid_day = false;
+            
+            // Check if weekoff or holiday falls during absence period
+            if (isWeekOff) {
+              workDay.attendance_status = 'weekoff';
+              workDay.notes = 'Unpaid Week-off (during absence)';
+            } else if (isHoliday) {
+              workDay.attendance_status = 'holiday';
+              workDay.notes = 'Unpaid Holiday (during absence)';
+            }
           } else if (attendance.status === 'half_day') {
             workDay.attendance_status = 'half_day';
             workDay.is_paid_day = true;
