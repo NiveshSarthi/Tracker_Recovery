@@ -120,13 +120,15 @@ export default function SalaryPage() {
   const { data: allPolicies = [] } = useQuery({
     queryKey: ['all-policies-management'],
     queryFn: () => base44.entities.SalaryPolicy.list(),
-    enabled: activeTab === 'management'
+    enabled: activeTab === 'management',
+    refetchInterval: 30000 // Refetch every 30 seconds
   });
 
   const { data: adjustments = [] } = useQuery({
     queryKey: ['salary-adjustments', selectedMonth],
     queryFn: () => base44.entities.SalaryAdjustment.filter({ month: selectedMonth }),
-    enabled: activeTab === 'management'
+    enabled: activeTab === 'management',
+    refetchInterval: 30000 // Refetch every 30 seconds
   });
 
   const { data: attendanceRecords = [] } = useQuery({
