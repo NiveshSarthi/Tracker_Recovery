@@ -171,11 +171,11 @@ Deno.serve(async (req) => {
           workDay.notes = settings.holidays.find(h => h.date === dateStr)?.name || 'Holiday';
           workDay.salary_earned = perDayRate;
         } else if (isHoliday && leave) {
-          // Holiday during leave - unpaid holiday
-          workDay.is_paid_day = false;
+          // Holiday during leave - still paid
+          workDay.is_paid_day = true; // Holidays are ALWAYS paid, even during leave
           workDay.attendance_status = 'holiday';
-          workDay.notes = 'Unpaid Holiday (during leave)';
-          workDay.salary_earned = 0;
+          workDay.notes = settings.holidays.find(h => h.date === dateStr)?.name || 'Holiday (during leave period)';
+          workDay.salary_earned = perDayRate;
         }
         // Process attendance
         else if (attendance) {
