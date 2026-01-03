@@ -48,9 +48,13 @@ export default function EnhancedSalaryReport({ isOpen, onClose, selectedMonth, a
     
     workDays.forEach(wd => {
       if (!summary[wd.user_email]) {
+        // Find user from allUsers to get proper name
+        const user = allUsers.find(u => u.email === wd.user_email);
+        const userName = user?.full_name || wd.user_name || wd.user_email;
+        
         summary[wd.user_email] = {
           user_email: wd.user_email,
-          user_name: wd.user_name,
+          user_name: userName,
           total_days: 0,
           present_days: 0,
           absent_days: 0,
@@ -87,7 +91,7 @@ export default function EnhancedSalaryReport({ isOpen, onClose, selectedMonth, a
     });
     
     return Object.values(summary);
-  }, [workDays]);
+  }, [workDays, allUsers]);
 
 
 
