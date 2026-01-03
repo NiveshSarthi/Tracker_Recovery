@@ -104,13 +104,11 @@ export default function MarketingKanban({ tasks, onEditTask, user, refetch, sele
                               >
                                 <div className="relative">
                                   {onSelectTask && (
-                                    <div className="absolute top-2 left-2 z-10" onClick={(e) => e.stopPropagation()}>
+                                    <div className="absolute top-2 left-2 z-10">
                                       <Checkbox
                                         checked={selectedTasks.includes(task.id)}
-                                        onCheckedChange={(checked) => {
-                                          e.stopPropagation();
-                                          onSelectTask(task.id);
-                                        }}
+                                        onCheckedChange={() => onSelectTask(task.id)}
+                                        onClick={(e) => e.stopPropagation()}
                                         className="bg-white border-2 shadow-sm"
                                       />
                                     </div>
