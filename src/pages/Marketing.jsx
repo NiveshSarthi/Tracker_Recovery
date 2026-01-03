@@ -83,6 +83,12 @@ export default function MarketingPage() {
     enabled: isAuthorized
   });
 
+  const { data: projects = [] } = useQuery({
+    queryKey: ['projects'],
+    queryFn: () => base44.entities.Project.list('name'),
+    enabled: isAuthorized
+  });
+
   // Send notifications for overdue/due tasks
   useEffect(() => {
     if (isAuthorized && user) {
@@ -183,6 +189,14 @@ export default function MarketingPage() {
   };
 
   const filteredTasks = tasks.filter(task => {
+    // Check if task belongs to Syndicate project - if yes, show to all users
+    const syndicateProject = projects.find(p => p.name?.toLowerCase().includes('syndicate'));
+    const isSyndicateTask = syndicateProject && task.related_task_id && 
+      tasks.some(t => t.id === task.related_task_id && t.project_id === syndicateProject.id);
+    
+    // If Syndicate task, bypass filters and show to all
+    if (isSyndicateTask) return true;
+
     // Apply advanced filters first
     if (!applyAdvancedFilters(task)) return false;
 
