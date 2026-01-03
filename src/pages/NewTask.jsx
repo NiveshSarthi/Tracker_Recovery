@@ -197,9 +197,9 @@ export default function NewTask() {
     if (taskCategory === 'marketing' && marketingTemplate && marketingProject && marketingDepartment && users.length > 0) {
       const template = MARKETING_TEMPLATES[marketingTemplate];
       
-      // Get all marketing department members
+      // Get all active marketing department members
       const marketingMemberEmails = users
-        .filter(u => u.department_id === marketingDepartment.id)
+        .filter(u => u.department_id === marketingDepartment.id && u.status !== 'inactive' && u.is_active !== false)
         .map(u => u.email);
       
       if (template) {
