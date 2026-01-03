@@ -96,6 +96,14 @@ Deno.serve(async (req) => {
         });
       }
 
+      // For regular working days, ensure all users with policies are included
+      // even if they don't have attendance marked yet
+      if (!isWeekOff && !isHoliday) {
+        salaryPolicies.forEach(policy => {
+          usersForDate.add(policy.user_email);
+        });
+      }
+
       // For each user, create/update WorkDay
       for (const userEmail of usersForDate) {
         const attendance = attendanceRecords.find(a => a.date === dateStr && a.user_email === userEmail);
