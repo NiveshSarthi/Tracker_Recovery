@@ -527,7 +527,6 @@ export default function NewTask() {
                   <Select 
                     value={formData.project_id} 
                     onValueChange={(value) => setFormData(prev => ({ ...prev, project_id: value, group_id: '' }))}
-                    disabled={taskCategory === 'marketing'}
                   >
                     <SelectTrigger className="border-2 border-slate-200 focus:border-blue-500 rounded-xl h-12 transition-all">
                       <SelectValue placeholder="Choose a project" />
