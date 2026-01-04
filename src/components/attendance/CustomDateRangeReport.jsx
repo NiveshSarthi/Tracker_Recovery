@@ -10,7 +10,7 @@ import {
   Target, Activity, Users, Clock, Zap, Download,
   TrendingDown, Calendar, Info
 } from 'lucide-react';
-import { format, eachDayOfInterval, differenceInDays } from 'date-fns';
+import { format, eachDayOfInterval, differenceInDays, startOfMonth, endOfMonth } from 'date-fns';
 import { 
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, 
   ResponsiveContainer, BarChart, Bar, PieChart, Pie, Cell 
