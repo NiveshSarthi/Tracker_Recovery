@@ -220,6 +220,79 @@ Deno.serve(async (req) => {
     
     doc.text(`Leaving Date:`, leftX, leftY);
     doc.text('', leftX + 35, leftY);
+    leftY += 6;
+    
+    // Calculate CTC values
+    if (policy) {
+      const monthlyGross = (policy.basic_salary || 0) + (policy.hra || 0) + 
+                          (policy.travelling_allowance || 0) + 
+                          (policy.children_education_allowance || 0) + 
+                          (policy.fixed_incentive || 0) + 
+                          (policy.employer_incentive || 0);
+      
+      // Employer contributions
+      const employerPF = (policy.employer_pf_percentage > 0) 
+        ? Math.round(monthlyGross * (policy.employer_pf_percentage / 100))
+        : (policy.employer_pf_fixed || 0);
+      
+      const employerESI = (policy.employer_esi_percentage > 0)
+        ? Math.round(monthlyGross * (policy.employer_esi_percentage / 100))
+        : (policy.employer_esi_fixed || 0);
+      
+      const employerLWF = policy.labour_welfare_employer || 0;
+      
+      const exGratia = (policy.ex_gratia_percentage > 0)
+        ? Math.round((policy.basic_salary || 0) * (policy.ex_gratia_percentage / 100))
+        : (policy.ex_gratia_fixed || 0);
+      
+      // CTC 1: Policy-based (without adjustments)
+      const monthlyCTC1 = monthlyGross + employerPF + employerESI + employerLWF + exGratia;
+      const yearlyCTC1 = monthlyCTC1 * 12;
+      
+      // Fetch adjustments
+      const adjustments = await base44.asServiceRole.entities.SalaryAdjustment.filter({
+        employee_email: salary.employee_email,
+        month: salary.month,
+        status: 'approved'
+      });
+      
+      const adjustmentAmount = adjustments.reduce((total, adj) => {
+        if (['bonus', 'incentive', 'reimbursement', 'allowance'].includes(adj.adjustment_type)) {
+          return total + (adj.amount || 0);
+        } else {
+          return total - Math.abs(adj.amount || 0);
+        }
+      }, 0);
+      
+      // CTC 2: With adjustments
+      const monthlyCTC2 = monthlyCTC1 + adjustmentAmount;
+      const yearlyCTC2 = monthlyCTC2 * 12;
+      
+      // Display CTC information
+      doc.setFont(undefined, 'bold');
+      doc.text(`CTC Details:`, leftX, leftY);
+      leftY += 6;
+      
+      doc.setFont(undefined, 'normal');
+      doc.text(`CTC 1 (Policy):`, leftX, leftY);
+      leftY += 5;
+      doc.setFontSize(8);
+      doc.text(`  Monthly: ₹${monthlyCTC1.toLocaleString()}`, leftX, leftY);
+      leftY += 4;
+      doc.text(`  Yearly: ₹${yearlyCTC1.toLocaleString()}`, leftX, leftY);
+      leftY += 6;
+      
+      doc.setFontSize(9);
+      doc.text(`CTC 2 (With Adj):`, leftX, leftY);
+      leftY += 5;
+      doc.setFontSize(8);
+      doc.text(`  Monthly: ₹${monthlyCTC2.toLocaleString()}`, leftX, leftY);
+      leftY += 4;
+      doc.text(`  Yearly: ₹${yearlyCTC2.toLocaleString()}`, leftX, leftY);
+      leftY += 6;
+      
+      doc.setFontSize(9);
+    }
     
     // Right column - Bank Details
     doc.text(`Bank Name:`, rightX, rightY);
