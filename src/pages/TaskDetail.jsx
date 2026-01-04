@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import { format, formatDistanceToNow } from 'date-fns';
 import { cn } from '@/lib/utils';
@@ -88,6 +88,7 @@ const statusConfig = {
 };
 
 export default function TaskDetail() {
+  const navigate = useNavigate();
   const [user, setUser] = useState(null);
   const [duplicateOpen, setDuplicateOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -396,11 +397,9 @@ export default function TaskDetail() {
       {/* Header */}
       <div className="flex items-start justify-between gap-4 mb-6">
         <div className="flex items-start gap-4">
-          <Link to={task.project_id ? createPageUrl(`ProjectBoard?id=${task.project_id}`) : createPageUrl('MyTasks')}>
-            <Button variant="ghost" size="icon">
-              <ArrowLeft className="w-5 h-5" />
-            </Button>
-          </Link>
+          <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
+            <ArrowLeft className="w-5 h-5" />
+          </Button>
           <div className="flex-1">
             <div className="flex items-center gap-3 mb-2">
               <Badge className={cn("text-xs uppercase", (statusConfig[task.task_type] || statusConfig['backlog'])?.color || 'bg-blue-100 text-blue-700')}>

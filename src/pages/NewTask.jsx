@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import { format } from 'date-fns';
 import {
@@ -74,6 +74,7 @@ const MARKETING_TEMPLATES = {
 };
 
 export default function NewTask() {
+  const navigate = useNavigate();
   const urlParams = new URLSearchParams(window.location.search);
   const presetProjectId = urlParams.get('project');
   const presetStatus = urlParams.get('status');
@@ -355,12 +356,10 @@ export default function NewTask() {
       <div className="max-w-6xl mx-auto p-4 sm:p-6 lg:p-8">
         {/* Header */}
         <div className="mb-8">
-          <Link to={presetProjectId ? createPageUrl(`ProjectBoard?id=${presetProjectId}`) : createPageUrl('MyTasks')}>
-            <Button variant="ghost" className="mb-4 hover:bg-white/50">
-              <ArrowLeft className="w-4 h-4 mr-2" />
-              Back
-            </Button>
-          </Link>
+          <Button variant="ghost" className="mb-4 hover:bg-white/50" onClick={() => navigate(-1)}>
+            <ArrowLeft className="w-4 h-4 mr-2" />
+            Back
+          </Button>
           <div className="flex items-center gap-4">
             <div className="p-3 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-2xl shadow-lg">
               <Plus className="w-8 h-8 text-white" />
@@ -908,12 +907,10 @@ export default function NewTask() {
 
           {/* Action Buttons */}
           <div className="flex flex-col sm:flex-row justify-end gap-3 pt-4">
-            <Link to={presetProjectId ? createPageUrl(`ProjectBoard?id=${presetProjectId}`) : createPageUrl('MyTasks')} className="w-full sm:w-auto">
-              <Button type="button" variant="outline" className="w-full sm:w-auto border-2 rounded-xl h-12">
-                <X className="w-4 h-4 mr-2" />
-                Cancel
-              </Button>
-            </Link>
+            <Button type="button" variant="outline" className="w-full sm:w-auto border-2 rounded-xl h-12" onClick={() => navigate(-1)}>
+              <X className="w-4 h-4 mr-2" />
+              Cancel
+            </Button>
             <Button 
               type="submit" 
               className="w-full sm:w-auto bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white shadow-lg hover:shadow-xl transition-all rounded-xl h-12 px-8"

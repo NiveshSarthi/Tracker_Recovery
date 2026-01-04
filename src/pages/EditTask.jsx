@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import { format } from 'date-fns';
 import {
@@ -40,6 +40,7 @@ import AIAssigneeSuggestions from '@/components/tasks/AIAssigneeSuggestions';
 import AICompletionPredictor from '@/components/tasks/AICompletionPredictor';
 
 export default function EditTask() {
+  const navigate = useNavigate();
   const urlParams = new URLSearchParams(window.location.search);
   const taskId = urlParams.get('id');
 
@@ -255,12 +256,10 @@ export default function EditTask() {
       <div className="max-w-6xl mx-auto p-4 sm:p-6 lg:p-8">
         {/* Header */}
         <div className="mb-8">
-          <Link to={createPageUrl(`TaskDetail?id=${taskId}`)}>
-            <Button variant="ghost" className="mb-4 hover:bg-white/50">
-              <ArrowLeft className="w-4 h-4 mr-2" />
-              Back to Task
-            </Button>
-          </Link>
+          <Button variant="ghost" className="mb-4 hover:bg-white/50" onClick={() => navigate(-1)}>
+            <ArrowLeft className="w-4 h-4 mr-2" />
+            Back to Task
+          </Button>
           <div className="flex items-center gap-4">
             <div className="p-3 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-2xl shadow-lg">
               <ArrowLeft className="w-8 h-8 text-white" />
@@ -671,9 +670,7 @@ export default function EditTask() {
         </div>
 
         <div className="flex justify-end gap-3">
-            <Link to={createPageUrl(`TaskDetail?id=${taskId}`)}>
-              <Button type="button" variant="outline">Cancel</Button>
-            </Link>
+            <Button type="button" variant="outline" onClick={() => navigate(-1)}>Cancel</Button>
             <Button 
               type="submit" 
               className="bg-indigo-600 hover:bg-indigo-700"
