@@ -32,8 +32,9 @@ export default function AttendanceCalendar({ selectedMonth, records, onMarkAtten
   };
 
   const isWeekOff = (day) => {
-    const dayOfWeek = day.getDay(); // 0=Sunday, 1=Monday, 6=Saturday
-    return dayOfWeek === 1; // Monday only
+    // Check if there's a weekoff attendance record for this day
+    const dayStr = format(day, 'yyyy-MM-dd');
+    return records.some(record => record.date === dayStr && record.status === 'weekoff');
   };
 
   const getLeavesForDay = (day) => {
