@@ -137,9 +137,10 @@ export default function UserManagement() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['users'] });
       queryClient.invalidateQueries({ queryKey: ['users', 'dashboard'] });
-      queryClient.invalidateQueries({ queryKey: ['team-data'] }); // Sync Team page
+      queryClient.invalidateQueries({ queryKey: ['team-data'] });
+      queryClient.invalidateQueries({ queryKey: ['current-user'] });
       setEditingUser(null);
-      toast.success('User updated successfully');
+      toast.success('Member updated successfully');
     },
     });
 
@@ -150,19 +151,18 @@ export default function UserManagement() {
         department_id: data.department_id,
         project_ids: data.project_ids,
         reports_to: data.reports_to || null,
-        status: data.active ? 'accepted' : 'revoked'
+        status: data.active ? 'accepted' : 'revoked',
+        full_name: data.full_name
       };
-      
-      if (data.full_name) {
-        updatePayload.full_name = data.full_name;
-      }
       
       await base44.entities.UserInvitation.update(id, updatePayload);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['invitations'] });
+      queryClient.invalidateQueries({ queryKey: ['users'] });
+      queryClient.invalidateQueries({ queryKey: ['team-data'] });
       setEditingUser(null);
-      toast.success('Invitation updated successfully');
+      toast.success('Member updated successfully');
     },
   });
 
@@ -1315,14 +1315,9 @@ export default function UserManagement() {
                       reports_to: editingUser.reports_to,
                       active: editingUser.active,
                       user_category: editingUser.user_category || 'internal',
-                      territory: editingUser.territory || ''
+                      territory: editingUser.territory || '',
+                      full_name: editingUser.full_name
                     };
-                    
-                    // Update name if changed and user is admin
-                    const originalInvitation = invitations.find(i => i.id === editingUser.id);
-                    if (currentUser?.role === 'admin' && editingUser.full_name !== originalInvitation?.full_name) {
-                      updateData.full_name = editingUser.full_name;
-                    }
                     
                     updateInvitationDataMutation.mutate({
                       id: editingUser.id,
@@ -1334,10 +1329,15 @@ export default function UserManagement() {
                     // Update name via backend if changed and user is admin
                     if (currentUser?.role === 'admin' && editingUser.full_name !== originalUser?.full_name) {
                       try {
-                        await base44.functions.invoke('updateUserName', {
+                        const response = await base44.functions.invoke('updateUserName', {
                           email: editingUser.email,
                           full_name: editingUser.full_name
                         });
+                        
+                        if (response.data?.error) {
+                          toast.error('Failed to update name: ' + response.data.error);
+                          return;
+                        }
                       } catch (error) {
                         toast.error('Failed to update name: ' + error.message);
                         return;
@@ -1362,8 +1362,9 @@ export default function UserManagement() {
                   }
                 }}
                 className="bg-indigo-600 hover:bg-indigo-700"
+                disabled={updateUserMutation.isPending || updateInvitationDataMutation.isPending}
               >
-                Save Changes
+                {(updateUserMutation.isPending || updateInvitationDataMutation.isPending) ? 'Saving...' : 'Save Changes'}
               </Button>
             </DialogFooter>
           </DialogContent>
