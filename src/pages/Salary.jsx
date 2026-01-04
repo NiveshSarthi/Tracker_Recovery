@@ -667,13 +667,18 @@ export default function SalaryPage() {
                     <Button
                       variant="outline"
                       onClick={async () => {
+                        if (!confirm(`Clean up duplicate attendance records for ${selectedMonth}?`)) return;
                         try {
                           const result = await base44.functions.invoke('cleanupDuplicateAttendance', { 
                             month: selectedMonth 
                           });
-                          await queryClient.refetchQueries(['attendance-records-salary']);
-                          await queryClient.refetchQueries(['salary-records']);
-                          toast.success(`Cleaned up ${result.data.deleted} duplicate records`);
+                          if (result.data.deleted > 0) {
+                            await queryClient.refetchQueries(['attendance-records-salary']);
+                            await recalculateMutation.mutate();
+                            toast.success(`Cleaned up ${result.data.deleted} duplicate records`);
+                          } else {
+                            toast.info('No duplicates found');
+                          }
                         } catch (error) {
                           toast.error('Cleanup failed: ' + error.message);
                         }
