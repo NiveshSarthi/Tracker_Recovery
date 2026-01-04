@@ -385,19 +385,22 @@ export default function SalaryPage() {
                            (policy.travelling_allowance || 0) + (policy.children_education_allowance || 0) + 
                            (policy.fixed_incentive || 0) + (policy.employer_incentive || 0);
     
-    // Employer contributions
-    const employerPF = policy.pf_applicable 
-      ? (policy.employer_pf_percentage > 0 
-          ? (policy.basic_salary || 0) * (policy.employer_pf_percentage / 100)
-          : (policy.employer_pf_fixed || 0))
-      : 0;
-    const employerESI = policy.esi_applicable 
-      ? (policy.employer_esi_percentage > 0
-          ? fullMonthGross * (policy.employer_esi_percentage / 100)
-          : (policy.employer_esi_fixed || 0))
-      : 0;
+    // Employer contributions for CTC calculation
+    const employerPF = (policy.employer_pf_percentage > 0) 
+      ? Math.round(fullMonthGross * (policy.employer_pf_percentage / 100))
+      : (policy.employer_pf_fixed || 0);
     
-    const monthlyCTC1 = fullMonthGross + employerPF + employerESI;
+    const employerESI = (policy.employer_esi_percentage > 0)
+      ? Math.round(fullMonthGross * (policy.employer_esi_percentage / 100))
+      : (policy.employer_esi_fixed || 0);
+    
+    const employerLWF = policy.labour_welfare_employer || 0;
+    
+    const exGratia = (policy.ex_gratia_percentage > 0)
+      ? Math.round((policy.basic_salary || 0) * (policy.ex_gratia_percentage / 100))
+      : (policy.ex_gratia_fixed || 0);
+    
+    const monthlyCTC1 = fullMonthGross + employerPF + employerESI + employerLWF + exGratia;
     const yearlyCTC1 = monthlyCTC1 * 12;
     
     // Adjustments from SalaryAdjustment entity
