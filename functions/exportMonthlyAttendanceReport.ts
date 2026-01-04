@@ -115,10 +115,10 @@ Deno.serve(async (req) => {
 
     // Key metrics grid
     const metrics = [
-      { label: 'Total Present', value: totalPresent, icon: '✓', color: [34, 197, 94], bg: [220, 252, 231] },
-      { label: 'Total Absent', value: totalAbsent, icon: '✗', color: [239, 68, 68], bg: [254, 226, 226] },
-      { label: 'Late Marks', value: totalLateMarks, icon: '⏰', color: [245, 158, 11], bg: [254, 243, 199] },
-      { label: 'Avg Attendance', value: `${avgAttendanceRate}%`, icon: '📊', color: [99, 102, 241], bg: [224, 231, 255] }
+      { label: 'Total Present', value: totalPresent, symbol: 'P', color: [34, 197, 94], bg: [220, 252, 231] },
+      { label: 'Total Absent', value: totalAbsent, symbol: 'A', color: [239, 68, 68], bg: [254, 226, 226] },
+      { label: 'Late Marks', value: totalLateMarks, symbol: 'L', color: [245, 158, 11], bg: [254, 243, 199] },
+      { label: 'Avg Attendance', value: `${avgAttendanceRate}%`, symbol: '%', color: [99, 102, 241], bg: [224, 231, 255] }
     ];
 
     metrics.forEach((m, i) => {
@@ -131,8 +131,13 @@ Deno.serve(async (req) => {
       doc.setLineWidth(0.5);
       doc.roundedRect(x, y, 42, 25, 3, 3, 'S');
       
-      doc.setFontSize(12);
-      doc.text(m.icon, x + 6, y + 12);
+      doc.setFillColor(...m.color);
+      doc.circle(x + 8, y + 10, 4, 'F');
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(10);
+      doc.setFont(undefined, 'bold');
+      doc.text(m.symbol, x + 8, y + 12, { align: 'center' });
+      
       doc.setFontSize(7);
       doc.setTextColor(...m.color);
       doc.setFont(undefined, 'bold');
@@ -149,7 +154,7 @@ Deno.serve(async (req) => {
     doc.setFontSize(11);
     doc.setFont(undefined, 'bold');
     doc.setTextColor(0, 0, 0);
-    doc.text('📉 Department-wise Absenteeism Rate', 20, y + 6);
+    doc.text('DEPARTMENT-WISE ABSENTEEISM RATE', 20, y + 6);
     y += 14;
 
     Object.entries(deptAbsenteeism).forEach(([deptName, rate]) => {
@@ -189,7 +194,7 @@ Deno.serve(async (req) => {
     doc.setFontSize(11);
     doc.setFont(undefined, 'bold');
     doc.setTextColor(0, 0, 0);
-    doc.text('🏆 Top Performers', 20, y + 6);
+    doc.text('TOP PERFORMERS', 20, y + 6);
     y += 14;
 
     doc.autoTable({
@@ -221,7 +226,7 @@ Deno.serve(async (req) => {
     doc.roundedRect(15, y, pageWidth - 30, 8, 2, 2, 'F');
     doc.setFontSize(11);
     doc.setFont(undefined, 'bold');
-    doc.text('⚠️ Needs Attention', 20, y + 6);
+    doc.text('NEEDS ATTENTION', 20, y + 6);
     y += 14;
 
     doc.autoTable({

@@ -129,12 +129,12 @@ Deno.serve(async (req) => {
 
     // KPI Cards
     const kpis = [
-      { label: 'Shift Utilization', value: `${shiftUtilization}%`, icon: '⚡', color: [59, 130, 246], bg: [219, 234, 254] },
-      { label: 'Absenteeism Cost', value: `₹${(absenteeismCost/1000).toFixed(0)}K`, icon: '💰', color: [239, 68, 68], bg: [254, 226, 226] },
-      { label: 'Late Comers', value: lateComersList.length, icon: '⏰', color: [245, 158, 11], bg: [254, 243, 199] },
-      { label: 'Overtime Workers', value: overtimeList.length, icon: '🔥', color: [168, 85, 247], bg: [243, 232, 255] },
-      { label: 'Low Attendance', value: lowAttendance, icon: '⚠️', color: [234, 88, 12], bg: [255, 237, 213] },
-      { label: 'Leave Requests', value: leaveRequests.length, icon: '🏖️', color: [14, 165, 233], bg: [224, 242, 254] }
+      { label: 'Shift Utilization', value: `${shiftUtilization}%`, symbol: 'S', color: [59, 130, 246], bg: [219, 234, 254] },
+      { label: 'Absenteeism Cost', value: `Rs ${(absenteeismCost/1000).toFixed(0)}K`, symbol: '$', color: [239, 68, 68], bg: [254, 226, 226] },
+      { label: 'Late Comers', value: lateComersList.length, symbol: '<', color: [245, 158, 11], bg: [254, 243, 199] },
+      { label: 'Overtime Workers', value: overtimeList.length, symbol: 'O', color: [168, 85, 247], bg: [243, 232, 255] },
+      { label: 'Low Attendance', value: lowAttendance, symbol: '!', color: [234, 88, 12], bg: [255, 237, 213] },
+      { label: 'Leave Requests', value: leaveRequests.length, symbol: 'L', color: [14, 165, 233], bg: [224, 242, 254] }
     ];
 
     kpis.forEach((kpi, i) => {
@@ -151,8 +151,13 @@ Deno.serve(async (req) => {
       doc.setLineWidth(0.5);
       doc.roundedRect(x, cy, 58, 27, 3, 3, 'S');
       
-      doc.setFontSize(14);
-      doc.text(kpi.icon, x + 6, cy + 13);
+      doc.setFillColor(...kpi.color);
+      doc.circle(x + 8, cy + 11, 4, 'F');
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(10);
+      doc.setFont(undefined, 'bold');
+      doc.text(kpi.symbol, x + 8, cy + 13, { align: 'center' });
+      
       doc.setFontSize(7);
       doc.setTextColor(...kpi.color);
       doc.setFont(undefined, 'bold');
@@ -169,7 +174,7 @@ Deno.serve(async (req) => {
     doc.setFontSize(11);
     doc.setFont(undefined, 'bold');
     doc.setTextColor(0, 0, 0);
-    doc.text('📊 Department Productivity Index', 20, y + 6);
+    doc.text('DEPARTMENT PRODUCTIVITY INDEX', 20, y + 6);
     y += 14;
 
     Object.entries(deptProductivity).forEach(([deptName, stats]) => {
@@ -211,7 +216,7 @@ Deno.serve(async (req) => {
       doc.setFontSize(11);
       doc.setFont(undefined, 'bold');
       doc.setTextColor(0, 0, 0);
-      doc.text('⏰ Frequent Late Comers', 20, y + 6);
+      doc.text('FREQUENT LATE COMERS', 20, y + 6);
       y += 14;
 
       doc.autoTable({
@@ -244,7 +249,7 @@ Deno.serve(async (req) => {
       doc.roundedRect(15, y, pageWidth - 30, 8, 2, 2, 'F');
       doc.setFontSize(11);
       doc.setFont(undefined, 'bold');
-      doc.text('🔥 High Overtime Employees', 20, y + 6);
+      doc.text('HIGH OVERTIME EMPLOYEES', 20, y + 6);
       y += 14;
 
       doc.autoTable({
@@ -272,7 +277,7 @@ Deno.serve(async (req) => {
       doc.roundedRect(15, y, pageWidth - 30, 8, 2, 2, 'F');
       doc.setFontSize(11);
       doc.setFont(undefined, 'bold');
-      doc.text('🏖️ Leave Pattern Analysis', 20, y + 6);
+      doc.text('LEAVE PATTERN ANALYSIS', 20, y + 6);
       y += 14;
 
       doc.autoTable({

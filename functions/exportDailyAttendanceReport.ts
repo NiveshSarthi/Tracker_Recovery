@@ -113,16 +113,16 @@ Deno.serve(async (req) => {
     let y = 75;
     // Grid of metric cards
     const cards = [
-      { label: 'Total Employees', value: total, icon: '👥', color: [99, 102, 241], bg: [224, 231, 255] },
-      { label: 'Present', value: present, icon: '✓', color: [34, 197, 94], bg: [220, 252, 231] },
-      { label: 'Absent', value: absent, icon: '✗', color: [239, 68, 68], bg: [254, 226, 226] },
-      { label: 'On Leave', value: onLeave, icon: '🏖', color: [168, 85, 247], bg: [243, 232, 255] },
-      { label: 'Late Arrivals', value: late, icon: '⏰', color: [245, 158, 11], bg: [254, 243, 199] },
-      { label: 'Early Checkout', value: earlyCheckout, icon: '🚪', color: [236, 72, 153], bg: [252, 231, 243] },
-      { label: 'Work From Home', value: wfh, icon: '🏠', color: [14, 165, 233], bg: [224, 242, 254] },
-      { label: 'Half Day', value: halfDay, icon: '🕐', color: [132, 204, 22], bg: [236, 252, 203] },
-      { label: 'Overtime', value: overtime, icon: '⚡', color: [168, 85, 247], bg: [243, 232, 255] },
-      { label: 'Missing Punches', value: missingPunches, icon: '⚠', color: [234, 88, 12], bg: [255, 237, 213] }
+      { label: 'Total Employees', value: total, symbol: 'T', color: [99, 102, 241], bg: [224, 231, 255] },
+      { label: 'Present', value: present, symbol: 'P', color: [34, 197, 94], bg: [220, 252, 231] },
+      { label: 'Absent', value: absent, symbol: 'A', color: [239, 68, 68], bg: [254, 226, 226] },
+      { label: 'On Leave', value: onLeave, symbol: 'L', color: [168, 85, 247], bg: [243, 232, 255] },
+      { label: 'Late Arrivals', value: late, symbol: '<', color: [245, 158, 11], bg: [254, 243, 199] },
+      { label: 'Early Checkout', value: earlyCheckout, symbol: '>', color: [236, 72, 153], bg: [252, 231, 243] },
+      { label: 'Work From Home', value: wfh, symbol: 'H', color: [14, 165, 233], bg: [224, 242, 254] },
+      { label: 'Half Day', value: halfDay, symbol: 'H', color: [132, 204, 22], bg: [236, 252, 203] },
+      { label: 'Overtime', value: overtime, symbol: 'O', color: [168, 85, 247], bg: [243, 232, 255] },
+      { label: 'Missing Punches', value: missingPunches, symbol: '!', color: [234, 88, 12], bg: [255, 237, 213] }
     ];
 
     const cardWidth = 37;
@@ -148,9 +148,13 @@ Deno.serve(async (req) => {
       doc.setLineWidth(0.5);
       doc.roundedRect(x, cy, cardWidth, cardHeight, 3, 3, 'S');
       
-      // Icon
-      doc.setFontSize(14);
-      doc.text(card.icon, x + 6, cy + 12);
+      // Symbol circle
+      doc.setFillColor(...card.color);
+      doc.circle(x + 8, cy + 10, 4, 'F');
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(10);
+      doc.setFont(undefined, 'bold');
+      doc.text(card.symbol, x + 8, cy + 12, { align: 'center' });
       
       // Label
       doc.setFontSize(7);
@@ -171,7 +175,7 @@ Deno.serve(async (req) => {
     doc.setFontSize(11);
     doc.setFont(undefined, 'bold');
     doc.setTextColor(0, 0, 0);
-    doc.text('📊 Department-wise Attendance', 20, y + 6);
+    doc.text('DEPARTMENT-WISE ATTENDANCE', 20, y + 6);
     y += 14;
 
     Object.entries(deptStats).forEach(([deptName, stats]) => {
@@ -216,7 +220,7 @@ Deno.serve(async (req) => {
       doc.setFontSize(11);
       doc.setFont(undefined, 'bold');
       doc.setTextColor(0, 0, 0);
-      doc.text('⏰ Late Arrivals (Top 10)', 20, y + 6);
+      doc.text('LATE ARRIVALS (TOP 10)', 20, y + 6);
       y += 14;
 
       doc.autoTable({
@@ -245,7 +249,7 @@ Deno.serve(async (req) => {
       doc.roundedRect(15, y, pageWidth - 30, 8, 2, 2, 'F');
       doc.setFontSize(11);
       doc.setFont(undefined, 'bold');
-      doc.text('🚪 Early Checkouts', 20, y + 6);
+      doc.text('EARLY CHECKOUTS', 20, y + 6);
       y += 14;
 
       doc.autoTable({
