@@ -312,7 +312,8 @@ export default function SalaryPage() {
       const headers = [
         'Employee Name', 'Email', 'Month', 'Total Days', 'Present', 'Absent (Unpaid)', 
         'Week Off', 'Paid Leave', 'Half Days', 'Not Marked',
-        'Base Salary', 'Adjustments', 'Gross', 'Deductions', 'Net Salary', 'Status'
+        'Base Salary', 'Adjustments', 'Gross', 'Deductions', 'Net Salary', 
+        'CTC Monthly (Policy)', 'CTC Yearly (Policy)', 'CTC Monthly (With Adj)', 'CTC Yearly (With Adj)', 'Status'
       ];
 
       const rows = filteredSalaries.map(s => {
@@ -322,7 +323,8 @@ export default function SalaryPage() {
           calc.totalDays, calc.effectivePresent, calc.unpaidAbsent,
           calc.weekoff, calc.paidLeave, calc.halfDay, calc.notMarked,
           calc.baseSalary, calc.adjustments, calc.gross,
-          calc.totalDeductions, calc.net, s.status
+          calc.totalDeductions, calc.net,
+          calc.monthlyCTC1, calc.yearlyCTC1, calc.monthlyCTC2, calc.yearlyCTC2, s.status
         ];
       });
 
