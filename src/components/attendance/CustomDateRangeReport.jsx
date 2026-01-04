@@ -361,7 +361,7 @@ export default function CustomDateRangeReport({
               <p className="text-4xl font-black text-orange-900">{metrics.complianceIssues.lateExcessive}</p>
             </div>
             <div className="p-4 bg-yellow-50 rounded-xl border-2 border-yellow-200">
-              <p className="text-sm font-bold text-yellow-700 uppercase mb-2">Low Attendance (<75%)</p>
+              <p className="text-sm font-bold text-yellow-700 uppercase mb-2">Low Attendance (&lt;75%)</p>
               <p className="text-4xl font-black text-yellow-900">{metrics.complianceIssues.lowAttendance}</p>
             </div>
           </div>
