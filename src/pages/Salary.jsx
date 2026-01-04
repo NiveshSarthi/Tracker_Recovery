@@ -421,7 +421,8 @@ export default function SalaryPage() {
       weekoff, holiday, late, paidDays, notMarked,
       baseSalary, earnedBasic, earnedHra, earnedTa, earnedCea, earnedFi, empIncentive,
       adjustments, gross, empPF, empESI, lwf, latePenalty, absentDeduction,
-      totalDeductions, net, attendancePercentage, policy, hasPolicy: true
+      totalDeductions, net, attendancePercentage, policy, hasPolicy: true,
+      employeeAdjustments
     };
   }, [allPolicies, salaries, attendanceRecords, selectedMonth, allAdjustments]);
 
@@ -1005,6 +1006,12 @@ export default function SalaryPage() {
                                         <span className="font-black text-red-600">-₹{Math.round(calc.empESI).toLocaleString()}</span>
                                       </div>
                                     )}
+                                    {calc.lwf > 0 && (
+                                      <div className="flex justify-between bg-white p-3 rounded-xl border-2 border-red-100">
+                                        <span className="text-slate-700 font-semibold">LWF</span>
+                                        <span className="font-black text-red-600">-₹{Math.round(calc.lwf).toLocaleString()}</span>
+                                      </div>
+                                    )}
                                     {calc.latePenalty > 0 && (
                                       <div className="flex justify-between bg-white p-3 rounded-xl border-2 border-red-100">
                                         <span className="text-slate-700 font-semibold">Late Penalty</span>
@@ -1017,6 +1024,24 @@ export default function SalaryPage() {
                                         <span className="font-black text-red-600">-₹{calc.absentDeduction.toLocaleString()}</span>
                                       </div>
                                     )}
+                                    {salary?.advance_recovery > 0 && (
+                                      <div className="flex justify-between bg-white p-3 rounded-xl border-2 border-red-100">
+                                        <span className="text-slate-700 font-semibold">Advance Recovery</span>
+                                        <span className="font-black text-red-600">-₹{salary.advance_recovery.toLocaleString()}</span>
+                                      </div>
+                                    )}
+                                    {salary?.other_deductions > 0 && (
+                                      <div className="flex justify-between bg-white p-3 rounded-xl border-2 border-red-100">
+                                        <span className="text-slate-700 font-semibold">Other Deductions</span>
+                                        <span className="font-black text-red-600">-₹{salary.other_deductions.toLocaleString()}</span>
+                                      </div>
+                                    )}
+                                    {employeeAdjustments.filter(adj => !['bonus', 'incentive', 'reimbursement', 'allowance'].includes(adj.adjustment_type)).map(adj => (
+                                      <div key={adj.id} className="flex justify-between bg-white p-3 rounded-xl border-2 border-red-100">
+                                        <span className="text-slate-700 font-semibold">{adj.adjustment_type === 'advance_deduction' ? 'Advance' : adj.adjustment_type === 'penalty' ? 'Penalty' : 'Deduction'}</span>
+                                        <span className="font-black text-red-600">-₹{Math.abs(adj.amount || 0).toLocaleString()}</span>
+                                      </div>
+                                    ))}
                                   </div>
                                 </div>
                               </div>
