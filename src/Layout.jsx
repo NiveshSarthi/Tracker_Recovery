@@ -6,6 +6,7 @@ import Header from '@/components/layout/Header';
 import { PermissionsProvider } from '@/components/rbac/PermissionsContext';
 import AuthGuard from '@/components/auth/AuthGuard';
 import KeyboardShortcuts from '@/components/common/KeyboardShortcuts';
+import { FontSizeProvider } from '@/components/common/FontSizeControl';
 
 export default function Layout({ children, currentPageName }) {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -55,10 +56,11 @@ export default function Layout({ children, currentPageName }) {
 
   return (
     <AuthGuard>
-      <PermissionsProvider>
-        <KeyboardShortcuts>
-          <div className="h-screen bg-slate-50 flex dark:bg-slate-900 overflow-hidden relative">
-            <Sidebar 
+      <FontSizeProvider>
+        <PermissionsProvider>
+          <KeyboardShortcuts>
+            <div className="h-screen bg-slate-50 flex dark:bg-slate-900 overflow-hidden relative">
+              <Sidebar 
               projects={projects} 
               currentPage={currentPageName} 
               user={user}
@@ -82,6 +84,7 @@ export default function Layout({ children, currentPageName }) {
           </div>
         </KeyboardShortcuts>
       </PermissionsProvider>
-    </AuthGuard>
-  );
+    </FontSizeProvider>
+  </AuthGuard>
+);
 }
