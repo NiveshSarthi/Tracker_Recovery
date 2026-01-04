@@ -392,10 +392,6 @@ export default function SalaryPage() {
     const monthlyCTC1 = fullMonthGross + employerPF + employerESI;
     const yearlyCTC1 = monthlyCTC1 * 12;
     
-    // CTC 2: Including adjustments
-    const monthlyCTC2 = monthlyCTC1 + adjustments;
-    const yearlyCTC2 = monthlyCTC2 * 12;
-    
     // Adjustments from SalaryAdjustment entity
     const employeeAdjustments = allAdjustments.filter(adj => 
       adj.employee_email === employeeEmail && adj.status === 'approved'
