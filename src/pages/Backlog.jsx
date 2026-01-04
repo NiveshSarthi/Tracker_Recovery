@@ -160,8 +160,11 @@ export default function Backlog() {
     if (searchQuery && !task.title.toLowerCase().includes(searchQuery.toLowerCase())) {
       return false;
     }
-    if (filterTag !== 'all' && !(task.tags || []).includes(filterTag)) {
-      return false;
+    if (filterTag !== 'all') {
+      const taskTags = task.tags || [];
+      if (!taskTags.includes(filterTag)) {
+        return false;
+      }
     }
     if (selectedProject !== 'all' && task.project_id !== selectedProject) {
       return false;
