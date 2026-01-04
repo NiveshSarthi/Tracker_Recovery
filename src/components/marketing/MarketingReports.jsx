@@ -798,7 +798,8 @@ export default function MarketingReports({ tasks = [], users = [], departments =
         const categoryLabel = category.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase());
         doc.text(categoryLabel, 18, y + 7);
         doc.setFontSize(7);
-        doc.text(`(${categoryTasks.length} items)`, tableWidth - 30, y + 7);
+        const completedCount = categoryTasks.filter(t => t.status === 'closed' || t.status === 'published').length;
+        doc.text(`(${completedCount}/${categoryTasks.length} items)`, tableWidth - 30, y + 7);
         y += 16;
         
         // Repeat table header after category heading
@@ -1072,7 +1073,6 @@ export default function MarketingReports({ tasks = [], users = [], departments =
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All Video Types</SelectItem>
-                    <SelectItem value="samarpan_video">Samarpan Video</SelectItem>
                     <SelectItem value="egc_videos">EGC Videos</SelectItem>
                     <SelectItem value="campaign_video">Campaign Video</SelectItem>
                     <SelectItem value="awareness_video">Awareness Video</SelectItem>
