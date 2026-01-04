@@ -1050,8 +1050,8 @@ export default function SalaryPage() {
                               const unpaidAbsentCount = Math.max(0, absentCount - 1); // Rest are unpaid
                               const effectivePresentCount = presentCount + paidAbsentCount;
                               
-                              // Calculate unrecorded days
-                              const recordedDays = presentCount + absentCount + weekoffCount + (salary.unpaid_leave_days || 0) + leaveCount + halfDayCount;
+                              // Calculate unrecorded days - simply count total attendance records
+                              const recordedDays = empAttendance.length;
                               const unrecordedDays = totalDaysInMonth - recordedDays;
                               
                               return (
