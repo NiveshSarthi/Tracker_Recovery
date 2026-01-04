@@ -46,7 +46,9 @@ export default function MonthlyAttendanceReport({
       ).length;
       const absent = userRecords.filter(r => r.status === 'absent').length;
       const halfDay = userRecords.filter(r => r.status === 'half_day').length;
-      const userLeaves = approvedLeaves.filter(l => l.employee_email === user.email);
+      const userLeaves = approvedLeaves.filter(l => 
+        (l.employee_email === user.email || l.user_email === user.email)
+      );
       
       // Categorize leaves as paid/unpaid
       const paidLeave = userLeaves.filter(l => {
