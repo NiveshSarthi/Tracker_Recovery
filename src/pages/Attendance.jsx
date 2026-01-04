@@ -48,6 +48,8 @@ import BulkUploadDialog from '@/components/attendance/BulkUploadDialog';
 import DailyAttendanceReport from '@/components/attendance/DailyAttendanceReport';
 import MonthlyAttendanceReport from '@/components/attendance/MonthlyAttendanceReport';
 import CustomDateRangeReport from '@/components/attendance/CustomDateRangeReport';
+import BulkMarkWeekoffDialog from '@/components/attendance/BulkMarkWeekoffDialog';
+import ClearMonthDataDialog from '@/components/attendance/ClearMonthDataDialog';
 
 const statusConfig = {
   present: { label: 'Present', color: 'bg-green-100 text-green-700 border-green-200' },
@@ -72,6 +74,8 @@ export default function AttendancePage() {
   const [bulkUploadOpen, setBulkUploadOpen] = useState(false);
   const [selectedMemberFilter, setSelectedMemberFilter] = useState('all');
   const [reportType, setReportType] = useState('daily');
+  const [weekoffDialogOpen, setWeekoffDialogOpen] = useState(false);
+  const [clearDataDialogOpen, setClearDataDialogOpen] = useState(false);
   const [customStartDate, setCustomStartDate] = useState(format(startOfMonth(new Date()), 'yyyy-MM-dd'));
   const [customEndDate, setCustomEndDate] = useState(format(new Date(), 'yyyy-MM-dd'));
   const queryClient = useQueryClient();
@@ -698,6 +702,14 @@ export default function AttendancePage() {
                     <Upload className="w-4 h-4 mr-2" />
                     Bulk Upload
                   </Button>
+                  <Button variant="outline" onClick={() => setWeekoffDialogOpen(true)} className="bg-orange-500/20 backdrop-blur-lg border-orange-300/50 text-white hover:bg-orange-500/30">
+                    <CalendarIcon className="w-4 h-4 mr-2" />
+                    Mark Weekoffs
+                  </Button>
+                  <Button variant="outline" onClick={() => setClearDataDialogOpen(true)} className="bg-red-500/20 backdrop-blur-lg border-red-300/50 text-white hover:bg-red-500/30">
+                    <AlertCircle className="w-4 h-4 mr-2" />
+                    Clear Data
+                  </Button>
                   <Button variant="outline" onClick={handleExportCSV} className="bg-white/20 backdrop-blur-lg border-white/30 text-white hover:bg-white/30">
                     <Download className="w-4 h-4 mr-2" />
                     CSV
@@ -1077,6 +1089,22 @@ export default function AttendancePage() {
         onClose={() => setBulkUploadOpen(false)}
         selectedMonth={format(selectedMonth, 'yyyy-MM')}
       />
-    </div>
-  );
-}
+
+      {/* Bulk Mark Weekoff Dialog */}
+      <BulkMarkWeekoffDialog
+        isOpen={weekoffDialogOpen}
+        onClose={() => setWeekoffDialogOpen(false)}
+        allUsers={allUsers}
+        selectedMonth={selectedMonth}
+      />
+
+      {/* Clear Month Data Dialog */}
+      <ClearMonthDataDialog
+        isOpen={clearDataDialogOpen}
+        onClose={() => setClearDataDialogOpen(false)}
+        allUsers={allUsers}
+        selectedMonth={selectedMonth}
+      />
+      </div>
+      );
+      }

@@ -18,6 +18,7 @@ const statusOptions = [
   { value: 'work_from_home', label: 'Work From Home' },
   { value: 'sick_leave', label: 'Sick Leave' },
   { value: 'casual_leave', label: 'Casual Leave' },
+  { value: 'weekoff', label: 'Week Off' },
   { value: 'holiday', label: 'Holiday' }
 ];
 
