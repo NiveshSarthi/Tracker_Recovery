@@ -407,6 +407,10 @@ export default function SalaryPage() {
     
     const gross = baseSalary + adjustments;
     
+    // CTC 2: Including adjustments
+    const monthlyCTC2 = monthlyCTC1 + adjustments;
+    const yearlyCTC2 = monthlyCTC2 * 12;
+    
     // Statutory deductions
     const empPF = policy.employee_pf_percentage > 0
       ? Math.round(earnedBasic * policy.employee_pf_percentage / 100)
