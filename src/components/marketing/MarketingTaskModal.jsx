@@ -228,12 +228,14 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
 
   useEffect(() => {
     if (task) {
+      // Handle both flattened and nested data structures
+      const taskData = task.data || task;
       setFormData({
-        ...task,
-        platforms: task.platforms || [],
-        tags: task.tags || [],
-        files: task.files || { video: '', thumbnail: '', script: '', license: '' },
-        metrics: task.metrics || { views: 0, likes: 0, ctr: 0 }
+        ...taskData,
+        platforms: taskData.platforms || [],
+        tags: taskData.tags || [],
+        files: taskData.files || { video: '', thumbnail: '', script: '', license: '' },
+        metrics: taskData.metrics || { views: 0, likes: 0, ctr: 0 }
       });
     } else if (isOpen && !task) {
       // Reset form for new task creation
