@@ -4,12 +4,13 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { 
   TrendingUp, AlertTriangle, Award, DollarSign, 
-  Target, Activity, Users, Clock, Zap, Download
+  Target, Activity, Users, Clock, Zap, Download,
+  TrendingDown, Calendar, Info
 } from 'lucide-react';
 import { format, eachDayOfInterval, differenceInDays } from 'date-fns';
 import { 
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, 
-  ResponsiveContainer, BarChart, Bar 
+  ResponsiveContainer, BarChart, Bar, PieChart, Pie, Cell 
 } from 'recharts';
 import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
@@ -136,11 +137,63 @@ export default function CustomDateRangeReport({
     });
 
     // Absenteeism pattern (by day of week)
-    const absenteeismPattern = {};
+    const absenteeismPattern = {
+      Monday: 0, Tuesday: 0, Wednesday: 0, Thursday: 0, Friday: 0, Saturday: 0, Sunday: 0
+    };
     records.filter(r => r.status === 'absent').forEach(r => {
       const day = format(new Date(r.date), 'EEEE');
       absenteeismPattern[day] = (absenteeismPattern[day] || 0) + 1;
     });
+
+    // Top performers
+    const topPerformers = Object.entries(userPerformance)
+      .sort((a, b) => b[1].attendanceRate - a[1].attendanceRate)
+      .slice(0, 10);
+
+    // Bottom performers
+    const bottomPerformers = Object.entries(userPerformance)
+      .sort((a, b) => a[1].attendanceRate - b[1].attendanceRate)
+      .filter(([_, stats]) => stats.attendanceRate < 90)
+      .slice(0, 10);
+
+    // Attendance heatmap data (by user and week)
+    const heatmapData = allUsers.map(user => {
+      const weeklyData = [];
+      let currentWeekStart = startDate;
+      while (currentWeekStart <= endDate) {
+        const weekEnd = new Date(currentWeekStart);
+        weekEnd.setDate(weekEnd.getDate() + 6);
+        const weekRecords = records.filter(r => {
+          const rDate = new Date(r.date);
+          return r.user_email === user.email && 
+                 rDate >= currentWeekStart && 
+                 rDate <= weekEnd;
+        });
+        const weeklyRate = weekRecords.length > 0
+          ? (weekRecords.filter(r => ['present', 'checked_out', 'work_from_home'].includes(r.status)).length / 7) * 100
+          : 0;
+        weeklyData.push(weeklyRate);
+        currentWeekStart = new Date(weekEnd);
+        currentWeekStart.setDate(currentWeekStart.getDate() + 1);
+      }
+      return {
+        name: user.full_name || user.email,
+        weeks: weeklyData
+      };
+    });
+
+    // Leave breakdown by type
+    const leaveBreakdown = [
+      { name: 'Sick Leave', value: leaveTypes.sick, color: '#F59E0B' },
+      { name: 'Casual Leave', value: leaveTypes.casual, color: '#6366F1' },
+      { name: 'Paid Leave', value: leaveTypes.paid, color: '#8B5CF6' }
+    ];
+
+    // Absenteeism chart data
+    const absenteeismChartData = Object.entries(absenteeismPattern).map(([day, count]) => ({
+      day: day.substring(0, 3),
+      count
+    }));
 
     return {
       totalDays,
@@ -153,7 +206,12 @@ export default function CustomDateRangeReport({
       absenteeismCost,
       complianceIssues,
       deptProductivity,
-      absenteeismPattern
+      absenteeismPattern,
+      topPerformers,
+      bottomPerformers,
+      heatmapData,
+      leaveBreakdown,
+      absenteeismChartData
     };
   }, [records, allUsers, startDate, endDate, departments]);
 
@@ -407,24 +465,217 @@ export default function CustomDateRangeReport({
         </CardContent>
       </Card>
 
-      {/* Leave Pattern Analysis */}
+      {/* Leave Pattern Analysis with Pie Chart */}
       <Card className="border-2">
         <CardHeader className="bg-gradient-to-r from-purple-50 to-pink-50 border-b-2">
           <CardTitle>Leave Pattern Analysis</CardTitle>
         </CardHeader>
         <CardContent className="p-6">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="p-4 bg-purple-50 rounded-xl border-2 border-purple-200">
-              <p className="text-sm font-bold text-purple-700 uppercase mb-2">Sick Leave</p>
-              <p className="text-4xl font-black text-purple-900">{metrics.leaveTypes.sick}</p>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="space-y-4">
+              <div className="p-4 bg-purple-50 rounded-xl border-2 border-purple-200">
+                <p className="text-sm font-bold text-purple-700 uppercase mb-2">Sick Leave</p>
+                <p className="text-4xl font-black text-purple-900">{metrics.leaveTypes.sick}</p>
+              </div>
+              <div className="p-4 bg-blue-50 rounded-xl border-2 border-blue-200">
+                <p className="text-sm font-bold text-blue-700 uppercase mb-2">Casual Leave</p>
+                <p className="text-4xl font-black text-blue-900">{metrics.leaveTypes.casual}</p>
+              </div>
+              <div className="p-4 bg-indigo-50 rounded-xl border-2 border-indigo-200">
+                <p className="text-sm font-bold text-indigo-700 uppercase mb-2">Paid Leave</p>
+                <p className="text-4xl font-black text-indigo-900">{metrics.leaveTypes.paid}</p>
+              </div>
             </div>
-            <div className="p-4 bg-blue-50 rounded-xl border-2 border-blue-200">
-              <p className="text-sm font-bold text-blue-700 uppercase mb-2">Casual Leave</p>
-              <p className="text-4xl font-black text-blue-900">{metrics.leaveTypes.casual}</p>
+            <div>
+              <ResponsiveContainer width="100%" height={250}>
+                <PieChart>
+                  <Pie
+                    data={metrics.leaveBreakdown.filter(l => l.value > 0)}
+                    cx="50%"
+                    cy="50%"
+                    labelLine={false}
+                    label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(0)}%`}
+                    outerRadius={80}
+                    fill="#8884d8"
+                    dataKey="value"
+                  >
+                    {metrics.leaveBreakdown.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={entry.color} />
+                    ))}
+                  </Pie>
+                  <Tooltip />
+                </PieChart>
+              </ResponsiveContainer>
             </div>
-            <div className="p-4 bg-indigo-50 rounded-xl border-2 border-indigo-200">
-              <p className="text-sm font-bold text-indigo-700 uppercase mb-2">Paid Leave</p>
-              <p className="text-4xl font-black text-indigo-900">{metrics.leaveTypes.paid}</p>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Absenteeism Pattern by Day of Week */}
+      <Card className="border-2">
+        <CardHeader className="bg-gradient-to-r from-amber-50 to-orange-50 border-b-2">
+          <CardTitle className="flex items-center gap-2">
+            <Calendar className="w-5 h-5 text-amber-600" />
+            Absenteeism Pattern by Day of Week
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="p-6">
+          <ResponsiveContainer width="100%" height={300}>
+            <BarChart data={metrics.absenteeismChartData}>
+              <CartesianGrid strokeDasharray="3 3" />
+              <XAxis dataKey="day" />
+              <YAxis />
+              <Tooltip />
+              <Legend />
+              <Bar dataKey="count" fill="#F59E0B" name="Absent Count" />
+            </BarChart>
+          </ResponsiveContainer>
+          <div className="mt-4 p-4 bg-amber-50 rounded-xl border border-amber-200">
+            <p className="text-sm text-amber-900">
+              <Info className="w-4 h-4 inline mr-2" />
+              <strong>Insights:</strong> {
+                metrics.absenteeismChartData.length > 0 
+                  ? `Highest absenteeism on ${metrics.absenteeismChartData.reduce((max, day) => day.count > max.count ? day : max).day}`
+                  : 'No absenteeism data'
+              }
+            </p>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Top & Bottom Performers */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Top Performers */}
+        <Card className="border-2">
+          <CardHeader className="bg-gradient-to-r from-green-50 to-emerald-50 border-b-2">
+            <CardTitle className="flex items-center gap-2">
+              <Award className="w-5 h-5 text-green-600" />
+              Top Performers (Best Attendance)
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="p-6">
+            <div className="space-y-3">
+              {metrics.topPerformers.length > 0 ? (
+                metrics.topPerformers.map(([email, stats], index) => (
+                  <div key={email} className="flex items-center justify-between p-3 bg-green-50/50 rounded-lg border border-green-100">
+                    <div className="flex items-center gap-3">
+                      <div className="w-8 h-8 rounded-full bg-gradient-to-br from-green-500 to-emerald-600 text-white flex items-center justify-center font-bold text-sm">
+                        {index + 1}
+                      </div>
+                      <div>
+                        <p className="font-semibold text-slate-900">{stats.name}</p>
+                        <p className="text-xs text-slate-600">{stats.department} | {stats.present} days present</p>
+                      </div>
+                    </div>
+                    <Badge className="bg-green-600 text-white font-bold">
+                      {stats.attendanceRate}%
+                    </Badge>
+                  </div>
+                ))
+              ) : (
+                <p className="text-center text-slate-500 py-4">No data available</p>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Bottom Performers */}
+        {metrics.bottomPerformers.length > 0 && (
+          <Card className="border-2">
+            <CardHeader className="bg-gradient-to-r from-red-50 to-rose-50 border-b-2">
+              <CardTitle className="flex items-center gap-2">
+                <TrendingDown className="w-5 h-5 text-red-600" />
+                Need Attention (Low Attendance)
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="p-6">
+              <div className="space-y-3">
+                {metrics.bottomPerformers.map(([email, stats], index) => (
+                  <div key={email} className="flex items-center justify-between p-3 bg-red-50/50 rounded-lg border border-red-100">
+                    <div className="flex items-center gap-3">
+                      <div className="w-8 h-8 rounded-full bg-red-500 text-white flex items-center justify-center font-bold text-sm">
+                        {index + 1}
+                      </div>
+                      <div>
+                        <p className="font-semibold text-slate-900">{stats.name}</p>
+                        <p className="text-xs text-slate-600">
+                          {stats.department} | {stats.absent} absent | {stats.late} late
+                        </p>
+                      </div>
+                    </div>
+                    <Badge className="bg-red-600 text-white font-bold">
+                      {stats.attendanceRate}%
+                    </Badge>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        )}
+      </div>
+
+      {/* Attendance Heatmap */}
+      <Card className="border-2">
+        <CardHeader className="bg-gradient-to-r from-indigo-50 to-blue-50 border-b-2">
+          <CardTitle className="flex items-center gap-2">
+            <Activity className="w-5 h-5 text-indigo-600" />
+            Attendance Density Heatmap
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="p-6">
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead>
+                <tr>
+                  <th className="text-left p-2 text-xs font-bold text-slate-700">Employee</th>
+                  {metrics.heatmapData.length > 0 && metrics.heatmapData[0].weeks.map((_, idx) => (
+                    <th key={idx} className="text-center p-2 text-xs font-bold text-slate-700">W{idx + 1}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {metrics.heatmapData.slice(0, 15).map((user, userIdx) => (
+                  <tr key={userIdx} className={userIdx % 2 === 0 ? 'bg-slate-50' : ''}>
+                    <td className="p-2 text-xs font-semibold text-slate-900 truncate max-w-[120px]">
+                      {user.name}
+                    </td>
+                    {user.weeks.map((rate, weekIdx) => (
+                      <td key={weekIdx} className="p-1 text-center">
+                        <div
+                          className="w-8 h-8 rounded-md mx-auto flex items-center justify-center text-xs font-bold"
+                          style={{
+                            backgroundColor: rate >= 90 ? '#10B981' :
+                                           rate >= 75 ? '#F59E0B' :
+                                           rate >= 50 ? '#EF4444' : '#94A3B8',
+                            color: 'white'
+                          }}
+                          title={`${rate.toFixed(0)}%`}
+                        >
+                          {rate > 0 ? rate.toFixed(0) : '-'}
+                        </div>
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="mt-4 flex items-center justify-center gap-4 text-xs">
+            <div className="flex items-center gap-2">
+              <div className="w-4 h-4 rounded bg-green-500"></div>
+              <span>90-100%</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="w-4 h-4 rounded bg-amber-500"></div>
+              <span>75-89%</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="w-4 h-4 rounded bg-red-500"></div>
+              <span>50-74%</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="w-4 h-4 rounded bg-slate-400"></div>
+              <span>&lt;50%</span>
             </div>
           </div>
         </CardContent>
