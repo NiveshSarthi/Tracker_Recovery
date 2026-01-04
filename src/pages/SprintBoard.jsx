@@ -208,10 +208,17 @@ export default function SprintBoard() {
     const tasksToMove = sprintTasks.filter(t => t.status !== 'done');
     const targetSprint = allSprints.find(s => s.id === targetSprintId);
     
+    // Get all subtasks for the tasks being moved
+    const allTasks = await base44.entities.Task.list();
+    const taskIds = new Set(tasksToMove.map(t => t.id));
+    const subtasksToMove = allTasks.filter(
+      t => t.parent_task_id && taskIds.has(t.parent_task_id) && t.status !== 'done'
+    );
+    
+    // Move parent tasks
     for (const task of tasksToMove) {
       const oldSprint = allSprints.find(s => s.id === task.sprint_id);
       
-      // Log sprint change
       await base44.entities.SprintChangeLog.create({
         task_id: task.id,
         task_title: task.title,
@@ -221,10 +228,29 @@ export default function SprintBoard() {
         new_sprint_name: targetSprint?.name || 'Unknown Sprint',
         changed_by: user?.email,
         project_id: task.project_id,
-        is_subtask: task.parent_task_id ? true : false
+        is_subtask: false
       });
       
       await base44.entities.Task.update(task.id, { sprint_id: targetSprintId });
+    }
+    
+    // Move subtasks
+    for (const subtask of subtasksToMove) {
+      const oldSprint = allSprints.find(s => s.id === subtask.sprint_id);
+      
+      await base44.entities.SprintChangeLog.create({
+        task_id: subtask.id,
+        task_title: subtask.title,
+        old_sprint_id: subtask.sprint_id || null,
+        new_sprint_id: targetSprintId,
+        old_sprint_name: oldSprint?.name || 'No Sprint',
+        new_sprint_name: targetSprint?.name || 'Unknown Sprint',
+        changed_by: user?.email,
+        project_id: subtask.project_id,
+        is_subtask: true
+      });
+      
+      await base44.entities.Task.update(subtask.id, { sprint_id: targetSprintId });
     }
     
     queryClient.invalidateQueries({ queryKey: ['sprint-tasks', sprintId] });
@@ -679,7 +705,7 @@ export default function SprintBoard() {
             <AlertDialogDescription>
               <div className="space-y-4">
                 <p>
-                  Move all incomplete tasks ({sprintTasks.filter(t => t.status !== 'done').length} tasks) from this sprint to another sprint.
+                  Move all incomplete tasks and their subtasks ({sprintTasks.filter(t => t.status !== 'done').length} tasks, excluding completed) from this sprint to another sprint.
                 </p>
                 <div className="space-y-2">
                   <Label className="text-sm font-medium text-slate-900">Target Sprint</Label>
