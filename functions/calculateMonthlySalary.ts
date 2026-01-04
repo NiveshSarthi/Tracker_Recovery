@@ -24,14 +24,21 @@ Deno.serve(async (req) => {
     // Get actual calendar days in month (28/29/30/31)
     const totalCalendarDays = lastDay;
 
-    // Fetch WorkDay records
-    const workDayFilter = {
+    // Fetch Attendance records directly (no more WorkDay dependency)
+    const attendanceFilter = {
       date: { $gte: startDate, $lte: endDate }
     };
     if (employee_email) {
-      workDayFilter.user_email = employee_email;
+      attendanceFilter.user_email = employee_email;
     }
-    const workDays = await base44.asServiceRole.entities.WorkDay.filter(workDayFilter);
+    const attendanceRecords = await base44.asServiceRole.entities.Attendance.filter(attendanceFilter);
+    
+    // Fetch approved leaves
+    const approvedLeaves = await base44.asServiceRole.entities.LeaveRequest.filter({
+      status: 'approved',
+      start_date: { $lte: endDate },
+      end_date: { $gte: startDate }
+    });
 
     // Fetch all existing salary records for this month to ensure we update everyone
     const existingSalaryFilter = { month };
@@ -65,148 +72,122 @@ Deno.serve(async (req) => {
       }
     });
 
-    // Group by employee - ONLY initialize from WorkDay data, NOT from old salary records
+    // Group by employee - Process from Attendance records directly
     const employeeSalaries = {};
-    // Process WorkDay records
-    workDays.forEach(wd => {
-      // Initialize employee salary record from WorkDay data only
-      if (!employeeSalaries[wd.user_email]) {
-        const existingRecord = existingSalaryRecords.find(sr => sr.employee_email === wd.user_email);
-        const policy = allPolicies.find(p => p.user_email === wd.user_email);
-        
-        employeeSalaries[wd.user_email] = {
-          employee_email: wd.user_email,
-          employee_name: emailToName[wd.user_email.toLowerCase()] || wd.user_name || existingRecord?.employee_name || policy?.user_name || wd.user_email.split('@')[0],
-          month,
-          total_working_days: 0,
-          total_paid_days: 0,
-          present_days: 0,
-          paid_leave_days: 0,
-          unpaid_leave_days: 0,
-          absent_days: 0,
-          half_days: 0,
-          paid_half_days: 0,
-          unpaid_half_days: 0,
-          weekoff_days: 0,
-          holiday_days: 0,
-          wfh_days: 0,
-          late_count: 0,
-          early_checkout_count: 0,
-          overtime_hours: 0,
-          basic_salary: 0,
-          hra: 0,
-          travelling_allowance: 0,
-          children_education_allowance: 0,
-          fixed_incentive: 0,
-          per_day_rate: wd.salary_unit_value || 0,
-          base_earned_salary: 0,
-          overtime_amount: 0,
-          late_penalty: 0,
-          early_checkout_penalty: 0,
-          absent_deduction: 0,
-          unpaid_leave_deduction: 0,
-          total_credits: 0,
-          gross_salary: 0,
-          employee_pf: 0,
-          employee_esi: 0,
-          labour_welfare_employee: 0,
-          total_employee_deduction: 0,
-          total_deductions: 0,
-          cash_in_hand: 0,
-          net_salary: 0,
-          employer_pf: 0,
-          employer_esi: 0,
-          labour_welfare_employer: 0,
-          ex_gratia: 0,
-          employer_incentive: 0,
-          total_employer_contribution: 0,
-          ctc_monthly: 0,
-          ctc_annual: 0,
-          not_marked_days: 0,
-          not_marked_dates: []
-        };
-      }
-
-      const emp = employeeSalaries[wd.user_email];
+    
+    // Get all unique user emails from attendance records
+    const uniqueUsers = [...new Set(attendanceRecords.map(a => a.user_email))];
+    
+    // Process each user's attendance
+    uniqueUsers.forEach(userEmail => {
+      const userAttendance = attendanceRecords.filter(a => a.user_email === userEmail);
+      const existingRecord = existingSalaryRecords.find(sr => sr.employee_email === userEmail);
+      const policy = allPolicies.find(p => p.user_email === userEmail);
       
-      // Update per_day_rate if available from WorkDay
-      if (wd.salary_unit_value && emp.per_day_rate === 0) {
-        emp.per_day_rate = wd.salary_unit_value;
-      }
+      employeeSalaries[userEmail] = {
+        employee_email: userEmail,
+        employee_name: emailToName[userEmail.toLowerCase()] || userAttendance[0]?.user_name || existingRecord?.employee_name || policy?.user_name || userEmail.split('@')[0],
+        month,
+        total_working_days: totalCalendarDays,
+        total_paid_days: 0,
+        present_days: 0,
+        paid_leave_days: 0,
+        unpaid_leave_days: 0,
+        absent_days: 0,
+        half_days: 0,
+        paid_half_days: 0,
+        unpaid_half_days: 0,
+        weekoff_days: 0,
+        holiday_days: 0,
+        wfh_days: 0,
+        late_count: 0,
+        early_checkout_count: 0,
+        overtime_hours: 0,
+        basic_salary: 0,
+        hra: 0,
+        travelling_allowance: 0,
+        children_education_allowance: 0,
+        fixed_incentive: 0,
+        per_day_rate: 0,
+        base_earned_salary: 0,
+        overtime_amount: 0,
+        late_penalty: 0,
+        early_checkout_penalty: 0,
+        absent_deduction: 0,
+        unpaid_leave_deduction: 0,
+        total_credits: 0,
+        gross_salary: 0,
+        employee_pf: 0,
+        employee_esi: 0,
+        labour_welfare_employee: 0,
+        total_employee_deduction: 0,
+        total_deductions: 0,
+        cash_in_hand: 0,
+        net_salary: 0,
+        employer_pf: 0,
+        employer_esi: 0,
+        labour_welfare_employer: 0,
+        ex_gratia: 0,
+        employer_incentive: 0,
+        total_employer_contribution: 0,
+        ctc_monthly: 0,
+        ctc_annual: 0,
+        not_marked_days: 0,
+        not_marked_dates: []
+      };
       
-      // Track not marked days
-      if (wd.attendance_status === 'not_marked') {
-        emp.not_marked_days++;
-        emp.not_marked_dates.push(wd.date);
-      }
+      const emp = employeeSalaries[userEmail];
       
-      emp.total_working_days++;
-
-      // Count attendance properly
-      if (wd.attendance_status === 'present' || wd.attendance_status === 'work_from_home') {
-        emp.present_days++;
-        emp.total_paid_days++;
-      } else if (wd.attendance_status === 'absent') {
-        emp.absent_days++;
-      } else if (wd.attendance_status === 'half_day') {
-        emp.half_days++;
-        if (wd.is_paid_day) {
+      // Process each attendance record
+      userAttendance.forEach(att => {
+        // Count attendance types
+        if (att.status === 'present' || att.status === 'checked_out' || att.status === 'work_from_home') {
+          emp.present_days++;
+          emp.total_paid_days++;
+          if (att.status === 'work_from_home') emp.wfh_days++;
+        } else if (att.status === 'absent') {
+          emp.absent_days++;
+        } else if (att.status === 'half_day') {
+          emp.half_days++;
           emp.paid_half_days++;
           emp.total_paid_days += 0.5;
-        } else {
-          emp.unpaid_half_days++;
-        }
-      } else if (wd.attendance_status === 'weekoff') {
-        // Weekoffs are ALWAYS paid days
-        emp.weekoff_days = (emp.weekoff_days || 0) + 1;
-        emp.total_paid_days++;
-      } else if (wd.attendance_status === 'holiday') {
-        // Holidays are ALWAYS paid days
-        emp.holiday_days = (emp.holiday_days || 0) + 1;
-        emp.total_paid_days++;
-      }
-
-      // Count leaves separately
-      if (wd.leave_status === 'approved') {
-        if (wd.is_paid_day) {
+        } else if (att.status === 'weekoff') {
+          emp.weekoff_days++;
+          emp.total_paid_days++;
+        } else if (att.status === 'holiday') {
+          emp.holiday_days++;
+          emp.total_paid_days++;
+        } else if (att.status === 'leave' || att.status === 'sick_leave' || att.status === 'casual_leave') {
           emp.paid_leave_days++;
           emp.total_paid_days++;
-        } else {
-          emp.unpaid_leave_days++;
         }
-      }
-
-      // WFH days
-      if (wd.notes?.toLowerCase().includes('wfh') || wd.notes?.toLowerCase().includes('work from home')) {
-        emp.wfh_days++;
-      }
-
-      if (wd.late_minutes > 0) emp.late_count++;
-      if (wd.early_minutes > 0) emp.early_checkout_count++;
-
-      // Check for overtime in notes
-      if (wd.notes?.includes('OT:')) {
-        const otMatch = wd.notes.match(/OT:\s*([\d.]+)h/);
-        if (otMatch) {
-          emp.overtime_hours += parseFloat(otMatch[1]);
+        
+        // Track late and early checkout
+        if (att.is_late) emp.late_count++;
+        if (att.is_early_checkout) emp.early_checkout_count++;
+        
+        // Track overtime from notes or total_hours
+        if (att.notes?.includes('OT:')) {
+          const otMatch = att.notes.match(/OT:\s*([\d.]+)h/);
+          if (otMatch) emp.overtime_hours += parseFloat(otMatch[1]);
         }
-      }
-
-      emp.base_earned_salary += wd.salary_earned || 0;
-      emp.late_penalty += wd.salary_deducted || 0;
+      });
       
-      // Absent day logic: First absent day is paid (no deduction), rest are unpaid
-      if (wd.attendance_status === 'absent') {
-        if (emp.absent_days === 1) {
-          // First absent day - treat as paid, add to paid days
-          emp.total_paid_days++;
-        } else if (emp.absent_days > 1) {
-          // 2nd, 3rd... absent days - unpaid, deduct salary
-          emp.absent_deduction += (wd.salary_unit_value || 0);
-        }
+      // Handle absent day logic: First absent is paid, rest are unpaid
+      if (emp.absent_days > 0) {
+        emp.total_paid_days++; // First absent is paid
       }
       
-      emp.unpaid_leave_deduction += !wd.is_paid_day && wd.leave_status === 'approved' ? (wd.salary_unit_value || 0) : 0;
+      // Calculate not marked days
+      emp.not_marked_days = totalCalendarDays - userAttendance.length;
+      if (emp.not_marked_days > 0) {
+        const recordedDates = userAttendance.map(a => new Date(a.date).getDate());
+        for (let day = 1; day <= totalCalendarDays; day++) {
+          if (!recordedDates.includes(day)) {
+            emp.not_marked_dates.push(`${year}-${monthNum}-${day.toString().padStart(2, '0')}`);
+          }
+        }
+      }
     });
 
     // For employees with existing salary records but NO WorkDay data, reset them to 0
@@ -279,21 +260,7 @@ Deno.serve(async (req) => {
       });
       const policy = policies[0];
       
-      // Post-process weekoff days if policy says weekends are paid
-      if (policy?.weekend_paid) {
-        const employeeWorkDays = workDays.filter(wd => wd.user_email === empEmail);
-        const weekoffDays = employeeWorkDays.filter(wd => wd.attendance_status === 'weekoff');
-        const weekoffCount = weekoffDays.length;
-        
-        // Add weekoffs to paid days if not already counted
-        const currentWeekoffInPaid = emp.weekoff_days || 0;
-        const additionalWeekoffs = weekoffCount - currentWeekoffInPaid;
-        
-        if (additionalWeekoffs > 0) {
-          emp.weekoff_days = weekoffCount;
-          emp.total_paid_days += additionalWeekoffs;
-        }
-      }
+      // Weekoffs and holidays are already counted in total_paid_days from attendance processing
 
       // Calculate salary components and per day rate based on policy
       if (policy) {
@@ -312,6 +279,9 @@ Deno.serve(async (req) => {
         // Per day rate = Gross Salary / Actual calendar days in month
         emp.per_day_rate = monthlyGross / totalCalendarDays;
 
+        // Calculate days ratio for pro-ration
+        const daysRatio = emp.total_paid_days / totalCalendarDays;
+        
         // Calculate earned amounts based on days worked - use exact paid days
         const earnedBasic = Math.round((fullBasic / totalCalendarDays) * emp.total_paid_days);
         const earnedHra = Math.round((fullHra / totalCalendarDays) * emp.total_paid_days);
@@ -376,8 +346,25 @@ Deno.serve(async (req) => {
                                          emp.ex_gratia + emp.employer_incentive;
 
       } else {
-        // No policy - use existing per day rate
-        emp.per_day_rate = emp.per_day_rate || 0;
+        // No policy - calculate basic from total paid days
+        emp.per_day_rate = 0;
+        emp.base_earned_salary = 0;
+      }
+      
+      // Calculate late penalty from attendance records
+      const empAttendance = attendanceRecords.filter(a => a.user_email === empEmail);
+      empAttendance.forEach(att => {
+        if (att.is_late && policy?.late_penalty_enabled) {
+          const lateMinutes = att.late_minutes || 0;
+          emp.late_penalty += lateMinutes * (policy.late_penalty_per_minute || 0);
+        }
+      });
+      
+      // Calculate absent deduction (2nd absent onwards)
+      if (emp.absent_days > 1 && policy) {
+        const perDayRate = (policy.basic_salary + policy.hra + policy.travelling_allowance + 
+                           policy.children_education_allowance + policy.fixed_incentive) / totalCalendarDays;
+        emp.absent_deduction = (emp.absent_days - 1) * perDayRate;
       }
 
       // Fetch adjustments

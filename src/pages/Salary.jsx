@@ -88,24 +88,23 @@ export default function SalaryPage() {
     }
   }, [user, departments]);
 
-  // Auto-sync and calculate on mount and month change
+  // Auto-calculate on mount and month change (no more WorkDay sync needed)
   React.useEffect(() => {
     if (user && activeTab === 'management') {
-      const autoSync = async () => {
+      const autoCalc = async () => {
         setIsCalculating(true);
         try {
-          await base44.functions.invoke('syncWorkDayLedger', { month: selectedMonth });
           await base44.functions.invoke('calculateMonthlySalary', { month: selectedMonth });
           await queryClient.refetchQueries(['salary-records', selectedMonth]);
           await queryClient.refetchQueries(['salary-adjustments', selectedMonth]);
         } catch (error) {
-          console.error('Auto-sync failed:', error);
+          console.error('Auto-calc failed:', error);
           toast.error('Calculation failed: ' + error.message);
         } finally {
           setIsCalculating(false);
         }
       };
-      autoSync();
+      autoCalc();
     }
   }, [selectedMonth, user, activeTab, queryClient]);
 
@@ -327,7 +326,6 @@ export default function SalaryPage() {
 
   const recalculateMutation = useMutation({
     mutationFn: async () => {
-      await base44.functions.invoke('syncWorkDayLedger', { month: selectedMonth });
       const result = await base44.functions.invoke('calculateMonthlySalary', { month: selectedMonth });
       return result.data;
     },
