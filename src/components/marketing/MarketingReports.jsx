@@ -842,25 +842,7 @@ export default function MarketingReports({ tasks = [], users = [], departments =
         doc.text(categoryLabel, 18, y + 7);
         doc.setFontSize(7);
         const completedCount = categoryTasks.filter(t => t.status === 'closed' || t.status === 'published').length;
-        
-        // Calculate target based on video subcategory and date range
-        const range = getDateRange();
-        const monthsInRange = range ? Math.ceil((range.end - range.start) / (1000 * 60 * 60 * 24 * 30)) : 1;
-        
-        const monthlyTargets = {
-          'awareness_video': 28,
-          'campaign_video': 16,
-          'egc_videos': 16
-        };
-        
-        const targetPerMonth = monthlyTargets[category] || 0;
-        const totalTarget = targetPerMonth * monthsInRange;
-        
-        const displayText = totalTarget > 0 
-          ? `(${completedCount}/${totalTarget} target)`
-          : `(${completedCount}/${categoryTasks.length} items)`;
-        
-        doc.text(displayText, tableWidth - 30, y + 7);
+        doc.text(`(${completedCount}/${categoryTasks.length} items)`, tableWidth - 30, y + 7);
         y += 16;
         
         // Repeat table header after category heading
