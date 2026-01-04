@@ -710,24 +710,23 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
                         <div className="space-y-2">
                           <Label className="text-xs font-medium text-slate-600">Video Category</Label>
                           <Select 
-                              value={formData.video_subcategory} 
-                              onValueChange={(v) => {
-                                const updatedData = {...formData, video_subcategory: v};
-                                setFormData(updatedData);
-                                // Auto-save when video category changes
-                                if (isEdit) {
-                                  updateMutation.mutate({ video_subcategory: v });
-                                }
-                              }}
-                              disabled={!canAction}
+                             value={formData.video_subcategory} 
+                             onValueChange={(v) => {
+                               const updatedData = {...formData, video_subcategory: v};
+                               setFormData(updatedData);
+                               // Auto-save when video category changes
+                               if (isEdit) {
+                                 updateMutation.mutate({ video_subcategory: v });
+                               }
+                             }}
+                             disabled={!canAction}
                           >
-                             <SelectTrigger className="border-slate-300"><SelectValue placeholder="Select video category" /></SelectTrigger>
-                             <SelectContent>
-                                <SelectItem value="samarpan_video">Samarpan Video</SelectItem>
-                                <SelectItem value="egc_videos">EGC Videos</SelectItem>
-                                <SelectItem value="campaign_video">Campaign Video</SelectItem>
-                                <SelectItem value="awareness_video">Awareness Video</SelectItem>
-                             </SelectContent>
+                            <SelectTrigger className="border-slate-300"><SelectValue placeholder="Select video category" /></SelectTrigger>
+                            <SelectContent>
+                               <SelectItem value="egc_videos">EGC Videos</SelectItem>
+                               <SelectItem value="campaign_video">Campaign Video</SelectItem>
+                               <SelectItem value="awareness_video">Awareness Video</SelectItem>
+                            </SelectContent>
                           </Select>
                         </div>
                         )}
