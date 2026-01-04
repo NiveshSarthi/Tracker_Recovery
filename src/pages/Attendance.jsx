@@ -236,6 +236,16 @@ export default function AttendancePage() {
     refetchInterval: 60000,
   });
 
+  const { data: customRangeRecords = [] } = useQuery({
+    queryKey: ['custom-range-attendance', customStartDate, customEndDate],
+    queryFn: async () => {
+      return await base44.entities.Attendance.filter({
+        date: { $gte: customStartDate, $lte: customEndDate }
+      });
+    },
+    enabled: isAdmin && reportType === 'custom',
+  });
+
   const handleMonthChange = (direction) => {
     setSelectedMonth(prev => {
       const newDate = new Date(prev);
@@ -941,9 +951,7 @@ export default function AttendancePage() {
         {isAdmin && reportType === 'custom' && (
           <div className="bg-white/80 backdrop-blur-xl rounded-3xl shadow-xl border border-white/50 overflow-hidden p-6">
             <CustomDateRangeReport
-              records={attendanceRecords.filter(r => 
-                r.date >= customStartDate && r.date <= customEndDate
-              )}
+              records={customRangeRecords}
               allUsers={allUsers}
               startDate={new Date(customStartDate)}
               endDate={new Date(customEndDate)}
