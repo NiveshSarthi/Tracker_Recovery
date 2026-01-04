@@ -763,6 +763,83 @@ export default function MarketingReports({ tasks = [], users = [], departments =
     
     y += cardHeight + 12;
 
+    // Video Subcategory Performance Cards
+    if (selectedType === 'video' || selectedVideoSubcategory !== 'all') {
+      // Calculate targets based on date range
+      const range = getDateRange();
+      const monthsInRange = range ? Math.max(1, Math.round((range.end - range.start) / (1000 * 60 * 60 * 24 * 30.44))) : 1;
+      
+      const subcategoryTargets = {
+        'awareness_video': { target: 28, label: 'Awareness Video' },
+        'campaign_video': { target: 16, label: 'Campaign Video' },
+        'egc_videos': { target: 16, label: 'EGC Videos' }
+      };
+
+      // Calculate completed per subcategory
+      const subcategoryStats = {};
+      Object.keys(subcategoryTargets).forEach(subcat => {
+        const completed = filteredTasks.filter(t => 
+          t.task_type === 'video' && 
+          t.video_subcategory === subcat && 
+          (t.status === 'closed' || t.status === 'published')
+        ).length;
+        subcategoryStats[subcat] = completed;
+      });
+
+      // Section title
+      doc.setTextColor(79, 70, 229);
+      doc.setFontSize(11);
+      doc.setFont(undefined, 'bold');
+      doc.text('Video Production Targets', 14, y);
+      y += 8;
+
+      // Video subcategory cards
+      const videoCardWidth = 60;
+      const videoCardHeight = 18;
+      const videoCardGap = 3;
+      let xPos = 14;
+
+      Object.entries(subcategoryTargets).forEach(([subcat, config], idx) => {
+        const completed = subcategoryStats[subcat] || 0;
+        const totalTarget = config.target * monthsInRange;
+        const percentage = totalTarget > 0 ? Math.round((completed / totalTarget) * 100) : 0;
+
+        // Card shadow
+        doc.setFillColor(220, 222, 235);
+        doc.roundedRect(xPos + 0.8, y + 0.8, videoCardWidth, videoCardHeight, 3, 3, 'F');
+        
+        // Card background with gradient simulation
+        if (idx === 0) {
+          doc.setFillColor(147, 51, 234); // Purple for Awareness
+        } else if (idx === 1) {
+          doc.setFillColor(59, 130, 246); // Blue for Campaign
+        } else {
+          doc.setFillColor(16, 185, 129); // Green for EGC
+        }
+        doc.roundedRect(xPos, y, videoCardWidth, videoCardHeight, 3, 3, 'F');
+
+        // Category label
+        doc.setTextColor(255, 255, 255);
+        doc.setFontSize(7);
+        doc.setFont(undefined, 'bold');
+        doc.text(config.label.toUpperCase(), xPos + 3, y + 5);
+
+        // Completed / Target
+        doc.setFontSize(16);
+        doc.setFont(undefined, 'bold');
+        doc.text(`${completed}/${totalTarget}`, xPos + 3, y + 12);
+
+        // Progress label
+        doc.setFontSize(6);
+        doc.setFont(undefined, 'normal');
+        doc.text(`${percentage}% Complete`, xPos + 3, y + 15);
+
+        xPos += videoCardWidth + videoCardGap;
+      });
+
+      y += videoCardHeight + 10;
+    }
+
     // Section divider
     doc.setDrawColor(199, 210, 254);
     doc.setLineWidth(0.5);
