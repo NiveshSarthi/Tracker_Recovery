@@ -572,11 +572,7 @@ export default function SalaryPage() {
       
       const [year, month] = selectedMonth.split('-');
       const totalDaysInMonth = new Date(parseInt(year), parseInt(month), 0).getDate();
-      let weekoffCount = 0;
-      for (let day = 1; day <= totalDaysInMonth; day++) {
-        const date = new Date(parseInt(year), parseInt(month) - 1, day);
-        if (date.getDay() === 1) weekoffCount++;
-      }
+      const weekoffCount = empAttendance.filter(a => a.status === 'weekoff').length;
       
       const paidAbsentDays = Math.min(absentCount, 1);
       const paidDays = presentCount + weekoffCount + paidLeaveCount + paidAbsentDays + (halfDayCount * 0.5);
@@ -685,11 +681,7 @@ export default function SalaryPage() {
       
       const [year, month] = selectedMonth.split('-');
       const totalDaysInMonth = new Date(parseInt(year), parseInt(month), 0).getDate();
-      let weekoffCount = 0;
-      for (let day = 1; day <= totalDaysInMonth; day++) {
-        const date = new Date(parseInt(year), parseInt(month) - 1, day);
-        if (date.getDay() === 1) weekoffCount++;
-      }
+      const weekoffCount = empAttendance.filter(a => a.status === 'weekoff').length;
       
       const paidAbsentDays = Math.min(absentCount, 1);
       const paidDays = presentCount + weekoffCount + paidLeaveCount + paidAbsentDays + (halfDayCount * 0.5);
@@ -1047,16 +1039,11 @@ export default function SalaryPage() {
                               const halfDayCount = empAttendance.filter(a => a.status === 'half_day').length;
                               const leaveCount = empAttendance.filter(a => ['leave', 'sick_leave', 'casual_leave'].includes(a.status)).length;
                               
-                              // Calculate weekoff count for the month based on settings (Mondays only)
+                              // Calculate weekoff count from actual attendance records
+                              const weekoffCount = empAttendance.filter(a => a.status === 'weekoff').length;
+                              
                               const [year, month] = selectedMonth.split('-');
                               const totalDaysInMonth = new Date(parseInt(year), parseInt(month), 0).getDate();
-                              let weekoffCount = 0;
-                              for (let day = 1; day <= totalDaysInMonth; day++) {
-                                const date = new Date(parseInt(year), parseInt(month) - 1, day);
-                                if (date.getDay() === 1) { // Monday = 1
-                                  weekoffCount++;
-                                }
-                              }
                               
                               // Apply first absent day as paid logic
                               const paidAbsentCount = Math.min(absentCount, 1); // First absent is paid
