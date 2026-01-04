@@ -380,11 +380,7 @@ export default function SalaryPage() {
           
           const [year, month] = selectedMonth.split('-');
           const totalDaysInMonth = new Date(parseInt(year), parseInt(month), 0).getDate();
-          let weekoffCount = 0;
-          for (let day = 1; day <= totalDaysInMonth; day++) {
-            const date = new Date(parseInt(year), parseInt(month) - 1, day);
-            if (date.getDay() === 1) weekoffCount++;
-          }
+          const weekoffCount = empAttendance.filter(a => a.status === 'weekoff').length;
           
           const paidAbsentCount = Math.min(absentCount, 1);
           const unpaidAbsentCount = Math.max(0, absentCount - 1);
@@ -1140,12 +1136,8 @@ export default function SalaryPage() {
                               const [year, month] = selectedMonth.split('-');
                               const totalDaysInMonth = new Date(parseInt(year), parseInt(month), 0).getDate();
 
-                              // Calculate weekoff count (Mondays only)
-                              let weekoffCount = 0;
-                              for (let day = 1; day <= totalDaysInMonth; day++) {
-                                const date = new Date(parseInt(year), parseInt(month) - 1, day);
-                                if (date.getDay() === 1) weekoffCount++;
-                              }
+                              // Calculate weekoff count from actual attendance records
+                              const weekoffCount = empAttendance.filter(a => a.status === 'weekoff').length;
 
                               // Apply first absent day as paid logic
                               const absentCount = empAttendance.filter(a => a.status === 'absent').length;
@@ -1286,12 +1278,8 @@ export default function SalaryPage() {
                               const [year, month] = selectedMonth.split('-');
                               const totalDaysInMonth = new Date(parseInt(year), parseInt(month), 0).getDate();
 
-                              // Calculate weekoff count (Mondays only)
-                              let weekoffCount = 0;
-                              for (let day = 1; day <= totalDaysInMonth; day++) {
-                                const date = new Date(parseInt(year), parseInt(month) - 1, day);
-                                if (date.getDay() === 1) weekoffCount++;
-                              }
+                              // Calculate weekoff count from actual attendance records
+                              const weekoffCount = empAttendance.filter(a => a.status === 'weekoff').length;
 
                               // Apply first absent day as paid logic
                               const absentCount = empAttendance.filter(a => a.status === 'absent').length;
