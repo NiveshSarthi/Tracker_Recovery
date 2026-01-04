@@ -386,8 +386,16 @@ export default function SalaryPage() {
                            (policy.fixed_incentive || 0) + (policy.employer_incentive || 0);
     
     // Employer contributions
-    const employerPF = policy.pf_applicable ? (policy.basic_salary || 0) * (policy.pf_rate || 0.12) : 0;
-    const employerESI = policy.esi_applicable && fullMonthGross <= 21000 ? fullMonthGross * 0.0325 : 0;
+    const employerPF = policy.pf_applicable 
+      ? (policy.employer_pf_percentage > 0 
+          ? (policy.basic_salary || 0) * (policy.employer_pf_percentage / 100)
+          : (policy.employer_pf_fixed || 0))
+      : 0;
+    const employerESI = policy.esi_applicable 
+      ? (policy.employer_esi_percentage > 0
+          ? fullMonthGross * (policy.employer_esi_percentage / 100)
+          : (policy.employer_esi_fixed || 0))
+      : 0;
     
     const monthlyCTC1 = fullMonthGross + employerPF + employerESI;
     const yearlyCTC1 = monthlyCTC1 * 12;
