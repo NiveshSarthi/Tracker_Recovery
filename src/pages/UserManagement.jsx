@@ -1305,6 +1305,8 @@ export default function UserManagement() {
               </Button>
               <Button 
                 onClick={async () => {
+                  if (!editingUser) return;
+                  
                   if (editingUser.type === 'invitation') {
                     const updateData = {
                       role_id: editingUser.role_id,
