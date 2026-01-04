@@ -238,7 +238,7 @@ Deno.serve(async (req) => {
     doc.text('GROSS PAYROLL', cardX + cardWidth / 2, cardY + 35, { align: 'center' });
     doc.setFontSize(28);
     doc.setFont('helvetica', 'bold');
-    doc.text(`₹${(totalGross / 100000).toFixed(1)}L`, cardX + cardWidth / 2, cardY + 75, { align: 'center' });
+    doc.text(totalGross.toLocaleString(), cardX + cardWidth / 2, cardY + 75, { align: 'center' });
     
     // Card 3: Net
     cardX += cardWidth + cardSpacing;
@@ -251,7 +251,7 @@ Deno.serve(async (req) => {
     doc.text('NET PAYABLE', cardX + cardWidth / 2, cardY + 35, { align: 'center' });
     doc.setFontSize(28);
     doc.setFont('helvetica', 'bold');
-    doc.text(`₹${(totalNet / 100000).toFixed(1)}L`, cardX + cardWidth / 2, cardY + 75, { align: 'center' });
+    doc.text(totalNet.toLocaleString(), cardX + cardWidth / 2, cardY + 75, { align: 'center' });
     
     // Footer with generation date
     doc.setFontSize(10);
@@ -361,13 +361,13 @@ Deno.serve(async (req) => {
         { text: calc.totalDays.toString(), color: [99, 102, 241], bold: false },
         { text: calc.effectivePresent.toString(), color: [16, 185, 129], bold: true },
         { text: calc.unpaidAbsent.toString(), color: [239, 68, 68], bold: true },
-        { text: calc.paidDays.toFixed(1), color: [59, 130, 246], bold: false },
-        { text: '₹' + (calc.baseSalary / 1000).toFixed(0) + 'K', color: [51, 65, 85], bold: false },
-        { text: calc.adjustments >= 0 ? '+' + (calc.adjustments / 1000).toFixed(0) + 'K' : (calc.adjustments / 1000).toFixed(0) + 'K', color: [234, 179, 8], bold: false },
-        { text: '₹' + (calc.gross / 1000).toFixed(0) + 'K', color: [16, 185, 129], bold: true },
-        { text: (calc.totalDeductions / 1000).toFixed(0) + 'K', color: [239, 68, 68], bold: false },
-        { text: '₹' + (calc.net / 1000).toFixed(0) + 'K', color: [168, 85, 247], bold: true },
-        { text: '₹' + (calc.monthlyCTC2 / 1000).toFixed(0) + 'K', color: [79, 70, 229], bold: false },
+        { text: calc.paidDays.toString(), color: [59, 130, 246], bold: false },
+        { text: calc.baseSalary.toLocaleString(), color: [51, 65, 85], bold: false },
+        { text: calc.adjustments >= 0 ? '+' + calc.adjustments.toLocaleString() : calc.adjustments.toLocaleString(), color: [234, 179, 8], bold: false },
+        { text: calc.gross.toLocaleString(), color: [16, 185, 129], bold: true },
+        { text: calc.totalDeductions.toLocaleString(), color: [239, 68, 68], bold: false },
+        { text: calc.net.toLocaleString(), color: [168, 85, 247], bold: true },
+        { text: calc.monthlyCTC2.toLocaleString(), color: [79, 70, 229], bold: false },
         { text: (salary.status || 'draft').toUpperCase(), color: [100, 116, 139], bold: false }
       ];
       
@@ -409,11 +409,11 @@ Deno.serve(async (req) => {
     
     doc.setFontSize(11);
     doc.setFont('helvetica', 'normal');
-    doc.text(`Employees: ${filteredSalaries.length} | Gross: ₹${totalGross.toLocaleString()} | Deductions: ₹${totalDeductions.toLocaleString()}`, pageWidth / 2, currentY + 45, { align: 'center' });
+    doc.text(`Employees: ${filteredSalaries.length} | Gross: ${totalGross.toLocaleString()} | Deductions: ${totalDeductions.toLocaleString()}`, pageWidth / 2, currentY + 45, { align: 'center' });
     
     doc.setFontSize(14);
     doc.setFont('helvetica', 'bold');
-    doc.text(`NET PAYABLE: ₹${totalNet.toLocaleString()}`, pageWidth / 2, currentY + 65, { align: 'center' });
+    doc.text(`NET PAYABLE: ${totalNet.toLocaleString()}`, pageWidth / 2, currentY + 65, { align: 'center' });
 
     // Generate PDF as base64
     const pdfBase64 = doc.output('datauristring').split(',')[1];
