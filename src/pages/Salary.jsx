@@ -307,45 +307,6 @@ export default function SalaryPage() {
     }
   });
 
-  const exportCSVMutation = useMutation({
-    mutationFn: async () => {
-      const headers = [
-        'Employee Name', 'Email', 'Month', 'Total Days', 'Present', 'Absent (Unpaid)', 
-        'Week Off', 'Paid Leave', 'Half Days', 'Not Marked',
-        'Base Salary', 'Adjustments', 'Gross', 'Deductions', 'Net Salary', 
-        'CTC Monthly (Policy)', 'CTC Yearly (Policy)', 'CTC Monthly (With Adj)', 'CTC Yearly (With Adj)', 'Status'
-      ];
-
-      const rows = filteredSalaries.map(s => {
-        const calc = calculateEmployeeSalary(s.employee_email);
-        return [
-          s.employee_name, s.employee_email, s.month,
-          calc.totalDays, calc.effectivePresent, calc.unpaidAbsent,
-          calc.weekoff, calc.paidLeave, calc.halfDay, calc.notMarked,
-          calc.baseSalary, calc.adjustments, calc.gross,
-          calc.totalDeductions, calc.net,
-          calc.monthlyCTC1, calc.yearlyCTC1, calc.monthlyCTC2, calc.yearlyCTC2, s.status
-        ];
-      });
-
-      const csvContent = [
-        headers.join(','),
-        ...rows.map(row => row.map(cell => `"${cell}"`).join(','))
-      ].join('\n');
-
-      const blob = new Blob([csvContent], { type: 'text/csv' });
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `salary_${selectedMonth}.csv`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      window.URL.revokeObjectURL(url);
-    },
-    onSuccess: () => toast.success('CSV exported successfully')
-  });
-
   const exportPDFMutation = useMutation({
     mutationFn: async () => {
       const response = await base44.functions.invoke('exportSalaryPDF', { 
@@ -793,28 +754,14 @@ export default function SalaryPage() {
                       <RefreshCw className={`w-4 h-4 ${recalculateMutation.isPending ? 'animate-spin' : ''}`} />
                       Recalculate
                     </Button>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button
-                          variant="outline"
-                          className="gap-2 border-2 h-12 rounded-2xl font-semibold hover:bg-green-50"
-                        >
-                          <Download className="w-4 h-4" />
-                          Export
-                          <ChevronDown className="w-4 h-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem onClick={() => exportCSVMutation.mutate()} disabled={exportCSVMutation.isPending}>
-                          <FileText className="w-4 h-4 mr-2" />
-                          Export CSV
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => exportPDFMutation.mutate()} disabled={exportPDFMutation.isPending}>
-                          <Download className="w-4 h-4 mr-2" />
-                          Export PDF
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
+                    <Button
+                      onClick={() => exportPDFMutation.mutate()}
+                      disabled={exportPDFMutation.isPending}
+                      className="gap-2 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 h-12 rounded-2xl font-semibold shadow-lg"
+                    >
+                      <Download className="w-4 h-4" />
+                      {exportPDFMutation.isPending ? 'Exporting...' : 'Export PDF'}
+                    </Button>
                   </div>
                 </div>
 

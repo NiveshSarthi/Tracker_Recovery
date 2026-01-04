@@ -52,7 +52,8 @@ Deno.serve(async (req) => {
         return {
           totalDays, present, absent, unpaidAbsent, effectivePresent, halfDay, paidLeave,
           weekoff, holiday, paidDays, notMarked,
-          baseSalary: 0, adjustments: 0, gross: 0, totalDeductions: 0, net: 0, hasPolicy: false
+          baseSalary: 0, adjustments: 0, gross: 0, totalDeductions: 0, net: 0, hasPolicy: false,
+          monthlyCTC1: 0, yearlyCTC1: 0, monthlyCTC2: 0, yearlyCTC2: 0
         };
       }
       
@@ -71,12 +72,11 @@ Deno.serve(async (req) => {
       
       const baseSalary = earnedBasic + earnedHra + earnedTa + earnedCea + earnedFi + empIncentive;
       
-      // CTC 1: Based on salary policy only (full month salary, not pro-rated, including employer contributions)
+      // CTC 1: Based on salary policy only
       const fullMonthGross = (policy.basic_salary || 0) + (policy.hra || 0) + 
                              (policy.travelling_allowance || 0) + (policy.children_education_allowance || 0) + 
                              (policy.fixed_incentive || 0) + (policy.employer_incentive || 0);
       
-      // Employer contributions for CTC calculation
       const employerPF = (policy.employer_pf_percentage > 0) 
         ? Math.round(fullMonthGross * (policy.employer_pf_percentage / 100))
         : (policy.employer_pf_fixed || 0);
@@ -146,39 +146,55 @@ Deno.serve(async (req) => {
       filteredSalaries = filteredSalaries.filter(s => s.status === filters.status);
     }
 
-    // Create PDF
-    const doc = new jsPDF('l', 'pt', 'a4'); // Landscape orientation
+    // Create PDF with innovative design
+    const doc = new jsPDF('l', 'pt', 'a4');
     const pageWidth = doc.internal.pageSize.getWidth();
     const pageHeight = doc.internal.pageSize.getHeight();
 
-    // Modern gradient header background
-    doc.setFillColor(79, 70, 229); // Indigo
-    doc.rect(0, 0, pageWidth, 120, 'F');
+    // ========== COVER PAGE ==========
+    // Gradient background with diagonal stripes
+    doc.setFillColor(79, 70, 229);
+    doc.rect(0, 0, pageWidth, pageHeight, 'F');
     
-    // Add decorative shapes
+    // Diagonal stripes pattern
     doc.setFillColor(99, 102, 241);
-    doc.circle(50, 40, 30, 'F');
-    doc.setFillColor(139, 92, 246);
-    doc.circle(pageWidth - 50, 40, 25, 'F');
+    for (let i = 0; i < 20; i++) {
+      doc.rect(-100 + (i * 60), -50, 40, pageHeight + 100, 'F');
+    }
     
-    // Title with shadow effect
+    // Semi-transparent overlay
+    doc.setFillColor(0, 0, 0);
+    doc.setGState(doc.GState({ opacity: 0.15 }));
+    doc.rect(0, 0, pageWidth, pageHeight, 'F');
+    doc.setGState(doc.GState({ opacity: 1 }));
+    
+    // Decorative circles
+    doc.setFillColor(168, 85, 247);
+    doc.setGState(doc.GState({ opacity: 0.3 }));
+    doc.circle(100, 100, 80, 'F');
+    doc.circle(pageWidth - 100, pageHeight - 100, 120, 'F');
+    doc.circle(pageWidth / 2, 150, 60, 'F');
+    doc.setGState(doc.GState({ opacity: 1 }));
+    
+    // Main title with shadow
     doc.setTextColor(255, 255, 255);
-    doc.setFontSize(28);
+    doc.setFontSize(48);
     doc.setFont('helvetica', 'bold');
-    doc.text('PAYROLL REPORT', pageWidth / 2, 50, { align: 'center' });
+    doc.text('PAYROLL', pageWidth / 2, 200, { align: 'center' });
+    doc.setFontSize(56);
+    doc.text('REPORT', pageWidth / 2, 260, { align: 'center' });
     
-    // Subtitle
-    doc.setFontSize(14);
-    doc.setFont('helvetica', 'normal');
-    doc.text(`${new Date(month + '-01').toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}`, pageWidth / 2, 75, { align: 'center' });
+    // Month badge with rounded corners
+    const monthText = new Date(month + '-01').toLocaleDateString('en-US', { month: 'long', year: 'numeric' }).toUpperCase();
+    doc.setFillColor(255, 255, 255);
+    doc.setGState(doc.GState({ opacity: 0.2 }));
+    doc.roundedRect(pageWidth / 2 - 150, 300, 300, 60, 30, 30, 'F');
+    doc.setGState(doc.GState({ opacity: 1 }));
+    doc.setFontSize(24);
+    doc.setFont('helvetica', 'bold');
+    doc.text(monthText, pageWidth / 2, 340, { align: 'center' });
     
-    // Date badge
-    doc.setFillColor(255, 255, 255, 0.2);
-    doc.roundedRect(pageWidth / 2 - 80, 85, 160, 25, 3, 3, 'F');
-    doc.setFontSize(10);
-    doc.text(`Generated: ${new Date().toLocaleDateString()}`, pageWidth / 2, 100, { align: 'center' });
-
-    // Summary cards at top
+    // Calculate totals for cover page
     const totalGross = filteredSalaries.reduce((sum, s) => {
       const calc = calculateEmployeeSalary(s.employee_email);
       return sum + (calc.hasPolicy ? calc.gross : 0);
@@ -190,183 +206,221 @@ Deno.serve(async (req) => {
     }, 0);
     
     const totalDeductions = totalGross - totalNet;
-
-    // Info cards
-    const cardY = 140;
-    const cardWidth = 180;
-    const cardHeight = 80;
-    const cardSpacing = 20;
-    const totalCardsWidth = (cardWidth * 4) + (cardSpacing * 3);
-    let cardX = (pageWidth - totalCardsWidth) / 2;
-
+    
+    // Summary metrics in cards
+    const cardY = 400;
+    const cardWidth = 200;
+    const cardHeight = 100;
+    const cardSpacing = 30;
+    const totalWidth = (cardWidth * 3) + (cardSpacing * 2);
+    let cardX = (pageWidth - totalWidth) / 2;
+    
     // Card 1: Employees
-    doc.setFillColor(59, 130, 246);
-    doc.roundedRect(cardX, cardY, cardWidth, cardHeight, 5, 5, 'F');
-    doc.setTextColor(255, 255, 255);
-    doc.setFontSize(11);
+    doc.setFillColor(255, 255, 255);
+    doc.setGState(doc.GState({ opacity: 0.15 }));
+    doc.roundedRect(cardX, cardY, cardWidth, cardHeight, 15, 15, 'F');
+    doc.setGState(doc.GState({ opacity: 1 }));
+    doc.setFontSize(14);
     doc.setFont('helvetica', 'normal');
-    doc.text('Total Employees', cardX + cardWidth / 2, cardY + 25, { align: 'center' });
-    doc.setFontSize(24);
+    doc.text('TOTAL EMPLOYEES', cardX + cardWidth / 2, cardY + 35, { align: 'center' });
+    doc.setFontSize(36);
     doc.setFont('helvetica', 'bold');
-    doc.text(filteredSalaries.length.toString(), cardX + cardWidth / 2, cardY + 55, { align: 'center' });
-
+    doc.text(filteredSalaries.length.toString(), cardX + cardWidth / 2, cardY + 75, { align: 'center' });
+    
     // Card 2: Gross
     cardX += cardWidth + cardSpacing;
-    doc.setFillColor(16, 185, 129);
-    doc.roundedRect(cardX, cardY, cardWidth, cardHeight, 5, 5, 'F');
-    doc.setFontSize(11);
+    doc.setFillColor(255, 255, 255);
+    doc.setGState(doc.GState({ opacity: 0.15 }));
+    doc.roundedRect(cardX, cardY, cardWidth, cardHeight, 15, 15, 'F');
+    doc.setGState(doc.GState({ opacity: 1 }));
+    doc.setFontSize(14);
     doc.setFont('helvetica', 'normal');
-    doc.text('Gross Payroll', cardX + cardWidth / 2, cardY + 25, { align: 'center' });
-    doc.setFontSize(18);
+    doc.text('GROSS PAYROLL', cardX + cardWidth / 2, cardY + 35, { align: 'center' });
+    doc.setFontSize(28);
     doc.setFont('helvetica', 'bold');
-    doc.text(`₹${(totalGross / 100000).toFixed(1)}L`, cardX + cardWidth / 2, cardY + 55, { align: 'center' });
-
-    // Card 3: Deductions
-    cardX += cardWidth + cardSpacing;
-    doc.setFillColor(239, 68, 68);
-    doc.roundedRect(cardX, cardY, cardWidth, cardHeight, 5, 5, 'F');
-    doc.setFontSize(11);
-    doc.setFont('helvetica', 'normal');
-    doc.text('Total Deductions', cardX + cardWidth / 2, cardY + 25, { align: 'center' });
-    doc.setFontSize(18);
-    doc.setFont('helvetica', 'bold');
-    doc.text(`₹${(totalDeductions / 100000).toFixed(1)}L`, cardX + cardWidth / 2, cardY + 55, { align: 'center' });
-
-    // Card 4: Net
-    cardX += cardWidth + cardSpacing;
-    doc.setFillColor(168, 85, 247);
-    doc.roundedRect(cardX, cardY, cardWidth, cardHeight, 5, 5, 'F');
-    doc.setFontSize(11);
-    doc.setFont('helvetica', 'normal');
-    doc.text('Net Payable', cardX + cardWidth / 2, cardY + 25, { align: 'center' });
-    doc.setFontSize(18);
-    doc.setFont('helvetica', 'bold');
-    doc.text(`₹${(totalNet / 100000).toFixed(1)}L`, cardX + cardWidth / 2, cardY + 55, { align: 'center' });
-
-    // Table section
-    let startY = 250;
+    doc.text(`₹${(totalGross / 100000).toFixed(1)}L`, cardX + cardWidth / 2, cardY + 75, { align: 'center' });
     
-    // Table header background
-    doc.setFillColor(241, 245, 249);
-    doc.roundedRect(30, startY - 20, pageWidth - 60, 35, 3, 3, 'F');
-    
-    // Table headers with icons
-    const headers = ['Employee', 'Days', 'Pres.', 'Abs.', 'Paid', 'Base', 'Adj.', 'Gross', 'Ded.', 'Net', 'CTC/M', 'Status'];
-    const colWidths = [100, 35, 35, 35, 35, 55, 40, 55, 50, 60, 55, 50];
-    let startX = 40;
-
-    doc.setTextColor(51, 65, 85);
-    doc.setFontSize(9);
+    // Card 3: Net
+    cardX += cardWidth + cardSpacing;
+    doc.setFillColor(255, 255, 255);
+    doc.setGState(doc.GState({ opacity: 0.15 }));
+    doc.roundedRect(cardX, cardY, cardWidth, cardHeight, 15, 15, 'F');
+    doc.setGState(doc.GState({ opacity: 1 }));
+    doc.setFontSize(14);
+    doc.setFont('helvetica', 'normal');
+    doc.text('NET PAYABLE', cardX + cardWidth / 2, cardY + 35, { align: 'center' });
+    doc.setFontSize(28);
     doc.setFont('helvetica', 'bold');
-    headers.forEach((header, i) => {
-      doc.text(header.toUpperCase(), startX, startY);
-      startX += colWidths[i];
+    doc.text(`₹${(totalNet / 100000).toFixed(1)}L`, cardX + cardWidth / 2, cardY + 75, { align: 'center' });
+    
+    // Footer with generation date
+    doc.setFontSize(10);
+    doc.setFont('helvetica', 'normal');
+    doc.text(`Generated on ${new Date().toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' })}`, pageWidth / 2, 540, { align: 'center' });
+    
+    // ========== DETAILED PAGES ==========
+    doc.addPage();
+    
+    let currentY = 40;
+    let pageNumber = 1;
+    
+    const drawPageHeader = () => {
+      // Gradient header bar
+      doc.setFillColor(79, 70, 229);
+      doc.rect(0, 0, pageWidth, 80, 'F');
+      
+      doc.setFillColor(99, 102, 241);
+      for (let i = 0; i < 15; i++) {
+        doc.rect(-50 + (i * 60), -10, 30, 100, 'F');
+      }
+      
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(20);
+      doc.setFont('helvetica', 'bold');
+      doc.text('EMPLOYEE PAYROLL BREAKDOWN', 40, 35);
+      
+      doc.setFontSize(12);
+      doc.setFont('helvetica', 'normal');
+      doc.text(monthText, 40, 55);
+      
+      doc.setFontSize(10);
+      doc.text(`Page ${pageNumber}`, pageWidth - 60, 45, { align: 'right' });
+    };
+    
+    drawPageHeader();
+    currentY = 110;
+    
+    // Modern table with color-coded headers
+    const headers = [
+      { text: 'EMPLOYEE', width: 110, color: [79, 70, 229] },
+      { text: 'DAYS', width: 40, color: [99, 102, 241] },
+      { text: 'PRES', width: 40, color: [16, 185, 129] },
+      { text: 'ABS', width: 40, color: [239, 68, 68] },
+      { text: 'PAID', width: 45, color: [59, 130, 246] },
+      { text: 'BASE', width: 65, color: [99, 102, 241] },
+      { text: 'ADJ', width: 50, color: [234, 179, 8] },
+      { text: 'GROSS', width: 65, color: [16, 185, 129] },
+      { text: 'DED', width: 55, color: [239, 68, 68] },
+      { text: 'NET PAY', width: 70, color: [168, 85, 247] },
+      { text: 'CTC/M', width: 65, color: [79, 70, 229] },
+      { text: 'STATUS', width: 60, color: [100, 116, 139] }
+    ];
+    
+    // Draw colorful header
+    let headerX = 40;
+    headers.forEach(header => {
+      doc.setFillColor(header.color[0], header.color[1], header.color[2]);
+      doc.roundedRect(headerX, currentY - 18, header.width, 28, 5, 5, 'F');
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(8);
+      doc.setFont('helvetica', 'bold');
+      doc.text(header.text, headerX + header.width / 2, currentY - 3, { align: 'center' });
+      headerX += header.width;
     });
-
-    // Table rows with alternating colors
-    startY += 25;
-    doc.setFont('helvetica', 'normal');
-    let rowIndex = 0;
     
+    currentY += 20;
+    
+    // Employee rows with alternating background
+    let rowIndex = 0;
     filteredSalaries.forEach((salary) => {
       const calc = calculateEmployeeSalary(salary.employee_email);
       
       if (!calc.hasPolicy) return;
-
-      // Check if we need a new page
-      if (startY > pageHeight - 80) {
+      
+      // Check if new page needed
+      if (currentY > pageHeight - 60) {
         doc.addPage();
+        pageNumber++;
+        drawPageHeader();
+        currentY = 110;
         
-        // Repeat header on new page
-        doc.setFillColor(79, 70, 229);
-        doc.rect(0, 0, pageWidth, 60, 'F');
-        doc.setTextColor(255, 255, 255);
-        doc.setFontSize(18);
-        doc.setFont('helvetica', 'bold');
-        doc.text('PAYROLL REPORT (continued)', pageWidth / 2, 35, { align: 'center' });
-        
-        startY = 80;
-        doc.setFillColor(241, 245, 249);
-        doc.roundedRect(30, startY - 20, pageWidth - 60, 35, 3, 3, 'F');
-        
-        startX = 40;
-        doc.setTextColor(51, 65, 85);
-        doc.setFontSize(9);
-        doc.setFont('helvetica', 'bold');
-        headers.forEach((header, i) => {
-          doc.text(header.toUpperCase(), startX, startY);
-          startX += colWidths[i];
+        // Redraw headers
+        headerX = 40;
+        headers.forEach(header => {
+          doc.setFillColor(header.color[0], header.color[1], header.color[2]);
+          doc.roundedRect(headerX, currentY - 18, header.width, 28, 5, 5, 'F');
+          doc.setTextColor(255, 255, 255);
+          doc.setFontSize(8);
+          doc.setFont('helvetica', 'bold');
+          doc.text(header.text, headerX + header.width / 2, currentY - 3, { align: 'center' });
+          headerX += header.width;
         });
-        startY += 25;
-        doc.setFont('helvetica', 'normal');
+        currentY += 20;
         rowIndex = 0;
       }
-
-      // Alternating row background
+      
+      // Alternating row background with rounded corners
       if (rowIndex % 2 === 0) {
         doc.setFillColor(248, 250, 252);
-        doc.rect(30, startY - 12, pageWidth - 60, 18, 'F');
+        doc.roundedRect(35, currentY - 12, pageWidth - 70, 22, 5, 5, 'F');
       }
-
-      startX = 40;
-      doc.setTextColor(51, 65, 85);
       
+      // Row data with color coding
       const rowData = [
-        { text: (salary.employee_name || '').substring(0, 14), color: [51, 65, 85] },
-        { text: calc.totalDays.toString(), color: [99, 102, 241] },
-        { text: calc.effectivePresent.toString(), color: [16, 185, 129] },
-        { text: calc.unpaidAbsent.toString(), color: [239, 68, 68] },
-        { text: calc.paidDays.toFixed(1), color: [99, 102, 241] },
-        { text: '₹' + (calc.baseSalary / 1000).toFixed(1) + 'K', color: [51, 65, 85] },
-        { text: '₹' + (calc.adjustments / 1000).toFixed(1) + 'K', color: [234, 179, 8] },
-        { text: '₹' + (calc.gross / 1000).toFixed(1) + 'K', color: [16, 185, 129] },
-        { text: '₹' + (calc.totalDeductions / 1000).toFixed(1) + 'K', color: [239, 68, 68] },
-        { text: '₹' + (calc.net / 1000).toFixed(1) + 'K', color: [168, 85, 247] },
-        { text: '₹' + (calc.monthlyCTC2 / 1000).toFixed(1) + 'K', color: [79, 70, 229] },
-        { text: salary.status || 'draft', color: [100, 116, 139] }
+        { text: (salary.employee_name || '').substring(0, 16), color: [30, 41, 59], bold: true },
+        { text: calc.totalDays.toString(), color: [99, 102, 241], bold: false },
+        { text: calc.effectivePresent.toString(), color: [16, 185, 129], bold: true },
+        { text: calc.unpaidAbsent.toString(), color: [239, 68, 68], bold: true },
+        { text: calc.paidDays.toFixed(1), color: [59, 130, 246], bold: false },
+        { text: '₹' + (calc.baseSalary / 1000).toFixed(0) + 'K', color: [51, 65, 85], bold: false },
+        { text: calc.adjustments >= 0 ? '+' + (calc.adjustments / 1000).toFixed(0) + 'K' : (calc.adjustments / 1000).toFixed(0) + 'K', color: [234, 179, 8], bold: false },
+        { text: '₹' + (calc.gross / 1000).toFixed(0) + 'K', color: [16, 185, 129], bold: true },
+        { text: (calc.totalDeductions / 1000).toFixed(0) + 'K', color: [239, 68, 68], bold: false },
+        { text: '₹' + (calc.net / 1000).toFixed(0) + 'K', color: [168, 85, 247], bold: true },
+        { text: '₹' + (calc.monthlyCTC2 / 1000).toFixed(0) + 'K', color: [79, 70, 229], bold: false },
+        { text: (salary.status || 'draft').toUpperCase(), color: [100, 116, 139], bold: false }
       ];
-
+      
+      let dataX = 40;
       doc.setFontSize(8);
-      rowData.forEach((data, i) => {
+      rowData.forEach((data, idx) => {
         doc.setTextColor(data.color[0], data.color[1], data.color[2]);
-        if (i === 0) doc.setFont('helvetica', 'bold');
-        else doc.setFont('helvetica', 'normal');
-        doc.text(data.text, startX, startY);
-        startX += colWidths[i];
+        doc.setFont('helvetica', data.bold ? 'bold' : 'normal');
+        doc.text(data.text, dataX + headers[idx].width / 2, currentY, { align: 'center' });
+        dataX += headers[idx].width;
       });
-
-      startY += 18;
+      
+      currentY += 22;
       rowIndex++;
     });
-
-    // Footer with totals
-    startY += 20;
+    
+    // Final summary footer
+    currentY += 30;
+    if (currentY > pageHeight - 100) {
+      doc.addPage();
+      pageNumber++;
+      drawPageHeader();
+      currentY = 110;
+    }
+    
+    // Gradient footer with summary
     doc.setFillColor(79, 70, 229);
-    doc.roundedRect(30, startY - 5, pageWidth - 60, 60, 5, 5, 'F');
+    doc.roundedRect(40, currentY, pageWidth - 80, 80, 10, 10, 'F');
+    
+    doc.setFillColor(99, 102, 241);
+    for (let i = 0; i < 10; i++) {
+      doc.circle(60 + (i * 80), currentY + 40, 20, 'F');
+    }
     
     doc.setTextColor(255, 255, 255);
-    doc.setFontSize(11);
+    doc.setFontSize(16);
     doc.setFont('helvetica', 'bold');
+    doc.text('PAYROLL SUMMARY', pageWidth / 2, currentY + 25, { align: 'center' });
     
-    const summaryX = pageWidth / 2 - 200;
-    doc.text('SUMMARY', summaryX, startY + 15);
+    doc.setFontSize(11);
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(9);
-    doc.text(`Employees: ${filteredSalaries.length}`, summaryX, startY + 35);
+    doc.text(`Employees: ${filteredSalaries.length} | Gross: ₹${totalGross.toLocaleString()} | Deductions: ₹${totalDeductions.toLocaleString()}`, pageWidth / 2, currentY + 45, { align: 'center' });
     
-    doc.text(`Gross: ₹${totalGross.toLocaleString()}`, summaryX + 150, startY + 35);
-    doc.text(`Deductions: ₹${totalDeductions.toLocaleString()}`, summaryX + 300, startY + 35);
-    
-    doc.setFontSize(11);
+    doc.setFontSize(14);
     doc.setFont('helvetica', 'bold');
-    doc.text(`NET PAYABLE: ₹${totalNet.toLocaleString()}`, summaryX + 150, startY + 15);
+    doc.text(`NET PAYABLE: ₹${totalNet.toLocaleString()}`, pageWidth / 2, currentY + 65, { align: 'center' });
 
     // Generate PDF as base64
     const pdfBase64 = doc.output('datauristring').split(',')[1];
     
     return Response.json({
       pdf_base64: pdfBase64,
-      filename: `salary_report_${month}.pdf`
+      filename: `payroll_${month}.pdf`
     });
 
   } catch (error) {
