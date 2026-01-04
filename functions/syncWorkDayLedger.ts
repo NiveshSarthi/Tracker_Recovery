@@ -156,17 +156,26 @@ Deno.serve(async (req) => {
         // Handle week-off and holidays
         if (isWeekOff) {
           if (!attendance) {
-            // Auto-create weekoff attendance record for all users
-            try {
-              await base44.asServiceRole.entities.Attendance.create({
-                user_email: userEmail,
-                user_name: policy?.user_name || userEmail.split('@')[0],
-                date: dateStr,
-                status: 'weekoff',
-                notes: 'Auto-marked weekoff'
-              });
-            } catch (e) {
-              // Weekoff might already exist, ignore error
+            // Check if weekoff record already exists to prevent duplicates
+            const existingWeekoff = await base44.asServiceRole.entities.Attendance.filter({
+              user_email: userEmail,
+              date: dateStr,
+              status: 'weekoff'
+            });
+            
+            if (existingWeekoff.length === 0) {
+              // Auto-create weekoff attendance record only if it doesn't exist
+              try {
+                await base44.asServiceRole.entities.Attendance.create({
+                  user_email: userEmail,
+                  user_name: policy?.user_name || userEmail.split('@')[0],
+                  date: dateStr,
+                  status: 'weekoff',
+                  notes: 'Auto-marked weekoff'
+                });
+              } catch (e) {
+                // Ignore if record was created by another concurrent process
+              }
             }
           }
           
@@ -176,17 +185,26 @@ Deno.serve(async (req) => {
           workDay.salary_earned = perDayRate;
         } else if (isHoliday) {
           if (!attendance) {
-            // Auto-create holiday attendance record for all users
-            try {
-              await base44.asServiceRole.entities.Attendance.create({
-                user_email: userEmail,
-                user_name: policy?.user_name || userEmail.split('@')[0],
-                date: dateStr,
-                status: 'holiday',
-                notes: settings.holidays.find(h => h.date === dateStr)?.name || 'Auto-marked holiday'
-              });
-            } catch (e) {
-              // Holiday might already exist, ignore error
+            // Check if holiday record already exists to prevent duplicates
+            const existingHoliday = await base44.asServiceRole.entities.Attendance.filter({
+              user_email: userEmail,
+              date: dateStr,
+              status: 'holiday'
+            });
+            
+            if (existingHoliday.length === 0) {
+              // Auto-create holiday attendance record only if it doesn't exist
+              try {
+                await base44.asServiceRole.entities.Attendance.create({
+                  user_email: userEmail,
+                  user_name: policy?.user_name || userEmail.split('@')[0],
+                  date: dateStr,
+                  status: 'holiday',
+                  notes: settings.holidays.find(h => h.date === dateStr)?.name || 'Auto-marked holiday'
+                });
+              } catch (e) {
+                // Ignore if record was created by another concurrent process
+              }
             }
           }
           
