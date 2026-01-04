@@ -480,33 +480,56 @@ export default function MarketingReports({ tasks = [], users = [], departments =
     const doc = new jsPDF(orientation);
     const range = getDateRange();
 
-    // Modern gradient header with decorative elements
+    // Modern gradient header with enhanced decorative elements
     const pageWidth = orientation === 'landscape' ? 297 : 210;
+    
+    // Gradient background (simulated with multiple rectangles)
     doc.setFillColor(79, 70, 229);
-    doc.rect(0, 0, pageWidth, 45, 'F');
-    
-    // Decorative circles
+    doc.rect(0, 0, pageWidth, 50, 'F');
     doc.setFillColor(99, 102, 241);
-    doc.circle(pageWidth - 20, 10, 8, 'F');
-    doc.setFillColor(139, 92, 246);
-    doc.circle(pageWidth - 25, 25, 5, 'F');
-    doc.circle(pageWidth - 12, 30, 3, 'F');
+    doc.rect(0, 0, pageWidth, 35, 'F');
+    doc.setFillColor(124, 58, 237);
+    doc.rect(0, 35, pageWidth, 15, 'F');
     
-    doc.setTextColor(255, 255, 255);
-    doc.setFontSize(24);
+    // Decorative wave pattern
+    doc.setFillColor(139, 92, 246);
+    for (let i = 0; i < pageWidth; i += 8) {
+      doc.circle(i, 48, 3, 'F');
+    }
+    
+    // Decorative circles - enhanced
+    doc.setFillColor(255, 255, 255, 0.1);
+    doc.circle(pageWidth - 30, 8, 15, 'F');
+    doc.circle(pageWidth - 15, 25, 10, 'F');
+    doc.setFillColor(236, 72, 153);
+    doc.circle(pageWidth - 20, 12, 6, 'F');
+    doc.setFillColor(167, 139, 250);
+    doc.circle(pageWidth - 12, 30, 4, 'F');
+    
+    // Main title with shadow effect
+    doc.setTextColor(30, 27, 75);
+    doc.setFontSize(26);
     doc.setFont(undefined, 'bold');
+    doc.text('Marketing Reports', 14.5, 20.5);
+    doc.setTextColor(255, 255, 255);
     doc.text('Marketing Reports', 14, 20);
     
-    doc.setFontSize(9);
+    // Subtitle
+    doc.setFontSize(10);
     doc.setFont(undefined, 'normal');
+    doc.setTextColor(224, 231, 255);
+    doc.text('Content Production & Performance Analysis', 14, 28);
+    
+    // Info boxes with icons
+    doc.setFontSize(8);
     doc.setTextColor(199, 210, 254);
-    doc.text(`Generated: ${format(new Date(), 'MMM d, yyyy h:mm a')}`, 14, 30);
+    doc.text(`📅 ${format(new Date(), 'MMM d, yyyy h:mm a')}`, 14, 36);
     if (range) {
-      doc.text(`Period: ${format(range.start, 'MMM d, yyyy')} - ${format(range.end, 'MMM d, yyyy')}`, 14, 36);
+      doc.text(`📊 ${format(range.start, 'MMM d, yyyy')} - ${format(range.end, 'MMM d, yyyy')}`, 14, 42);
     }
 
-    // Applied Filters
-    let y = 42;
+    // Applied Filters in colored box
+    let y = 58;
     const filters = [];
     if (selectedCampaign !== 'all') filters.push(`Collateral: ${selectedCampaign}`);
     if (selectedType !== 'all') filters.push(`Type: ${TYPE_LABELS[selectedType] || selectedType}`);
@@ -519,221 +542,241 @@ export default function MarketingReports({ tasks = [], users = [], departments =
     if (selectedStatus !== 'all') filters.push(`Status: ${STATUS_LABELS[selectedStatus] || selectedStatus}`);
     
     if (filters.length > 0) {
-      doc.text(`Filters: ${filters.join(' | ')}`, 14, y);
-      y += 6;
+      doc.setFillColor(254, 249, 195);
+      doc.roundedRect(14, y - 4, pageWidth - 28, 8, 2, 2, 'F');
+      doc.setTextColor(146, 64, 14);
+      doc.setFontSize(7);
+      doc.setFont(undefined, 'bold');
+      doc.text('🔍 Active Filters:', 16, y);
+      doc.setFont(undefined, 'normal');
+      doc.text(filters.join(' • '), 42, y);
+      y += 10;
+    } else {
+      y = 58;
     }
 
-    y = 58;
-
     // Summary Stats Section with modern cards
-    doc.setTextColor(0, 0, 0);
-    doc.setFontSize(12);
+    doc.setTextColor(79, 70, 229);
+    doc.setFontSize(13);
     doc.setFont(undefined, 'bold');
-    doc.text('Performance Overview', 14, y);
-    y += 8;
+    doc.text('📊 Performance Overview', 14, y);
+    y += 10;
 
-    // Summary Cards in grid with shadows and icons
+    // Summary Cards in grid with enhanced shadows and gradients
     const cardWidth = 31;
-    const cardHeight = 18;
+    const cardHeight = 20;
     const gap = 2;
     
     // Row 1
-    // Total Tasks Card
-    doc.setFillColor(245, 247, 250);
-    doc.roundedRect(14.5, y + 0.5, cardWidth, cardHeight, 2, 2, 'F');
+    // Total Tasks Card with icon
+    doc.setFillColor(220, 222, 235);
+    doc.roundedRect(14.8, y + 0.8, cardWidth, cardHeight, 3, 3, 'F');
     doc.setFillColor(99, 102, 241);
-    doc.roundedRect(14, y, cardWidth, cardHeight, 2, 2, 'F');
+    doc.roundedRect(14, y, cardWidth, cardHeight, 3, 3, 'F');
     doc.setTextColor(199, 210, 254);
-    doc.setFontSize(6);
-    doc.text('TOTAL', 16, y + 4);
-    doc.setTextColor(255, 255, 255);
-    doc.setFontSize(14);
+    doc.setFontSize(7);
     doc.setFont(undefined, 'bold');
-    doc.text(summaryStats.total.toString(), 16, y + 11);
-    doc.setFontSize(5);
+    doc.text('📦 TOTAL', 16, y + 5);
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(16);
+    doc.setFont(undefined, 'bold');
+    doc.text(summaryStats.total.toString(), 16, y + 13);
+    doc.setFontSize(6);
     doc.setFont(undefined, 'normal');
-    doc.text('All collateral', 16, y + 15);
+    doc.text('All collateral', 16, y + 17);
     
     // Editing Card
-    doc.setFillColor(245, 247, 250);
-    doc.roundedRect(14.5 + cardWidth + gap, y + 0.5, cardWidth, cardHeight, 2, 2, 'F');
+    doc.setFillColor(220, 222, 235);
+    doc.roundedRect(14.8 + cardWidth + gap, y + 0.8, cardWidth, cardHeight, 3, 3, 'F');
     doc.setFillColor(139, 92, 246);
-    doc.roundedRect(14 + cardWidth + gap, y, cardWidth, cardHeight, 2, 2, 'F');
+    doc.roundedRect(14 + cardWidth + gap, y, cardWidth, cardHeight, 3, 3, 'F');
     doc.setTextColor(221, 214, 254);
-    doc.setFontSize(6);
-    doc.text('EDITING', 16 + cardWidth + gap, y + 4);
-    doc.setTextColor(255, 255, 255);
-    doc.setFontSize(14);
+    doc.setFontSize(7);
     doc.setFont(undefined, 'bold');
-    doc.text(summaryStats.editing.toString(), 16 + cardWidth + gap, y + 11);
-    doc.setFontSize(5);
+    doc.text('✏️ EDITING', 16 + cardWidth + gap, y + 5);
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(16);
+    doc.setFont(undefined, 'bold');
+    doc.text(summaryStats.editing.toString(), 16 + cardWidth + gap, y + 13);
+    doc.setFontSize(6);
     doc.setFont(undefined, 'normal');
-    doc.text('In creation', 16 + cardWidth + gap, y + 15);
+    doc.text('In creation', 16 + cardWidth + gap, y + 17);
     
     // In Review Card
-    doc.setFillColor(245, 247, 250);
-    doc.roundedRect(14.5 + (cardWidth + gap) * 2, y + 0.5, cardWidth, cardHeight, 2, 2, 'F');
+    doc.setFillColor(220, 222, 235);
+    doc.roundedRect(14.8 + (cardWidth + gap) * 2, y + 0.8, cardWidth, cardHeight, 3, 3, 'F');
     doc.setFillColor(59, 130, 246);
-    doc.roundedRect(14 + (cardWidth + gap) * 2, y, cardWidth, cardHeight, 2, 2, 'F');
+    doc.roundedRect(14 + (cardWidth + gap) * 2, y, cardWidth, cardHeight, 3, 3, 'F');
     doc.setTextColor(191, 219, 254);
-    doc.setFontSize(6);
-    doc.text('REVIEW', 16 + (cardWidth + gap) * 2, y + 4);
-    doc.setTextColor(255, 255, 255);
-    doc.setFontSize(14);
+    doc.setFontSize(7);
     doc.setFont(undefined, 'bold');
-    doc.text(summaryStats.inReview.toString(), 16 + (cardWidth + gap) * 2, y + 11);
-    doc.setFontSize(5);
+    doc.text('👀 REVIEW', 16 + (cardWidth + gap) * 2, y + 5);
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(16);
+    doc.setFont(undefined, 'bold');
+    doc.text(summaryStats.inReview.toString(), 16 + (cardWidth + gap) * 2, y + 13);
+    doc.setFontSize(6);
     doc.setFont(undefined, 'normal');
-    doc.text('Under review', 16 + (cardWidth + gap) * 2, y + 15);
+    doc.text('Under review', 16 + (cardWidth + gap) * 2, y + 17);
     
     // Revision Card
-    doc.setFillColor(245, 247, 250);
-    doc.roundedRect(14.5 + (cardWidth + gap) * 3, y + 0.5, cardWidth, cardHeight, 2, 2, 'F');
+    doc.setFillColor(220, 222, 235);
+    doc.roundedRect(14.8 + (cardWidth + gap) * 3, y + 0.8, cardWidth, cardHeight, 3, 3, 'F');
     doc.setFillColor(239, 68, 68);
-    doc.roundedRect(14 + (cardWidth + gap) * 3, y, cardWidth, cardHeight, 2, 2, 'F');
+    doc.roundedRect(14 + (cardWidth + gap) * 3, y, cardWidth, cardHeight, 3, 3, 'F');
     doc.setTextColor(254, 202, 202);
-    doc.setFontSize(6);
-    doc.text('REVISION', 16 + (cardWidth + gap) * 3, y + 4);
-    doc.setTextColor(255, 255, 255);
-    doc.setFontSize(14);
+    doc.setFontSize(7);
     doc.setFont(undefined, 'bold');
-    doc.text(summaryStats.revision.toString(), 16 + (cardWidth + gap) * 3, y + 11);
-    doc.setFontSize(5);
+    doc.text('🔄 REVISION', 16 + (cardWidth + gap) * 3, y + 5);
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(16);
+    doc.setFont(undefined, 'bold');
+    doc.text(summaryStats.revision.toString(), 16 + (cardWidth + gap) * 3, y + 13);
+    doc.setFontSize(6);
     doc.setFont(undefined, 'normal');
-    doc.text('Need changes', 16 + (cardWidth + gap) * 3, y + 15);
+    doc.text('Need changes', 16 + (cardWidth + gap) * 3, y + 17);
     
     // Compliance Card
-    doc.setFillColor(245, 247, 250);
-    doc.roundedRect(14.5 + (cardWidth + gap) * 4, y + 0.5, cardWidth, cardHeight, 2, 2, 'F');
+    doc.setFillColor(220, 222, 235);
+    doc.roundedRect(14.8 + (cardWidth + gap) * 4, y + 0.8, cardWidth, cardHeight, 3, 3, 'F');
     doc.setFillColor(245, 158, 11);
-    doc.roundedRect(14 + (cardWidth + gap) * 4, y, cardWidth, cardHeight, 2, 2, 'F');
+    doc.roundedRect(14 + (cardWidth + gap) * 4, y, cardWidth, cardHeight, 3, 3, 'F');
     doc.setTextColor(254, 243, 199);
-    doc.setFontSize(6);
-    doc.text('COMPLIANCE', 16 + (cardWidth + gap) * 4, y + 4);
-    doc.setTextColor(255, 255, 255);
-    doc.setFontSize(14);
+    doc.setFontSize(7);
     doc.setFont(undefined, 'bold');
-    doc.text(summaryStats.inCompliance.toString(), 16 + (cardWidth + gap) * 4, y + 11);
-    doc.setFontSize(5);
+    doc.text('⚖️ LEGAL', 16 + (cardWidth + gap) * 4, y + 5);
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(16);
+    doc.setFont(undefined, 'bold');
+    doc.text(summaryStats.inCompliance.toString(), 16 + (cardWidth + gap) * 4, y + 13);
+    doc.setFontSize(6);
     doc.setFont(undefined, 'normal');
-    doc.text('Legal check', 16 + (cardWidth + gap) * 4, y + 15);
+    doc.text('Compliance', 16 + (cardWidth + gap) * 4, y + 17);
     
     // Compliance Revision Card
-    doc.setFillColor(245, 247, 250);
-    doc.roundedRect(14.5 + (cardWidth + gap) * 5, y + 0.5, cardWidth, cardHeight, 2, 2, 'F');
+    doc.setFillColor(220, 222, 235);
+    doc.roundedRect(14.8 + (cardWidth + gap) * 5, y + 0.8, cardWidth, cardHeight, 3, 3, 'F');
     doc.setFillColor(251, 146, 60);
-    doc.roundedRect(14 + (cardWidth + gap) * 5, y, cardWidth, cardHeight, 2, 2, 'F');
+    doc.roundedRect(14 + (cardWidth + gap) * 5, y, cardWidth, cardHeight, 3, 3, 'F');
     doc.setTextColor(254, 215, 170);
-    doc.setFontSize(6);
-    doc.text('LEGAL FIX', 16 + (cardWidth + gap) * 5, y + 4);
-    doc.setTextColor(255, 255, 255);
-    doc.setFontSize(14);
+    doc.setFontSize(7);
     doc.setFont(undefined, 'bold');
-    doc.text(summaryStats.complianceRevision.toString(), 16 + (cardWidth + gap) * 5, y + 11);
-    doc.setFontSize(5);
+    doc.text('⚠️ LEGAL FIX', 16 + (cardWidth + gap) * 5, y + 5);
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(16);
+    doc.setFont(undefined, 'bold');
+    doc.text(summaryStats.complianceRevision.toString(), 16 + (cardWidth + gap) * 5, y + 13);
+    doc.setFontSize(6);
     doc.setFont(undefined, 'normal');
-    doc.text('Legal revision', 16 + (cardWidth + gap) * 5, y + 15);
+    doc.text('Legal revision', 16 + (cardWidth + gap) * 5, y + 17);
     
     y += cardHeight + 3;
     
     // Row 2
     // Ready to Publish Card
-    doc.setFillColor(245, 247, 250);
-    doc.roundedRect(14.5, y + 0.5, cardWidth, cardHeight, 2, 2, 'F');
+    doc.setFillColor(220, 222, 235);
+    doc.roundedRect(14.8, y + 0.8, cardWidth, cardHeight, 3, 3, 'F');
     doc.setFillColor(20, 184, 166);
-    doc.roundedRect(14, y, cardWidth, cardHeight, 2, 2, 'F');
+    doc.roundedRect(14, y, cardWidth, cardHeight, 3, 3, 'F');
     doc.setTextColor(204, 251, 241);
-    doc.setFontSize(6);
-    doc.text('READY', 16, y + 4);
-    doc.setTextColor(255, 255, 255);
-    doc.setFontSize(14);
+    doc.setFontSize(7);
     doc.setFont(undefined, 'bold');
-    doc.text(summaryStats.readyToPublish.toString(), 16, y + 11);
-    doc.setFontSize(5);
+    doc.text('✅ READY', 16, y + 5);
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(16);
+    doc.setFont(undefined, 'bold');
+    doc.text(summaryStats.readyToPublish.toString(), 16, y + 13);
+    doc.setFontSize(6);
     doc.setFont(undefined, 'normal');
-    doc.text('To publish', 16, y + 15);
+    doc.text('To publish', 16, y + 17);
     
     // Published Card
-    doc.setFillColor(245, 247, 250);
-    doc.roundedRect(14.5 + cardWidth + gap, y + 0.5, cardWidth, cardHeight, 2, 2, 'F');
+    doc.setFillColor(220, 222, 235);
+    doc.roundedRect(14.8 + cardWidth + gap, y + 0.8, cardWidth, cardHeight, 3, 3, 'F');
     doc.setFillColor(34, 197, 94);
-    doc.roundedRect(14 + cardWidth + gap, y, cardWidth, cardHeight, 2, 2, 'F');
+    doc.roundedRect(14 + cardWidth + gap, y, cardWidth, cardHeight, 3, 3, 'F');
     doc.setTextColor(187, 247, 208);
-    doc.setFontSize(6);
-    doc.text('PUBLISHED', 16 + cardWidth + gap, y + 4);
-    doc.setTextColor(255, 255, 255);
-    doc.setFontSize(14);
+    doc.setFontSize(7);
     doc.setFont(undefined, 'bold');
-    doc.text(summaryStats.published.toString(), 16 + cardWidth + gap, y + 11);
-    doc.setFontSize(5);
+    doc.text('🚀 PUBLISHED', 16 + cardWidth + gap, y + 5);
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(16);
+    doc.setFont(undefined, 'bold');
+    doc.text(summaryStats.published.toString(), 16 + cardWidth + gap, y + 13);
+    doc.setFontSize(6);
     doc.setFont(undefined, 'normal');
-    doc.text('Live content', 16 + cardWidth + gap, y + 15);
+    doc.text('Live content', 16 + cardWidth + gap, y + 17);
     
     // Tracking Card
-    doc.setFillColor(245, 247, 250);
-    doc.roundedRect(14.5 + (cardWidth + gap) * 2, y + 0.5, cardWidth, cardHeight, 2, 2, 'F');
+    doc.setFillColor(220, 222, 235);
+    doc.roundedRect(14.8 + (cardWidth + gap) * 2, y + 0.8, cardWidth, cardHeight, 3, 3, 'F');
     doc.setFillColor(6, 182, 212);
-    doc.roundedRect(14 + (cardWidth + gap) * 2, y, cardWidth, cardHeight, 2, 2, 'F');
+    doc.roundedRect(14 + (cardWidth + gap) * 2, y, cardWidth, cardHeight, 3, 3, 'F');
     doc.setTextColor(207, 250, 254);
-    doc.setFontSize(6);
-    doc.text('TRACKING', 16 + (cardWidth + gap) * 2, y + 4);
-    doc.setTextColor(255, 255, 255);
-    doc.setFontSize(14);
+    doc.setFontSize(7);
     doc.setFont(undefined, 'bold');
-    doc.text(summaryStats.tracking.toString(), 16 + (cardWidth + gap) * 2, y + 11);
-    doc.setFontSize(5);
+    doc.text('📊 TRACKING', 16 + (cardWidth + gap) * 2, y + 5);
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(16);
+    doc.setFont(undefined, 'bold');
+    doc.text(summaryStats.tracking.toString(), 16 + (cardWidth + gap) * 2, y + 13);
+    doc.setFontSize(6);
     doc.setFont(undefined, 'normal');
-    doc.text('Analytics', 16 + (cardWidth + gap) * 2, y + 15);
+    doc.text('Analytics', 16 + (cardWidth + gap) * 2, y + 17);
     
     // Closed Card
-    doc.setFillColor(245, 247, 250);
-    doc.roundedRect(14.5 + (cardWidth + gap) * 3, y + 0.5, cardWidth, cardHeight, 2, 2, 'F');
+    doc.setFillColor(220, 222, 235);
+    doc.roundedRect(14.8 + (cardWidth + gap) * 3, y + 0.8, cardWidth, cardHeight, 3, 3, 'F');
     doc.setFillColor(16, 185, 129);
-    doc.roundedRect(14 + (cardWidth + gap) * 3, y, cardWidth, cardHeight, 2, 2, 'F');
+    doc.roundedRect(14 + (cardWidth + gap) * 3, y, cardWidth, cardHeight, 3, 3, 'F');
     doc.setTextColor(209, 250, 229);
-    doc.setFontSize(6);
-    doc.text('CLOSED', 16 + (cardWidth + gap) * 3, y + 4);
-    doc.setTextColor(255, 255, 255);
-    doc.setFontSize(14);
+    doc.setFontSize(7);
     doc.setFont(undefined, 'bold');
-    doc.text(summaryStats.closed.toString(), 16 + (cardWidth + gap) * 3, y + 11);
-    doc.setFontSize(5);
+    doc.text('✨ CLOSED', 16 + (cardWidth + gap) * 3, y + 5);
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(16);
+    doc.setFont(undefined, 'bold');
+    doc.text(summaryStats.closed.toString(), 16 + (cardWidth + gap) * 3, y + 13);
+    doc.setFontSize(6);
     doc.setFont(undefined, 'normal');
-    doc.text('Completed', 16 + (cardWidth + gap) * 3, y + 15);
+    doc.text('Completed', 16 + (cardWidth + gap) * 3, y + 17);
     
     // Progress Bar Card (special - double width)
-    doc.setFillColor(245, 247, 250);
-    doc.roundedRect(14.5 + (cardWidth + gap) * 4, y + 0.5, (cardWidth * 2) + gap, cardHeight, 2, 2, 'F');
+    doc.setFillColor(220, 222, 235);
+    doc.roundedRect(14.8 + (cardWidth + gap) * 4, y + 0.8, (cardWidth * 2) + gap, cardHeight, 3, 3, 'F');
     doc.setFillColor(168, 85, 247);
-    doc.roundedRect(14 + (cardWidth + gap) * 4, y, (cardWidth * 2) + gap, cardHeight, 2, 2, 'F');
+    doc.roundedRect(14 + (cardWidth + gap) * 4, y, (cardWidth * 2) + gap, cardHeight, 3, 3, 'F');
     doc.setTextColor(233, 213, 255);
-    doc.setFontSize(6);
-    doc.text('COMPLETION', 16 + (cardWidth + gap) * 4, y + 4);
-    doc.setTextColor(255, 255, 255);
-    doc.setFontSize(14);
+    doc.setFontSize(7);
     doc.setFont(undefined, 'bold');
-    doc.text(`${summaryStats.completionRate}%`, 16 + (cardWidth + gap) * 4, y + 11);
-    // Mini progress bar
-    const progressBarWidth = 50;
-    doc.setFillColor(233, 213, 255);
-    doc.roundedRect(16 + (cardWidth + gap) * 4, y + 13.5, progressBarWidth, 2, 1, 1, 'F');
+    doc.text('🎯 COMPLETION RATE', 16 + (cardWidth + gap) * 4, y + 5);
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(18);
+    doc.setFont(undefined, 'bold');
+    doc.text(`${summaryStats.completionRate}%`, 16 + (cardWidth + gap) * 4, y + 13);
+    // Enhanced progress bar
+    const progressBarWidth = 52;
+    doc.setFillColor(233, 213, 255, 0.3);
+    doc.roundedRect(16 + (cardWidth + gap) * 4, y + 15, progressBarWidth, 2.5, 1.5, 1.5, 'F');
     doc.setFillColor(255, 255, 255);
-    doc.roundedRect(16 + (cardWidth + gap) * 4, y + 13.5, (progressBarWidth * summaryStats.completionRate) / 100, 2, 1, 1, 'F');
+    doc.roundedRect(16 + (cardWidth + gap) * 4, y + 15, (progressBarWidth * summaryStats.completionRate) / 100, 2.5, 1.5, 1.5, 'F');
     
-    y += cardHeight + 10;
+    y += cardHeight + 12;
 
-    // Table starts here (removed Content Production Details heading)
-
-    // Modern Table Header with gradient effect
-    const tableWidth = orientation === 'landscape' ? pageWidth - 28 : 182;
-    doc.setFillColor(238, 242, 255);
-    doc.roundedRect(14, y - 4, tableWidth, 9, 1.5, 1.5, 'F');
+    // Section divider
     doc.setDrawColor(199, 210, 254);
-    doc.setLineWidth(0.3);
-    doc.roundedRect(14, y - 4, tableWidth, 9, 1.5, 1.5, 'S');
+    doc.setLineWidth(0.5);
+    doc.line(14, y - 5, pageWidth - 14, y - 5);
+
+    // Modern Table Header with enhanced gradient effect
+    const tableWidth = orientation === 'landscape' ? pageWidth - 28 : 182;
+    doc.setFillColor(79, 70, 229);
+    doc.roundedRect(14.3, y - 3.3, tableWidth, 10, 2, 2, 'F');
+    doc.setFillColor(99, 102, 241);
+    doc.roundedRect(14, y - 4, tableWidth, 10, 2, 2, 'F');
     
-    doc.setTextColor(79, 70, 229);
-    doc.setFontSize(7.5);
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(8);
     doc.setFont(undefined, 'bold');
     
     if (orientation === 'landscape' && selectedVideoSubcategory !== 'all') {
@@ -803,13 +846,12 @@ export default function MarketingReports({ tasks = [], users = [], departments =
         y += 16;
         
         // Repeat table header after category heading
-        doc.setFillColor(238, 242, 255);
-        doc.roundedRect(14, y - 4, tableWidth, 9, 1.5, 1.5, 'F');
-        doc.setDrawColor(199, 210, 254);
-        doc.setLineWidth(0.3);
-        doc.roundedRect(14, y - 4, tableWidth, 9, 1.5, 1.5, 'S');
-        doc.setTextColor(79, 70, 229);
-        doc.setFontSize(7.5);
+        doc.setFillColor(79, 70, 229);
+        doc.roundedRect(14.3, y - 3.3, tableWidth, 10, 2, 2, 'F');
+        doc.setFillColor(99, 102, 241);
+        doc.roundedRect(14, y - 4, tableWidth, 10, 2, 2, 'F');
+        doc.setTextColor(255, 255, 255);
+        doc.setFontSize(8);
         doc.setFont(undefined, 'bold');
         
         if (orientation === 'landscape' && selectedVideoSubcategory !== 'all') {
@@ -843,13 +885,12 @@ export default function MarketingReports({ tasks = [], users = [], departments =
           y = 25;
           
           // Repeat modern header
-          doc.setFillColor(238, 242, 255);
-          doc.roundedRect(14, y - 4, tableWidth, 9, 1.5, 1.5, 'F');
-          doc.setDrawColor(199, 210, 254);
-          doc.setLineWidth(0.3);
-          doc.roundedRect(14, y - 4, tableWidth, 9, 1.5, 1.5, 'S');
-          doc.setTextColor(79, 70, 229);
-          doc.setFontSize(7.5);
+          doc.setFillColor(79, 70, 229);
+          doc.roundedRect(14.3, y - 3.3, tableWidth, 10, 2, 2, 'F');
+          doc.setFillColor(99, 102, 241);
+          doc.roundedRect(14, y - 4, tableWidth, 10, 2, 2, 'F');
+          doc.setTextColor(255, 255, 255);
+          doc.setFontSize(8);
           doc.setFont(undefined, 'bold');
           
           if (orientation === 'landscape' && selectedVideoSubcategory !== 'all') {
@@ -876,18 +917,17 @@ export default function MarketingReports({ tasks = [], users = [], departments =
           doc.setTextColor(51, 65, 85);
         }
 
-        // Alternate row colors with rounded corners
+        // Alternate row colors with enhanced styling
         if (idx % 2 === 0) {
-          doc.setFillColor(248, 250, 252);
+          doc.setFillColor(249, 250, 251);
         } else {
           doc.setFillColor(255, 255, 255);
         }
-        doc.roundedRect(14, y - 3.5, tableWidth, 7, 1, 1, 'F');
+        doc.roundedRect(14, y - 3.5, tableWidth, 7.5, 1.5, 1.5, 'F');
         
-        // Subtle border
-        doc.setDrawColor(241, 245, 249);
-        doc.setLineWidth(0.2);
-        doc.line(14, y + 3.5, 14 + tableWidth, y + 3.5);
+        // Subtle left border accent
+        doc.setFillColor(99, 102, 241);
+        doc.roundedRect(14, y - 3.5, 1, 7.5, 0, 0, 'F');
         
         const collateralName = (task.campaign_name || 'N/A').substring(0, orientation === 'landscape' ? 25 : 18);
         const taskType = (TYPE_LABELS[task.task_type] || task.task_type || 'N/A').substring(0, 10);
@@ -954,24 +994,26 @@ export default function MarketingReports({ tasks = [], users = [], departments =
       }
     });
 
-    // Footer with decorative elements
+    // Footer with enhanced decorative elements
     const pageCount = doc.internal.getNumberOfPages();
     for (let i = 1; i <= pageCount; i++) {
       doc.setPage(i);
       
-      // Footer line
+      // Footer gradient bar
       const footerY = orientation === 'landscape' ? 200 : 282;
-      doc.setDrawColor(226, 232, 240);
-      doc.setLineWidth(0.3);
-      doc.line(14, footerY, pageWidth - 14, footerY);
+      doc.setFillColor(238, 242, 255);
+      doc.roundedRect(14, footerY - 2, pageWidth - 28, 10, 2, 2, 'F');
       
-      // Footer content
+      // Footer content with icons
       doc.setFontSize(7);
-      doc.setTextColor(148, 163, 184);
+      doc.setTextColor(79, 70, 229);
+      doc.setFont(undefined, 'bold');
+      doc.text(`📄 Page ${i} of ${pageCount}`, 16, footerY + 4);
       doc.setFont(undefined, 'normal');
-      doc.text(`Page ${i} of ${pageCount}`, 14, footerY + 5);
-      doc.text('Marketing System Report', pageWidth / 2, footerY + 5, { align: 'center' });
-      doc.text(`© ${new Date().getFullYear()}`, pageWidth - 14, footerY + 5, { align: 'right' });
+      doc.setTextColor(99, 102, 241);
+      doc.text('Marketing System Report', pageWidth / 2, footerY + 4, { align: 'center' });
+      doc.setTextColor(148, 163, 184);
+      doc.text(`© ${new Date().getFullYear()}`, pageWidth - 16, footerY + 4, { align: 'right' });
     }
 
     doc.save(`marketing-report-${reportType}-${format(new Date(), 'yyyy-MM-dd')}.pdf`);
