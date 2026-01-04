@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.6';
 import { jsPDF } from 'npm:jspdf@2.5.2';
+import 'npm:jspdf-autotable@3.8.4';
 
 Deno.serve(async (req) => {
   try {
@@ -20,6 +21,11 @@ Deno.serve(async (req) => {
     });
     const allUsers = await base44.entities.User.list();
     const departments = await base44.entities.Department.list();
+    const approvedLeaves = await base44.entities.LeaveRequest.filter({
+      status: 'approved',
+      start_date: { $lte: `${month}-31` },
+      end_date: { $gte: `${month}-01` }
+    });
 
     // Calculate user stats
     const userStats = {};
@@ -45,72 +51,206 @@ Deno.serve(async (req) => {
     const avgAttendanceRate = allUsers.length > 0 ? (Object.values(userStats).reduce((sum, u) => sum + u.attendanceRate, 0) / allUsers.length).toFixed(1) : 0;
     const absenteeismRate = (workingDays * allUsers.length) > 0 ? ((totalAbsent / (workingDays * allUsers.length)) * 100).toFixed(1) : 0;
 
-    // Top performers
+    // Top & Bottom performers
     const topPerformers = Object.entries(userStats).sort((a, b) => b[1].regularityScore - a[1].regularityScore).slice(0, 5);
+    const bottomPerformers = Object.entries(userStats).sort((a, b) => a[1].regularityScore - b[1].regularityScore).slice(0, 5);
+
+    // Department absenteeism
+    const deptAbsenteeism = {};
+    departments.forEach(dept => {
+      const deptUsers = allUsers.filter(u => u.department_id === dept.id);
+      const deptAbsent = Object.values(userStats)
+        .filter(s => deptUsers.some(u => (u.full_name || u.email) === s.name))
+        .reduce((sum, s) => sum + s.absent, 0);
+      const total = deptUsers.length * workingDays;
+      deptAbsenteeism[dept.name] = total > 0 ? ((deptAbsent / total) * 100).toFixed(1) : 0;
+    });
+
+    // Leave utilization
+    const totalLeaves = Object.values(userStats).reduce((sum, u) => sum + (u.absent > 0 ? 1 : 0), 0);
+    const leaveUtilization = allUsers.length > 0 ? ((totalLeaves / allUsers.length) * 100).toFixed(1) : 0;
 
     const doc = new jsPDF();
     const pageWidth = doc.internal.pageSize.getWidth();
+    const pageHeight = doc.internal.pageSize.getHeight();
 
-    // Header
+    // Modern gradient header
     doc.setFillColor(79, 70, 229);
-    doc.rect(0, 0, pageWidth, 50, 'F');
+    doc.rect(0, 0, pageWidth, 65, 'F');
+    
+    doc.setFillColor(139, 92, 246);
+    doc.rect(0, 0, 8, 65, 'F');
+    
     doc.setTextColor(255, 255, 255);
-    doc.setFontSize(24);
+    doc.setFontSize(28);
     doc.setFont(undefined, 'bold');
-    doc.text('MONTHLY ATTENDANCE REPORT', pageWidth / 2, 25, { align: 'center' });
-    doc.setFontSize(12);
+    doc.text('MONTHLY ATTENDANCE', 15, 25);
+    doc.setFontSize(16);
     doc.setFont(undefined, 'normal');
-    doc.text(new Date(`${month}-01`).toLocaleDateString('en-US', { year: 'numeric', month: 'long' }), pageWidth / 2, 38, { align: 'center' });
-
-    // Summary Cards
-    let y = 60;
-    const cards = [
-      { label: 'Working Days', value: workingDays, color: [99, 102, 241] },
-      { label: 'Attendance', value: `${avgAttendanceRate}%`, color: [34, 197, 94] },
-      { label: 'Absenteeism', value: `${absenteeismRate}%`, color: [239, 68, 68] },
-      { label: 'Late Marks', value: totalLateMarks, color: [245, 158, 11] }
-    ];
-
-    cards.forEach((card, i) => {
-      const x = 15 + (i * 45);
-      doc.setFillColor(...card.color);
-      doc.roundedRect(x, y, 40, 30, 3, 3, 'F');
-      doc.setTextColor(255, 255, 255);
-      doc.setFontSize(8);
-      doc.text(card.label, x + 20, y + 10, { align: 'center' });
-      doc.setFontSize(16);
-      doc.setFont(undefined, 'bold');
-      doc.text(String(card.value), x + 20, y + 23, { align: 'center' });
-    });
-
-    // Top Performers
-    y = 110;
-    doc.setTextColor(0, 0, 0);
-    doc.setFontSize(12);
-    doc.setFont(undefined, 'bold');
-    doc.text('Top Performers', 15, y);
-    y += 10;
-
+    doc.text('HR & Payroll Focus Report', 15, 35);
+    doc.setFontSize(11);
+    doc.text(new Date(`${month}-01`).toLocaleDateString('en-US', { year: 'numeric', month: 'long' }), 15, 48);
+    
+    // Stats badges
+    doc.setFillColor(99, 102, 241);
+    doc.roundedRect(pageWidth - 95, 15, 40, 12, 2, 2, 'F');
     doc.setFontSize(9);
     doc.setFont(undefined, 'bold');
-    doc.text('Rank', 20, y);
-    doc.text('Employee', 35, y);
-    doc.text('Present', 110, y);
-    doc.text('Attendance', 140, y);
-    doc.text('Score', 170, y);
-    y += 7;
+    doc.text(`${workingDays} Days`, pageWidth - 75, 23, { align: 'center' });
+    
+    doc.setFillColor(34, 197, 94);
+    doc.roundedRect(pageWidth - 50, 15, 40, 12, 2, 2, 'F');
+    doc.text(`${avgAttendanceRate}%`, pageWidth - 30, 23, { align: 'center' });
+    
+    doc.setFillColor(239, 68, 68);
+    doc.roundedRect(pageWidth - 95, 35, 40, 12, 2, 2, 'F');
+    doc.text(`${absenteeismRate}%`, pageWidth - 75, 43, { align: 'center' });
+    
+    doc.setFillColor(245, 158, 11);
+    doc.roundedRect(pageWidth - 50, 35, 40, 12, 2, 2, 'F');
+    doc.text(`${totalLateMarks} Late`, pageWidth - 30, 43, { align: 'center' });
 
-    doc.setFont(undefined, 'normal');
-    topPerformers.forEach(([email, stats], i) => {
-      doc.text(String(i + 1), 20, y);
-      doc.text(stats.name.substring(0, 30), 35, y);
-      doc.text(String(stats.present), 110, y);
-      doc.text(`${stats.attendanceRate}%`, 140, y);
-      doc.setTextColor(34, 197, 94);
-      doc.text(String(stats.regularityScore), 170, y);
-      doc.setTextColor(0, 0, 0);
-      y += 7;
+    doc.setTextColor(0, 0, 0);
+    let y = 80;
+
+    // Key metrics grid
+    const metrics = [
+      { label: 'Total Present', value: totalPresent, icon: '✓', color: [34, 197, 94], bg: [220, 252, 231] },
+      { label: 'Total Absent', value: totalAbsent, icon: '✗', color: [239, 68, 68], bg: [254, 226, 226] },
+      { label: 'Late Marks', value: totalLateMarks, icon: '⏰', color: [245, 158, 11], bg: [254, 243, 199] },
+      { label: 'Avg Attendance', value: `${avgAttendanceRate}%`, icon: '📊', color: [99, 102, 241], bg: [224, 231, 255] }
+    ];
+
+    metrics.forEach((m, i) => {
+      const x = 15 + (i * 47);
+      doc.setFillColor(200, 200, 200);
+      doc.roundedRect(x + 1, y + 1, 42, 25, 3, 3, 'F');
+      doc.setFillColor(...m.bg);
+      doc.roundedRect(x, y, 42, 25, 3, 3, 'F');
+      doc.setDrawColor(...m.color);
+      doc.setLineWidth(0.5);
+      doc.roundedRect(x, y, 42, 25, 3, 3, 'S');
+      
+      doc.setFontSize(12);
+      doc.text(m.icon, x + 6, y + 12);
+      doc.setFontSize(7);
+      doc.setTextColor(...m.color);
+      doc.setFont(undefined, 'bold');
+      doc.text(m.label, x + 14, y + 9);
+      doc.setFontSize(14);
+      doc.text(String(m.value), x + 14, y + 19);
     });
+
+    y += 35;
+
+    // Department Absenteeism
+    doc.setFillColor(245, 245, 245);
+    doc.roundedRect(15, y, pageWidth - 30, 8, 2, 2, 'F');
+    doc.setFontSize(11);
+    doc.setFont(undefined, 'bold');
+    doc.setTextColor(0, 0, 0);
+    doc.text('📉 Department-wise Absenteeism Rate', 20, y + 6);
+    y += 14;
+
+    Object.entries(deptAbsenteeism).forEach(([deptName, rate]) => {
+      if (y > 250) {
+        doc.addPage();
+        y = 20;
+      }
+      
+      const barColor = rate < 5 ? [34, 197, 94] : rate < 10 ? [245, 158, 11] : [239, 68, 68];
+      doc.setFillColor(240, 240, 245);
+      doc.roundedRect(20, y, pageWidth - 40, 10, 2, 2, 'F');
+      
+      const barWidth = ((pageWidth - 40) * Math.min(parseFloat(rate), 100)) / 100;
+      doc.setFillColor(...barColor);
+      doc.roundedRect(20, y, barWidth, 10, 2, 2, 'F');
+      
+      doc.setFontSize(8);
+      doc.setFont(undefined, 'bold');
+      doc.setTextColor(60, 60, 60);
+      doc.text(deptName.substring(0, 25), 25, y + 7);
+      doc.setTextColor(...barColor);
+      doc.text(`${rate}%`, pageWidth - 30, y + 7);
+      
+      y += 14;
+    });
+
+    y += 5;
+
+    // Top Performers
+    if (y > 210) {
+      doc.addPage();
+      y = 20;
+    }
+    
+    doc.setFillColor(220, 252, 231);
+    doc.roundedRect(15, y, pageWidth - 30, 8, 2, 2, 'F');
+    doc.setFontSize(11);
+    doc.setFont(undefined, 'bold');
+    doc.setTextColor(0, 0, 0);
+    doc.text('🏆 Top Performers', 20, y + 6);
+    y += 14;
+
+    doc.autoTable({
+      startY: y,
+      head: [['Rank', 'Employee', 'Present', 'Attendance %', 'Regularity Score']],
+      body: topPerformers.map(([email, stats], i) => [
+        `#${i + 1}`,
+        stats.name.substring(0, 25),
+        stats.present,
+        `${stats.attendanceRate}%`,
+        stats.regularityScore
+      ]),
+      theme: 'grid',
+      headStyles: { fillColor: [34, 197, 94], textColor: 255, fontStyle: 'bold', fontSize: 9 },
+      bodyStyles: { fontSize: 8 },
+      alternateRowStyles: { fillColor: [240, 253, 244] },
+      margin: { left: 20, right: 20 }
+    });
+
+    y = doc.lastAutoTable.finalY + 10;
+
+    // Bottom Performers
+    if (y > 210) {
+      doc.addPage();
+      y = 20;
+    }
+    
+    doc.setFillColor(254, 226, 226);
+    doc.roundedRect(15, y, pageWidth - 30, 8, 2, 2, 'F');
+    doc.setFontSize(11);
+    doc.setFont(undefined, 'bold');
+    doc.text('⚠️ Needs Attention', 20, y + 6);
+    y += 14;
+
+    doc.autoTable({
+      startY: y,
+      head: [['Rank', 'Employee', 'Present', 'Absent', 'Late', 'Score']],
+      body: bottomPerformers.map(([email, stats], i) => [
+        `#${i + 1}`,
+        stats.name.substring(0, 25),
+        stats.present,
+        stats.absent,
+        stats.lateMarks,
+        stats.regularityScore
+      ]),
+      theme: 'grid',
+      headStyles: { fillColor: [239, 68, 68], textColor: 255, fontStyle: 'bold', fontSize: 9 },
+      bodyStyles: { fontSize: 8 },
+      alternateRowStyles: { fillColor: [254, 242, 242] },
+      margin: { left: 20, right: 20 }
+    });
+
+    // Footer
+    const pageCount = doc.internal.getNumberOfPages();
+    for (let i = 1; i <= pageCount; i++) {
+      doc.setPage(i);
+      doc.setFontSize(8);
+      doc.setTextColor(150, 150, 150);
+      doc.text(`Generated: ${new Date().toLocaleString()}`, 15, pageHeight - 10);
+      doc.text(`Page ${i} of ${pageCount}`, pageWidth - 30, pageHeight - 10);
+    }
 
     const pdfBase64 = doc.output('datauristring').split(',')[1];
     return Response.json({ pdf_base64: pdfBase64, filename: `monthly_attendance_${month}.pdf` });
