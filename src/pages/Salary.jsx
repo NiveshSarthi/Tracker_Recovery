@@ -1080,8 +1080,7 @@ export default function SalaryPage() {
                                         const unrecordedDates = [];
                                         
                                         for (let day = 1; day <= totalDays; day++) {
-                                          const date = new Date(parseInt(year), parseInt(month) - 1, day);
-                                          if (date.getDay() !== 1 && !recordedDates.includes(day)) { // Exclude Mondays (weekoff)
+                                          if (!recordedDates.includes(day)) {
                                             unrecordedDates.push(day);
                                           }
                                         }
@@ -1097,8 +1096,7 @@ export default function SalaryPage() {
                                           const unrecordedDates = [];
                                           
                                           for (let day = 1; day <= totalDays; day++) {
-                                            const date = new Date(parseInt(year), parseInt(month) - 1, day);
-                                            if (date.getDay() !== 1 && !recordedDates.includes(day)) {
+                                            if (!recordedDates.includes(day)) {
                                               unrecordedDates.push(day);
                                             }
                                           }
