@@ -1,6 +1,8 @@
 import React, { useState, useMemo } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from 'react-router-dom';
+import { createPageUrl } from '@/utils';
 import { format, isToday, isTomorrow, isThisWeek, isPast } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -36,11 +38,11 @@ import TaskListTimeline from '@/components/tasks/TaskListTimeline';
 import TaskListFilters from '@/components/tasks/TaskListFilters';
 
 export default function TaskList() {
+  const navigate = useNavigate();
   const [search, setSearch] = useState('');
   const [viewMode, setViewMode] = useState('table'); // cards, table, timeline
   const [groupBy, setGroupBy] = useState('none'); // none, status, priority, project, due_date
   const [showFilters, setShowFilters] = useState(false);
-  const [selectedTask, setSelectedTask] = useState(null);
   const [sortBy, setSortBy] = useState('updated_date');
   const [filters, setFilters] = useState({
     project: 'all',
@@ -233,6 +235,10 @@ export default function TaskList() {
         updateTaskMutation.mutate({ id: task.id, data: { order: index } });
       }
     });
+  };
+
+  const handleTaskClick = (task) => {
+    navigate(createPageUrl(`TaskDetail?id=${task.id}`));
   };
 
   if (isLoading) {
@@ -449,7 +455,7 @@ export default function TaskList() {
                       task={task}
                       projects={projects}
                       users={users}
-                      onClick={() => setSelectedTask(task)}
+                      onClick={() => handleTaskClick(task)}
                     />
                   ))}
                 </div>
@@ -474,7 +480,7 @@ export default function TaskList() {
             tasks={sortedTasks}
             projects={projects}
             users={users}
-            onTaskClick={setSelectedTask}
+            onTaskClick={handleTaskClick}
             onReorder={handleReorder}
           />
         )}
@@ -483,17 +489,10 @@ export default function TaskList() {
           <TaskListTimeline
             groupedTasks={groupedTasks}
             projects={projects}
-            onTaskClick={setSelectedTask}
+            onTaskClick={handleTaskClick}
           />
         )}
       </div>
-
-      {/* Task Detail Modal */}
-      <TaskDetailModal
-        task={selectedTask}
-        project={projects.find(p => p.id === selectedTask?.project_id)}
-        onClose={() => setSelectedTask(null)}
-      />
     </div>
   );
 }
