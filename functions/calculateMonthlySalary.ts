@@ -176,6 +176,9 @@ Deno.serve(async (req) => {
         }
       });
       
+      // Debug log for this employee
+      console.log(`Employee: ${userEmail}, Attendance Records: ${userAttendance.length}, Weekoffs: ${emp.weekoff_days}, Present: ${emp.present_days}, Absent: ${emp.absent_days}`);
+      
       // Handle absent day logic: First absent is paid, rest are unpaid
       if (emp.absent_days > 0) {
         emp.total_paid_days++; // First absent is paid
