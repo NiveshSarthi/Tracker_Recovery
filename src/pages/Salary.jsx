@@ -169,17 +169,20 @@ export default function SalaryPage() {
   const usersFromEntity = teamData?.users || [];
   const invitations = teamData?.invitations || [];
 
-  const allUsers = React.useMemo(() => [
-    ...usersFromEntity,
-    ...invitations
-      .filter(inv => inv.status === 'accepted')
-      .filter(inv => !usersFromEntity.some(u => u.email?.toLowerCase() === inv.email?.toLowerCase()))
-      .map(inv => ({
-        id: inv.id,
-        email: inv.email,
-        full_name: inv.full_name || inv.email?.split('@')[0],
-      }))
-  ], [usersFromEntity, invitations]);
+  const allUsers = React.useMemo(() => {
+    const excludedUsers = ['Nivesh Sarthi', 'Rahul Kushwaha', 'Satpal', 'Tech NS', 'Sachin'];
+    return [
+      ...usersFromEntity,
+      ...invitations
+        .filter(inv => inv.status === 'accepted')
+        .filter(inv => !usersFromEntity.some(u => u.email?.toLowerCase() === inv.email?.toLowerCase()))
+        .map(inv => ({
+          id: inv.id,
+          email: inv.email,
+          full_name: inv.full_name || inv.email?.split('@')[0],
+        }))
+    ].filter(user => !excludedUsers.includes(user.full_name));
+  }, [usersFromEntity, invitations]);
 
   const { data: leaveTypes = [] } = useQuery({
     queryKey: ['leave-types'],

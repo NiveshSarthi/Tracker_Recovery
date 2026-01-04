@@ -120,6 +120,8 @@ export default function AttendancePage() {
   const usersFromEntity = teamData?.users || [];
   const invitations = teamData?.invitations || [];
 
+  const excludedUsers = ['Nivesh Sarthi', 'Rahul Kushwaha', 'Satpal', 'Tech NS', 'Sachin'];
+  
   const allUsers = [
     ...usersFromEntity,
     ...invitations
@@ -131,7 +133,7 @@ export default function AttendancePage() {
         full_name: inv.full_name || inv.email?.split('@')[0],
         department_id: inv.department_id,
       }))
-  ];
+  ].filter(user => !excludedUsers.includes(user.full_name));
 
   const { data: attendanceRecords = [] } = useQuery({
     queryKey: ['attendance', format(selectedMonth, 'yyyy-MM'), selectedMemberFilter],
