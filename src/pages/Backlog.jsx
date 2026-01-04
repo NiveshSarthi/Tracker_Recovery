@@ -48,8 +48,6 @@ const priorityConfig = {
   low: { color: 'bg-slate-100 text-slate-700', icon: 'text-slate-400' },
 };
 
-const categoryTags = ['research', 'future', 'deferred', 'quick-win', 'technical-debt'];
-
 export default function Backlog() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTasks, setSelectedTasks] = useState([]);
@@ -152,6 +150,17 @@ export default function Backlog() {
     }
     return true;
   };
+
+  // Extract all unique tags from tasks
+  const allTags = useMemo(() => {
+    const tagSet = new Set();
+    tasks.forEach(task => {
+      if (task.tags && Array.isArray(task.tags)) {
+        task.tags.forEach(tag => tagSet.add(tag));
+      }
+    });
+    return Array.from(tagSet).sort();
+  }, [tasks]);
 
   const filteredTasks = tasks.filter(task => {
     // Apply advanced filters first
@@ -348,9 +357,13 @@ export default function Backlog() {
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All Tags</SelectItem>
-            {categoryTags.map(tag => (
-              <SelectItem key={tag} value={tag}>{tag}</SelectItem>
-            ))}
+            {allTags.length === 0 ? (
+              <SelectItem value="none" disabled>No tags found</SelectItem>
+            ) : (
+              allTags.map(tag => (
+                <SelectItem key={tag} value={tag}>{tag}</SelectItem>
+              ))
+            )}
           </SelectContent>
         </Select>
 
