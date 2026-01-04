@@ -570,7 +570,6 @@ export const MARKETING_FILTERS = {
     label: 'Video Category', 
     type: 'multi_select',
     options: [
-      { value: 'samarpan_video', label: 'Samarpan Video' },
       { value: 'egc_videos', label: 'EGC Videos' },
       { value: 'campaign_video', label: 'Campaign Video' },
       { value: 'awareness_video', label: 'Awareness Video' }
