@@ -135,8 +135,11 @@ Deno.serve(async (req) => {
       };
     };
 
+    // Exclude specific users
+    const excludedUsers = ['Nivesh Sarthi', 'Rahul Kushwaha', 'Satpal', 'Tech NS', 'Sachin'];
+    
     // Filter salaries
-    let filteredSalaries = salaries;
+    let filteredSalaries = salaries.filter(s => !excludedUsers.includes(s.employee_name));
     if (filters?.search) {
       const searchLower = filters.search.toLowerCase();
       filteredSalaries = filteredSalaries.filter(s => 

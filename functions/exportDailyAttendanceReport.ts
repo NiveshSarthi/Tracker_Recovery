@@ -14,7 +14,9 @@ Deno.serve(async (req) => {
     const { date } = await req.json();
     
     const records = await base44.entities.Attendance.filter({ date });
-    const allUsers = await base44.entities.User.list();
+    const excludedUsers = ['Nivesh Sarthi', 'Rahul Kushwaha', 'Satpal', 'Tech NS', 'Sachin'];
+    const allUsersRaw = await base44.entities.User.list();
+    const allUsers = allUsersRaw.filter(user => !excludedUsers.includes(user.full_name));
     const departments = await base44.entities.Department.list();
     const approvedLeaves = await base44.entities.LeaveRequest.filter({
       status: 'approved',
