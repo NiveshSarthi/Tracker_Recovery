@@ -27,6 +27,9 @@ Deno.serve(async (req) => {
 
     // Fetch adjustments
     const adjustments = await base44.entities.SalaryAdjustment.filter({ month });
+    
+    // Fetch all users for DOJ
+    const allUsersForDOJ = await base44.entities.User.list();
 
     // Helper function to calculate employee salary
     const calculateEmployeeSalary = (employeeEmail) => {
@@ -297,18 +300,19 @@ Deno.serve(async (req) => {
     
     // Modern table with color-coded headers
     const headers = [
-      { text: 'EMPLOYEE', width: 110, color: [79, 70, 229] },
-      { text: 'DAYS', width: 40, color: [99, 102, 241] },
-      { text: 'PRES', width: 40, color: [16, 185, 129] },
-      { text: 'ABS', width: 40, color: [239, 68, 68] },
-      { text: 'PAID', width: 45, color: [59, 130, 246] },
-      { text: 'BASE', width: 65, color: [99, 102, 241] },
-      { text: 'ADJ', width: 50, color: [234, 179, 8] },
-      { text: 'GROSS', width: 65, color: [16, 185, 129] },
-      { text: 'DED', width: 55, color: [239, 68, 68] },
-      { text: 'NET PAY', width: 70, color: [168, 85, 247] },
-      { text: 'CTC/M', width: 65, color: [79, 70, 229] },
-      { text: 'STATUS', width: 60, color: [100, 116, 139] }
+      { text: 'EMPLOYEE', width: 95, color: [79, 70, 229] },
+      { text: 'DOJ', width: 45, color: [139, 92, 246] },
+      { text: 'DAYS', width: 35, color: [99, 102, 241] },
+      { text: 'PRES', width: 35, color: [16, 185, 129] },
+      { text: 'ABS', width: 35, color: [239, 68, 68] },
+      { text: 'PAID', width: 38, color: [59, 130, 246] },
+      { text: 'BASE', width: 55, color: [99, 102, 241] },
+      { text: 'ADJ', width: 45, color: [234, 179, 8] },
+      { text: 'GROSS', width: 55, color: [16, 185, 129] },
+      { text: 'DED', width: 50, color: [239, 68, 68] },
+      { text: 'NET', width: 60, color: [168, 85, 247] },
+      { text: 'CTC/M', width: 55, color: [79, 70, 229] },
+      { text: 'STS', width: 50, color: [100, 116, 139] }
     ];
     
     // Draw colorful header
@@ -360,9 +364,14 @@ Deno.serve(async (req) => {
         doc.roundedRect(35, currentY - 12, pageWidth - 70, 22, 5, 5, 'F');
       }
       
+      // Get DOJ for this employee
+      const empUser = allUsersForDOJ.find(u => u.email === salary.employee_email);
+      const doj = empUser?.date_of_joining ? new Date(empUser.date_of_joining).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: '2-digit' }) : '-';
+      
       // Row data with color coding
       const rowData = [
-        { text: (salary.employee_name || '').substring(0, 16), color: [30, 41, 59], bold: true },
+        { text: (salary.employee_name || '').substring(0, 14), color: [30, 41, 59], bold: true },
+        { text: doj, color: [139, 92, 246], bold: false },
         { text: calc.totalDays.toString(), color: [99, 102, 241], bold: false },
         { text: calc.effectivePresent.toString(), color: [16, 185, 129], bold: true },
         { text: calc.unpaidAbsent.toString(), color: [239, 68, 68], bold: true },
@@ -373,7 +382,7 @@ Deno.serve(async (req) => {
         { text: calc.totalDeductions.toLocaleString(), color: [239, 68, 68], bold: false },
         { text: calc.net.toLocaleString(), color: [168, 85, 247], bold: true },
         { text: calc.monthlyCTC2.toLocaleString(), color: [79, 70, 229], bold: false },
-        { text: (salary.status || 'draft').toUpperCase(), color: [100, 116, 139], bold: false }
+        { text: (salary.status || 'draft').toUpperCase().substring(0, 5), color: [100, 116, 139], bold: false }
       ];
       
       let dataX = 40;
