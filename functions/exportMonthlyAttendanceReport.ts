@@ -12,6 +12,25 @@ Deno.serve(async (req) => {
     }
 
     const { month } = await req.json();
+    
+    // Fetch data first
+    const records = await base44.entities.Attendance.filter({
+      date: { $gte: `${month}-01`, $lte: `${month}-31` }
+    });
+    const allUsers = await base44.entities.User.list();
+    const departments = await base44.entities.Department.list();
+    const approvedLeaves = await base44.entities.LeaveRequest.filter({
+      status: 'approved',
+      start_date: { $lte: `${month}-31` },
+      end_date: { $gte: `${month}-01` }
+    });
+    const leaveBalances = await base44.entities.LeaveBalance.list();
+    const leaveTypes = await base44.entities.LeaveType.list();
+    const workDays = await base44.entities.WorkDay.filter({
+      date: { $gte: `${month}-01`, $lte: `${month}-31` }
+    });
+    
+    // Calculate metrics
     const [year, monthNum] = month.split('-');
     const totalDays = new Date(parseInt(year), parseInt(monthNum), 0).getDate();
     const workingDays = Math.floor(totalDays * 6 / 7); // Approximate
@@ -36,22 +55,6 @@ Deno.serve(async (req) => {
     // Compensatory offs
     const compOffs = records.filter(r => r.status === 'comp_off').length;
 
-    const records = await base44.entities.Attendance.filter({
-      date: { $gte: `${month}-01`, $lte: `${month}-31` }
-    });
-    const allUsers = await base44.entities.User.list();
-    const departments = await base44.entities.Department.list();
-    const approvedLeaves = await base44.entities.LeaveRequest.filter({
-      status: 'approved',
-      start_date: { $lte: `${month}-31` },
-      end_date: { $gte: `${month}-01` }
-    });
-    const leaveBalances = await base44.entities.LeaveBalance.list();
-    const leaveTypes = await base44.entities.LeaveType.list();
-    const workDays = await base44.entities.WorkDay.filter({
-      date: { $gte: `${month}-01`, $lte: `${month}-31` }
-    });
-
     // Calculate user stats
     const userStats = {};
     allUsers.forEach(usr => {
@@ -67,7 +70,9 @@ Deno.serve(async (req) => {
       const regularityScore = Math.max(0, 100 - (absent * 5) - (lateMarks * 2));
       
       // Salary deduction days (unpaid leaves + absent - first absent is paid)
-      const userLeaves = approvedLeaves.filter(lr => lr.employee_email === usr.email);
+      const userLeaves = approvedLeaves.filter(lr => 
+        (lr.employee_email === usr.email || lr.user_email === usr.email)
+      );
       const userUnpaidLeaves = userLeaves.filter(lr => {
         const leaveType = leaveTypes.find(lt => lt.name === lr.leave_type);
         return leaveType?.is_paid === false;
