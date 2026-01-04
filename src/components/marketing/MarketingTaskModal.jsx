@@ -710,7 +710,7 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
                         <div className="space-y-2">
                           <Label className="text-xs font-medium text-slate-600">Video Category</Label>
                           <Select 
-                             value={formData.video_subcategory} 
+                             value={formData.video_subcategory || undefined} 
                              onValueChange={(v) => {
                                const updatedData = {...formData, video_subcategory: v};
                                setFormData(updatedData);
