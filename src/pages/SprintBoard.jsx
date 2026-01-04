@@ -22,6 +22,7 @@ import {
   LayoutGrid,
   List as ListIcon
 } from 'lucide-react';
+import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
@@ -64,6 +65,19 @@ export default function SprintBoard() {
   const [filterTags, setFilterTags] = useState([]);
   const [viewMode, setViewMode] = useState('kanban');
   const [showCompleteDialog, setShowCompleteDialog] = useState(false);
+  const [showMoveDialog, setShowMoveDialog] = useState(false);
+  const [targetSprintId, setTargetSprintId] = useState('');
+  const [user, setUser] = useState(null);
+
+  useEffect(() => {
+    const fetchUser = async () => {
+      try {
+        const userData = await base44.auth.me();
+        setUser(userData);
+      } catch (e) {}
+    };
+    fetchUser();
+  }, []);
 
   const { data: sprint, isLoading: sprintLoading } = useQuery({
     queryKey: ['sprint', sprintId],
@@ -135,6 +149,11 @@ export default function SprintBoard() {
     queryFn: () => base44.entities.Tag.list('name'),
   });
 
+  const { data: allSprints = [] } = useQuery({
+    queryKey: ['all-sprints-for-move'],
+    queryFn: () => base44.entities.Sprint.filter({ status: 'active' }),
+  });
+
   const updateSprintMutation = useMutation({
     mutationFn: (data) => base44.entities.Sprint.update(sprintId, data),
     onSuccess: () => {
@@ -181,6 +200,36 @@ export default function SprintBoard() {
 
   const handleRemoveTask = (taskId) => {
     updateTaskMutation.mutate({ id: taskId, data: { sprint_id: null } });
+  };
+
+  const handleMoveAllToSprint = async () => {
+    if (!targetSprintId) return;
+    
+    const tasksToMove = sprintTasks.filter(t => t.status !== 'done');
+    const targetSprint = allSprints.find(s => s.id === targetSprintId);
+    
+    for (const task of tasksToMove) {
+      const oldSprint = allSprints.find(s => s.id === task.sprint_id);
+      
+      // Log sprint change
+      await base44.entities.SprintChangeLog.create({
+        task_id: task.id,
+        task_title: task.title,
+        old_sprint_id: task.sprint_id || null,
+        new_sprint_id: targetSprintId,
+        old_sprint_name: oldSprint?.name || sprint.name,
+        new_sprint_name: targetSprint?.name || 'Unknown Sprint',
+        changed_by: user?.email,
+        project_id: task.project_id,
+        is_subtask: task.parent_task_id ? true : false
+      });
+      
+      await base44.entities.Task.update(task.id, { sprint_id: targetSprintId });
+    }
+    
+    queryClient.invalidateQueries({ queryKey: ['sprint-tasks', sprintId] });
+    setShowMoveDialog(false);
+    setTargetSprintId('');
   };
 
   const isLoading = sprintLoading || tasksLoading;
@@ -398,10 +447,20 @@ export default function SprintBoard() {
               </Button>
             )}
             {sprint.status !== 'completed' && (
-              <Button onClick={() => setShowAddTask(true)}>
-                <Plus className="w-4 h-4 mr-2" />
-                Add Tasks
-              </Button>
+              <>
+                <Button onClick={() => setShowAddTask(true)}>
+                  <Plus className="w-4 h-4 mr-2" />
+                  Add Tasks
+                </Button>
+                <Button 
+                  variant="outline"
+                  onClick={() => setShowMoveDialog(true)}
+                  disabled={sprintTasks.filter(t => t.status !== 'done').length === 0}
+                >
+                  <Target className="w-4 h-4 mr-2" />
+                  Move All to Sprint
+                </Button>
+              </>
             )}
           </div>
         </div>
@@ -607,6 +666,46 @@ export default function SprintBoard() {
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction onClick={handleCompleteSprint}>
               Complete Sprint
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Move All Tasks to Sprint Dialog */}
+      <AlertDialog open={showMoveDialog} onOpenChange={setShowMoveDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Move All Incomplete Tasks</AlertDialogTitle>
+            <AlertDialogDescription>
+              <div className="space-y-4">
+                <p>
+                  Move all incomplete tasks ({sprintTasks.filter(t => t.status !== 'done').length} tasks) from this sprint to another sprint.
+                </p>
+                <div className="space-y-2">
+                  <Label className="text-sm font-medium text-slate-900">Target Sprint</Label>
+                  <Select value={targetSprintId} onValueChange={setTargetSprintId}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select target sprint" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {allSprints.filter(s => s.id !== sprintId).map(s => (
+                        <SelectItem key={s.id} value={s.id}>
+                          {s.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => setTargetSprintId('')}>Cancel</AlertDialogCancel>
+            <AlertDialogAction 
+              onClick={handleMoveAllToSprint}
+              disabled={!targetSprintId}
+            >
+              Move Tasks
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
