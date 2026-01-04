@@ -254,7 +254,10 @@ export default function TaskList() {
             <h1 className="text-2xl sm:text-3xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
               Task List
             </h1>
-            <p className="text-slate-500 text-sm mt-1">{sortedTasks.length} tasks</p>
+            <p className="text-slate-500 text-sm mt-1">
+              {sortedTasks.length} {sortedTasks.length === 1 ? 'task' : 'tasks'}
+              {filteredTasks.length !== tasks.length && ` (${filteredTasks.length} shown)`}
+            </p>
           </div>
 
           {/* View Mode Switcher */}
