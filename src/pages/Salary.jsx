@@ -423,7 +423,7 @@ export default function SalaryPage() {
       adjustments, gross, empPF, empESI, lwf, latePenalty, absentDeduction,
       totalDeductions, net, attendancePercentage, policy, hasPolicy: true
     };
-  }, [allPolicies, salaries, attendanceRecords, selectedMonth]);
+  }, [allPolicies, salaries, attendanceRecords, selectedMonth, allAdjustments]);
 
   const handleSelectRecord = (recordId) => {
     setSelectedRecords(prev => 
