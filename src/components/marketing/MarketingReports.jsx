@@ -520,12 +520,12 @@ export default function MarketingReports({ tasks = [], users = [], departments =
     doc.setTextColor(224, 231, 255);
     doc.text('Content Production & Performance Analysis', 14, 28);
     
-    // Info boxes with icons
+    // Info boxes
     doc.setFontSize(8);
     doc.setTextColor(199, 210, 254);
-    doc.text(`📅 ${format(new Date(), 'MMM d, yyyy h:mm a')}`, 14, 36);
+    doc.text(`Generated: ${format(new Date(), 'MMM d, yyyy h:mm a')}`, 14, 36);
     if (range) {
-      doc.text(`📊 ${format(range.start, 'MMM d, yyyy')} - ${format(range.end, 'MMM d, yyyy')}`, 14, 42);
+      doc.text(`Period: ${format(range.start, 'MMM d, yyyy')} - ${format(range.end, 'MMM d, yyyy')}`, 14, 42);
     }
 
     // Applied Filters in colored box
@@ -547,9 +547,9 @@ export default function MarketingReports({ tasks = [], users = [], departments =
       doc.setTextColor(146, 64, 14);
       doc.setFontSize(7);
       doc.setFont(undefined, 'bold');
-      doc.text('🔍 Active Filters:', 16, y);
+      doc.text('Active Filters:', 16, y);
       doc.setFont(undefined, 'normal');
-      doc.text(filters.join(' • '), 42, y);
+      doc.text(filters.join(' | '), 42, y);
       y += 10;
     } else {
       y = 58;
@@ -559,7 +559,7 @@ export default function MarketingReports({ tasks = [], users = [], departments =
     doc.setTextColor(79, 70, 229);
     doc.setFontSize(13);
     doc.setFont(undefined, 'bold');
-    doc.text('📊 Performance Overview', 14, y);
+    doc.text('Performance Overview', 14, y);
     y += 10;
 
     // Summary Cards in grid with enhanced shadows and gradients
@@ -568,7 +568,7 @@ export default function MarketingReports({ tasks = [], users = [], departments =
     const gap = 2;
     
     // Row 1
-    // Total Tasks Card with icon
+    // Total Tasks Card
     doc.setFillColor(220, 222, 235);
     doc.roundedRect(14.8, y + 0.8, cardWidth, cardHeight, 3, 3, 'F');
     doc.setFillColor(99, 102, 241);
@@ -576,7 +576,7 @@ export default function MarketingReports({ tasks = [], users = [], departments =
     doc.setTextColor(199, 210, 254);
     doc.setFontSize(7);
     doc.setFont(undefined, 'bold');
-    doc.text('📦 TOTAL', 16, y + 5);
+    doc.text('TOTAL', 16, y + 5);
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(16);
     doc.setFont(undefined, 'bold');
@@ -593,7 +593,7 @@ export default function MarketingReports({ tasks = [], users = [], departments =
     doc.setTextColor(221, 214, 254);
     doc.setFontSize(7);
     doc.setFont(undefined, 'bold');
-    doc.text('✏️ EDITING', 16 + cardWidth + gap, y + 5);
+    doc.text('EDITING', 16 + cardWidth + gap, y + 5);
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(16);
     doc.setFont(undefined, 'bold');
@@ -610,7 +610,7 @@ export default function MarketingReports({ tasks = [], users = [], departments =
     doc.setTextColor(191, 219, 254);
     doc.setFontSize(7);
     doc.setFont(undefined, 'bold');
-    doc.text('👀 REVIEW', 16 + (cardWidth + gap) * 2, y + 5);
+    doc.text('REVIEW', 16 + (cardWidth + gap) * 2, y + 5);
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(16);
     doc.setFont(undefined, 'bold');
@@ -627,7 +627,7 @@ export default function MarketingReports({ tasks = [], users = [], departments =
     doc.setTextColor(254, 202, 202);
     doc.setFontSize(7);
     doc.setFont(undefined, 'bold');
-    doc.text('🔄 REVISION', 16 + (cardWidth + gap) * 3, y + 5);
+    doc.text('REVISION', 16 + (cardWidth + gap) * 3, y + 5);
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(16);
     doc.setFont(undefined, 'bold');
@@ -644,7 +644,7 @@ export default function MarketingReports({ tasks = [], users = [], departments =
     doc.setTextColor(254, 243, 199);
     doc.setFontSize(7);
     doc.setFont(undefined, 'bold');
-    doc.text('⚖️ LEGAL', 16 + (cardWidth + gap) * 4, y + 5);
+    doc.text('LEGAL', 16 + (cardWidth + gap) * 4, y + 5);
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(16);
     doc.setFont(undefined, 'bold');
@@ -661,7 +661,7 @@ export default function MarketingReports({ tasks = [], users = [], departments =
     doc.setTextColor(254, 215, 170);
     doc.setFontSize(7);
     doc.setFont(undefined, 'bold');
-    doc.text('⚠️ LEGAL FIX', 16 + (cardWidth + gap) * 5, y + 5);
+    doc.text('LEGAL FIX', 16 + (cardWidth + gap) * 5, y + 5);
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(16);
     doc.setFont(undefined, 'bold');
@@ -681,7 +681,7 @@ export default function MarketingReports({ tasks = [], users = [], departments =
     doc.setTextColor(204, 251, 241);
     doc.setFontSize(7);
     doc.setFont(undefined, 'bold');
-    doc.text('✅ READY', 16, y + 5);
+    doc.text('READY', 16, y + 5);
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(16);
     doc.setFont(undefined, 'bold');
@@ -698,7 +698,7 @@ export default function MarketingReports({ tasks = [], users = [], departments =
     doc.setTextColor(187, 247, 208);
     doc.setFontSize(7);
     doc.setFont(undefined, 'bold');
-    doc.text('🚀 PUBLISHED', 16 + cardWidth + gap, y + 5);
+    doc.text('PUBLISHED', 16 + cardWidth + gap, y + 5);
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(16);
     doc.setFont(undefined, 'bold');
@@ -715,7 +715,7 @@ export default function MarketingReports({ tasks = [], users = [], departments =
     doc.setTextColor(207, 250, 254);
     doc.setFontSize(7);
     doc.setFont(undefined, 'bold');
-    doc.text('📊 TRACKING', 16 + (cardWidth + gap) * 2, y + 5);
+    doc.text('TRACKING', 16 + (cardWidth + gap) * 2, y + 5);
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(16);
     doc.setFont(undefined, 'bold');
@@ -732,7 +732,7 @@ export default function MarketingReports({ tasks = [], users = [], departments =
     doc.setTextColor(209, 250, 229);
     doc.setFontSize(7);
     doc.setFont(undefined, 'bold');
-    doc.text('✨ CLOSED', 16 + (cardWidth + gap) * 3, y + 5);
+    doc.text('CLOSED', 16 + (cardWidth + gap) * 3, y + 5);
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(16);
     doc.setFont(undefined, 'bold');
@@ -749,7 +749,7 @@ export default function MarketingReports({ tasks = [], users = [], departments =
     doc.setTextColor(233, 213, 255);
     doc.setFontSize(7);
     doc.setFont(undefined, 'bold');
-    doc.text('🎯 COMPLETION RATE', 16 + (cardWidth + gap) * 4, y + 5);
+    doc.text('COMPLETION RATE', 16 + (cardWidth + gap) * 4, y + 5);
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(18);
     doc.setFont(undefined, 'bold');
@@ -1004,11 +1004,11 @@ export default function MarketingReports({ tasks = [], users = [], departments =
       doc.setFillColor(238, 242, 255);
       doc.roundedRect(14, footerY - 2, pageWidth - 28, 10, 2, 2, 'F');
       
-      // Footer content with icons
+      // Footer content
       doc.setFontSize(7);
       doc.setTextColor(79, 70, 229);
       doc.setFont(undefined, 'bold');
-      doc.text(`📄 Page ${i} of ${pageCount}`, 16, footerY + 4);
+      doc.text(`Page ${i} of ${pageCount}`, 16, footerY + 4);
       doc.setFont(undefined, 'normal');
       doc.setTextColor(99, 102, 241);
       doc.text('Marketing System Report', pageWidth / 2, footerY + 4, { align: 'center' });
