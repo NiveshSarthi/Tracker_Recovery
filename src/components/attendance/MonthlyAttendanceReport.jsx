@@ -20,13 +20,22 @@ export default function MonthlyAttendanceReport({
   allUsers,
   selectedMonth,
   departments = [],
-  approvedLeaves = []
+  approvedLeaves = [],
+  leaveBalances = [],
+  leaveTypes = [],
+  workDays = []
 }) {
   const metrics = useMemo(() => {
     const monthStart = startOfMonth(selectedMonth);
     const monthEnd = endOfMonth(selectedMonth);
     const allDays = eachDayOfInterval({ start: monthStart, end: monthEnd });
     const workingDays = allDays.filter(day => day.getDay() !== 1).length; // Exclude Mondays
+    
+    // Count holidays and comp offs
+    const monthStr = format(selectedMonth, 'yyyy-MM');
+    const monthWorkDays = workDays.filter(wd => wd.date?.startsWith(monthStr));
+    const holidays = monthWorkDays.filter(wd => wd.is_holiday).length;
+    const compOffs = records.filter(r => r.status === 'comp_off').length;
     
     // Group records by user
     const userStats = {};
@@ -37,9 +46,18 @@ export default function MonthlyAttendanceReport({
       ).length;
       const absent = userRecords.filter(r => r.status === 'absent').length;
       const halfDay = userRecords.filter(r => r.status === 'half_day').length;
-      const userLeaves = approvedLeaves.filter(l => l.user_email === user.email);
-      const paidLeave = userLeaves.filter(l => l.leave_type !== 'unpaid').length;
-      const unpaidLeave = userLeaves.filter(l => l.leave_type === 'unpaid').length;
+      const userLeaves = approvedLeaves.filter(l => l.employee_email === user.email);
+      
+      // Categorize leaves as paid/unpaid
+      const paidLeave = userLeaves.filter(l => {
+        const leaveType = leaveTypes.find(lt => lt.name === l.leave_type);
+        return leaveType?.is_paid !== false;
+      }).length;
+      const unpaidLeave = userLeaves.filter(l => {
+        const leaveType = leaveTypes.find(lt => lt.name === l.leave_type);
+        return leaveType?.is_paid === false;
+      }).length;
+      
       const totalHours = userRecords.reduce((sum, r) => sum + (r.total_hours || 0), 0);
       const avgHours = userRecords.length > 0 ? totalHours / userRecords.length : 0;
       const lateMarks = userRecords.filter(r => r.is_late).length;
@@ -53,6 +71,12 @@ export default function MonthlyAttendanceReport({
       
       const regularityScore = Math.max(0, 100 - (absent * 5) - (lateMarks * 2) - (halfDay * 3));
       
+      // Salary deduction days (unpaid leaves + absent beyond first + half days as 0.5)
+      const salaryDeductionDays = unpaidLeave + Math.max(0, absent - 1) + (halfDay * 0.5);
+      
+      // Leave balance
+      const userBalance = leaveBalances.find(lb => lb.user_email === user.email);
+      
       userStats[user.email] = {
         name: user.full_name || user.email,
         present,
@@ -65,7 +89,9 @@ export default function MonthlyAttendanceReport({
         lateMarks,
         overtime,
         attendanceRate: parseFloat(attendanceRate),
-        regularityScore
+        regularityScore,
+        salaryDeductionDays,
+        leaveBalance: userBalance
       };
     });
 
@@ -73,10 +99,14 @@ export default function MonthlyAttendanceReport({
     const totalUsers = allUsers.length;
     const totalPresent = Object.values(userStats).reduce((sum, u) => sum + u.present, 0);
     const totalAbsent = Object.values(userStats).reduce((sum, u) => sum + u.absent, 0);
-    const totalLeave = Object.values(userStats).reduce((sum, u) => sum + u.paidLeave + u.unpaidLeave, 0);
+    const totalHalfDays = Object.values(userStats).reduce((sum, u) => sum + u.halfDay, 0);
+    const totalPaidLeave = Object.values(userStats).reduce((sum, u) => sum + u.paidLeave, 0);
+    const totalUnpaidLeave = Object.values(userStats).reduce((sum, u) => sum + u.unpaidLeave, 0);
+    const totalLeave = totalPaidLeave + totalUnpaidLeave;
     const totalHours = Object.values(userStats).reduce((sum, u) => sum + u.totalHours, 0);
     const totalLateMarks = Object.values(userStats).reduce((sum, u) => sum + u.lateMarks, 0);
     const totalOvertime = Object.values(userStats).reduce((sum, u) => sum + u.overtime, 0);
+    const totalSalaryDeductionDays = Object.values(userStats).reduce((sum, u) => sum + (u.salaryDeductionDays || 0), 0);
     
     const avgAttendanceRate = totalUsers > 0
       ? (Object.values(userStats).reduce((sum, u) => sum + u.attendanceRate, 0) / totalUsers).toFixed(1)
@@ -116,6 +146,9 @@ export default function MonthlyAttendanceReport({
       userStats,
       totalPresent,
       totalAbsent,
+      totalHalfDays,
+      totalPaidLeave,
+      totalUnpaidLeave,
       totalLeave,
       totalHours,
       totalLateMarks,
@@ -124,9 +157,12 @@ export default function MonthlyAttendanceReport({
       absenteeismRate,
       avgWorkingHours,
       deptAbsenteeism,
-      leaveUtilization
+      leaveUtilization,
+      holidays,
+      compOffs,
+      totalSalaryDeductionDays
     };
-  }, [records, allUsers, selectedMonth, departments, approvedLeaves]);
+  }, [records, allUsers, selectedMonth, departments, approvedLeaves, leaveBalances, leaveTypes, workDays]);
 
   const handleExportPDF = async () => {
     try {
@@ -246,6 +282,56 @@ export default function MonthlyAttendanceReport({
         </Card>
       </div>
 
+      {/* HR & Payroll Detailed Metrics */}
+      <Card className="border-2 bg-gradient-to-br from-indigo-50 to-purple-50">
+        <CardHeader className="bg-gradient-to-r from-indigo-100 to-purple-100 border-b-2">
+          <CardTitle className="flex items-center gap-2">
+            <DollarSign className="w-5 h-5 text-indigo-600" />
+            HR & Payroll Metrics
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="p-6">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+            <div className="bg-white p-4 rounded-xl border-2 border-indigo-200 shadow-sm">
+              <p className="text-xs font-bold text-slate-600 uppercase mb-1">Total Working Days</p>
+              <p className="text-2xl font-black text-indigo-900">{metrics.workingDays}</p>
+            </div>
+            <div className="bg-white p-4 rounded-xl border-2 border-green-200 shadow-sm">
+              <p className="text-xs font-bold text-slate-600 uppercase mb-1">Days Present</p>
+              <p className="text-2xl font-black text-green-900">{metrics.totalPresent}</p>
+            </div>
+            <div className="bg-white p-4 rounded-xl border-2 border-emerald-200 shadow-sm">
+              <p className="text-xs font-bold text-slate-600 uppercase mb-1">Leave (Paid)</p>
+              <p className="text-2xl font-black text-emerald-900">{metrics.totalPaidLeave}</p>
+            </div>
+            <div className="bg-white p-4 rounded-xl border-2 border-rose-200 shadow-sm">
+              <p className="text-xs font-bold text-slate-600 uppercase mb-1">Leave (Unpaid)</p>
+              <p className="text-2xl font-black text-rose-900">{metrics.totalUnpaidLeave}</p>
+            </div>
+            <div className="bg-white p-4 rounded-xl border-2 border-amber-200 shadow-sm">
+              <p className="text-xs font-bold text-slate-600 uppercase mb-1">Half Days</p>
+              <p className="text-2xl font-black text-amber-900">{metrics.totalHalfDays}</p>
+            </div>
+            <div className="bg-white p-4 rounded-xl border-2 border-orange-200 shadow-sm">
+              <p className="text-xs font-bold text-slate-600 uppercase mb-1">Total Late Marks</p>
+              <p className="text-2xl font-black text-orange-900">{metrics.totalLateMarks}</p>
+            </div>
+            <div className="bg-white p-4 rounded-xl border-2 border-purple-200 shadow-sm">
+              <p className="text-xs font-bold text-slate-600 uppercase mb-1">Compensatory Offs</p>
+              <p className="text-2xl font-black text-purple-900">{metrics.compOffs}</p>
+            </div>
+            <div className="bg-white p-4 rounded-xl border-2 border-blue-200 shadow-sm">
+              <p className="text-xs font-bold text-slate-600 uppercase mb-1">Holiday Count</p>
+              <p className="text-2xl font-black text-blue-900">{metrics.holidays}</p>
+            </div>
+            <div className="bg-white p-4 rounded-xl border-2 border-red-200 shadow-sm">
+              <p className="text-xs font-bold text-slate-600 uppercase mb-1">Salary Deduction Days</p>
+              <p className="text-2xl font-black text-red-900">{metrics.totalSalaryDeductionDays.toFixed(1)}</p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
       {/* Charts Row */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Pie Chart */}
@@ -327,7 +413,10 @@ export default function MonthlyAttendanceReport({
                     <div>
                       <p className="font-semibold text-slate-900">{stats.name}</p>
                       <p className="text-xs text-slate-600">
-                        {stats.present} days | {stats.lateMarks} late
+                        {stats.present} days | {stats.lateMarks} late | {stats.overtime.toFixed(1)}h OT
+                      </p>
+                      <p className="text-xs text-slate-500">
+                        Deduction: {stats.salaryDeductionDays?.toFixed(1) || 0} days
                       </p>
                     </div>
                   </div>
@@ -361,7 +450,10 @@ export default function MonthlyAttendanceReport({
                     <div>
                       <p className="font-semibold text-slate-900">{stats.name}</p>
                       <p className="text-xs text-slate-600">
-                        {stats.absent} absent | {stats.lateMarks} late
+                        {stats.absent} absent | {stats.lateMarks} late | {stats.halfDay} half
+                      </p>
+                      <p className="text-xs text-rose-600 font-semibold">
+                        Deduction: {stats.salaryDeductionDays?.toFixed(1) || 0} days
                       </p>
                     </div>
                     <Badge className="bg-red-600 text-white font-bold">
