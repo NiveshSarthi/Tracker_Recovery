@@ -380,7 +380,7 @@ export default function SalaryPage() {
     
     const baseSalary = earnedBasic + earnedHra + earnedTa + earnedCea + earnedFi + empIncentive;
     
-    // CTC Calculations (full month salary, not pro-rated, including employer contributions)
+    // CTC 1: Based on salary policy only (full month salary, not pro-rated, including employer contributions)
     const fullMonthGross = (policy.basic_salary || 0) + (policy.hra || 0) + 
                            (policy.travelling_allowance || 0) + (policy.children_education_allowance || 0) + 
                            (policy.fixed_incentive || 0) + (policy.employer_incentive || 0);
@@ -389,8 +389,12 @@ export default function SalaryPage() {
     const employerPF = policy.pf_applicable ? (policy.basic_salary || 0) * (policy.pf_rate || 0.12) : 0;
     const employerESI = policy.esi_applicable && fullMonthGross <= 21000 ? fullMonthGross * 0.0325 : 0;
     
-    const monthlyCTC = fullMonthGross + employerPF + employerESI;
-    const yearlyCTC = monthlyCTC * 12;
+    const monthlyCTC1 = fullMonthGross + employerPF + employerESI;
+    const yearlyCTC1 = monthlyCTC1 * 12;
+    
+    // CTC 2: Including adjustments
+    const monthlyCTC2 = monthlyCTC1 + adjustments;
+    const yearlyCTC2 = monthlyCTC2 * 12;
     
     // Adjustments from SalaryAdjustment entity
     const employeeAdjustments = allAdjustments.filter(adj => 
@@ -434,7 +438,7 @@ export default function SalaryPage() {
       baseSalary, earnedBasic, earnedHra, earnedTa, earnedCea, earnedFi, empIncentive,
       adjustments, gross, empPF, empESI, lwf, latePenalty, absentDeduction,
       totalDeductions, net, attendancePercentage, policy, hasPolicy: true,
-      employeeAdjustments, monthlyCTC, yearlyCTC
+      employeeAdjustments, monthlyCTC1, yearlyCTC1, monthlyCTC2, yearlyCTC2
     };
   }, [allPolicies, salaries, attendanceRecords, selectedMonth, allAdjustments]);
 
@@ -857,14 +861,28 @@ export default function SalaryPage() {
                                 <p className="text-4xl font-black bg-gradient-to-r from-emerald-600 to-green-600 bg-clip-text text-transparent">
                                   ₹{calc.net.toLocaleString()}
                                 </p>
-                                <div className="mt-3 space-y-1">
-                                  <div className="flex items-center justify-end gap-2 text-xs">
-                                    <span className="text-slate-500 font-semibold">Monthly CTC:</span>
-                                    <span className="font-black text-indigo-700">₹{calc.monthlyCTC.toLocaleString()}</span>
+                                <div className="mt-3 space-y-2">
+                                  <div className="space-y-1">
+                                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">CTC 1 (Policy)</p>
+                                    <div className="flex items-center justify-end gap-2 text-xs">
+                                      <span className="text-slate-500 font-semibold">Monthly:</span>
+                                      <span className="font-black text-indigo-700">₹{calc.monthlyCTC1.toLocaleString()}</span>
+                                    </div>
+                                    <div className="flex items-center justify-end gap-2 text-xs">
+                                      <span className="text-slate-500 font-semibold">Yearly:</span>
+                                      <span className="font-black text-purple-700">₹{calc.yearlyCTC1.toLocaleString()}</span>
+                                    </div>
                                   </div>
-                                  <div className="flex items-center justify-end gap-2 text-xs">
-                                    <span className="text-slate-500 font-semibold">Yearly CTC:</span>
-                                    <span className="font-black text-purple-700">₹{calc.yearlyCTC.toLocaleString()}</span>
+                                  <div className="space-y-1 pt-2 border-t">
+                                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">CTC 2 (With Adjustments)</p>
+                                    <div className="flex items-center justify-end gap-2 text-xs">
+                                      <span className="text-slate-500 font-semibold">Monthly:</span>
+                                      <span className="font-black text-emerald-700">₹{calc.monthlyCTC2.toLocaleString()}</span>
+                                    </div>
+                                    <div className="flex items-center justify-end gap-2 text-xs">
+                                      <span className="text-slate-500 font-semibold">Yearly:</span>
+                                      <span className="font-black text-teal-700">₹{calc.yearlyCTC2.toLocaleString()}</span>
+                                    </div>
                                   </div>
                                 </div>
                                 <div className="mt-2 flex items-center justify-end gap-2">
