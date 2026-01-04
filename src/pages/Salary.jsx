@@ -380,10 +380,16 @@ export default function SalaryPage() {
     
     const baseSalary = earnedBasic + earnedHra + earnedTa + earnedCea + earnedFi + empIncentive;
     
-    // CTC Calculations (full month salary, not pro-rated)
-    const monthlyCTC = (policy.basic_salary || 0) + (policy.hra || 0) + 
-                       (policy.travelling_allowance || 0) + (policy.children_education_allowance || 0) + 
-                       (policy.fixed_incentive || 0) + (policy.employer_incentive || 0);
+    // CTC Calculations (full month salary, not pro-rated, including employer contributions)
+    const fullMonthGross = (policy.basic_salary || 0) + (policy.hra || 0) + 
+                           (policy.travelling_allowance || 0) + (policy.children_education_allowance || 0) + 
+                           (policy.fixed_incentive || 0) + (policy.employer_incentive || 0);
+    
+    // Employer contributions
+    const employerPF = policy.pf_applicable ? (policy.basic_salary || 0) * (policy.pf_rate || 0.12) : 0;
+    const employerESI = policy.esi_applicable && fullMonthGross <= 21000 ? fullMonthGross * 0.0325 : 0;
+    
+    const monthlyCTC = fullMonthGross + employerPF + employerESI;
     const yearlyCTC = monthlyCTC * 12;
     
     // Adjustments from SalaryAdjustment entity
