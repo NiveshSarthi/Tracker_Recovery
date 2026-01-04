@@ -174,20 +174,16 @@ export default function TaskDetail() {
   });
 
   const subtasks = React.useMemo(() => {
-    if (!user) return [];
+    if (!user || !task) return [];
     if (user.role === 'admin') return rawSubtasks;
-    // Show subtasks if user is creator, reporter, assignee, or if parent task is theirs
-    return rawSubtasks.filter(t => 
-      t.created_by === user.email ||
-      t.reporter_email === user.email || 
-      t.assignee_email === user.email || 
-      (t.assignees && t.assignees.includes(user.email)) ||
-      task?.created_by === user.email ||
-      task?.reporter_email === user.email ||
-      task?.assignee_email === user.email ||
-      (task?.assignees && task.assignees.includes(user.email))
-    );
-  }, [rawSubtasks, user, task]);
+    
+    // If the user can view the parent task, they can view all its subtasks
+    if (canViewTask) {
+      return rawSubtasks;
+    }
+    
+    return [];
+  }, [rawSubtasks, user, task, canViewTask]);
 
   const updateTaskMutation = useMutation({
     mutationFn: async (data) => {
