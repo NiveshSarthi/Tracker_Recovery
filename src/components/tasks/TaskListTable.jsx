@@ -201,19 +201,26 @@ export default function TaskListTable({ tasks, projects, users, onTaskClick, onR
                             </td>
                             {visibleColumns.task && (
                               <td className="px-4 py-3">
-                                <div className="flex flex-col">
-                                  <span className={cn(
-                                    "font-medium text-slate-900 group-hover:text-indigo-600 transition-colors",
-                                    task.status === 'done' && "line-through text-slate-500"
-                                  )}>
-                                    {task.title}
-                                  </span>
-                                  {task.task_type && (
-                                    <span className="text-xs text-slate-500 capitalize mt-0.5">
-                                      {task.task_type}
-                                    </span>
-                                  )}
-                                </div>
+                               <div className="flex flex-col">
+                                 <span className={cn(
+                                   "font-medium text-slate-900 group-hover:text-indigo-600 transition-colors",
+                                   task.status === 'done' && "line-through text-slate-500"
+                                 )}>
+                                   {task.title}
+                                 </span>
+                                 <div className="flex items-center gap-2 mt-0.5">
+                                   {project && (
+                                     <span className="text-xs text-indigo-600 font-medium">
+                                       {project.name}
+                                     </span>
+                                   )}
+                                   {task.parent_task_id && (
+                                     <Badge variant="outline" className="text-xs">
+                                       Subtask
+                                     </Badge>
+                                   )}
+                                 </div>
+                               </div>
                               </td>
                             )}
                             {visibleColumns.status && (
