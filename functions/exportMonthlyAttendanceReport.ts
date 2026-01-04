@@ -15,6 +15,26 @@ Deno.serve(async (req) => {
     const [year, monthNum] = month.split('-');
     const totalDays = new Date(parseInt(year), parseInt(monthNum), 0).getDate();
     const workingDays = Math.floor(totalDays * 6 / 7); // Approximate
+    
+    // Count holidays
+    const holidays = workDays.filter(wd => wd.is_holiday).length;
+    
+    // Calculate comprehensive metrics
+    const totalOvertimeHours = records.reduce((sum, r) => sum + Math.max(0, (r.total_hours || 0) - 9), 0);
+    const avgWorkingHours = records.length > 0 ? (records.reduce((sum, r) => sum + (r.total_hours || 0), 0) / records.length).toFixed(1) : 0;
+    
+    // Count leave types
+    const paidLeaves = approvedLeaves.filter(lr => {
+      const leaveType = leaveTypes.find(lt => lt.name === lr.leave_type);
+      return leaveType?.is_paid !== false;
+    }).length;
+    const unpaidLeaves = approvedLeaves.filter(lr => {
+      const leaveType = leaveTypes.find(lt => lt.name === lr.leave_type);
+      return leaveType?.is_paid === false;
+    }).length;
+    
+    // Compensatory offs
+    const compOffs = records.filter(r => r.status === 'comp_off').length;
 
     const records = await base44.entities.Attendance.filter({
       date: { $gte: `${month}-01`, $lte: `${month}-31` }
@@ -26,6 +46,11 @@ Deno.serve(async (req) => {
       start_date: { $lte: `${month}-31` },
       end_date: { $gte: `${month}-01` }
     });
+    const leaveBalances = await base44.entities.LeaveBalance.list();
+    const leaveTypes = await base44.entities.LeaveType.list();
+    const workDays = await base44.entities.WorkDay.filter({
+      date: { $gte: `${month}-01`, $lte: `${month}-31` }
+    });
 
     // Calculate user stats
     const userStats = {};
@@ -33,23 +58,42 @@ Deno.serve(async (req) => {
       const userRecords = records.filter(r => r.user_email === usr.email);
       const present = userRecords.filter(r => ['present', 'checked_out', 'work_from_home'].includes(r.status)).length;
       const absent = userRecords.filter(r => r.status === 'absent').length;
+      const halfDays = userRecords.filter(r => r.status === 'half_day').length;
       const lateMarks = userRecords.filter(r => r.is_late).length;
       const totalHours = userRecords.reduce((sum, r) => sum + (r.total_hours || 0), 0);
-      const avgHours = userRecords.length > 0 ? totalHours / userRecords.length : 0;
+      const avgHours = userRecords.length > 0 ? (totalHours / userRecords.length).toFixed(1) : 0;
+      const overtimeHours = userRecords.reduce((sum, r) => sum + Math.max(0, (r.total_hours || 0) - 9), 0).toFixed(1);
       const attendanceRate = workingDays > 0 ? ((present / workingDays) * 100).toFixed(1) : 0;
       const regularityScore = Math.max(0, 100 - (absent * 5) - (lateMarks * 2));
+      
+      // Salary deduction days (unpaid leaves + absent - first absent is paid)
+      const userLeaves = approvedLeaves.filter(lr => lr.employee_email === usr.email);
+      const userUnpaidLeaves = userLeaves.filter(lr => {
+        const leaveType = leaveTypes.find(lt => lt.name === lr.leave_type);
+        return leaveType?.is_paid === false;
+      }).length;
+      const salaryDeductionDays = userUnpaidLeaves + Math.max(0, absent - 1) + (halfDays * 0.5);
+      
+      // Leave balance
+      const userBalance = leaveBalances.find(lb => lb.user_email === usr.email);
 
       userStats[usr.email] = {
         name: usr.full_name || usr.email,
-        present, absent, lateMarks, avgHours, attendanceRate: parseFloat(attendanceRate), regularityScore
+        present, absent, halfDays, lateMarks, avgHours: parseFloat(avgHours), 
+        overtimeHours: parseFloat(overtimeHours),
+        attendanceRate: parseFloat(attendanceRate), regularityScore,
+        salaryDeductionDays: salaryDeductionDays.toFixed(1),
+        leaveBalance: userBalance
       };
     });
 
     const totalPresent = Object.values(userStats).reduce((sum, u) => sum + u.present, 0);
     const totalAbsent = Object.values(userStats).reduce((sum, u) => sum + u.absent, 0);
+    const totalHalfDays = Object.values(userStats).reduce((sum, u) => sum + u.halfDays, 0);
     const totalLateMarks = Object.values(userStats).reduce((sum, u) => sum + u.lateMarks, 0);
     const avgAttendanceRate = allUsers.length > 0 ? (Object.values(userStats).reduce((sum, u) => sum + u.attendanceRate, 0) / allUsers.length).toFixed(1) : 0;
     const absenteeismRate = (workingDays * allUsers.length) > 0 ? ((totalAbsent / (workingDays * allUsers.length)) * 100).toFixed(1) : 0;
+    const totalSalaryDeductionDays = Object.values(userStats).reduce((sum, u) => sum + parseFloat(u.salaryDeductionDays), 0).toFixed(1);
 
     // Top & Bottom performers
     const topPerformers = Object.entries(userStats).sort((a, b) => b[1].regularityScore - a[1].regularityScore).slice(0, 5);
@@ -113,12 +157,51 @@ Deno.serve(async (req) => {
     doc.setTextColor(0, 0, 0);
     let y = 80;
 
+    // Comprehensive metrics section
+    doc.setFillColor(240, 240, 245);
+    doc.roundedRect(15, y, pageWidth - 30, 55, 3, 3, 'F');
+    y += 8;
+    
+    doc.setFontSize(10);
+    doc.setFont(undefined, 'bold');
+    doc.setTextColor(79, 70, 229);
+    doc.text('MONTHLY ATTENDANCE METRICS', 20, y);
+    y += 8;
+    
+    doc.setFontSize(8);
+    doc.setTextColor(60, 60, 60);
+    doc.setFont(undefined, 'normal');
+    
+    const metricsData = [
+      ['Total Working Days:', workingDays, 'Days Present:', totalPresent],
+      ['Leave Taken (Paid):', paidLeaves, 'Leave Taken (Unpaid):', unpaidLeaves],
+      ['Absenteeism Rate:', `${absenteeismRate}%`, 'Avg Working Hours:', `${avgWorkingHours}h`],
+      ['Total Late Marks:', totalLateMarks, 'Total Overtime Hours:', `${totalOvertimeHours.toFixed(1)}h`],
+      ['Half Days:', totalHalfDays, 'Compensatory Offs:', compOffs],
+      ['Holiday Count:', holidays, 'Salary Deduction Days:', totalSalaryDeductionDays]
+    ];
+    
+    metricsData.forEach(([label1, val1, label2, val2]) => {
+      doc.setFont(undefined, 'normal');
+      doc.text(label1, 25, y);
+      doc.setFont(undefined, 'bold');
+      doc.text(String(val1), 75, y);
+      
+      doc.setFont(undefined, 'normal');
+      doc.text(label2, 115, y);
+      doc.setFont(undefined, 'bold');
+      doc.text(String(val2), 165, y);
+      y += 6;
+    });
+
+    y += 10;
+
     // Key metrics grid
     const metrics = [
-      { label: 'Total Present', value: totalPresent, symbol: 'P', color: [34, 197, 94], bg: [220, 252, 231] },
-      { label: 'Total Absent', value: totalAbsent, symbol: 'A', color: [239, 68, 68], bg: [254, 226, 226] },
+      { label: 'Attendance Rate', value: `${avgAttendanceRate}%`, symbol: '%', color: [34, 197, 94], bg: [220, 252, 231] },
+      { label: 'Absenteeism', value: `${absenteeismRate}%`, symbol: 'A', color: [239, 68, 68], bg: [254, 226, 226] },
       { label: 'Late Marks', value: totalLateMarks, symbol: 'L', color: [245, 158, 11], bg: [254, 243, 199] },
-      { label: 'Avg Attendance', value: `${avgAttendanceRate}%`, symbol: '%', color: [99, 102, 241], bg: [224, 231, 255] }
+      { label: 'Overtime', value: `${totalOvertimeHours.toFixed(0)}h`, symbol: 'O', color: [168, 85, 247], bg: [243, 232, 255] }
     ];
 
     metrics.forEach((m, i) => {
@@ -199,17 +282,19 @@ Deno.serve(async (req) => {
 
     doc.autoTable({
       startY: y,
-      head: [['Rank', 'Employee', 'Present', 'Attendance %', 'Regularity Score']],
+      head: [['Rank', 'Employee', 'Present', 'Attendance %', 'Avg Hours', 'Overtime', 'Score']],
       body: topPerformers.map(([email, stats], i) => [
         `#${i + 1}`,
-        stats.name.substring(0, 25),
+        stats.name.substring(0, 20),
         stats.present,
         `${stats.attendanceRate}%`,
+        `${stats.avgHours}h`,
+        `${stats.overtimeHours}h`,
         stats.regularityScore
       ]),
       theme: 'grid',
-      headStyles: { fillColor: [34, 197, 94], textColor: 255, fontStyle: 'bold', fontSize: 9 },
-      bodyStyles: { fontSize: 8 },
+      headStyles: { fillColor: [34, 197, 94], textColor: 255, fontStyle: 'bold', fontSize: 8 },
+      bodyStyles: { fontSize: 7 },
       alternateRowStyles: { fillColor: [240, 253, 244] },
       margin: { left: 20, right: 20 }
     });
@@ -231,18 +316,19 @@ Deno.serve(async (req) => {
 
     doc.autoTable({
       startY: y,
-      head: [['Rank', 'Employee', 'Present', 'Absent', 'Late', 'Score']],
+      head: [['Rank', 'Employee', 'Present', 'Absent', 'Late', 'Deduction Days', 'Score']],
       body: bottomPerformers.map(([email, stats], i) => [
         `#${i + 1}`,
-        stats.name.substring(0, 25),
+        stats.name.substring(0, 20),
         stats.present,
         stats.absent,
         stats.lateMarks,
+        stats.salaryDeductionDays,
         stats.regularityScore
       ]),
       theme: 'grid',
-      headStyles: { fillColor: [239, 68, 68], textColor: 255, fontStyle: 'bold', fontSize: 9 },
-      bodyStyles: { fontSize: 8 },
+      headStyles: { fillColor: [239, 68, 68], textColor: 255, fontStyle: 'bold', fontSize: 8 },
+      bodyStyles: { fontSize: 7 },
       alternateRowStyles: { fillColor: [254, 242, 242] },
       margin: { left: 20, right: 20 }
     });
