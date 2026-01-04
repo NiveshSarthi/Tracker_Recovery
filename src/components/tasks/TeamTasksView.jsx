@@ -161,7 +161,7 @@ export default function TeamTasksView() {
     
     const userSprintIds = new Set(userTasks.map(t => t.sprint_id).filter(Boolean));
     
-    return sprints.filter(s => s.status === 'active' && userSprintIds.has(s.id));
+    return sprints.filter(s => s.status === 'active' && s.status !== 'completed' && userSprintIds.has(s.id));
   }, [sprints, tasks, user]);
 
   const { data: savedFilters = [] } = useQuery({
