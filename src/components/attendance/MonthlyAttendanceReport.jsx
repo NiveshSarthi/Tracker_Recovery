@@ -1,9 +1,10 @@
 import React, { useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { 
   Calendar, TrendingDown, Clock, Award, AlertCircle, 
-  DollarSign, Target, Activity, Zap, CheckCircle
+  DollarSign, Target, Activity, Zap, CheckCircle, Download
 } from 'lucide-react';
 import { format, startOfMonth, endOfMonth, eachDayOfInterval } from 'date-fns';
 import { Progress } from '@/components/ui/progress';
@@ -11,6 +12,8 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, 
   ResponsiveContainer, PieChart, Pie, Cell 
 } from 'recharts';
+import { base44 } from '@/api/base44Client';
+import { toast } from 'sonner';
 
 export default function MonthlyAttendanceReport({ 
   records, 
@@ -125,6 +128,35 @@ export default function MonthlyAttendanceReport({
     };
   }, [records, allUsers, selectedMonth, departments, approvedLeaves]);
 
+  const handleExportPDF = async () => {
+    try {
+      toast.info('Generating PDF...');
+      const response = await base44.functions.invoke('exportMonthlyAttendanceReport', {
+        month: format(selectedMonth, 'yyyy-MM')
+      });
+      
+      const { pdf_base64, filename } = response.data;
+      const byteCharacters = atob(pdf_base64);
+      const byteNumbers = new Array(byteCharacters.length);
+      for (let i = 0; i < byteCharacters.length; i++) {
+        byteNumbers[i] = byteCharacters.charCodeAt(i);
+      }
+      const byteArray = new Uint8Array(byteNumbers);
+      const blob = new Blob([byteArray], { type: 'application/pdf' });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(url);
+      toast.success('PDF exported successfully');
+    } catch (error) {
+      toast.error('Failed to export PDF: ' + error.message);
+    }
+  };
+
   const COLORS = ['#10B981', '#EF4444', '#F59E0B', '#8B5CF6', '#3B82F6'];
 
   const pieData = [
@@ -152,9 +184,15 @@ export default function MonthlyAttendanceReport({
             {format(selectedMonth, 'MMMM yyyy')} - HR & Payroll Focus
           </p>
         </div>
-        <Badge className="bg-indigo-600 text-white px-4 py-2 text-lg font-bold">
-          {metrics.workingDays} Working Days
-        </Badge>
+        <div className="flex items-center gap-4">
+          <Badge className="bg-indigo-600 text-white px-4 py-2 text-lg font-bold">
+            {metrics.workingDays} Working Days
+          </Badge>
+          <Button onClick={handleExportPDF} className="bg-indigo-600 hover:bg-indigo-700 gap-2">
+            <Download className="w-4 h-4" />
+            Export PDF
+          </Button>
+        </div>
       </div>
 
       {/* Key Metrics Grid */}

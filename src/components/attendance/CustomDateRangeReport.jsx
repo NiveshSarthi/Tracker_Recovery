@@ -1,15 +1,18 @@
 import React, { useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { 
   TrendingUp, AlertTriangle, Award, DollarSign, 
-  Target, Activity, Users, Clock, Zap
+  Target, Activity, Users, Clock, Zap, Download
 } from 'lucide-react';
 import { format, eachDayOfInterval, differenceInDays } from 'date-fns';
 import { 
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, 
   ResponsiveContainer, BarChart, Bar 
 } from 'recharts';
+import { base44 } from '@/api/base44Client';
+import { toast } from 'sonner';
 
 export default function CustomDateRangeReport({ 
   records, 
@@ -154,14 +157,50 @@ export default function CustomDateRangeReport({
     };
   }, [records, allUsers, startDate, endDate, departments]);
 
+  const handleExportPDF = async () => {
+    try {
+      toast.info('Generating PDF...');
+      const response = await base44.functions.invoke('exportCustomRangeReport', {
+        startDate: format(startDate, 'yyyy-MM-dd'),
+        endDate: format(endDate, 'yyyy-MM-dd')
+      });
+      
+      const { pdf_base64, filename } = response.data;
+      const byteCharacters = atob(pdf_base64);
+      const byteNumbers = new Array(byteCharacters.length);
+      for (let i = 0; i < byteCharacters.length; i++) {
+        byteNumbers[i] = byteCharacters.charCodeAt(i);
+      }
+      const byteArray = new Uint8Array(byteNumbers);
+      const blob = new Blob([byteArray], { type: 'application/pdf' });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(url);
+      toast.success('PDF exported successfully');
+    } catch (error) {
+      toast.error('Failed to export PDF: ' + error.message);
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div>
-        <h2 className="text-2xl font-bold text-slate-900">Custom Date Range Report</h2>
-        <p className="text-slate-600 mt-1">
-          {format(startDate, 'MMM dd, yyyy')} - {format(endDate, 'MMM dd, yyyy')} ({metrics.totalDays} days) - Management & Audit Focus
-        </p>
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-2xl font-bold text-slate-900">Custom Date Range Report</h2>
+          <p className="text-slate-600 mt-1">
+            {format(startDate, 'MMM dd, yyyy')} - {format(endDate, 'MMM dd, yyyy')} ({metrics.totalDays} days) - Management & Audit Focus
+          </p>
+        </div>
+        <Button onClick={handleExportPDF} className="bg-indigo-600 hover:bg-indigo-700 gap-2">
+          <Download className="w-4 h-4" />
+          Export PDF
+        </Button>
       </div>
 
       {/* KPI Cards */}
