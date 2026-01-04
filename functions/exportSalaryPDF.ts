@@ -16,8 +16,10 @@ Deno.serve(async (req) => {
     const salaries = await base44.entities.SalaryRecord.filter({ month }, '-employee_name');
     
     // Fetch attendance records for calculations
+    const [year, monthNum] = month.split('-');
+    const lastDay = new Date(parseInt(year), parseInt(monthNum), 0).getDate();
     const attendanceRecords = await base44.entities.Attendance.filter({
-      date: { $gte: `${month}-01`, $lte: `${month}-31` }
+      date: { $gte: `${month}-01`, $lte: `${month}-${String(lastDay).padStart(2, '0')}` }
     });
 
     // Fetch policies

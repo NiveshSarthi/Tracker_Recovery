@@ -119,9 +119,13 @@ export default function SalaryPage() {
   // Fetch real-time attendance data
   const { data: attendanceRecords = [] } = useQuery({
     queryKey: ['attendance-records-salary', selectedMonth],
-    queryFn: () => base44.entities.Attendance.filter({
-      date: { $gte: `${selectedMonth}-01`, $lte: `${selectedMonth}-31` }
-    }),
+    queryFn: () => {
+      const [year, month] = selectedMonth.split('-');
+      const lastDay = new Date(parseInt(year), parseInt(month), 0).getDate();
+      return base44.entities.Attendance.filter({
+        date: { $gte: `${selectedMonth}-01`, $lte: `${selectedMonth}-${String(lastDay).padStart(2, '0')}` }
+      });
+    },
     enabled: !!user,
     refetchInterval: 10000
   });
