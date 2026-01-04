@@ -202,6 +202,30 @@ export default function AttendancePage() {
     enabled: !!user,
   });
 
+  const { data: leaveBalances = [] } = useQuery({
+    queryKey: ['leave-balances'],
+    queryFn: () => base44.entities.LeaveBalance.list(),
+    enabled: isAdmin,
+  });
+
+  const { data: leaveTypes = [] } = useQuery({
+    queryKey: ['leave-types'],
+    queryFn: () => base44.entities.LeaveType.list(),
+    enabled: isAdmin,
+  });
+
+  const { data: workDays = [] } = useQuery({
+    queryKey: ['work-days', format(selectedMonth, 'yyyy-MM')],
+    queryFn: async () => {
+      const start = format(startOfMonth(selectedMonth), 'yyyy-MM-dd');
+      const end = format(endOfMonth(selectedMonth), 'yyyy-MM-dd');
+      return await base44.entities.WorkDay.filter({
+        date: { $gte: start, $lte: end }
+      });
+    },
+    enabled: isAdmin,
+  });
+
   const { data: todayAllRecords = [] } = useQuery({
     queryKey: ['today-all-attendance', format(new Date(), 'yyyy-MM-dd')],
     queryFn: async () => {
@@ -907,6 +931,9 @@ export default function AttendancePage() {
               selectedMonth={selectedMonth}
               departments={departments}
               approvedLeaves={approvedLeaves}
+              leaveBalances={leaveBalances}
+              leaveTypes={leaveTypes}
+              workDays={workDays}
             />
           </div>
         )}
