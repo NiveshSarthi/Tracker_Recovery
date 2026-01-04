@@ -1043,54 +1043,56 @@ export default function TeamTasksView() {
               const completedPoints = userSprintTasks.filter(t => t.status === 'done').reduce((sum, t) => sum + (t.story_points || 0), 0);
               
               return (
-                <div key={sprint.id} className="bg-white rounded-xl border border-indigo-200 p-5 shadow-sm hover:shadow-md transition-all">
-                  <div className="flex items-start justify-between mb-3">
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2 mb-1">
-                        <Play className="w-4 h-4 text-emerald-500" />
-                        <h3 className="font-semibold text-slate-900 line-clamp-1">{sprint.name}</h3>
+                <Link key={sprint.id} to={createPageUrl(`SprintBoard?id=${sprint.id}`)}>
+                  <div className="bg-white rounded-xl border border-indigo-200 p-5 shadow-sm hover:shadow-md transition-all cursor-pointer">
+                    <div className="flex items-start justify-between mb-3">
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2 mb-1">
+                          <Play className="w-4 h-4 text-emerald-500" />
+                          <h3 className="font-semibold text-slate-900 line-clamp-1">{sprint.name}</h3>
+                        </div>
+                        {sprintProject && (
+                          <p className="text-xs text-slate-500">{sprintProject.name}</p>
+                        )}
                       </div>
-                      {sprintProject && (
-                        <p className="text-xs text-slate-500">{sprintProject.name}</p>
+                    </div>
+                    
+                    {sprint.goal && (
+                      <p className="text-sm text-slate-600 mb-3 line-clamp-2">{sprint.goal}</p>
+                    )}
+                    
+                    <div className="grid grid-cols-3 gap-3 mb-3">
+                      <div>
+                        <div className="text-xs text-slate-500">My Tasks</div>
+                        <div className="text-lg font-bold text-slate-900">{userSprintTasks.length}</div>
+                      </div>
+                      <div>
+                        <div className="text-xs text-slate-500">Points</div>
+                        <div className="text-lg font-bold text-indigo-600">{completedPoints}/{totalPoints}</div>
+                      </div>
+                      <div>
+                        <div className="text-xs text-slate-500">Done</div>
+                        <div className="text-lg font-bold text-emerald-600">{progress}%</div>
+                      </div>
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <div className="w-full bg-slate-100 rounded-full h-2">
+                        <div 
+                          className="bg-gradient-to-r from-indigo-500 to-purple-500 h-2 rounded-full transition-all" 
+                          style={{ width: `${progress}%` }}
+                        />
+                      </div>
+                      
+                      {sprint.end_date && (
+                        <div className="flex items-center gap-1 text-xs text-slate-500">
+                          <Calendar className="w-3 h-3" />
+                          <span>Due: {format(new Date(sprint.end_date), 'MMM d, yyyy')}</span>
+                        </div>
                       )}
                     </div>
                   </div>
-                  
-                  {sprint.goal && (
-                    <p className="text-sm text-slate-600 mb-3 line-clamp-2">{sprint.goal}</p>
-                  )}
-                  
-                  <div className="grid grid-cols-3 gap-3 mb-3">
-                    <div>
-                      <div className="text-xs text-slate-500">My Tasks</div>
-                      <div className="text-lg font-bold text-slate-900">{userSprintTasks.length}</div>
-                    </div>
-                    <div>
-                      <div className="text-xs text-slate-500">Points</div>
-                      <div className="text-lg font-bold text-indigo-600">{completedPoints}/{totalPoints}</div>
-                    </div>
-                    <div>
-                      <div className="text-xs text-slate-500">Done</div>
-                      <div className="text-lg font-bold text-emerald-600">{progress}%</div>
-                    </div>
-                  </div>
-                  
-                  <div className="space-y-2">
-                    <div className="w-full bg-slate-100 rounded-full h-2">
-                      <div 
-                        className="bg-gradient-to-r from-indigo-500 to-purple-500 h-2 rounded-full transition-all" 
-                        style={{ width: `${progress}%` }}
-                      />
-                    </div>
-                    
-                    {sprint.end_date && (
-                      <div className="flex items-center gap-1 text-xs text-slate-500">
-                        <Calendar className="w-3 h-3" />
-                        <span>Due: {format(new Date(sprint.end_date), 'MMM d, yyyy')}</span>
-                      </div>
-                    )}
-                  </div>
-                </div>
+                </Link>
               );
             })}
           </div>
