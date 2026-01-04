@@ -2,6 +2,9 @@ import React, { useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import DailyAttendanceReport from './DailyAttendanceReport';
+import MonthlyAttendanceReport from './MonthlyAttendanceReport';
 import { 
   TrendingUp, AlertTriangle, Award, DollarSign, 
   Target, Activity, Users, Clock, Zap, Download,
@@ -20,7 +23,11 @@ export default function CustomDateRangeReport({
   allUsers,
   startDate,
   endDate,
-  departments = []
+  departments = [],
+  approvedLeaves = [],
+  leaveBalances = [],
+  leaveTypes = [],
+  workDays = []
 }) {
   const metrics = useMemo(() => {
     const days = eachDayOfInterval({ start: startDate, end: endDate });
@@ -245,14 +252,22 @@ export default function CustomDateRangeReport({
     }
   };
 
+  // Check if date range is for today
+  const isToday = format(startDate, 'yyyy-MM-dd') === format(new Date(), 'yyyy-MM-dd') &&
+                  format(endDate, 'yyyy-MM-dd') === format(new Date(), 'yyyy-MM-dd');
+  
+  // Check if date range is a full month
+  const isFullMonth = format(startDate, 'yyyy-MM-dd') === format(startOfMonth(startDate), 'yyyy-MM-dd') &&
+                      format(endDate, 'yyyy-MM-dd') === format(endOfMonth(startDate), 'yyyy-MM-dd');
+
   return (
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-2xl font-bold text-slate-900">Custom Date Range Report</h2>
+          <h2 className="text-2xl font-bold text-slate-900">Comprehensive Attendance Reports</h2>
           <p className="text-slate-600 mt-1">
-            {format(startDate, 'MMM dd, yyyy')} - {format(endDate, 'MMM dd, yyyy')} ({metrics.totalDays} days) - Management & Audit Focus
+            {format(startDate, 'MMM dd, yyyy')} - {format(endDate, 'MMM dd, yyyy')} ({metrics.totalDays} days)
           </p>
         </div>
         <Button onClick={handleExportPDF} className="bg-indigo-600 hover:bg-indigo-700 gap-2">
@@ -260,6 +275,51 @@ export default function CustomDateRangeReport({
           Export PDF
         </Button>
       </div>
+
+      {/* Report Tabs */}
+      <Tabs defaultValue="custom" className="w-full">
+        <TabsList className="grid w-full grid-cols-3 bg-gradient-to-r from-indigo-100 to-purple-100 p-1 rounded-2xl">
+          <TabsTrigger value="daily" className="rounded-xl data-[state=active]:bg-white data-[state=active]:shadow-lg">
+            Daily Report
+          </TabsTrigger>
+          <TabsTrigger value="monthly" className="rounded-xl data-[state=active]:bg-white data-[state=active]:shadow-lg">
+            Monthly Report
+          </TabsTrigger>
+          <TabsTrigger value="custom" className="rounded-xl data-[state=active]:bg-white data-[state=active]:shadow-lg">
+            Custom Range Analysis
+          </TabsTrigger>
+        </TabsList>
+
+        {/* Daily Report Tab */}
+        <TabsContent value="daily" className="space-y-6 mt-6">
+          <DailyAttendanceReport
+            records={isToday ? records : records.filter(r => r.date === format(new Date(), 'yyyy-MM-dd'))}
+            allUsers={allUsers}
+            selectedDate={new Date()}
+            departments={departments}
+          />
+        </TabsContent>
+
+        {/* Monthly Report Tab */}
+        <TabsContent value="monthly" className="space-y-6 mt-6">
+          <MonthlyAttendanceReport
+            records={isFullMonth ? records : records.filter(r => {
+              const rDate = new Date(r.date);
+              return rDate.getMonth() === startDate.getMonth() && 
+                     rDate.getFullYear() === startDate.getFullYear();
+            })}
+            allUsers={allUsers}
+            selectedMonth={startDate}
+            departments={departments}
+            approvedLeaves={approvedLeaves}
+            leaveBalances={leaveBalances}
+            leaveTypes={leaveTypes}
+            workDays={workDays}
+          />
+        </TabsContent>
+
+        {/* Custom Range Analysis Tab */}
+        <TabsContent value="custom" className="space-y-6 mt-6">
 
       {/* KPI Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -680,6 +740,8 @@ export default function CustomDateRangeReport({
           </div>
         </CardContent>
       </Card>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

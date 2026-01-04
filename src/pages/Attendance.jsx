@@ -964,6 +964,10 @@ export default function AttendancePage() {
               startDate={new Date(customStartDate)}
               endDate={new Date(customEndDate)}
               departments={departments}
+              approvedLeaves={approvedLeaves}
+              leaveBalances={leaveBalances}
+              leaveTypes={leaveTypes}
+              workDays={workDays}
             />
           </div>
         )}
