@@ -1,0 +1,395 @@
+import React, { useMemo } from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { 
+  TrendingUp, AlertTriangle, Award, DollarSign, 
+  Target, Activity, Users, Clock, Zap
+} from 'lucide-react';
+import { format, eachDayOfInterval, differenceInDays } from 'date-fns';
+import { 
+  LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, 
+  ResponsiveContainer, BarChart, Bar 
+} from 'recharts';
+
+export default function CustomDateRangeReport({ 
+  records, 
+  allUsers,
+  startDate,
+  endDate,
+  departments = []
+}) {
+  const metrics = useMemo(() => {
+    const days = eachDayOfInterval({ start: startDate, end: endDate });
+    const totalDays = days.length;
+    
+    // Attendance trend over time
+    const dailyTrend = days.map(day => {
+      const dayStr = format(day, 'yyyy-MM-dd');
+      const dayRecords = records.filter(r => r.date === dayStr);
+      const present = dayRecords.filter(r => 
+        ['present', 'checked_out', 'work_from_home'].includes(r.status)
+      ).length;
+      const absent = dayRecords.filter(r => r.status === 'absent').length;
+      const rate = allUsers.length > 0 
+        ? ((present / allUsers.length) * 100).toFixed(1)
+        : 0;
+      
+      return {
+        date: format(day, 'MMM dd'),
+        attendance: parseFloat(rate),
+        present,
+        absent
+      };
+    });
+
+    // User performance stats
+    const userPerformance = {};
+    allUsers.forEach(user => {
+      const userRecords = records.filter(r => r.user_email === user.email);
+      const present = userRecords.filter(r => 
+        ['present', 'checked_out', 'work_from_home'].includes(r.status)
+      ).length;
+      const absent = userRecords.filter(r => r.status === 'absent').length;
+      const late = userRecords.filter(r => r.is_late).length;
+      const overtime = userRecords.reduce((sum, r) => 
+        sum + Math.max(0, (r.total_hours || 0) - 9), 0
+      );
+      const totalHours = userRecords.reduce((sum, r) => sum + (r.total_hours || 0), 0);
+      const avgHours = userRecords.length > 0 ? totalHours / userRecords.length : 0;
+      
+      const attendanceRate = totalDays > 0 
+        ? ((present / totalDays) * 100).toFixed(1)
+        : 0;
+      
+      userPerformance[user.email] = {
+        name: user.full_name || user.email,
+        department: departments.find(d => d.id === user.department_id)?.name || 'N/A',
+        present,
+        absent,
+        late,
+        overtime,
+        totalHours,
+        avgHours,
+        attendanceRate: parseFloat(attendanceRate)
+      };
+    });
+
+    // Frequent late comers
+    const lateComersList = Object.entries(userPerformance)
+      .sort((a, b) => b[1].late - a[1].late)
+      .filter(([_, stats]) => stats.late > 0)
+      .slice(0, 10);
+
+    // High overtime employees
+    const overtimeList = Object.entries(userPerformance)
+      .sort((a, b) => b[1].overtime - a[1].overtime)
+      .filter(([_, stats]) => stats.overtime > 0)
+      .slice(0, 10);
+
+    // Leave patterns
+    const leaveTypes = {
+      sick: records.filter(r => r.status === 'sick_leave').length,
+      casual: records.filter(r => r.status === 'casual_leave').length,
+      paid: records.filter(r => r.status === 'leave').length
+    };
+
+    // Shift utilization (assuming standard 9-hour shifts)
+    const shiftUtilization = records.length > 0
+      ? ((records.reduce((sum, r) => sum + (r.total_hours || 0), 0) / (records.length * 9)) * 100).toFixed(1)
+      : 0;
+
+    // Cost of absenteeism (estimated at ₹500 per day)
+    const absenteeismCost = records.filter(r => r.status === 'absent').length * 500;
+
+    // Compliance exceptions
+    const complianceIssues = {
+      missingPunches: records.filter(r => !r.check_out_time && r.status === 'checked_in').length,
+      lateExcessive: lateComersList.filter(([_, stats]) => stats.late > 5).length,
+      lowAttendance: Object.values(userPerformance).filter(u => u.attendanceRate < 75).length
+    };
+
+    // Department productivity index
+    const deptProductivity = {};
+    departments.forEach(dept => {
+      const deptUsers = allUsers.filter(u => u.department_id === dept.id);
+      const deptRecords = records.filter(r => 
+        deptUsers.some(u => u.email === r.user_email)
+      );
+      const avgHours = deptRecords.length > 0
+        ? deptRecords.reduce((sum, r) => sum + (r.total_hours || 0), 0) / deptRecords.length
+        : 0;
+      const attendanceRate = (totalDays * deptUsers.length) > 0
+        ? ((deptRecords.filter(r => ['present', 'checked_out'].includes(r.status)).length / 
+           (totalDays * deptUsers.length)) * 100).toFixed(1)
+        : 0;
+      
+      const productivityScore = (parseFloat(attendanceRate) * 0.6) + (avgHours / 9 * 100 * 0.4);
+      
+      deptProductivity[dept.name] = {
+        avgHours: avgHours.toFixed(1),
+        attendanceRate,
+        productivityScore: productivityScore.toFixed(1)
+      };
+    });
+
+    // Absenteeism pattern (by day of week)
+    const absenteeismPattern = {};
+    records.filter(r => r.status === 'absent').forEach(r => {
+      const day = format(new Date(r.date), 'EEEE');
+      absenteeismPattern[day] = (absenteeismPattern[day] || 0) + 1;
+    });
+
+    return {
+      totalDays,
+      dailyTrend,
+      userPerformance,
+      lateComersList,
+      overtimeList,
+      leaveTypes,
+      shiftUtilization,
+      absenteeismCost,
+      complianceIssues,
+      deptProductivity,
+      absenteeismPattern
+    };
+  }, [records, allUsers, startDate, endDate, departments]);
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div>
+        <h2 className="text-2xl font-bold text-slate-900">Custom Date Range Report</h2>
+        <p className="text-slate-600 mt-1">
+          {format(startDate, 'MMM dd, yyyy')} - {format(endDate, 'MMM dd, yyyy')} ({metrics.totalDays} days) - Management & Audit Focus
+        </p>
+      </div>
+
+      {/* KPI Cards */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <Card className="border-2 bg-gradient-to-br from-blue-50 to-indigo-50">
+          <CardContent className="p-6">
+            <div className="flex items-center gap-3">
+              <TrendingUp className="w-8 h-8 text-blue-600" />
+              <div>
+                <p className="text-xs font-bold text-slate-600 uppercase">Shift Utilization</p>
+                <p className="text-3xl font-black text-blue-700">{metrics.shiftUtilization}%</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="border-2 bg-gradient-to-br from-red-50 to-rose-50">
+          <CardContent className="p-6">
+            <div className="flex items-center gap-3">
+              <DollarSign className="w-8 h-8 text-red-600" />
+              <div>
+                <p className="text-xs font-bold text-slate-600 uppercase">Cost of Absenteeism</p>
+                <p className="text-3xl font-black text-red-700">₹{(metrics.absenteeismCost / 1000).toFixed(1)}K</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="border-2 bg-gradient-to-br from-orange-50 to-amber-50">
+          <CardContent className="p-6">
+            <div className="flex items-center gap-3">
+              <AlertTriangle className="w-8 h-8 text-orange-600" />
+              <div>
+                <p className="text-xs font-bold text-slate-600 uppercase">Compliance Issues</p>
+                <p className="text-3xl font-black text-orange-700">
+                  {Object.values(metrics.complianceIssues).reduce((a, b) => a + b, 0)}
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="border-2 bg-gradient-to-br from-purple-50 to-violet-50">
+          <CardContent className="p-6">
+            <div className="flex items-center gap-3">
+              <Zap className="w-8 h-8 text-purple-600" />
+              <div>
+                <p className="text-xs font-bold text-slate-600 uppercase">Total Leaves</p>
+                <p className="text-3xl font-black text-purple-700">
+                  {Object.values(metrics.leaveTypes).reduce((a, b) => a + b, 0)}
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Attendance Trend Chart */}
+      <Card className="border-2">
+        <CardHeader className="bg-gradient-to-r from-indigo-50 to-purple-50 border-b-2">
+          <CardTitle>Attendance Trend Over Time</CardTitle>
+        </CardHeader>
+        <CardContent className="p-6">
+          <ResponsiveContainer width="100%" height={300}>
+            <LineChart data={metrics.dailyTrend}>
+              <CartesianGrid strokeDasharray="3 3" />
+              <XAxis dataKey="date" />
+              <YAxis />
+              <Tooltip />
+              <Legend />
+              <Line type="monotone" dataKey="attendance" stroke="#4F46E5" strokeWidth={3} name="Attendance %" />
+            </LineChart>
+          </ResponsiveContainer>
+        </CardContent>
+      </Card>
+
+      {/* Department Productivity Index */}
+      <Card className="border-2">
+        <CardHeader className="bg-gradient-to-r from-green-50 to-emerald-50 border-b-2">
+          <CardTitle className="flex items-center gap-2">
+            <Target className="w-5 h-5 text-green-600" />
+            Department Productivity Index
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="p-6">
+          <div className="space-y-4">
+            {Object.entries(metrics.deptProductivity)
+              .sort((a, b) => parseFloat(b[1].productivityScore) - parseFloat(a[1].productivityScore))
+              .map(([dept, data]) => (
+              <div key={dept} className="flex items-center justify-between p-4 bg-slate-50 rounded-xl border">
+                <div className="flex-1">
+                  <p className="font-bold text-slate-900">{dept}</p>
+                  <p className="text-sm text-slate-600">
+                    Avg Hours: {data.avgHours}h | Attendance: {data.attendanceRate}%
+                  </p>
+                </div>
+                <Badge className={`${
+                  parseFloat(data.productivityScore) >= 85 ? 'bg-green-500' :
+                  parseFloat(data.productivityScore) >= 70 ? 'bg-yellow-500' :
+                  'bg-red-500'
+                } text-white font-bold text-lg px-4 py-2`}>
+                  {data.productivityScore}
+                </Badge>
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Two Column Layout */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Frequent Late Comers */}
+        <Card className="border-2">
+          <CardHeader className="bg-gradient-to-r from-orange-50 to-red-50 border-b-2">
+            <CardTitle className="flex items-center gap-2">
+              <Clock className="w-5 h-5 text-orange-600" />
+              Frequent Late Comers (Top 10)
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="p-6">
+            <div className="space-y-3">
+              {metrics.lateComersList.length > 0 ? (
+                metrics.lateComersList.map(([email, stats], index) => (
+                  <div key={email} className="flex items-center justify-between p-3 bg-orange-50/50 rounded-lg border border-orange-100">
+                    <div className="flex items-center gap-3">
+                      <div className="w-8 h-8 rounded-full bg-orange-500 text-white flex items-center justify-center font-bold text-sm">
+                        {index + 1}
+                      </div>
+                      <div>
+                        <p className="font-semibold text-slate-900">{stats.name}</p>
+                        <p className="text-xs text-slate-600">{stats.department}</p>
+                      </div>
+                    </div>
+                    <Badge className="bg-red-600 text-white font-bold">
+                      {stats.late} times
+                    </Badge>
+                  </div>
+                ))
+              ) : (
+                <p className="text-center text-slate-500 py-4">No late arrivals</p>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* High Overtime Employees */}
+        <Card className="border-2">
+          <CardHeader className="bg-gradient-to-r from-blue-50 to-indigo-50 border-b-2">
+            <CardTitle className="flex items-center gap-2">
+              <Zap className="w-5 h-5 text-blue-600" />
+              High Overtime Employees (Top 10)
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="p-6">
+            <div className="space-y-3">
+              {metrics.overtimeList.length > 0 ? (
+                metrics.overtimeList.map(([email, stats], index) => (
+                  <div key={email} className="flex items-center justify-between p-3 bg-blue-50/50 rounded-lg border border-blue-100">
+                    <div className="flex items-center gap-3">
+                      <div className="w-8 h-8 rounded-full bg-blue-500 text-white flex items-center justify-center font-bold text-sm">
+                        {index + 1}
+                      </div>
+                      <div>
+                        <p className="font-semibold text-slate-900">{stats.name}</p>
+                        <p className="text-xs text-slate-600">{stats.department}</p>
+                      </div>
+                    </div>
+                    <Badge className="bg-blue-600 text-white font-bold">
+                      {stats.overtime.toFixed(1)}h
+                    </Badge>
+                  </div>
+                ))
+              ) : (
+                <p className="text-center text-slate-500 py-4">No overtime recorded</p>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Compliance Exceptions */}
+      <Card className="border-2">
+        <CardHeader className="bg-gradient-to-r from-red-50 to-rose-50 border-b-2">
+          <CardTitle className="flex items-center gap-2">
+            <AlertTriangle className="w-5 h-5 text-red-600" />
+            Compliance Exceptions & Policy Violations
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="p-6">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="p-4 bg-red-50 rounded-xl border-2 border-red-200">
+              <p className="text-sm font-bold text-red-700 uppercase mb-2">Missing Punches</p>
+              <p className="text-4xl font-black text-red-900">{metrics.complianceIssues.missingPunches}</p>
+            </div>
+            <div className="p-4 bg-orange-50 rounded-xl border-2 border-orange-200">
+              <p className="text-sm font-bold text-orange-700 uppercase mb-2">Excessive Late (>5)</p>
+              <p className="text-4xl font-black text-orange-900">{metrics.complianceIssues.lateExcessive}</p>
+            </div>
+            <div className="p-4 bg-yellow-50 rounded-xl border-2 border-yellow-200">
+              <p className="text-sm font-bold text-yellow-700 uppercase mb-2">Low Attendance (<75%)</p>
+              <p className="text-4xl font-black text-yellow-900">{metrics.complianceIssues.lowAttendance}</p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Leave Pattern Analysis */}
+      <Card className="border-2">
+        <CardHeader className="bg-gradient-to-r from-purple-50 to-pink-50 border-b-2">
+          <CardTitle>Leave Pattern Analysis</CardTitle>
+        </CardHeader>
+        <CardContent className="p-6">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="p-4 bg-purple-50 rounded-xl border-2 border-purple-200">
+              <p className="text-sm font-bold text-purple-700 uppercase mb-2">Sick Leave</p>
+              <p className="text-4xl font-black text-purple-900">{metrics.leaveTypes.sick}</p>
+            </div>
+            <div className="p-4 bg-blue-50 rounded-xl border-2 border-blue-200">
+              <p className="text-sm font-bold text-blue-700 uppercase mb-2">Casual Leave</p>
+              <p className="text-4xl font-black text-blue-900">{metrics.leaveTypes.casual}</p>
+            </div>
+            <div className="p-4 bg-indigo-50 rounded-xl border-2 border-indigo-200">
+              <p className="text-sm font-bold text-indigo-700 uppercase mb-2">Paid Leave</p>
+              <p className="text-4xl font-black text-indigo-900">{metrics.leaveTypes.paid}</p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
