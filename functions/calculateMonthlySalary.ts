@@ -33,6 +33,9 @@ Deno.serve(async (req) => {
     }
     const attendanceRecords = await base44.asServiceRole.entities.Attendance.filter(attendanceFilter);
     
+    console.log(`Attendance Records Fetched for ${month}:`, attendanceRecords.length);
+    console.log(`Date Range: ${startDate} to ${endDate} (${totalCalendarDays} days)`);
+    
     // Fetch approved leaves
     const approvedLeaves = await base44.asServiceRole.entities.LeaveRequest.filter({
       status: 'approved',
