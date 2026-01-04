@@ -929,18 +929,16 @@ export default function MarketingReports({ tasks = [], users = [], departments =
           doc.text(publisher, 150, y);
         }
         
-        // Status with color coding
+        // Status with color coding - Show "Completed" for published, "Pending" for others
+        const displayStatus = (task.status === 'published' || task.status === 'closed') ? 'Completed' : 'Pending';
+        
         if (task.status === 'closed' || task.status === 'published') {
           doc.setTextColor(16, 185, 129);
-        } else if (task.status.includes('revision')) {
-          doc.setTextColor(239, 68, 68);
-        } else if (task.status === 'review' || task.status === 'compliance') {
-          doc.setTextColor(59, 130, 246);
         } else {
-          doc.setTextColor(100, 116, 139);
+          doc.setTextColor(239, 68, 68);
         }
         doc.setFont(undefined, 'bold');
-        doc.text(statusLabel, orientation === 'landscape' ? 260 : 178, y);
+        doc.text(displayStatus, orientation === 'landscape' ? 260 : 178, y);
         doc.setTextColor(51, 65, 85);
         doc.setFont(undefined, 'normal');
         
@@ -1072,7 +1070,6 @@ export default function MarketingReports({ tasks = [], users = [], departments =
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All Video Types</SelectItem>
-                    <SelectItem value="samarpan_video">Samarpan Video</SelectItem>
                     <SelectItem value="egc_videos">EGC Videos</SelectItem>
                     <SelectItem value="campaign_video">Campaign Video</SelectItem>
                     <SelectItem value="awareness_video">Awareness Video</SelectItem>
