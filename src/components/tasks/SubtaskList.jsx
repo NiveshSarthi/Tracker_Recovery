@@ -164,8 +164,36 @@ export default function SubtaskList({ parentTaskId, projectId, subtasks = [], us
     },
   });
 
+  const { data: sprints = [] } = useQuery({
+    queryKey: ['sprints'],
+    queryFn: () => base44.entities.Sprint.list(),
+  });
+
   const updateSubtaskMutation = useMutation({
-    mutationFn: ({ id, data }) => base44.entities.Task.update(id, data),
+    mutationFn: async ({ id, data, logSprint = false, userEmail = null }) => {
+      // Log sprint change if needed
+      if (logSprint && data.sprint_id !== undefined) {
+        const subtask = subtasks.find(s => s.id === id);
+        if (subtask && subtask.sprint_id !== data.sprint_id) {
+          const oldSprint = sprints.find(s => s.id === subtask.sprint_id);
+          const newSprint = sprints.find(s => s.id === data.sprint_id);
+          
+          await base44.entities.SprintChangeLog.create({
+            task_id: id,
+            task_title: subtask.title,
+            old_sprint_id: subtask.sprint_id || null,
+            new_sprint_id: data.sprint_id || null,
+            old_sprint_name: oldSprint?.name || 'No Sprint',
+            new_sprint_name: newSprint?.name || 'No Sprint',
+            changed_by: userEmail,
+            project_id: projectId,
+            is_subtask: true
+          });
+        }
+      }
+      
+      return base44.entities.Task.update(id, data);
+    },
     onSuccess: async (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ['subtasks', parentTaskId] });
       queryClient.invalidateQueries({ queryKey: ['task', parentTaskId] });

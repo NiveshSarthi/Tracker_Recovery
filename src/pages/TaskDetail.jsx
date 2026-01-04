@@ -120,6 +120,7 @@ export default function TaskDetail() {
   const canViewTask = user && task && (
     user.role === 'admin' ||
     task.reporter_email === user.email ||
+    task.created_by === user.email ||
     task.assignee_email === user.email ||
     (task.assignees && task.assignees.includes(user.email))
   );
@@ -671,14 +672,44 @@ export default function TaskDetail() {
                 value={task.sprint_id || "none"} 
                 onValueChange={async (val) => {
                   const newSprintId = val === "none" ? null : val;
+                  const oldSprintId = task.sprint_id;
+                  const oldSprint = sprints.find(s => s.id === oldSprintId);
+                  const newSprint = sprints.find(s => s.id === newSprintId);
+                  
+                  // Log sprint change for parent task
+                  await base44.entities.SprintChangeLog.create({
+                    task_id: task.id,
+                    task_title: task.title,
+                    old_sprint_id: oldSprintId || null,
+                    new_sprint_id: newSprintId || null,
+                    old_sprint_name: oldSprint?.name || 'No Sprint',
+                    new_sprint_name: newSprint?.name || 'No Sprint',
+                    changed_by: user?.email,
+                    project_id: task.project_id,
+                    is_subtask: false
+                  });
+                  
                   await updateTaskMutation.mutateAsync({ sprint_id: newSprintId });
                   
                   // Update all subtasks to the same sprint
                   if (subtasks.length > 0) {
                     await Promise.all(
-                      subtasks.map(subtask => 
-                        base44.entities.Task.update(subtask.id, { sprint_id: newSprintId })
-                      )
+                      subtasks.map(async (subtask) => {
+                        // Log sprint change for each subtask
+                        await base44.entities.SprintChangeLog.create({
+                          task_id: subtask.id,
+                          task_title: subtask.title,
+                          old_sprint_id: subtask.sprint_id || null,
+                          new_sprint_id: newSprintId || null,
+                          old_sprint_name: sprints.find(s => s.id === subtask.sprint_id)?.name || 'No Sprint',
+                          new_sprint_name: newSprint?.name || 'No Sprint',
+                          changed_by: user?.email,
+                          project_id: task.project_id,
+                          is_subtask: true
+                        });
+                        
+                        return base44.entities.Task.update(subtask.id, { sprint_id: newSprintId });
+                      })
                     );
                     queryClient.invalidateQueries({ queryKey: ['subtasks', taskId] });
                     toast.success(`Updated ${subtasks.length} subtask(s) to ${val === "none" ? 'no sprint' : 'sprint'}`);

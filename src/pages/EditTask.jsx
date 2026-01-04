@@ -167,7 +167,7 @@ export default function EditTask() {
   const updateTaskMutation = useMutation({
     mutationFn: async (data) => {
       // Track changes for activity log
-      const fieldsToTrack = ['status', 'priority', 'assignee_email', 'due_date'];
+      const fieldsToTrack = ['status', 'priority', 'assignee_email', 'due_date', 'sprint_id'];
       const activities = [];
       
       for (const field of fieldsToTrack) {
@@ -182,6 +182,24 @@ export default function EditTask() {
             new_value: data[field] ? String(data[field]) : null
           });
         }
+      }
+      
+      // Log sprint change if sprint_id changed
+      if (task.sprint_id !== data.sprint_id) {
+        const oldSprint = sprints.find(s => s.id === task.sprint_id);
+        const newSprint = sprints.find(s => s.id === data.sprint_id);
+        
+        await base44.entities.SprintChangeLog.create({
+          task_id: taskId,
+          task_title: task.title,
+          old_sprint_id: task.sprint_id || null,
+          new_sprint_id: data.sprint_id || null,
+          old_sprint_name: oldSprint?.name || 'No Sprint',
+          new_sprint_name: newSprint?.name || 'No Sprint',
+          changed_by: user?.email,
+          project_id: task.project_id,
+          is_subtask: task.parent_task_id ? true : false
+        });
       }
       
       await base44.entities.Task.update(taskId, data);
