@@ -84,6 +84,12 @@ export default function Dashboard() {
     enabled: !!user,
   });
 
+  const { data: projects = [], isLoading: projectsLoading } = useQuery({
+    queryKey: ['projects'],
+    queryFn: () => base44.entities.Project.list('-updated_date', 20),
+    enabled: !!user,
+  });
+
   const tasks = useMemo(() => {
     if (!user) return [];
     if (user.role === 'admin') return rawTasks;
@@ -98,12 +104,6 @@ export default function Dashboard() {
       (t.assignees && t.assignees.includes(user.email))
     );
   }, [rawTasks, user, projects]);
-
-  const { data: projects = [], isLoading: projectsLoading } = useQuery({
-    queryKey: ['projects'],
-    queryFn: () => base44.entities.Project.list('-updated_date', 20),
-    enabled: !!user,
-  });
 
   const { data: taskGroups = [], isLoading: groupsLoading } = useQuery({
     queryKey: ['task-groups'],
