@@ -65,6 +65,8 @@ export default function SalaryPage() {
   const [isCalculating, setIsCalculating] = useState(false);
   const [expandedRows, setExpandedRows] = useState({});
   const [viewMode, setViewMode] = useState('cards');
+  const [statusChangeDialogOpen, setStatusChangeDialogOpen] = useState(false);
+  const [changingStatusRecord, setChangingStatusRecord] = useState(null);
 
   const queryClient = useQueryClient();
 
@@ -284,6 +286,18 @@ export default function SalaryPage() {
     onSuccess: () => {
       queryClient.invalidateQueries(['salary-policies']);
       toast.success('Policy deleted successfully');
+    }
+  });
+
+  const changeStatusMutation = useMutation({
+    mutationFn: async ({ recordId, newStatus }) => {
+      await base44.entities.SalaryRecord.update(recordId, { status: newStatus });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries(['salary-records']);
+      setStatusChangeDialogOpen(false);
+      setChangingStatusRecord(null);
+      toast.success('Status updated successfully');
     }
   });
 
@@ -856,12 +870,18 @@ export default function SalaryPage() {
                                   <h3 className="text-2xl font-black text-slate-900 mb-1">{salary.employee_name}</h3>
                                   <p className="text-sm text-slate-600 font-medium">{salary.employee_email}</p>
                                 </div>
-                                <Badge className={
-                                  salary.status === 'paid' ? 'bg-green-500 text-white shadow-lg shadow-green-200' :
-                                  salary.status === 'approved' ? 'bg-blue-500 text-white shadow-lg shadow-blue-200' :
-                                  salary.status === 'locked' ? 'bg-orange-500 text-white shadow-lg shadow-orange-200' :
-                                  'bg-slate-400 text-white shadow-lg'
-                                }>
+                                <Badge 
+                                  className={`cursor-pointer hover:opacity-80 transition-opacity ${
+                                    salary.status === 'paid' ? 'bg-green-500 text-white shadow-lg shadow-green-200' :
+                                    salary.status === 'approved' ? 'bg-blue-500 text-white shadow-lg shadow-blue-200' :
+                                    salary.status === 'locked' ? 'bg-orange-500 text-white shadow-lg shadow-orange-200' :
+                                    'bg-slate-400 text-white shadow-lg'
+                                  }`}
+                                  onClick={() => {
+                                    setChangingStatusRecord(salary);
+                                    setStatusChangeDialogOpen(true);
+                                  }}
+                                >
                                   {salary.locked && <Lock className="w-3 h-3 mr-1" />}
                                   {salary.status?.toUpperCase()}
                                 </Badge>
@@ -1413,6 +1433,40 @@ export default function SalaryPage() {
         allUsers={allUsers}
         onAdvanceCreated={() => recalculateMutation.mutate()}
       />
+
+      <Dialog open={statusChangeDialogOpen} onOpenChange={setStatusChangeDialogOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Change Salary Status</DialogTitle>
+            <DialogDescription>
+              Update status for {changingStatusRecord?.employee_name}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 pt-4">
+            <Select
+              value={changingStatusRecord?.status || 'draft'}
+              onValueChange={(newStatus) => {
+                if (changingStatusRecord) {
+                  changeStatusMutation.mutate({
+                    recordId: changingStatusRecord.id,
+                    newStatus
+                  });
+                }
+              }}
+            >
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="draft">Draft</SelectItem>
+                <SelectItem value="locked">Locked</SelectItem>
+                <SelectItem value="approved">Approved</SelectItem>
+                <SelectItem value="paid">Paid</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
