@@ -154,36 +154,45 @@ Deno.serve(async (req) => {
         };
 
         // Handle week-off and holidays
-        if (isWeekOff && !attendance && !leave) {
-          // Auto-create weekoff attendance record for all users
-          await base44.asServiceRole.entities.Attendance.create({
-            user_email: userEmail,
-            user_name: userEmail.split('@')[0],
-            date: dateStr,
-            status: 'weekoff',
-            notes: 'Auto-marked weekoff'
-          });
+        if (isWeekOff) {
+          if (!attendance) {
+            // Auto-create weekoff attendance record for all users
+            try {
+              await base44.asServiceRole.entities.Attendance.create({
+                user_email: userEmail,
+                user_name: policy?.user_name || userEmail.split('@')[0],
+                date: dateStr,
+                status: 'weekoff',
+                notes: 'Auto-marked weekoff'
+              });
+            } catch (e) {
+              // Weekoff might already exist, ignore error
+            }
+          }
           
           workDay.is_paid_day = true; // Weekoffs are ALWAYS paid
           workDay.attendance_status = 'weekoff';
-          workDay.notes = 'Week-off';
+          workDay.notes = leave ? 'Week-off (during leave period)' : 'Week-off';
           workDay.salary_earned = perDayRate;
-        } else if (isWeekOff && leave) {
-          // Weekoff during leave - still paid
-          workDay.is_paid_day = true; // Weekoffs are ALWAYS paid, even during leave
-          workDay.attendance_status = 'weekoff';
-          workDay.notes = 'Week-off (during leave period)';
-          workDay.salary_earned = perDayRate;
-        } else if (isHoliday && !attendance && !leave) {
-          workDay.is_paid_day = true; // Holidays are always paid
+        } else if (isHoliday) {
+          if (!attendance) {
+            // Auto-create holiday attendance record for all users
+            try {
+              await base44.asServiceRole.entities.Attendance.create({
+                user_email: userEmail,
+                user_name: policy?.user_name || userEmail.split('@')[0],
+                date: dateStr,
+                status: 'holiday',
+                notes: settings.holidays.find(h => h.date === dateStr)?.name || 'Auto-marked holiday'
+              });
+            } catch (e) {
+              // Holiday might already exist, ignore error
+            }
+          }
+          
+          workDay.is_paid_day = true; // Holidays are ALWAYS paid
           workDay.attendance_status = 'holiday';
-          workDay.notes = settings.holidays.find(h => h.date === dateStr)?.name || 'Holiday';
-          workDay.salary_earned = perDayRate;
-        } else if (isHoliday && leave) {
-          // Holiday during leave - still paid
-          workDay.is_paid_day = true; // Holidays are ALWAYS paid, even during leave
-          workDay.attendance_status = 'holiday';
-          workDay.notes = settings.holidays.find(h => h.date === dateStr)?.name || 'Holiday (during leave period)';
+          workDay.notes = settings.holidays.find(h => h.date === dateStr)?.name || (leave ? 'Holiday (during leave period)' : 'Holiday');
           workDay.salary_earned = perDayRate;
         }
         // Process attendance
