@@ -155,6 +155,15 @@ Deno.serve(async (req) => {
 
         // Handle week-off and holidays
         if (isWeekOff && !attendance && !leave) {
+          // Auto-create weekoff attendance record for all users
+          await base44.asServiceRole.entities.Attendance.create({
+            user_email: userEmail,
+            user_name: userEmail.split('@')[0],
+            date: dateStr,
+            status: 'weekoff',
+            notes: 'Auto-marked weekoff'
+          });
+          
           workDay.is_paid_day = true; // Weekoffs are ALWAYS paid
           workDay.attendance_status = 'weekoff';
           workDay.notes = 'Week-off';
