@@ -156,6 +156,7 @@ Deno.serve(async (req) => {
           emp.total_paid_days += 0.5;
         } else if (att.status === 'weekoff') {
           emp.weekoff_days++;
+          // Weekoff is now a PAID day - counts toward total_paid_days
           emp.total_paid_days++;
         } else if (att.status === 'holiday') {
           emp.holiday_days++;
