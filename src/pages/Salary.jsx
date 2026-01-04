@@ -32,6 +32,12 @@ import {
   ArrowDownRight,
   Info
 } from 'lucide-react';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -336,6 +342,37 @@ export default function SalaryPage() {
       window.URL.revokeObjectURL(url);
     },
     onSuccess: () => toast.success('CSV exported successfully')
+  });
+
+  const exportPDFMutation = useMutation({
+    mutationFn: async () => {
+      const response = await base44.functions.invoke('exportSalaryPDF', { 
+        month: selectedMonth,
+        filters: {
+          search: searchQuery,
+          status: statusFilter
+        }
+      });
+      return response.data;
+    },
+    onSuccess: (data) => {
+      const byteCharacters = atob(data.pdf_base64);
+      const byteNumbers = new Array(byteCharacters.length);
+      for (let i = 0; i < byteCharacters.length; i++) {
+        byteNumbers[i] = byteCharacters.charCodeAt(i);
+      }
+      const byteArray = new Uint8Array(byteNumbers);
+      const blob = new Blob([byteArray], { type: 'application/pdf' });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = data.filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(url);
+      toast.success('PDF exported successfully');
+    }
   });
 
   // Enhanced salary calculation from attendance
@@ -754,14 +791,28 @@ export default function SalaryPage() {
                       <RefreshCw className={`w-4 h-4 ${recalculateMutation.isPending ? 'animate-spin' : ''}`} />
                       Recalculate
                     </Button>
-                    <Button
-                      variant="outline"
-                      onClick={() => exportCSVMutation.mutate()}
-                      className="gap-2 border-2 h-12 rounded-2xl font-semibold hover:bg-green-50"
-                    >
-                      <Download className="w-4 h-4" />
-                      Export
-                    </Button>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button
+                          variant="outline"
+                          className="gap-2 border-2 h-12 rounded-2xl font-semibold hover:bg-green-50"
+                        >
+                          <Download className="w-4 h-4" />
+                          Export
+                          <ChevronDown className="w-4 h-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem onClick={() => exportCSVMutation.mutate()} disabled={exportCSVMutation.isPending}>
+                          <FileText className="w-4 h-4 mr-2" />
+                          Export CSV
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => exportPDFMutation.mutate()} disabled={exportPDFMutation.isPending}>
+                          <Download className="w-4 h-4 mr-2" />
+                          Export PDF
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   </div>
                 </div>
 
