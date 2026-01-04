@@ -130,7 +130,7 @@ Deno.serve(async (req) => {
       data: {
         labels: ['Present', 'Absent', 'Paid Leave', 'Unpaid Leave', 'Half Day'],
         datasets: [{
-          data: [totalPresent, totalAbsent, totalPaidLeave, totalUnpaidLeave, totalHalfDays],
+          data: [totalPresent, totalAbsent, paidLeaves, unpaidLeaves, totalHalfDays],
           backgroundColor: ['#22C55E', '#EF4444', '#8B5CF6', '#F87171', '#FACC15']
         }]
       },
@@ -145,7 +145,7 @@ Deno.serve(async (req) => {
 
     // Department Absenteeism Bar Chart
     const deptAbsData = Object.entries(deptAbsenteeism)
-      .map(([name, data]) => ({ dept: name, rate: parseFloat(data.rate) }))
+      .map(([name, rate]) => ({ dept: name, rate: parseFloat(rate) }))
       .sort((a, b) => b.rate - a.rate);
 
     const deptAbsChartConfig = {
@@ -290,6 +290,36 @@ Deno.serve(async (req) => {
     });
 
     y += 35;
+
+    // Add Monthly Distribution Pie Chart
+    if (y > 180) {
+      doc.addPage();
+      y = 20;
+    }
+    
+    try {
+      const distChartUrl = generateChartUrl(distChartConfig);
+      doc.addImage(distChartUrl, 'PNG', 15, y, pageWidth - 30, 70);
+      y += 80;
+    } catch (e) {
+      console.error('Failed to add distribution chart:', e);
+    }
+
+    // Add Department Absenteeism Bar Chart
+    if (Object.keys(deptAbsenteeism).length > 0) {
+      if (y > 180) {
+        doc.addPage();
+        y = 20;
+      }
+      
+      try {
+        const deptAbsChartUrl = generateChartUrl(deptAbsChartConfig);
+        doc.addImage(deptAbsChartUrl, 'PNG', 15, y, pageWidth - 30, 70);
+        y += 80;
+      } catch (e) {
+        console.error('Failed to add dept abs chart:', e);
+      }
+    }
 
     // Department Absenteeism
     doc.setFillColor(245, 245, 245);
