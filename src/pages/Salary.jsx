@@ -666,6 +666,25 @@ export default function SalaryPage() {
                   <div className="flex gap-2 ml-auto">
                     <Button
                       variant="outline"
+                      onClick={async () => {
+                        try {
+                          const result = await base44.functions.invoke('cleanupDuplicateAttendance', { 
+                            month: selectedMonth 
+                          });
+                          await queryClient.refetchQueries(['attendance-records-salary']);
+                          await queryClient.refetchQueries(['salary-records']);
+                          toast.success(`Cleaned up ${result.data.deleted} duplicate records`);
+                        } catch (error) {
+                          toast.error('Cleanup failed: ' + error.message);
+                        }
+                      }}
+                      className="gap-2 border-2 h-12 rounded-2xl font-semibold hover:bg-orange-50"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                      Cleanup
+                    </Button>
+                    <Button
+                      variant="outline"
                       onClick={() => recalculateMutation.mutate()}
                       disabled={recalculateMutation.isPending || isCalculating}
                       className="gap-2 border-2 h-12 rounded-2xl font-semibold hover:bg-indigo-50"
