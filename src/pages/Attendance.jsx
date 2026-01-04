@@ -236,7 +236,7 @@ export default function AttendancePage() {
     refetchInterval: 60000,
   });
 
-  const { data: customRangeRecords = [] } = useQuery({
+  const { data: customRangeRecords = [], refetch: refetchCustomRange } = useQuery({
     queryKey: ['custom-range-attendance', customStartDate, customEndDate],
     queryFn: async () => {
       return await base44.entities.Attendance.filter({
@@ -244,7 +244,15 @@ export default function AttendancePage() {
       });
     },
     enabled: isAdmin && reportType === 'custom',
+    refetchOnMount: true,
   });
+
+  // Refetch when dates change
+  useEffect(() => {
+    if (reportType === 'custom' && isAdmin) {
+      refetchCustomRange();
+    }
+  }, [customStartDate, customEndDate, reportType, isAdmin, refetchCustomRange]);
 
   const handleMonthChange = (direction) => {
     setSelectedMonth(prev => {
