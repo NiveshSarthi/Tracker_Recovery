@@ -76,6 +76,61 @@ Deno.serve(async (req) => {
       })
       .slice(0, 10);
 
+    // Generate Chart Images
+    const generateChartUrl = (config) => {
+      return `https://quickchart.io/chart?c=${encodeURIComponent(JSON.stringify(config))}`;
+    };
+
+    // Attendance Status Pie Chart
+    const statusChartConfig = {
+      type: 'doughnut',
+      data: {
+        labels: ['Present', 'Absent', 'On Leave', 'WFH', 'Half Day'],
+        datasets: [{
+          data: [present, absent, onLeave, wfh, halfDay],
+          backgroundColor: ['#22C55E', '#EF4444', '#A855F7', '#0EA5E9', '#84CC16']
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          title: { display: true, text: 'Attendance Status Distribution', font: { size: 16, weight: 'bold' } },
+          legend: { position: 'right' }
+        }
+      }
+    };
+
+    // Department Comparison Bar Chart
+    const deptChartData = Object.entries(deptStats)
+      .map(([name, stats]) => ({ dept: name, rate: stats.rate }))
+      .sort((a, b) => b.rate - a.rate);
+
+    const deptChartConfig = {
+      type: 'horizontalBar',
+      data: {
+        labels: deptChartData.map(d => d.dept),
+        datasets: [{
+          label: 'Attendance %',
+          data: deptChartData.map(d => d.rate),
+          backgroundColor: deptChartData.map(d => 
+            d.rate >= 90 ? 'rgb(34, 197, 94)' : 
+            d.rate >= 75 ? 'rgb(245, 158, 11)' : 
+            'rgb(239, 68, 68)'
+          )
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          title: { display: true, text: 'Department-wise Attendance', font: { size: 16, weight: 'bold' } },
+          legend: { display: false }
+        },
+        scales: {
+          x: { beginAtZero: true, max: 100, title: { display: true, text: 'Attendance %' } }
+        }
+      }
+    };
+
     const doc = new jsPDF();
     const pageWidth = doc.internal.pageSize.getWidth();
     const pageHeight = doc.internal.pageSize.getHeight();
@@ -168,6 +223,36 @@ Deno.serve(async (req) => {
     });
 
     y += 70;
+
+    // Add Status Distribution Pie Chart
+    if (y > 180) {
+      doc.addPage();
+      y = 20;
+    }
+    
+    try {
+      const statusChartUrl = generateChartUrl(statusChartConfig);
+      doc.addImage(statusChartUrl, 'PNG', 15, y, pageWidth - 30, 70);
+      y += 80;
+    } catch (e) {
+      console.error('Failed to add status chart:', e);
+    }
+
+    // Add Department Bar Chart
+    if (Object.keys(deptStats).length > 0) {
+      if (y > 180) {
+        doc.addPage();
+        y = 20;
+      }
+      
+      try {
+        const deptChartUrl = generateChartUrl(deptChartConfig);
+        doc.addImage(deptChartUrl, 'PNG', 15, y, pageWidth - 30, 70);
+        y += 80;
+      } catch (e) {
+        console.error('Failed to add dept chart:', e);
+      }
+    }
 
     // Department-wise Attendance
     doc.setFillColor(245, 245, 245);

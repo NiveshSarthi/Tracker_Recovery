@@ -83,6 +83,111 @@ Deno.serve(async (req) => {
       deptProductivity[dept.name] = { avgHours: parseFloat(avgHours), productivity: parseFloat(productivity) };
     });
 
+    // Generate Chart Images using QuickChart
+    const generateChartUrl = (config) => {
+      return `https://quickchart.io/chart?c=${encodeURIComponent(JSON.stringify(config))}`;
+    };
+
+    // Attendance Trend Line Chart
+    const days = [];
+    const currentDate = new Date(startD);
+    while (currentDate <= endD) {
+      days.push(new Date(currentDate));
+      currentDate.setDate(currentDate.getDate() + 1);
+    }
+    
+    const trendData = days.map(day => {
+      const dayStr = day.toISOString().split('T')[0];
+      const dayRecords = records.filter(r => r.date === dayStr);
+      const dayPresent = dayRecords.filter(r => ['present', 'checked_out', 'work_from_home'].includes(r.status)).length;
+      return {
+        date: day.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+        rate: allUsers.length > 0 ? ((dayPresent / allUsers.length) * 100).toFixed(1) : 0
+      };
+    });
+
+    const trendChartConfig = {
+      type: 'line',
+      data: {
+        labels: trendData.map(d => d.date),
+        datasets: [{
+          label: 'Attendance %',
+          data: trendData.map(d => d.rate),
+          borderColor: 'rgb(79, 70, 229)',
+          backgroundColor: 'rgba(79, 70, 229, 0.1)',
+          borderWidth: 3,
+          fill: true,
+          tension: 0.4
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          title: { display: true, text: 'Attendance Trend Over Time', font: { size: 16, weight: 'bold' } },
+          legend: { display: false }
+        },
+        scales: {
+          y: { beginAtZero: true, max: 100, title: { display: true, text: 'Attendance %' } }
+        }
+      }
+    };
+
+    // Leave Pattern Pie Chart
+    const leaveChartData = Object.entries(leaveByType).map(([type, count]) => ({
+      label: type,
+      value: count
+    }));
+
+    const leaveChartConfig = {
+      type: 'pie',
+      data: {
+        labels: leaveChartData.map(d => d.label),
+        datasets: [{
+          data: leaveChartData.map(d => d.value),
+          backgroundColor: ['#F59E0B', '#6366F1', '#8B5CF6', '#10B981', '#EF4444', '#14B8A6']
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          title: { display: true, text: 'Leave Pattern Distribution', font: { size: 16, weight: 'bold' } },
+          legend: { position: 'right' }
+        }
+      }
+    };
+
+    // Department Productivity Bar Chart
+    const deptChartData = Object.entries(deptProductivity).map(([name, stats]) => ({
+      dept: name,
+      score: stats.productivity
+    })).sort((a, b) => b.score - a.score);
+
+    const deptChartConfig = {
+      type: 'bar',
+      data: {
+        labels: deptChartData.map(d => d.dept),
+        datasets: [{
+          label: 'Productivity Score',
+          data: deptChartData.map(d => d.score),
+          backgroundColor: deptChartData.map(d => 
+            d.score >= 90 ? 'rgb(34, 197, 94)' : 
+            d.score >= 75 ? 'rgb(245, 158, 11)' : 
+            'rgb(239, 68, 68)'
+          )
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          title: { display: true, text: 'Department Productivity Index', font: { size: 16, weight: 'bold' } },
+          legend: { display: false }
+        },
+        scales: {
+          y: { beginAtZero: true, max: 100, title: { display: true, text: 'Productivity %' } }
+        }
+      }
+    };
+
     const doc = new jsPDF();
     const pageWidth = doc.internal.pageSize.getWidth();
     const pageHeight = doc.internal.pageSize.getHeight();
@@ -167,6 +272,52 @@ Deno.serve(async (req) => {
     });
 
     y += 75;
+
+    // Add Attendance Trend Chart
+    if (y > 180) {
+      doc.addPage();
+      y = 20;
+    }
+    
+    try {
+      const trendChartUrl = generateChartUrl(trendChartConfig);
+      doc.addImage(trendChartUrl, 'PNG', 15, y, pageWidth - 30, 70);
+      y += 80;
+    } catch (e) {
+      console.error('Failed to add trend chart:', e);
+    }
+
+    // Add Leave Pattern Pie Chart
+    if (Object.keys(leaveByType).length > 0) {
+      if (y > 180) {
+        doc.addPage();
+        y = 20;
+      }
+      
+      try {
+        const leaveChartUrl = generateChartUrl(leaveChartConfig);
+        doc.addImage(leaveChartUrl, 'PNG', 15, y, pageWidth - 30, 70);
+        y += 80;
+      } catch (e) {
+        console.error('Failed to add leave chart:', e);
+      }
+    }
+
+    // Add Department Productivity Bar Chart
+    if (Object.keys(deptProductivity).length > 0) {
+      if (y > 180) {
+        doc.addPage();
+        y = 20;
+      }
+      
+      try {
+        const deptChartUrl = generateChartUrl(deptChartConfig);
+        doc.addImage(deptChartUrl, 'PNG', 15, y, pageWidth - 30, 70);
+        y += 80;
+      } catch (e) {
+        console.error('Failed to add dept chart:', e);
+      }
+    }
 
     // Department Productivity Index
     doc.setFillColor(245, 245, 245);

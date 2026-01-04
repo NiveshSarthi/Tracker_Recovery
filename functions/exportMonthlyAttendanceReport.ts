@@ -119,6 +119,61 @@ Deno.serve(async (req) => {
     const totalLeaves = Object.values(userStats).reduce((sum, u) => sum + (u.absent > 0 ? 1 : 0), 0);
     const leaveUtilization = allUsers.length > 0 ? ((totalLeaves / allUsers.length) * 100).toFixed(1) : 0;
 
+    // Generate Chart Images
+    const generateChartUrl = (config) => {
+      return `https://quickchart.io/chart?c=${encodeURIComponent(JSON.stringify(config))}`;
+    };
+
+    // Monthly Attendance Distribution Pie
+    const distChartConfig = {
+      type: 'pie',
+      data: {
+        labels: ['Present', 'Absent', 'Paid Leave', 'Unpaid Leave', 'Half Day'],
+        datasets: [{
+          data: [totalPresent, totalAbsent, totalPaidLeave, totalUnpaidLeave, totalHalfDays],
+          backgroundColor: ['#22C55E', '#EF4444', '#8B5CF6', '#F87171', '#FACC15']
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          title: { display: true, text: 'Monthly Attendance Distribution', font: { size: 16, weight: 'bold' } },
+          legend: { position: 'right' }
+        }
+      }
+    };
+
+    // Department Absenteeism Bar Chart
+    const deptAbsData = Object.entries(deptAbsenteeism)
+      .map(([name, data]) => ({ dept: name, rate: parseFloat(data.rate) }))
+      .sort((a, b) => b.rate - a.rate);
+
+    const deptAbsChartConfig = {
+      type: 'bar',
+      data: {
+        labels: deptAbsData.map(d => d.dept),
+        datasets: [{
+          label: 'Absenteeism %',
+          data: deptAbsData.map(d => d.rate),
+          backgroundColor: deptAbsData.map(d => 
+            d.rate < 5 ? 'rgb(34, 197, 94)' : 
+            d.rate < 10 ? 'rgb(245, 158, 11)' : 
+            'rgb(239, 68, 68)'
+          )
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          title: { display: true, text: 'Department Absenteeism Rates', font: { size: 16, weight: 'bold' } },
+          legend: { display: false }
+        },
+        scales: {
+          y: { beginAtZero: true, title: { display: true, text: 'Absenteeism %' } }
+        }
+      }
+    };
+
     const doc = new jsPDF();
     const pageWidth = doc.internal.pageSize.getWidth();
     const pageHeight = doc.internal.pageSize.getHeight();
