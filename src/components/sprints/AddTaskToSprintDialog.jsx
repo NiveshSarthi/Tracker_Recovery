@@ -176,8 +176,8 @@ export default function AddTaskToSprintDialog({ open, onClose, backlogTasks, onA
           </div>
 
           {/* Task List */}
-          <div className="flex-1 min-h-0">
-            <ScrollArea className="h-full pr-4">
+          <div className="flex-1 min-h-0 overflow-hidden">
+            <ScrollArea className="h-[400px] pr-4">
               <div className="space-y-2">
                 {filteredTasks.length === 0 ? (
                   <div className="flex flex-col items-center justify-center py-12 text-center">
