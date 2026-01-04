@@ -722,6 +722,8 @@ export default function MarketingReports({ tasks = [], users = [], departments =
     
     y += cardHeight + 10;
 
+    // Table starts here (removed Content Production Details heading)
+
     // Modern Table Header with gradient effect
     const tableWidth = orientation === 'landscape' ? pageWidth - 28 : 182;
     doc.setFillColor(238, 242, 255);
