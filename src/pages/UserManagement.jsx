@@ -145,13 +145,19 @@ export default function UserManagement() {
 
   const updateInvitationDataMutation = useMutation({
     mutationFn: async ({ id, data }) => {
-      await base44.entities.UserInvitation.update(id, {
+      const updatePayload = {
         role_id: data.role_id,
         department_id: data.department_id,
         project_ids: data.project_ids,
         reports_to: data.reports_to || null,
         status: data.active ? 'accepted' : 'revoked'
-      });
+      };
+      
+      if (data.full_name) {
+        updatePayload.full_name = data.full_name;
+      }
+      
+      await base44.entities.UserInvitation.update(id, updatePayload);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['invitations'] });
@@ -1096,6 +1102,16 @@ export default function UserManagement() {
               </div>
 
               <div className="space-y-2">
+                <Label>Full Name {currentUser?.role !== 'admin' && <span className="text-xs text-slate-400 font-normal">(Admin Only)</span>}</Label>
+                <Input
+                  value={editingUser?.full_name || ''}
+                  onChange={(e) => setEditingUser(u => ({ ...u, full_name: e.target.value }))}
+                  placeholder="Enter full name"
+                  disabled={currentUser?.role !== 'admin'}
+                />
+              </div>
+
+              <div className="space-y-2">
                 <Label>Department</Label>
                 <Select 
                   value={editingUser?.department_id || ''} 
@@ -1288,22 +1304,44 @@ export default function UserManagement() {
                 Cancel
               </Button>
               <Button 
-                onClick={() => {
+                onClick={async () => {
                   if (editingUser.type === 'invitation') {
+                    const updateData = {
+                      role_id: editingUser.role_id,
+                      department_id: editingUser.department_id,
+                      project_ids: editingUser.project_ids || [],
+                      reports_to: editingUser.reports_to,
+                      active: editingUser.active,
+                      user_category: editingUser.user_category || 'internal',
+                      territory: editingUser.territory || ''
+                    };
+                    
+                    // Update name if changed and user is admin
+                    const originalInvitation = invitations.find(i => i.id === editingUser.id);
+                    if (currentUser?.role === 'admin' && editingUser.full_name !== originalInvitation?.full_name) {
+                      updateData.full_name = editingUser.full_name;
+                    }
+                    
                     updateInvitationDataMutation.mutate({
                       id: editingUser.id,
-                      data: {
-                        role_id: editingUser.role_id,
-                        department_id: editingUser.department_id,
-                        project_ids: editingUser.project_ids || [],
-                        reports_to: editingUser.reports_to,
-                        active: editingUser.active,
-                        user_category: editingUser.user_category || 'internal',
-                        territory: editingUser.territory || ''
-                        }
+                      data: updateData
                     });
                   } else {
                     const originalUser = users.find(u => u.id === editingUser.id);
+                    
+                    // Update name via backend if changed and user is admin
+                    if (currentUser?.role === 'admin' && editingUser.full_name !== originalUser?.full_name) {
+                      try {
+                        await base44.functions.invoke('updateUserName', {
+                          email: editingUser.email,
+                          full_name: editingUser.full_name
+                        });
+                      } catch (error) {
+                        toast.error('Failed to update name: ' + error.message);
+                        return;
+                      }
+                    }
+                    
                     updateUserMutation.mutate({ 
                       userId: editingUser.id, 
                       data: { 
