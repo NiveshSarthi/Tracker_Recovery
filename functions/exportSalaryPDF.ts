@@ -71,6 +71,29 @@ Deno.serve(async (req) => {
       
       const baseSalary = earnedBasic + earnedHra + earnedTa + earnedCea + earnedFi + empIncentive;
       
+      // CTC 1: Based on salary policy only (full month salary, not pro-rated, including employer contributions)
+      const fullMonthGross = (policy.basic_salary || 0) + (policy.hra || 0) + 
+                             (policy.travelling_allowance || 0) + (policy.children_education_allowance || 0) + 
+                             (policy.fixed_incentive || 0) + (policy.employer_incentive || 0);
+      
+      // Employer contributions for CTC calculation
+      const employerPF = (policy.employer_pf_percentage > 0) 
+        ? Math.round(fullMonthGross * (policy.employer_pf_percentage / 100))
+        : (policy.employer_pf_fixed || 0);
+      
+      const employerESI = (policy.employer_esi_percentage > 0)
+        ? Math.round(fullMonthGross * (policy.employer_esi_percentage / 100))
+        : (policy.employer_esi_fixed || 0);
+      
+      const employerLWF = policy.labour_welfare_employer || 0;
+      
+      const exGratia = (policy.ex_gratia_percentage > 0)
+        ? Math.round((policy.basic_salary || 0) * (policy.ex_gratia_percentage / 100))
+        : (policy.ex_gratia_fixed || 0);
+      
+      const monthlyCTC1 = fullMonthGross + employerPF + employerESI + employerLWF + exGratia;
+      const yearlyCTC1 = monthlyCTC1 * 12;
+      
       const employeeAdjustments = adjustments.filter(adj => 
         adj.employee_email === employeeEmail && adj.status === 'approved'
       );
@@ -84,6 +107,10 @@ Deno.serve(async (req) => {
       }, 0);
       
       const gross = baseSalary + adjustmentsTotal;
+      
+      // CTC 2: Including adjustments
+      const monthlyCTC2 = monthlyCTC1 + adjustmentsTotal;
+      const yearlyCTC2 = monthlyCTC2 * 12;
       
       const empPF = policy.employee_pf_percentage > 0
         ? Math.round(earnedBasic * policy.employee_pf_percentage / 100)
@@ -101,7 +128,8 @@ Deno.serve(async (req) => {
       return {
         totalDays, present, absent, unpaidAbsent, effectivePresent, halfDay, paidLeave,
         weekoff, holiday, paidDays, notMarked,
-        baseSalary, adjustments: adjustmentsTotal, gross, totalDeductions, net, hasPolicy: true
+        baseSalary, adjustments: adjustmentsTotal, gross, totalDeductions, net, hasPolicy: true,
+        monthlyCTC1, yearlyCTC1, monthlyCTC2, yearlyCTC2
       };
     };
 
@@ -223,8 +251,8 @@ Deno.serve(async (req) => {
     doc.roundedRect(30, startY - 20, pageWidth - 60, 35, 3, 3, 'F');
     
     // Table headers with icons
-    const headers = ['Employee', 'Present', 'Absent', 'Paid Days', 'Base Salary', 'Adj.', 'Gross', 'Deductions', 'Net Pay', 'Status'];
-    const colWidths = [140, 50, 50, 60, 75, 50, 70, 75, 80, 60];
+    const headers = ['Employee', 'Days', 'Pres.', 'Abs.', 'Paid', 'Base', 'Adj.', 'Gross', 'Ded.', 'Net', 'CTC/M', 'Status'];
+    const colWidths = [100, 35, 35, 35, 35, 55, 40, 55, 50, 60, 55, 50];
     let startX = 40;
 
     doc.setTextColor(51, 65, 85);
@@ -284,7 +312,8 @@ Deno.serve(async (req) => {
       doc.setTextColor(51, 65, 85);
       
       const rowData = [
-        { text: (salary.employee_name || '').substring(0, 18), color: [51, 65, 85] },
+        { text: (salary.employee_name || '').substring(0, 14), color: [51, 65, 85] },
+        { text: calc.totalDays.toString(), color: [99, 102, 241] },
         { text: calc.effectivePresent.toString(), color: [16, 185, 129] },
         { text: calc.unpaidAbsent.toString(), color: [239, 68, 68] },
         { text: calc.paidDays.toFixed(1), color: [99, 102, 241] },
@@ -293,6 +322,7 @@ Deno.serve(async (req) => {
         { text: '₹' + (calc.gross / 1000).toFixed(1) + 'K', color: [16, 185, 129] },
         { text: '₹' + (calc.totalDeductions / 1000).toFixed(1) + 'K', color: [239, 68, 68] },
         { text: '₹' + (calc.net / 1000).toFixed(1) + 'K', color: [168, 85, 247] },
+        { text: '₹' + (calc.monthlyCTC2 / 1000).toFixed(1) + 'K', color: [79, 70, 229] },
         { text: salary.status || 'draft', color: [100, 116, 139] }
       ];
 
