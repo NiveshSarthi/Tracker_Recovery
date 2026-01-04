@@ -1036,7 +1036,7 @@ export default function SalaryPage() {
                                         <span className="font-black text-red-600">-₹{salary.other_deductions.toLocaleString()}</span>
                                       </div>
                                     )}
-                                    {employeeAdjustments.filter(adj => !['bonus', 'incentive', 'reimbursement', 'allowance'].includes(adj.adjustment_type)).map(adj => (
+                                    {calc.employeeAdjustments?.filter(adj => !['bonus', 'incentive', 'reimbursement', 'allowance'].includes(adj.adjustment_type)).map(adj => (
                                       <div key={adj.id} className="flex justify-between bg-white p-3 rounded-xl border-2 border-red-100">
                                         <span className="text-slate-700 font-semibold">{adj.adjustment_type === 'advance_deduction' ? 'Advance' : adj.adjustment_type === 'penalty' ? 'Penalty' : 'Deduction'}</span>
                                         <span className="font-black text-red-600">-₹{Math.abs(adj.amount || 0).toLocaleString()}</span>
