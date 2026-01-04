@@ -424,6 +424,17 @@ export default function SalaryPage() {
     }
   };
 
+  // Filter salaries first (before using in totals)
+  const filteredSalaries = useMemo(() => {
+    return salaries.filter(salary => {
+      const matchesSearch = searchQuery === '' || 
+        salary.employee_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        salary.employee_email?.toLowerCase().includes(searchQuery.toLowerCase());
+      const matchesStatus = statusFilter === 'all' || salary.status === statusFilter;
+      return matchesSearch && matchesStatus;
+    });
+  }, [salaries, searchQuery, statusFilter]);
+
   // Calculate totals
   const totals = useMemo(() => {
     let gross = 0, net = 0, deductions = 0, employees = 0;
@@ -438,14 +449,6 @@ export default function SalaryPage() {
     });
     return { gross, net, deductions, employees };
   }, [filteredSalaries, calculateEmployeeSalary]);
-
-  const filteredSalaries = salaries.filter(salary => {
-    const matchesSearch = searchQuery === '' || 
-      salary.employee_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      salary.employee_email?.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesStatus = statusFilter === 'all' || salary.status === statusFilter;
-    return matchesSearch && matchesStatus;
-  });
 
   const statusCounts = useMemo(() => {
     const draft = salaries.filter(s => s.status === 'draft').length;
