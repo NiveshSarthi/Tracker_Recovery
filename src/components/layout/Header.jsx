@@ -58,6 +58,7 @@ import {
 } from '@/components/ui/popover';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import DarkModeToggle from '@/components/common/DarkModeToggle';
+import FontSizeControl from '@/components/common/FontSizeControl';
 import moment from 'moment';
 
 export default function Header({ user, onToggleSidebar }) {
@@ -220,6 +221,11 @@ export default function Header({ user, onToggleSidebar }) {
           >
             <Search className="w-4 h-4 sm:w-5 sm:h-5" />
           </Button>
+
+          {/* Font Size Control */}
+          <div className="hidden lg:block">
+            <FontSizeControl />
+          </div>
 
           {/* Dark Mode Toggle - Hide on small screens */}
           <div className="hidden sm:block">
