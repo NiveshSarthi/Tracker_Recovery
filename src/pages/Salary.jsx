@@ -125,6 +125,13 @@ export default function SalaryPage() {
     refetchInterval: 30000
   });
 
+  const { data: allAdjustments = [] } = useQuery({
+    queryKey: ['salary-adjustments-all', selectedMonth],
+    queryFn: () => base44.entities.SalaryAdjustment.filter({ month: selectedMonth }),
+    enabled: !!user,
+    refetchInterval: 30000
+  });
+
   const { data: allPolicies = [] } = useQuery({
     queryKey: ['all-policies-management'],
     queryFn: () => base44.entities.SalaryPolicy.list(),
@@ -373,10 +380,18 @@ export default function SalaryPage() {
     
     const baseSalary = earnedBasic + earnedHra + earnedTa + earnedCea + earnedFi + empIncentive;
     
-    // Adjustments
-    const adjustments = (salary?.incentive || 0) + (salary?.bonus || 0) + 
-                       (salary?.overtime_amount || 0) + (salary?.reimbursement || 0) + 
-                       (salary?.allowances || 0);
+    // Adjustments from SalaryAdjustment entity
+    const employeeAdjustments = allAdjustments.filter(adj => 
+      adj.employee_email === employeeEmail && adj.status === 'approved'
+    );
+    
+    const adjustments = employeeAdjustments.reduce((total, adj) => {
+      if (['bonus', 'incentive', 'reimbursement', 'allowance'].includes(adj.adjustment_type)) {
+        return total + (adj.amount || 0);
+      } else {
+        return total - Math.abs(adj.amount || 0);
+      }
+    }, 0);
     
     const gross = baseSalary + adjustments;
     
