@@ -45,6 +45,9 @@ import AIAttendanceInsights from '@/components/attendance/AIAttendanceInsights';
 import SalaryCalculationReport from '@/components/attendance/SalaryCalculationReport';
 import EnhancedSalaryReport from '@/components/attendance/EnhancedSalaryReport';
 import BulkUploadDialog from '@/components/attendance/BulkUploadDialog';
+import DailyAttendanceReport from '@/components/attendance/DailyAttendanceReport';
+import MonthlyAttendanceReport from '@/components/attendance/MonthlyAttendanceReport';
+import CustomDateRangeReport from '@/components/attendance/CustomDateRangeReport';
 
 const statusConfig = {
   present: { label: 'Present', color: 'bg-green-100 text-green-700 border-green-200' },
@@ -68,6 +71,9 @@ export default function AttendancePage() {
   const [enhancedSalaryOpen, setEnhancedSalaryOpen] = useState(false);
   const [bulkUploadOpen, setBulkUploadOpen] = useState(false);
   const [selectedMemberFilter, setSelectedMemberFilter] = useState('all');
+  const [reportType, setReportType] = useState('daily');
+  const [customStartDate, setCustomStartDate] = useState(format(startOfMonth(new Date()), 'yyyy-MM-dd'));
+  const [customEndDate, setCustomEndDate] = useState(format(new Date(), 'yyyy-MM-dd'));
   const queryClient = useQueryClient();
 
   useEffect(() => {
@@ -829,25 +835,116 @@ export default function AttendancePage() {
           </div>
         )}
 
-        {/* View Tabs - Modern Design */}
-        <div className="bg-white/80 backdrop-blur-xl rounded-3xl shadow-xl border border-white/50 overflow-hidden">
-          <Tabs value={viewMode} onValueChange={setViewMode} className="p-6">
-            <TabsList className="bg-gradient-to-r from-indigo-100 to-purple-100 p-1 rounded-2xl">
-              <TabsTrigger value="calendar" className="rounded-xl data-[state=active]:bg-white data-[state=active]:shadow-lg">
-                <CalendarIcon className="w-4 h-4 mr-2" />
-                Calendar
-              </TabsTrigger>
-              <TabsTrigger value="table" className="rounded-xl data-[state=active]:bg-white data-[state=active]:shadow-lg">
-                <BarChart3 className="w-4 h-4 mr-2" />
-                Table
-              </TabsTrigger>
-              {isAdmin && (
-                <TabsTrigger value="realtime" className="rounded-xl data-[state=active]:bg-white data-[state=active]:shadow-lg">
-                  <Users className="w-4 h-4 mr-2" />
-                  Live Team
-                </TabsTrigger>
+        {/* Report Type Selection - For Admins Only */}
+        {isAdmin && (
+          <div className="mb-8">
+            <Card className="bg-white/80 backdrop-blur-xl border-2 shadow-xl">
+              <CardContent className="p-6">
+                <div className="flex items-center gap-4">
+                  <div className="flex-1">
+                    <h3 className="text-lg font-bold text-slate-900 mb-2">Select Report Type</h3>
+                    <p className="text-sm text-slate-600">Choose the type of attendance analysis you want to view</p>
+                  </div>
+                  <Select value={reportType} onValueChange={setReportType}>
+                    <SelectTrigger className="w-64 border-2 h-12">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="daily">Daily Report (Today)</SelectItem>
+                      <SelectItem value="monthly">Monthly Report</SelectItem>
+                      <SelectItem value="custom">Custom Date Range</SelectItem>
+                      <SelectItem value="attendance">Attendance View</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                
+                {/* Custom Date Range Inputs */}
+                {reportType === 'custom' && (
+                  <div className="mt-4 flex gap-4">
+                    <div className="flex-1">
+                      <label className="text-sm font-semibold text-slate-700 mb-2 block">Start Date</label>
+                      <Input
+                        type="date"
+                        value={customStartDate}
+                        onChange={(e) => setCustomStartDate(e.target.value)}
+                        className="border-2"
+                      />
+                    </div>
+                    <div className="flex-1">
+                      <label className="text-sm font-semibold text-slate-700 mb-2 block">End Date</label>
+                      <Input
+                        type="date"
+                        value={customEndDate}
+                        onChange={(e) => setCustomEndDate(e.target.value)}
+                        max={format(new Date(), 'yyyy-MM-dd')}
+                        className="border-2"
+                      />
+                    </div>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+        )}
+
+        {/* Reports Content */}
+        {isAdmin && reportType === 'daily' && (
+          <div className="bg-white/80 backdrop-blur-xl rounded-3xl shadow-xl border border-white/50 overflow-hidden p-6">
+            <DailyAttendanceReport
+              records={todayAllRecords}
+              allUsers={allUsers}
+              selectedDate={new Date()}
+              departments={departments}
+            />
+          </div>
+        )}
+
+        {isAdmin && reportType === 'monthly' && (
+          <div className="bg-white/80 backdrop-blur-xl rounded-3xl shadow-xl border border-white/50 overflow-hidden p-6">
+            <MonthlyAttendanceReport
+              records={attendanceRecords}
+              allUsers={allUsers}
+              selectedMonth={selectedMonth}
+              departments={departments}
+              approvedLeaves={approvedLeaves}
+            />
+          </div>
+        )}
+
+        {isAdmin && reportType === 'custom' && (
+          <div className="bg-white/80 backdrop-blur-xl rounded-3xl shadow-xl border border-white/50 overflow-hidden p-6">
+            <CustomDateRangeReport
+              records={attendanceRecords.filter(r => 
+                r.date >= customStartDate && r.date <= customEndDate
               )}
-            </TabsList>
+              allUsers={allUsers}
+              startDate={new Date(customStartDate)}
+              endDate={new Date(customEndDate)}
+              departments={departments}
+            />
+          </div>
+        )}
+
+        {/* View Tabs - Modern Design - Show only for attendance view or non-admin */}
+        {(reportType === 'attendance' || !isAdmin) && (
+          <div className="bg-white/80 backdrop-blur-xl rounded-3xl shadow-xl border border-white/50 overflow-hidden">
+            <Tabs value={viewMode} onValueChange={setViewMode} className="p-6">
+              <TabsList className="bg-gradient-to-r from-indigo-100 to-purple-100 p-1 rounded-2xl">
+                <TabsTrigger value="calendar" className="rounded-xl data-[state=active]:bg-white data-[state=active]:shadow-lg">
+                  <CalendarIcon className="w-4 h-4 mr-2" />
+                  Calendar
+                </TabsTrigger>
+                <TabsTrigger value="table" className="rounded-xl data-[state=active]:bg-white data-[state=active]:shadow-lg">
+                  <BarChart3 className="w-4 h-4 mr-2" />
+                  Table
+                </TabsTrigger>
+                {isAdmin && (
+                  <TabsTrigger value="realtime" className="rounded-xl data-[state=active]:bg-white data-[state=active]:shadow-lg">
+                    <Users className="w-4 h-4 mr-2" />
+                    Live Team
+                  </TabsTrigger>
+                )}
+              </TabsList>
 
             <TabsContent value="calendar" className="mt-6">
               <div className="mb-4 flex items-center justify-between bg-gradient-to-r from-indigo-50 to-purple-50 p-4 rounded-2xl border border-indigo-200 shadow-sm">
@@ -900,9 +997,10 @@ export default function AttendancePage() {
                   todayRecords={allAttendanceRecords}
                 />
               </TabsContent>
-            )}
-          </Tabs>
-        </div>
+              )}
+            </Tabs>
+          </div>
+        )}
       </div>
       
       {/* Mark Attendance Dialog */}
