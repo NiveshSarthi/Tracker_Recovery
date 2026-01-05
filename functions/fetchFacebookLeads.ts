@@ -123,74 +123,76 @@ Deno.serve(async (req) => {
             }
             phoneNumber = phoneNumber || '';
             
-            // Name: try all variations with extensive fallback logic
-            let leadName = fieldData['full name'] || fieldData.full_name || fieldData.fullname || 
-                          fieldData.name || fieldData['full_name'] || fieldData.your_name || fieldData['your name'] ||
-                          fieldData['Name'] || fieldData['Full Name'] || fieldData['YOUR NAME'];
+            // Name extraction: Try first name/last name combination first
+            const firstName = fieldData.first_name || fieldData['first name'] || fieldData.firstname;
+            const lastName = fieldData.last_name || fieldData['last name'] || fieldData.lastname;
             
-            // If still not found, search for any field containing 'name'
-            if (!leadName) {
-              const nameField = Object.keys(fieldData).find(key => 
-                key.toLowerCase().includes('name') && 
-                !key.toLowerCase().includes('page') && 
-                !key.toLowerCase().includes('form') &&
-                !key.toLowerCase().includes('campaign') &&
-                !key.toLowerCase().includes('company') &&
-                !key.toLowerCase().includes('business')
-              );
-              if (nameField) leadName = fieldData[nameField];
-            }
-            
-            // Try concatenating first_name + last_name if available
-            if (!leadName) {
-              const firstName = fieldData.first_name || fieldData['first name'] || fieldData.firstname;
-              const lastName = fieldData.last_name || fieldData['last name'] || fieldData.lastname;
-              if (firstName && lastName) {
-                leadName = `${firstName} ${lastName}`;
-              } else if (firstName) {
-                leadName = firstName;
-              } else if (lastName) {
-                leadName = lastName;
+            let leadName;
+            if (firstName && lastName) {
+              leadName = `${firstName} ${lastName}`.trim();
+            } else if (firstName) {
+              leadName = firstName.trim();
+            } else if (lastName) {
+              leadName = lastName.trim();
+            } else {
+              // Try full name variations
+              leadName = fieldData['full name'] || fieldData.full_name || fieldData.fullname || 
+                        fieldData.name || fieldData.your_name || fieldData['your name'] ||
+                        fieldData['Name'] || fieldData['Full Name'];
+              
+              // Search for any field with 'name' in the key
+              if (!leadName) {
+                const nameField = Object.keys(fieldData).find(key => {
+                  const keyLower = key.toLowerCase();
+                  return keyLower.includes('name') && 
+                         !keyLower.includes('page') && 
+                         !keyLower.includes('form') &&
+                         !keyLower.includes('campaign') &&
+                         !keyLower.includes('company') &&
+                         !keyLower.includes('business');
+                });
+                if (nameField) leadName = fieldData[nameField];
+              }
+              
+              // Try any text field that looks like a name (2-50 chars, only letters and spaces)
+              if (!leadName) {
+                const excludeWords = ['location', 'city', 'email', 'phone', 'property', 'looking', 'interest', 
+                                     'plot', 'size', 'budget', 'preferred', 'gaj', 'sector', 'requirement', 'bhk', 'area'];
+                const nameField = Object.keys(fieldData).find(key => {
+                  const val = fieldData[key];
+                  const keyLower = key.toLowerCase();
+                  return val && 
+                         typeof val === 'string' && 
+                         val.length >= 2 && 
+                         val.length <= 50 &&
+                         /^[a-zA-Z\s.]+$/.test(val.trim()) &&
+                         !excludeWords.some(word => keyLower.includes(word));
+                });
+                if (nameField) {
+                  leadName = fieldData[nameField];
+                  console.log(`📝 Used field "${nameField}" for name: ${leadName}`);
+                }
               }
             }
             
-            // If STILL not found, try the first non-empty text field that looks like a name
-            if (!leadName || leadName === 'Unknown') {
-              const excludePatterns = ['location', 'city', 'email', 'phone', 'property', 'looking', 'interest', 
-                                       'plot', 'size', 'budget', 'preferred', 'gaj', 'sector', 'requirement'];
-              const firstTextField = Object.keys(fieldData).find(key => {
-                const val = fieldData[key];
-                const keyLower = key.toLowerCase();
-                // Check if value looks like a name (contains letters, spaces, no numbers at start)
-                const looksLikeName = val && 
-                       typeof val === 'string' && 
-                       val.length >= 2 && 
-                       val.length < 100 &&
-                       /^[a-zA-Z\s]+$/.test(val.trim()) && // Only letters and spaces
-                       !excludePatterns.some(pattern => keyLower.includes(pattern));
-                return looksLikeName;
-              });
-              if (firstTextField) {
-                leadName = fieldData[firstTextField];
-                console.log(`Used fallback field "${firstTextField}" for name: ${leadName}`);
-              }
+            // Format and validate name
+            if (leadName) {
+              leadName = leadName.trim();
+              // Capitalize first letter of each word
+              leadName = leadName.split(' ').map(word => 
+                word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()
+              ).join(' ');
             }
             
-            // Last resort: use email username or phone as identifier
-            if (!leadName || leadName === 'Unknown') {
-              if (leadEmail) {
-                leadName = leadEmail.split('@')[0].replace(/[._-]/g, ' ').trim();
-                console.log(`Used email username as name: ${leadName}`);
-              } else if (phoneNumber) {
-                leadName = `Lead ${phoneNumber.slice(-4)}`;
-                console.log(`Used phone suffix as name: ${leadName}`);
+            // If still no name, use phone or "Facebook Lead"
+            if (!leadName || leadName.length < 2) {
+              if (phoneNumber) {
+                leadName = `FB Lead ${phoneNumber.slice(-4)}`;
               } else {
-                leadName = 'Unknown';
-                console.warn('⚠️ UNABLE TO EXTRACT NAME - All fields:', Object.keys(fieldData));
+                leadName = `FB Lead ${lead.id.slice(-6)}`;
               }
+              console.log(`⚠️ No name found, using: ${leadName}`);
             }
-            
-            leadName = leadName || 'Unknown';
             
             // Email: try all variations
             let leadEmail = fieldData.email || fieldData['email address'] || fieldData.email_address;
