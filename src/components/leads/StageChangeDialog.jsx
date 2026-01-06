@@ -148,7 +148,8 @@ export default function StageChangeDialog({ open, onOpenChange, lead, targetStag
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = (e) => {
+    e?.preventDefault();
     if (!validate()) return;
 
     updateMutation.mutate({
