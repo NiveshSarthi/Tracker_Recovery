@@ -44,9 +44,9 @@ export default function MarkAttendanceDialog({ isOpen, onClose, selectedDate, cu
   });
 
   useEffect(() => {
-    if (isOpen) {
+    if (isOpen && currentUser?.email) {
       setFormData({
-        user_email: currentUser?.email || '',
+        user_email: currentUser?.email,
         date: selectedDate ? format(selectedDate, 'yyyy-MM-dd') : format(new Date(), 'yyyy-MM-dd'),
         status: 'present',
         check_in_time: '',
@@ -54,7 +54,7 @@ export default function MarkAttendanceDialog({ isOpen, onClose, selectedDate, cu
         notes: ''
       });
     }
-  }, [isOpen, selectedDate, currentUser, isAdmin]);
+  }, [isOpen, selectedDate, currentUser]);
 
   const getLocation = () => {
     return new Promise((resolve, reject) => {
