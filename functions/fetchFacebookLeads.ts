@@ -57,42 +57,58 @@ Deno.serve(async (req) => {
           // Add 3-second delay between requests to avoid rate limits
           await new Promise(resolve => setTimeout(resolve, 3000));
 
-          // Fetch all leads from this form (no date filtering)
-          const leadsUrl = `https://graph.facebook.com/v21.0/${form.form_id}/leads?access_token=${pageAccessToken}`;
+          // Fetch ALL leads from this form with pagination support
+          let allLeadsFromForm = [];
+          let nextPageUrl = `https://graph.facebook.com/v21.0/${form.form_id}/leads?access_token=${pageAccessToken}&limit=100`;
 
-          const leadsResponse = await fetch(leadsUrl);
-          const leadsData = await leadsResponse.json();
+          // Paginate through all results
+          while (nextPageUrl) {
+            const leadsResponse = await fetch(nextPageUrl);
+            const leadsData = await leadsResponse.json();
 
-          if (leadsData.error) {
-            console.error(`Facebook API error for form ${form.form_name}:`, leadsData.error);
-            
-            // Check for rate limit error
-            if (leadsData.error.code === 4 || leadsData.error.code === 17) {
-              errors.push({
-                form: form.form_name,
-                error: `Rate limit reached. Skipping remaining forms.`,
-                isRateLimit: true
-              });
-              // Stop processing more forms when rate limit is hit
-              return Response.json({
-                success: true,
-                message: `Rate limit reached after processing ${newLeadsCreated} leads. Please wait 5-10 minutes before running again.`,
-                totalLeadsFetched,
-                newLeadsCreated,
-                duplicatesSkipped: totalLeadsFetched - newLeadsCreated,
-                errors
-              });
-            } else {
-              errors.push({
-                form: form.form_name,
-                error: `${leadsData.error.message} (Code: ${leadsData.error.code || 'N/A'})`
-              });
+            if (leadsData.error) {
+              console.error(`Facebook API error for form ${form.form_name}:`, leadsData.error);
+              
+              // Check for rate limit error
+              if (leadsData.error.code === 4 || leadsData.error.code === 17) {
+                errors.push({
+                  form: form.form_name,
+                  error: `Rate limit reached. Skipping remaining forms.`,
+                  isRateLimit: true
+                });
+                // Stop processing more forms when rate limit is hit
+                return Response.json({
+                  success: true,
+                  message: `Rate limit reached after processing ${newLeadsCreated} leads. Please wait 5-10 minutes before running again.`,
+                  totalLeadsFetched,
+                  newLeadsCreated,
+                  duplicatesSkipped: totalLeadsFetched - newLeadsCreated,
+                  errors
+                });
+              } else {
+                errors.push({
+                  form: form.form_name,
+                  error: `${leadsData.error.message} (Code: ${leadsData.error.code || 'N/A'})`
+                });
+              }
+              break;
             }
-            continue;
+
+            const pageLeads = leadsData.data || [];
+            allLeadsFromForm = allLeadsFromForm.concat(pageLeads);
+            
+            // Check if there's a next page
+            nextPageUrl = leadsData.paging?.next || null;
+            
+            // Add delay between pagination requests
+            if (nextPageUrl) {
+              await new Promise(resolve => setTimeout(resolve, 1000));
+            }
           }
 
-          const leads = leadsData.data || [];
+          const leads = allLeadsFromForm;
           totalLeadsFetched += leads.length;
+          console.log(`Fetched ${leads.length} total leads from form ${form.form_name}`);
 
           // Process each lead
           for (const lead of leads) {

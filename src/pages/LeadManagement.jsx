@@ -136,7 +136,7 @@ export default function LeadManagement() {
 
   const { data: leads = [] } = useQuery({
     queryKey: ['leads-management'],
-    queryFn: () => base44.entities.Lead.list('-created_date', 500),
+    queryFn: () => base44.entities.Lead.list('-created_date', 5000),
     enabled: !!user,
     staleTime: 30 * 60 * 1000, // 30 minutes
     cacheTime: 60 * 60 * 1000, // 1 hour
