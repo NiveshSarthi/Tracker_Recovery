@@ -983,7 +983,8 @@ export default function LeadManagement() {
                     )}
                     onClick={() => {
                       if (canViewLead) {
-                        window.location.href = createPageUrl(`LeadDetail?id=${lead.id}`);
+                        const url = createPageUrl('LeadDetail') + `?id=${lead.id}`;
+                        window.location.href = url;
                       }
                     }}
                   >
