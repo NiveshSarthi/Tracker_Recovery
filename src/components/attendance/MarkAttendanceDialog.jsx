@@ -89,6 +89,8 @@ export default function MarkAttendanceDialog({ isOpen, onClose, selectedDate, cu
 
   const markAttendanceMutation = useMutation({
     mutationFn: async (data) => {
+      console.log('Mutation started with data:', data);
+      
       // Fetch location, IP, and device info first
       let location = null;
       let ip = null;
@@ -97,15 +99,16 @@ export default function MarkAttendanceDialog({ isOpen, onClose, selectedDate, cu
       // Try to get location, but make it optional for admin users
       try {
         location = await getLocation();
+        console.log('Location obtained:', location);
       } catch (error) {
         console.error('Location error:', error);
-        // If admin is marking attendance, allow without location
-        if (!isAdmin) {
-          toast.error(error.message || 'Location is required for attendance. Please enable location access in your browser.');
-          throw error;
+        // Admin can always proceed without location
+        if (isAdmin) {
+          console.log('Admin user - proceeding without location');
+          toast.warning('Proceeding without location data');
         } else {
-          // Admin can proceed without location
-          toast.warning('Attendance saved without location data');
+          toast.error('Location is required. Please enable location access in your browser.');
+          throw error;
         }
       }
       
@@ -183,21 +186,29 @@ export default function MarkAttendanceDialog({ isOpen, onClose, selectedDate, cu
         attendanceData.total_hours = Math.round((diffMs / (1000 * 60 * 60)) * 100) / 100;
       }
 
+      console.log('Checking for existing attendance record...');
       const existing = await base44.entities.Attendance.filter({
         user_email: data.user_email,
         date: data.date
       });
+      console.log('Existing records found:', existing.length);
 
       if (existing.length > 0) {
-        return await base44.entities.Attendance.update(existing[0].id, {
+        console.log('Updating existing record:', existing[0].id);
+        const result = await base44.entities.Attendance.update(existing[0].id, {
           ...attendanceData,
           marked_by: currentUser?.email
         });
+        console.log('Update successful:', result);
+        return result;
       } else {
-        return await base44.entities.Attendance.create({
+        console.log('Creating new record with data:', attendanceData);
+        const result = await base44.entities.Attendance.create({
           ...attendanceData,
           marked_by: currentUser?.email
         });
+        console.log('Create successful:', result);
+        return result;
       }
     },
     onSuccess: () => {
@@ -223,24 +234,30 @@ export default function MarkAttendanceDialog({ isOpen, onClose, selectedDate, cu
       });
     },
     onError: (error) => {
-      toast.error('Failed to mark attendance: ' + error.message);
+      console.error('Mutation error:', error);
+      toast.error('Failed to mark attendance: ' + (error.message || 'Unknown error'));
     }
   });
 
   const handleSubmit = (e) => {
     e.preventDefault();
     
+    console.log('Form submitted', formData);
+    
     // Validate required fields
-    if (!formData.user_email) {
+    if (!formData.user_email || formData.user_email.trim() === '') {
       toast.error('Please select a user');
+      console.error('Validation failed: No user selected');
       return;
     }
     
-    if (!formData.date) {
+    if (!formData.date || formData.date.trim() === '') {
       toast.error('Please select a date');
+      console.error('Validation failed: No date selected');
       return;
     }
     
+    console.log('Validation passed, submitting attendance...');
     markAttendanceMutation.mutate(formData);
   };
 
