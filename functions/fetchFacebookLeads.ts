@@ -227,16 +227,40 @@ Deno.serve(async (req) => {
                                     fieldData.what_are_you_looking_for || fieldData.property_type || 
                                     fieldData.interest || null;
 
+            // Extract campaign/ad metadata if available
+            const campaign_id = lead.campaign_id || null;
+            const adset_id = lead.adset_id || null;
+            const ad_id = lead.ad_id || null;
+            const campaign_name = lead.campaign_name || null;
+            const adset_name = lead.adset_name || null;
+            const ad_name = lead.ad_name || null;
+            
+            // Detect if lead is from Instagram or Facebook
+            // Check platform field, or infer from ad/campaign names containing "instagram" or "ig"
+            let leadSource = 'facebook';
+            if (lead.platform && lead.platform.toLowerCase() === 'instagram') {
+              leadSource = 'instagram';
+            } else if (campaign_name && campaign_name.toLowerCase().includes('instagram')) {
+              leadSource = 'instagram';
+            } else if (campaign_name && campaign_name.toLowerCase().includes('ig')) {
+              leadSource = 'instagram';
+            } else if (adset_name && adset_name.toLowerCase().includes('instagram')) {
+              leadSource = 'instagram';
+            } else if (ad_name && ad_name.toLowerCase().includes('instagram')) {
+              leadSource = 'instagram';
+            }
+            
+            console.log(`Lead source detected: ${leadSource} (Platform: ${lead.platform || 'N/A'})`);
+
             // Check for duplicate by Facebook lead ID first (most reliable)
             const existingLeadById = allExistingLeads.find(l => l.notes?.includes(`Lead ID: ${lead.id}`));
             
             if (existingLeadById) {
               const updates = {};
               
-              // If existing lead has "Unknown" name but we now have a real name, update it
-              if ((existingLeadById.lead_name === 'Unknown' || existingLeadById.name === 'Unknown') && 
-                  leadName !== 'Unknown') {
-                console.log(`Updating existing lead ${existingLeadById.id} from "Unknown" to "${leadName}"`);
+              // If existing lead has null name but we now have a real name, update it
+              if (!existingLeadById.lead_name && leadName) {
+                console.log(`Updating existing lead ${existingLeadById.id} from null to "${leadName}"`);
                 updates.lead_name = leadName;
                 updates.name = leadName;
                 updates.title = `${leadSource === 'instagram' ? 'IG' : 'FB'} Lead - ${leadName}`;
@@ -247,7 +271,7 @@ Deno.serve(async (req) => {
                 console.log(`Updating existing lead ${existingLeadById.id} source from Facebook to Instagram`);
                 updates.lead_source = 'instagram';
                 if (!updates.title) {
-                  updates.title = `IG Lead - ${existingLeadById.lead_name}`;
+                  updates.title = `IG Lead - ${existingLeadById.lead_name || 'Lead'}`;
                 }
                 
                 // Update tags to reflect Instagram source
@@ -282,18 +306,6 @@ Deno.serve(async (req) => {
               console.log('Duplicate lead (phone/email) skipped:', leadName);
               continue;
             }
-
-            // Extract campaign/ad metadata if available
-            const campaign_id = lead.campaign_id || null;
-            const adset_id = lead.adset_id || null;
-            const ad_id = lead.ad_id || null;
-            const campaign_name = lead.campaign_name || null;
-            const adset_name = lead.adset_name || null;
-            const ad_name = lead.ad_name || null;
-            
-            // Detect if lead is from Instagram or Facebook
-            // Check platform field, or infer from ad/campaign names containing "instagram" or "ig"
-            let leadSource = 'facebook';
             if (lead.platform && lead.platform.toLowerCase() === 'instagram') {
               leadSource = 'instagram';
             } else if (campaign_name && campaign_name.toLowerCase().includes('instagram')) {
