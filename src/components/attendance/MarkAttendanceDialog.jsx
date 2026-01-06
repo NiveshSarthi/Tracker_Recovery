@@ -129,9 +129,8 @@ export default function MarkAttendanceDialog({ isOpen, onClose, selectedDate, cu
       else if (ua.includes("Edge")) browser = "Edge";
       deviceInfo = `${browser} - ${navigator.platform}`;
       
-      // Fetch user data to populate user_name, department_id, role_id
-      const users = await base44.entities.User.list();
-      const userRecord = users.find(u => u.email === data.user_email);
+      // Get user data from the allUsers prop (already fetched by parent)
+      const userRecord = allUsers.find(u => u.email === data.user_email);
       
       // Convert time strings to ISO timestamps
       const attendanceData = { 
