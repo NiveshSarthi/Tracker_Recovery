@@ -238,13 +238,14 @@ export default function MarkAttendanceDialog({ isOpen, onClose, selectedDate, cu
     }
   });
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
+  const handleSubmit = async (e) => {
+    e?.preventDefault();
+    e?.stopPropagation();
     
     console.log('Form submitted', formData);
     
     // Validate required fields
-    if (!formData.user_email || formData.user_email.trim() === '') {
+    if (isAdmin && (!formData.user_email || formData.user_email.trim() === '')) {
       toast.error('Please select a user');
       console.error('Validation failed: No user selected');
       return;
@@ -257,7 +258,11 @@ export default function MarkAttendanceDialog({ isOpen, onClose, selectedDate, cu
     }
     
     console.log('Validation passed, submitting attendance...');
-    markAttendanceMutation.mutate(formData);
+    try {
+      await markAttendanceMutation.mutateAsync(formData);
+    } catch (err) {
+      console.error('Submit error:', err);
+    }
   };
 
   return (
