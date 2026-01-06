@@ -86,27 +86,27 @@ export default function LeadDetail() {
     queryFn: async () => {
       if (!leadId) return null;
       
-      // Try to get from cache first (leads-management query)
-      const cachedLeads = queryClient.getQueryData(['leads-management']);
-      if (cachedLeads) {
-        const cachedLead = cachedLeads.find(l => l.id === leadId);
-        if (cachedLead) return cachedLead;
+      // Try all cache sources first
+      const cachedFromManagement = queryClient.getQueryData(['leads-management']);
+      if (cachedFromManagement) {
+        const found = cachedFromManagement.find(l => l.id === leadId);
+        if (found) return found;
       }
       
-      // Otherwise fetch all leads
+      const cachedFromLeads = queryClient.getQueryData(['leads']);
+      if (cachedFromLeads) {
+        const found = cachedFromLeads.find(l => l.id === leadId);
+        if (found) return found;
+      }
+      
+      // Fetch fresh data
       const allLeads = await base44.entities.Lead.list('-created_date', 10000);
-      const foundLead = allLeads.find(l => l.id === leadId);
-      
-      if (!foundLead) {
-        console.error('Lead not found with ID:', leadId);
-        console.log('Available lead IDs:', allLeads.slice(0, 5).map(l => l.id));
-      }
-      
-      return foundLead;
+      return allLeads.find(l => l.id === leadId) || null;
     },
     enabled: !!leadId,
-    retry: 2,
+    retry: 1,
     refetchOnWindowFocus: false,
+    staleTime: 30000,
   });
 
   const { data: users = [] } = useQuery({
