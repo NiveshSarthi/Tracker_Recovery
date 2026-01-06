@@ -113,8 +113,15 @@ export default function Leads() {
   });
 
   const { data: allLeadsRaw = [], isLoading } = useQuery({
-    queryKey: ['leads'],
+    queryKey: ['leads-management'],
     queryFn: () => base44.entities.Lead.list('-created_date', 5000),
+    enabled: !!user,
+    staleTime: 30 * 60 * 1000,
+    cacheTime: 60 * 60 * 1000,
+    retry: false,
+    refetchOnWindowFocus: false,
+    refetchOnMount: false,
+    refetchOnReconnect: false,
   });
 
   const { data: departments = [] } = useQuery({
