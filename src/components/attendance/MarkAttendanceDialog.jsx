@@ -102,13 +102,12 @@ export default function MarkAttendanceDialog({ isOpen, onClose, selectedDate, cu
         console.log('Location obtained:', location);
       } catch (error) {
         console.error('Location error:', error);
-        // Admin can always proceed without location
+        // Admin can always proceed without location, non-admin users as well but with warning
         if (isAdmin) {
           console.log('Admin user - proceeding without location');
-          toast.warning('Proceeding without location data');
         } else {
-          toast.error('Location is required. Please enable location access in your browser.');
-          throw error;
+          console.log('Regular user - proceeding without location');
+          toast.warning('Attendance marked without location data');
         }
       }
       
