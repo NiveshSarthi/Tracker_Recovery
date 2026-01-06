@@ -154,6 +154,7 @@ export default function LeadManagement() {
       const response = await base44.functions.invoke('getDashboardUsers');
       return response.data?.users || [];
     },
+    enabled: !!user,
     staleTime: 30 * 60 * 1000, // 30 minutes
     cacheTime: 60 * 60 * 1000, // 1 hour
     retry: false,
@@ -352,6 +353,7 @@ export default function LeadManagement() {
     }
 
     const matchesSearch = 
+      lead.lead_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       lead.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       lead.phone?.includes(searchQuery) ||
       lead.email?.toLowerCase().includes(searchQuery.toLowerCase());
