@@ -165,7 +165,7 @@ export default function Leads() {
     // Non-admins only see leads assigned to them
     return allLeadsRaw.filter(lead => {
       if (!lead.assigned_to) return false;
-      return lead.assigned_to?.toLowerCase() === user.email?.toLowerCase();
+      return lead.assigned_to?.toLowerCase()?.trim() === user.email?.toLowerCase()?.trim();
     });
   }, [allLeadsRaw, user, allUsers, departments]);
 

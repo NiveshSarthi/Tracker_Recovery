@@ -344,8 +344,8 @@ export default function LeadManagement() {
 
     // Role-based visibility: Non-admins only see their assigned leads (case-insensitive comparison)
     if (user?.role !== 'admin') {
-      const userEmail = user?.email?.toLowerCase();
-      const assignedEmail = lead.assigned_to?.toLowerCase();
+      const userEmail = user?.email?.toLowerCase()?.trim();
+      const assignedEmail = lead.assigned_to?.toLowerCase()?.trim();
       if (!assignedEmail || assignedEmail !== userEmail) {
         return false;
       }
