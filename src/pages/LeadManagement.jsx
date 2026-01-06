@@ -101,7 +101,6 @@ const STAGES = [
 
 export default function LeadManagement() {
   const navigate = useNavigate();
-  const [user, setUser] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [filterSource, setFilterSource] = useState('all');
   const [filterAssignment, setFilterAssignment] = useState('all');
@@ -126,15 +125,10 @@ export default function LeadManagement() {
   
   const queryClient = useQueryClient();
 
-  useEffect(() => {
-    const fetchUser = async () => {
-      try {
-        const userData = await base44.auth.me();
-        setUser(userData);
-      } catch (e) {}
-    };
-    fetchUser();
-  }, []);
+  const { data: user } = useQuery({
+    queryKey: ['current-user'],
+    queryFn: () => base44.auth.me(),
+  });
 
   const { data: leads = [] } = useQuery({
     queryKey: ['leads-management'],
