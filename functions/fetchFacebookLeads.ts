@@ -274,7 +274,7 @@ Deno.serve(async (req) => {
             const campaign_name = lead.campaign_name || 'N/A';
             const adset_name = lead.adset_name || 'N/A';
             const ad_name = lead.ad_name || 'N/A';
-
+            
             // Detect if lead is from Instagram or Facebook
             // Check platform field, or infer from ad/campaign names containing "instagram" or "ig"
             let leadSource = 'facebook';
