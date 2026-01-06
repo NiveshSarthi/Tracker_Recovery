@@ -44,14 +44,17 @@ export default function MarkAttendanceDialog({ isOpen, onClose, selectedDate, cu
   });
 
   useEffect(() => {
-    if (selectedDate) {
-      setFormData(prev => ({
-        ...prev,
-        date: format(selectedDate, 'yyyy-MM-dd'),
-        user_email: isAdmin ? prev.user_email : currentUser?.email || ''
-      }));
+    if (isOpen) {
+      setFormData({
+        user_email: isAdmin ? '' : currentUser?.email || '',
+        date: selectedDate ? format(selectedDate, 'yyyy-MM-dd') : format(new Date(), 'yyyy-MM-dd'),
+        status: 'present',
+        check_in_time: '',
+        check_out_time: '',
+        notes: ''
+      });
     }
-  }, [selectedDate, currentUser, isAdmin]);
+  }, [isOpen, selectedDate, currentUser, isAdmin]);
 
   const getLocation = () => {
     return new Promise((resolve, reject) => {
@@ -221,6 +224,18 @@ export default function MarkAttendanceDialog({ isOpen, onClose, selectedDate, cu
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    
+    // Validate required fields
+    if (!formData.user_email) {
+      toast.error('Please select a user');
+      return;
+    }
+    
+    if (!formData.date) {
+      toast.error('Please select a date');
+      return;
+    }
+    
     markAttendanceMutation.mutate(formData);
   };
 
@@ -234,12 +249,12 @@ export default function MarkAttendanceDialog({ isOpen, onClose, selectedDate, cu
         <form onSubmit={handleSubmit} className="space-y-4">
           {isAdmin && (
             <div>
-              <Label>User</Label>
+              <Label>User *</Label>
               <Select
                 value={formData.user_email}
                 onValueChange={(value) => setFormData({ ...formData, user_email: value })}
               >
-                <SelectTrigger>
+                <SelectTrigger className={!formData.user_email ? 'border-red-300' : ''}>
                   <SelectValue placeholder="Select user" />
                 </SelectTrigger>
                 <SelectContent>
@@ -254,12 +269,13 @@ export default function MarkAttendanceDialog({ isOpen, onClose, selectedDate, cu
           )}
 
           <div>
-            <Label>Date</Label>
+            <Label>Date *</Label>
             <Input
               type="date"
               value={formData.date}
               onChange={(e) => setFormData({ ...formData, date: e.target.value })}
               required
+              max={format(new Date(), 'yyyy-MM-dd')}
             />
           </div>
 
