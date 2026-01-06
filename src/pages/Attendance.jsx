@@ -98,13 +98,16 @@ export default function AttendancePage() {
     enabled: !!user,
   });
 
+  const [isHR, setIsHR] = useState(false);
+
   useEffect(() => {
     if (user && departments.length > 0) {
       const hrDept = departments.find(d => d.name?.toLowerCase().includes('hr'));
       const itDept = departments.find(d => d.name?.toLowerCase().includes('it'));
-      const isHR = user.department_id && hrDept && user.department_id === hrDept.id;
+      const userIsHR = user.department_id && hrDept && user.department_id === hrDept.id;
       const isIT = user.department_id && itDept && user.department_id === itDept.id;
-      setIsAdmin(user.role === 'admin' || isHR || isIT);
+      setIsHR(userIsHR);
+      setIsAdmin(user.role === 'admin' || userIsHR || isIT);
     }
   }, [user, departments]);
 
@@ -1048,6 +1051,7 @@ export default function AttendancePage() {
                 users={allUsers}
                 isAdmin={isAdmin}
                 currentUserEmail={user?.email}
+                isHR={isHR}
               />
             </TabsContent>
 
