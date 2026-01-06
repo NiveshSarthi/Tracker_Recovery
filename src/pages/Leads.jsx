@@ -130,30 +130,16 @@ export default function Leads() {
   });
 
   const { data: users = [] } = useQuery({
-    queryKey: ['users'],
-    queryFn: () => base44.entities.User.list('-created_date', 2000),
-  });
-
-  const { data: invitations = [] } = useQuery({
-    queryKey: ['user-invitations'],
-    queryFn: () => base44.entities.UserInvitation.filter({ status: 'accepted' }, '-created_date', 500),
+    queryKey: ['users-for-leads'],
+    queryFn: async () => {
+      const response = await base44.functions.invoke('getDashboardUsers');
+      return response.data?.users || [];
+    },
+    staleTime: 30 * 60 * 1000,
+    cacheTime: 60 * 60 * 1000,
   });
 
   const salesDeptIds = departments.filter(d => d.name?.toLowerCase().includes('sales')).map(d => d.id);
-
-  const allUsers = React.useMemo(() => [
-    ...users,
-    ...invitations
-      .filter(inv => !users.some(u => u.email?.toLowerCase() === inv.email?.toLowerCase()))
-      .map(inv => ({
-        id: inv.id,
-        email: inv.email,
-        full_name: inv.full_name || inv.email?.split('@')[0],
-        department_id: inv.department_id,
-        job_title: inv.job_title,
-        reports_to: inv.reports_to,
-      }))
-  ], [users, invitations]);
 
   // Apply sales hierarchy permissions - show only assigned leads for non-admins
   const leads = React.useMemo(() => {
@@ -172,12 +158,12 @@ export default function Leads() {
   // Filter visible sales users based on hierarchy
   const visibleSalesUsers = React.useMemo(() => {
     if (!user) return [];
-    return getVisibleSalesUsers(user, allUsers, departments).filter(u => 
+    return getVisibleSalesUsers(user, users, departments).filter(u => 
       u.department_id && salesDeptIds.includes(u.department_id)
     );
-  }, [user, allUsers, departments, salesDeptIds]);
+  }, [user, users, departments, salesDeptIds]);
 
-  const salesUsers = allUsers.filter(u => u.department_id && salesDeptIds.includes(u.department_id));
+  const salesUsers = users.filter(u => u.department_id && salesDeptIds.includes(u.department_id));
 
   const visibleLeads = leads;
 
@@ -355,7 +341,7 @@ export default function Leads() {
     }
   };
 
-  const getUserName = (email) => getUserDisplayByEmail(email, allUsers);
+  const getUserName = (email) => getUserDisplayByEmail(email, users);
   const getInitials = (name) => name?.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2) || '??';
 
   const handleSelectLead = (leadId, index, event) => {
