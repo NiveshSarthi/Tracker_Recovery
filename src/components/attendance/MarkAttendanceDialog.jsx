@@ -206,6 +206,11 @@ export default function MarkAttendanceDialog({ isOpen, onClose, selectedDate, cu
       queryClient.invalidateQueries({ queryKey: ['all-attendance-records'] });
       queryClient.invalidateQueries({ queryKey: ['today-all-attendance'] });
       queryClient.invalidateQueries({ queryKey: ['custom-range-attendance'] });
+      
+      // Force refetch to ensure UI updates
+      queryClient.refetchQueries({ queryKey: ['attendance'] });
+      queryClient.refetchQueries({ queryKey: ['all-attendance-records'] });
+      
       toast.success('Attendance marked successfully');
       onClose();
       setFormData({
