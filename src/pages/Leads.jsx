@@ -135,6 +135,7 @@ export default function Leads() {
       const response = await base44.functions.invoke('getDashboardUsers');
       return response.data?.users || [];
     },
+    enabled: !!user,
     staleTime: 30 * 60 * 1000,
     cacheTime: 60 * 60 * 1000,
   });
