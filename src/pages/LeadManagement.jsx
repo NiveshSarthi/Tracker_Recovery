@@ -335,13 +335,17 @@ export default function LeadManagement() {
 
   const filteredLeads = leads.filter(lead => {
     // Apply advanced filters first
-    if (!applyAdvancedFilters(lead)) return false;
+    if (!applyAdvancedFilters(lead)) {
+      console.log('Lead filtered out by advanced filters:', lead.id);
+      return false;
+    }
 
     // Role-based visibility: Non-admins only see their assigned leads (case-insensitive comparison)
     if (user?.role !== 'admin') {
       const userEmail = user?.email?.toLowerCase()?.trim();
       const assignedEmail = lead.assigned_to?.toLowerCase()?.trim();
       if (!assignedEmail || assignedEmail !== userEmail) {
+        console.log('Lead filtered out by role-based visibility:', lead.id);
         return false;
       }
     }
@@ -374,6 +378,8 @@ export default function LeadManagement() {
       if (leadDateStr) {
         const leadDate = new Date(leadDateStr);
         matchesDate = leadDate >= dateRange.start && leadDate <= dateRange.end;
+      } else {
+        matchesDate = false;
       }
     }
 
@@ -386,7 +392,17 @@ export default function LeadManagement() {
 
     const matchesFormNameFilter = filterFormName === 'all' || extractFormName(lead.notes) === filterFormName;
 
-    return matchesSearch && matchesSource && matchesAssignment && matchesMember && matchesStatus && matchesContactStatus && matchesDate && matchesPageFilter && matchesFormFilter && matchesFormNameFilter;
+    const result = matchesSearch && matchesSource && matchesAssignment && matchesMember && matchesStatus && matchesContactStatus && matchesDate && matchesPageFilter && matchesFormFilter && matchesFormNameFilter;
+    
+    if (!result) {
+      console.log('Lead filtered out:', lead.id, {
+        matchesSearch, matchesSource, matchesAssignment, matchesMember, 
+        matchesStatus, matchesContactStatus, matchesDate, matchesPageFilter, 
+        matchesFormFilter, matchesFormNameFilter
+      });
+    }
+    
+    return result;
   });
 
   // Sort filtered leads
