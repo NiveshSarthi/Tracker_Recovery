@@ -86,13 +86,17 @@ export default function CreateTicketDialog({ open, onOpenChange, user }) {
         performed_by: user?.email,
       });
 
-      // Send notification to IT team
-      await base44.entities.Notification.create({
-        user_email: 'admin@example.com', // Replace with actual IT team lead
-        type: 'task_assigned',
-        title: 'New IT Support Ticket',
-        message: `${user?.full_name} created ticket: ${data.title}`,
-      });
+      // Auto-assign ticket based on priority
+      try {
+        const assignResult = await base44.functions.invoke('autoAssignITTicket', {
+          ticket_id: ticket.id,
+          priority: data.priority
+        });
+        console.log('Auto-assignment result:', assignResult.data);
+      } catch (error) {
+        console.error('Auto-assignment failed:', error);
+        // Continue even if auto-assignment fails
+      }
 
       return ticket;
     },
