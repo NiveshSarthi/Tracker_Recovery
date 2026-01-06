@@ -11,7 +11,10 @@ const statusConfig = {
   work_from_home: { label: 'WFH', color: 'bg-blue-500 text-white' },
   sick_leave: { label: 'SL', color: 'bg-orange-500 text-white' },
   casual_leave: { label: 'CL', color: 'bg-indigo-500 text-white' },
-  holiday: { label: 'H', color: 'bg-pink-500 text-white' }
+  holiday: { label: 'H', color: 'bg-pink-500 text-white' },
+  checked_in: { label: 'CI', color: 'bg-cyan-500 text-white' },
+  checked_out: { label: 'CO', color: 'bg-teal-500 text-white' },
+  weekoff: { label: 'WO', color: 'bg-orange-500 text-white' }
 };
 
 export default function AttendanceCalendar({ selectedMonth, records, onMarkAttendance, isAdmin, currentUserEmail, approvedLeaves = [] }) {
@@ -23,7 +26,16 @@ export default function AttendanceCalendar({ selectedMonth, records, onMarkAtten
   const calendarDays = eachDayOfInterval({ start: calendarStart, end: calendarEnd });
 
   const getRecordsForDay = (day) => {
-    const dayRecords = records.filter(record => isSameDay(new Date(record.date), day));
+    const dayStr = format(day, 'yyyy-MM-dd');
+    const dayRecords = records.filter(record => {
+      // Handle both date string formats
+      if (record.date === dayStr) return true;
+      try {
+        return isSameDay(new Date(record.date), day);
+      } catch {
+        return false;
+      }
+    });
     // Non-admin users only see their own records
     if (!isAdmin) {
       return dayRecords.filter(record => record.user_email === currentUserEmail);
