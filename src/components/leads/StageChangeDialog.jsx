@@ -75,8 +75,13 @@ export default function StageChangeDialog({ open, onOpenChange, lead, targetStag
 
   const updateMutation = useMutation({
     mutationFn: async (data) => {
+        console.log('🔄 Mutation function started with data:', data);
         const currentStageLabel = STAGES.find(s => s.key === lead.status)?.label || 'Unknown';
         const targetStageLabel = targetStage?.label || 'Unknown';
+
+        console.log('📝 Updating lead in database...');
+        await base44.entities.Lead.update(lead.id, data);
+        console.log('✅ Lead updated successfully');
 
         // Check for duplicate log within last 5 seconds
         const recentActivities = await base44.entities.RELeadActivity.filter(
@@ -91,10 +96,9 @@ export default function StageChangeDialog({ open, onOpenChange, lead, targetStag
           return timeDiff < 5000 && activity.description?.includes(`${currentStageLabel} → ${targetStageLabel}`);
         });
 
-        await base44.entities.Lead.update(lead.id, data);
-
         // Log activity only if not duplicate
         if (!isDuplicate) {
+          console.log('📝 Creating activity log...');
           await base44.entities.RELeadActivity.create({
             lead_id: lead.id,
             activity_type: 'Stage Change',
@@ -120,17 +124,24 @@ export default function StageChangeDialog({ open, onOpenChange, lead, targetStag
               }
             }
           });
+          console.log('✅ Activity log created');
+        } else {
+          console.log('⏭️ Skipping duplicate activity log');
         }
 
         return { ...lead, ...data };
       },
     onSuccess: (updatedLead) => {
+      console.log('✅ onSuccess callback triggered');
       queryClient.invalidateQueries({ queryKey: ['leads-management'] });
       queryClient.invalidateQueries({ queryKey: ['lead-activities'] });
       onSuccess?.(updatedLead);
       setFormData({});
       setErrors({});
     },
+    onError: (error) => {
+      console.error('❌ Mutation error:', error);
+    }
   });
 
   const requiredFields = STAGE_REQUIREMENTS[targetStage?.key] || [];
@@ -148,14 +159,31 @@ export default function StageChangeDialog({ open, onOpenChange, lead, targetStag
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e?.preventDefault();
-    if (!validate()) return;
+    e?.stopPropagation();
+    
+    console.log('=== Stage Change Submission ===');
+    console.log('Form data:', formData);
+    console.log('Target stage:', targetStage);
+    console.log('Validation result:', validate());
+    
+    if (!validate()) {
+      console.log('❌ Validation failed');
+      return;
+    }
 
-    updateMutation.mutate({
-      ...formData,
-      status: targetStage.key,
-    });
+    console.log('✅ Validation passed, submitting...');
+    try {
+      await updateMutation.mutateAsync({
+        ...formData,
+        status: targetStage.key,
+      });
+      console.log('✅ Mutation completed');
+      onOpenChange(false);
+    } catch (err) {
+      console.error('❌ Mutation error:', err);
+    }
   };
 
   if (!targetStage) return null;
