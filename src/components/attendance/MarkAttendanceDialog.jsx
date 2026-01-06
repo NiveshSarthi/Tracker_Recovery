@@ -46,7 +46,7 @@ export default function MarkAttendanceDialog({ isOpen, onClose, selectedDate, cu
   useEffect(() => {
     if (isOpen) {
       setFormData({
-        user_email: isAdmin ? '' : currentUser?.email || '',
+        user_email: currentUser?.email || '',
         date: selectedDate ? format(selectedDate, 'yyyy-MM-dd') : format(new Date(), 'yyyy-MM-dd'),
         status: 'present',
         check_in_time: '',
