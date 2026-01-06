@@ -293,17 +293,29 @@ Deno.serve(async (req) => {
               continue;
             }
 
-            // Check for duplicate by phone or email as secondary check (using cached leads)
+            // Check for duplicate by phone AND email as secondary check (using cached leads)
             let isDuplicate = false;
-            if (phoneNumber) {
+            
+            // Strong duplicate check: phone AND email match
+            if (phoneNumber && leadEmail) {
+              isDuplicate = allExistingLeads.some(l => 
+                l.phone === phoneNumber && 
+                l.email?.toLowerCase() === leadEmail?.toLowerCase()
+              );
+            }
+            
+            // Fallback: check phone only if email not available
+            if (!isDuplicate && phoneNumber && !leadEmail) {
               isDuplicate = allExistingLeads.some(l => l.phone === phoneNumber);
             }
-            if (!isDuplicate && leadEmail) {
-              isDuplicate = allExistingLeads.some(l => l.email === leadEmail);
+            
+            // Fallback: check email only if phone not available
+            if (!isDuplicate && leadEmail && !phoneNumber) {
+              isDuplicate = allExistingLeads.some(l => l.email?.toLowerCase() === leadEmail?.toLowerCase());
             }
 
             if (isDuplicate) {
-              console.log('Duplicate lead (phone/email) skipped:', leadName);
+              console.log('Duplicate lead (phone/email) skipped:', leadName, phoneNumber, leadEmail);
               continue;
             }
 
