@@ -981,7 +981,10 @@ export default function LeadManagement() {
                     )}
                     onClick={() => {
                       if (canViewLead) {
-                        navigate(createPageUrl('LeadDetail') + `?id=${lead.id}`);
+                        navigate({
+                          pathname: createPageUrl('LeadDetail'),
+                          search: `?id=${lead.id}`
+                        });
                       }
                     }}
                   >
