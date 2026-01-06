@@ -979,12 +979,10 @@ export default function LeadManagement() {
                       lead.status === 'lost' && "bg-red-50/30 opacity-60",
                       overdueLeads.some(l => l.id === lead.id) && "bg-red-50"
                     )}
-                    onClick={() => {
+                    onClick={(e) => {
                       if (canViewLead) {
-                        navigate({
-                          pathname: createPageUrl('LeadDetail'),
-                          search: `?id=${lead.id}`
-                        });
+                        e.preventDefault();
+                        window.location.href = `${createPageUrl('LeadDetail')}?id=${lead.id}`;
                       }
                     }}
                   >
