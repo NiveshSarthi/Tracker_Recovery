@@ -235,10 +235,12 @@ export default function LeadDetail() {
     );
   }
 
-  if (!lead) {
+  if (!lead && !isLoading) {
     return (
       <div className="flex flex-col items-center justify-center h-screen">
         <h2 className="text-xl font-semibold text-slate-900 mb-2">Lead not found</h2>
+        <p className="text-slate-600 mb-4">Lead ID: {leadId}</p>
+        {error && <p className="text-red-600 text-sm mb-4">Error: {error.message}</p>}
         <Link to={createPageUrl('LeadManagement')}>
           <Button>
             <ArrowLeft className="w-4 h-4 mr-2" />
