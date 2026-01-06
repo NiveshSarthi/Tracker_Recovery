@@ -64,7 +64,8 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
   const salesDeptIds = departments
     .filter(d => d.name?.toLowerCase().includes('sales'))
     .map(d => d.id);
-  const isSalesUser = user?.department_id && salesDeptIds.includes(user.department_id);
+  const isSalesUser = (user?.department_id && salesDeptIds.includes(user.department_id)) || 
+    (user?.job_title && ['Sales Executive', 'Sales Manager', 'Sales Head'].includes(user.job_title));
 
   const marketingDeptIds = departments
     .filter(d => d.name?.toLowerCase().includes('marketing'))
