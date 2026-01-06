@@ -85,22 +85,22 @@ Deno.serve(async (req) => {
       }
     }
 
-    // Delete duplicates in smaller batches with delays
+    // Delete duplicates one by one with delays to avoid rate limits
     let deletedCount = 0;
-    const batchSize = 10;
     
-    for (let i = 0; i < duplicatesToDelete.length; i += batchSize) {
-      const batch = duplicatesToDelete.slice(i, i + batchSize);
-      
-      // Delete batch
-      await Promise.all(batch.map(lead => base44.asServiceRole.entities.Lead.delete(lead.id)));
-      deletedCount += batch.length;
-      
-      console.log(`Deleted batch ${Math.floor(i / batchSize) + 1}: ${batch.length} leads (${deletedCount} total)`);
-      
-      // Wait 2 seconds between batches to avoid rate limits
-      if (i + batchSize < duplicatesToDelete.length) {
-        await new Promise(resolve => setTimeout(resolve, 2000));
+    for (const lead of duplicatesToDelete) {
+      try {
+        await base44.asServiceRole.entities.Lead.delete(lead.id);
+        deletedCount++;
+        
+        if (deletedCount % 10 === 0) {
+          console.log(`Deleted ${deletedCount} leads so far...`);
+        }
+        
+        // Wait 500ms between each delete to avoid rate limits
+        await new Promise(resolve => setTimeout(resolve, 500));
+      } catch (error) {
+        console.error(`Failed to delete lead ${lead.id}:`, error.message);
       }
     }
 
