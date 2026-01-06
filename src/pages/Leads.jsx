@@ -154,7 +154,7 @@ export default function Leads() {
       if (!lead.assigned_to) return false;
       return lead.assigned_to?.toLowerCase()?.trim() === user.email?.toLowerCase()?.trim();
     });
-  }, [allLeadsRaw, user, allUsers, departments]);
+  }, [allLeadsRaw, user]);
 
   // Filter visible sales users based on hierarchy
   const visibleSalesUsers = React.useMemo(() => {
