@@ -378,8 +378,6 @@ export default function LeadManagement() {
       if (leadDateStr) {
         const leadDate = new Date(leadDateStr);
         matchesDate = leadDate >= dateRange.start && leadDate <= dateRange.end;
-      } else {
-        matchesDate = false;
       }
     }
 
