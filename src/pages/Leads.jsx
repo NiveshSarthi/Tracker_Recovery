@@ -155,10 +155,18 @@ export default function Leads() {
       }))
   ], [users, invitations]);
 
-  // Apply sales hierarchy permissions
+  // Apply sales hierarchy permissions - show only assigned leads for non-admins
   const leads = React.useMemo(() => {
     if (!user) return [];
-    return getVisibleLeads(allLeadsRaw, user, allUsers, departments);
+    
+    // Admin sees all leads
+    if (user.role === 'admin') return allLeadsRaw;
+    
+    // Non-admins only see leads assigned to them
+    return allLeadsRaw.filter(lead => {
+      if (!lead.assigned_to) return false;
+      return lead.assigned_to?.toLowerCase() === user.email?.toLowerCase();
+    });
   }, [allLeadsRaw, user, allUsers, departments]);
 
   // Filter visible sales users based on hierarchy
