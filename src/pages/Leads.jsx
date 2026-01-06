@@ -726,7 +726,10 @@ export default function Leads() {
                         </TableCell>
                         <TableCell>
                           <div 
-                            onClick={() => window.location.href = createPageUrl(`LeadDetail?id=${lead.id}`)}
+                            onClick={() => {
+                              const url = createPageUrl('LeadDetail') + `?id=${lead.id}`;
+                              window.location.href = url;
+                            }}
                             className="flex items-center gap-3 hover:opacity-70 transition-opacity cursor-pointer"
                           >
                             <Avatar className="w-10 h-10 border-2 border-slate-100">
@@ -928,7 +931,10 @@ export default function Leads() {
                 
                   <CardHeader className="pb-4 bg-gradient-to-r from-slate-50 to-blue-50 border-b border-slate-100">
                     <div 
-                      onClick={() => window.location.href = createPageUrl(`LeadDetail?id=${lead.id}`)}
+                      onClick={() => {
+                        const url = createPageUrl('LeadDetail') + `?id=${lead.id}`;
+                        window.location.href = url;
+                      }}
                       className={`flex items-center gap-4 ${!isSalesMember ? 'ml-8' : ''} hover:opacity-80 transition-opacity cursor-pointer`}
                     >
                       <Avatar className="w-14 h-14 border-3 border-white shadow-lg ring-2 ring-indigo-100">
@@ -1058,7 +1064,10 @@ export default function Leads() {
                             <Button 
                               variant="ghost" 
                               size="icon"
-                              onClick={() => navigate(createPageUrl(`LeadDetail?id=${lead.id}`))}
+                              onClick={() => {
+                                const url = createPageUrl('LeadDetail') + `?id=${lead.id}`;
+                                window.location.href = url;
+                              }}
                               className="h-9 w-9 hover:bg-indigo-100"
                             >
                               <Eye className="w-4 h-4 text-indigo-600" />
