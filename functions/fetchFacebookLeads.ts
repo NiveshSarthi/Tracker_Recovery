@@ -46,7 +46,7 @@ Deno.serve(async (req) => {
     let currentUserIndex = 0;
 
     // Fetch all existing leads once at the beginning to avoid rate limits
-    const allExistingLeads = await base44.asServiceRole.entities.Lead.list('-created_date', 1000);
+    const allExistingLeads = await base44.asServiceRole.entities.Lead.list('-created_date', 5000);
 
     // Fetch leads from each page's forms
     for (const page of pages) {
@@ -306,19 +306,6 @@ Deno.serve(async (req) => {
               console.log('Duplicate lead (phone/email) skipped:', leadName);
               continue;
             }
-            if (lead.platform && lead.platform.toLowerCase() === 'instagram') {
-              leadSource = 'instagram';
-            } else if (campaign_name && campaign_name.toLowerCase().includes('instagram')) {
-              leadSource = 'instagram';
-            } else if (campaign_name && campaign_name.toLowerCase().includes('ig')) {
-              leadSource = 'instagram';
-            } else if (adset_name && adset_name.toLowerCase().includes('instagram')) {
-              leadSource = 'instagram';
-            } else if (ad_name && ad_name.toLowerCase().includes('instagram')) {
-              leadSource = 'instagram';
-            }
-            
-            console.log(`Lead source detected: ${leadSource} (Platform: ${lead.platform || 'N/A'})`);
 
             // Build complete notes with ALL form fields
             let notesContent = `Page Name: ${page.page_name}\nPage ID: ${page.page_id}\nForm Name: ${form.form_name}\nForm: ${form.form_id}\nLead ID: ${lead.id}\nCreated Time: ${lead.created_time}\n\n`;
@@ -356,7 +343,7 @@ Deno.serve(async (req) => {
 
             // Create lead in database
             const newLead = await base44.asServiceRole.entities.Lead.create({
-              title: `${leadSource === 'instagram' ? 'IG' : 'FB'} Lead - ${leadName}`,
+              title: leadName ? `${leadSource === 'instagram' ? 'IG' : 'FB'} Lead - ${leadName}` : `${leadSource === 'instagram' ? 'IG' : 'FB'} Lead`,
               lead_name: leadName,
               phone: phoneNumber,
               email: leadEmail,
