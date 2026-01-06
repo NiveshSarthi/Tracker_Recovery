@@ -979,12 +979,6 @@ export default function LeadManagement() {
                       lead.status === 'lost' && "bg-red-50/30 opacity-60",
                       overdueLeads.some(l => l.id === lead.id) && "bg-red-50"
                     )}
-                    onClick={(e) => {
-                      if (canViewLead) {
-                        e.preventDefault();
-                        window.location.href = `${createPageUrl('LeadDetail')}?id=${lead.id}`;
-                      }
-                    }}
                   >
                     {user?.role === 'admin' && (
                       <TableCell onClick={(e) => e.stopPropagation()}>
@@ -1000,7 +994,15 @@ export default function LeadManagement() {
                         />
                       </TableCell>
                     )}
-                    <TableCell className="font-medium">
+                    <TableCell 
+                      className="font-medium"
+                      onClick={(e) => {
+                        if (canViewLead) {
+                          e.stopPropagation();
+                          window.location.href = createPageUrl('LeadDetail') + '?id=' + lead.id;
+                        }
+                      }}
+                    >
                       <div className="flex items-center gap-2">
                         {lead.lead_name || lead.name}
                         {lead.is_cold && <Snowflake className="w-3 h-3 text-blue-400" />}
