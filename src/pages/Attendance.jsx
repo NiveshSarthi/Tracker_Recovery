@@ -126,7 +126,7 @@ export default function AttendancePage() {
   const excludedUsers = ['Nivesh Sarthi', 'Rahul Kushwaha', 'Satpal', 'Tech NS', 'Sachin'];
   
   const allUsers = [
-    ...usersFromEntity,
+    ...usersFromEntity.filter(u => u.active !== false && u.status !== 'inactive'),
     ...invitations
       .filter(inv => inv.status === 'accepted')
       .filter(inv => !usersFromEntity.some(u => u.email?.toLowerCase() === inv.email?.toLowerCase()))
