@@ -820,7 +820,10 @@ export default function Leads() {
                               </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
-                              <DropdownMenuItem onClick={() => navigate(createPageUrl(`LeadDetail?id=${lead.id}`))}>
+                              <DropdownMenuItem onClick={() => {
+                                const url = createPageUrl('LeadDetail') + `?id=${lead.id}`;
+                                window.location.href = url;
+                              }}>
                                 <Eye className="w-4 h-4 mr-2" />
                                 View Details
                               </DropdownMenuItem>
@@ -1100,7 +1103,10 @@ export default function Leads() {
                               </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
-                              <DropdownMenuItem onClick={() => navigate(createPageUrl(`LeadDetail?id=${lead.id}`))}>
+                              <DropdownMenuItem onClick={() => {
+                                const url = createPageUrl('LeadDetail') + `?id=${lead.id}`;
+                                window.location.href = url;
+                              }}>
                                 <Eye className="w-4 h-4 mr-2" />
                                 View Details
                               </DropdownMenuItem>
