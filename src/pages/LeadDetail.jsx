@@ -84,8 +84,8 @@ export default function LeadDetail() {
   const { data: lead, isLoading, refetch: refetchLead } = useQuery({
     queryKey: ['lead-detail', leadId],
     queryFn: async () => {
-      const leads = await base44.entities.Lead.filter({ id: leadId });
-      return leads[0];
+      const leads = await base44.entities.Lead.list('-created_date', 5000);
+      return leads.find(l => l.id === leadId);
     },
     enabled: !!leadId,
     refetchOnWindowFocus: false,
