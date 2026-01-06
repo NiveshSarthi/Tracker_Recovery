@@ -244,14 +244,20 @@ export default function MarkAttendanceDialog({ isOpen, onClose, selectedDate, cu
     
     console.log('Form submitted', formData);
     
+    // Auto-fill user email if not set (for HR/admin marking their own)
+    const finalFormData = {
+      ...formData,
+      user_email: formData.user_email || currentUser?.email || ''
+    };
+    
     // Validate required fields
-    if (isAdmin && (!formData.user_email || formData.user_email.trim() === '')) {
+    if (!finalFormData.user_email || finalFormData.user_email.trim() === '') {
       toast.error('Please select a user');
       console.error('Validation failed: No user selected');
       return;
     }
     
-    if (!formData.date || formData.date.trim() === '') {
+    if (!finalFormData.date || finalFormData.date.trim() === '') {
       toast.error('Please select a date');
       console.error('Validation failed: No date selected');
       return;
@@ -259,7 +265,7 @@ export default function MarkAttendanceDialog({ isOpen, onClose, selectedDate, cu
     
     console.log('Validation passed, submitting attendance...');
     try {
-      await markAttendanceMutation.mutateAsync(formData);
+      await markAttendanceMutation.mutateAsync(finalFormData);
     } catch (err) {
       console.error('Submit error:', err);
     }
