@@ -73,6 +73,7 @@ export default function AssignLeadsDialog({
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['leads'] });
+      queryClient.invalidateQueries({ queryKey: ['leads-management'] });
       toast.success(`${selectedLeads.length} lead(s) assigned and notifications sent`);
       setSelectedUser('');
       setProgress({ current: 0, total: 0, step: '' });
