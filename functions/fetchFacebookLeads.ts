@@ -121,7 +121,7 @@ Deno.serve(async (req) => {
               );
               if (phoneField) phoneNumber = fieldData[phoneField];
             }
-            phoneNumber = phoneNumber || '';
+            phoneNumber = phoneNumber || null;
             
             // Name: try all variations with extensive fallback logic
             let leadName = fieldData['full name'] || fieldData.full_name || fieldData.fullname || 
@@ -185,12 +185,12 @@ Deno.serve(async (req) => {
                 leadName = `Lead ${phoneNumber.slice(-4)}`;
                 console.log(`Used phone suffix as name: ${leadName}`);
               } else {
-                leadName = 'Unknown';
+                leadName = null;
                 console.warn('⚠️ UNABLE TO EXTRACT NAME - All fields:', Object.keys(fieldData));
               }
             }
             
-            leadName = leadName || 'Unknown';
+            if (leadName === 'Unknown') leadName = null;
             
             // Email: try all variations
             let leadEmail = fieldData.email || fieldData['email address'] || fieldData.email_address;
@@ -200,16 +200,16 @@ Deno.serve(async (req) => {
               );
               if (emailField) leadEmail = fieldData[emailField];
             }
-            leadEmail = leadEmail || '';
+            leadEmail = leadEmail || null;
             
             console.log('=== EXTRACTED VALUES ===');
             console.log('Name:', leadName, '| Phone:', phoneNumber, '| Email:', leadEmail);
             const location = fieldData['preferred_location_?'] || fieldData.preferred_location_ || 
                             fieldData.preferred_location || fieldData.location || fieldData['preferred location'] || 
-                            fieldData.city || '';
+                            fieldData.city || null;
             const propertyInterest = fieldData['what_are_you_looking_for_?'] || fieldData.what_are_you_looking_for_ || 
                                     fieldData.what_are_you_looking_for || fieldData.property_type || 
-                                    fieldData.interest || '';
+                                    fieldData.interest || null;
 
             // Check for duplicate by Facebook lead ID first (most reliable)
             const existingLeadById = allExistingLeads.find(l => l.notes?.includes(`Lead ID: ${lead.id}`));
@@ -268,12 +268,12 @@ Deno.serve(async (req) => {
             }
 
             // Extract campaign/ad metadata if available
-            const campaign_id = lead.campaign_id || 'N/A';
-            const adset_id = lead.adset_id || 'N/A';
-            const ad_id = lead.ad_id || 'N/A';
-            const campaign_name = lead.campaign_name || 'N/A';
-            const adset_name = lead.adset_name || 'N/A';
-            const ad_name = lead.ad_name || 'N/A';
+            const campaign_id = lead.campaign_id || null;
+            const adset_id = lead.adset_id || null;
+            const ad_id = lead.ad_id || null;
+            const campaign_name = lead.campaign_name || null;
+            const adset_name = lead.adset_name || null;
+            const ad_name = lead.ad_name || null;
             
             // Detect if lead is from Instagram or Facebook
             // Check platform field, or infer from ad/campaign names containing "instagram" or "ig"
@@ -296,14 +296,17 @@ Deno.serve(async (req) => {
             let notesContent = `Page Name: ${page.page_name}\nPage ID: ${page.page_id}\nForm Name: ${form.form_name}\nForm: ${form.form_id}\nLead ID: ${lead.id}\nCreated Time: ${lead.created_time}\n\n`;
             
             // Add campaign data if available
-            if (campaign_name && campaign_name !== 'N/A') {
-              notesContent += `Campaign Name: ${campaign_name}\nCampaign ID: ${campaign_id}\n`;
+            if (campaign_name) {
+              notesContent += `Campaign Name: ${campaign_name}\n`;
+              if (campaign_id) notesContent += `Campaign ID: ${campaign_id}\n`;
             }
-            if (adset_name && adset_name !== 'N/A') {
-              notesContent += `Ad Set Name: ${adset_name}\nAd Set ID: ${adset_id}\n`;
+            if (adset_name) {
+              notesContent += `Ad Set Name: ${adset_name}\n`;
+              if (adset_id) notesContent += `Ad Set ID: ${adset_id}\n`;
             }
-            if (ad_name && ad_name !== 'N/A') {
-              notesContent += `Ad Name: ${ad_name}\nAd ID: ${ad_id}\n`;
+            if (ad_name) {
+              notesContent += `Ad Name: ${ad_name}\n`;
+              if (ad_id) notesContent += `Ad ID: ${ad_id}\n`;
             }
             
             // Add ALL form fields

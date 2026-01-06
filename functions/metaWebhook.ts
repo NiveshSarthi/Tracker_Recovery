@@ -70,32 +70,46 @@ Deno.serve(async (req) => {
         }
         
         // Create lead from GET parameters
-        const pageIdFromUrl = url.searchParams.get('page_id') || 'unknown';
-        const formIdFromUrl = url.searchParams.get('form_id') || 'unknown';
+        const pageIdFromUrl = url.searchParams.get('page_id') || null;
+        const formIdFromUrl = url.searchParams.get('form_id') || null;
+        const campaignIdFromUrl = url.searchParams.get('campaign_id') || null;
+        const adIdFromUrl = url.searchParams.get('ad_id') || null;
+
+        let getNotesContent = '';
+        if (pageIdFromUrl) getNotesContent += `Page ID: ${pageIdFromUrl}\n`;
+        if (formIdFromUrl) getNotesContent += `Form: ${formIdFromUrl}\n`;
+        if (campaignIdFromUrl || adIdFromUrl) getNotesContent += '\n';
+        if (campaignIdFromUrl) getNotesContent += `Campaign ID: ${campaignIdFromUrl}\n`;
+        if (adIdFromUrl) getNotesContent += `Ad ID: ${adIdFromUrl}\n`;
 
         const newLead = await base44.asServiceRole.entities.Lead.create({
-          title: `FB Lead - ${full_name || 'Unknown'}`,
-          lead_name: full_name || 'Unknown',
-          phone: phone_number || '',
-          email: email || '',
+          title: full_name ? `FB Lead - ${full_name}` : 'FB Lead',
+          lead_name: full_name || null,
+          phone: phone_number || null,
+          email: email || null,
           status: 'new',
           lead_source: url.searchParams.get('ad_id') ? 'facebook' : 'website',
           priority: 'medium',
-          property_interest: url.searchParams.get('property_type') || '',
-          location: url.searchParams.get('location') || '',
-          notes: `Page ID: ${pageIdFromUrl}\nForm: ${formIdFromUrl}\n\nCampaign ID: ${url.searchParams.get('campaign_id') || 'N/A'}\nAd ID: ${url.searchParams.get('ad_id') || 'N/A'}`,
+          property_interest: url.searchParams.get('property_type') || null,
+          location: url.searchParams.get('location') || null,
+          notes: getNotesContent,
           import_date: new Date().toISOString(),
           last_activity_date: new Date().toISOString()
         });
         
         // Log activity
+        const getActivityNote = [
+          campaignIdFromUrl ? `Campaign: ${campaignIdFromUrl}` : null,
+          adIdFromUrl ? `Ad: ${adIdFromUrl}` : null
+        ].filter(Boolean).join(', ') || 'No campaign/ad data';
+
         await base44.asServiceRole.entities.Lead.update(newLead.id, {
           activity_log: [
             {
               action: 'Lead captured from Facebook Ads',
               actor_email: 'system',
               timestamp: new Date().toISOString(),
-              note: `Campaign: ${url.searchParams.get('campaign_id') || 'N/A'}, Ad: ${url.searchParams.get('ad_id') || 'N/A'}`
+              note: getActivityNote
             }
           ]
         });
@@ -171,35 +185,42 @@ Deno.serve(async (req) => {
         }
         
         // Build notes with campaign info and custom fields
-        let notesText = `Campaign: ${body.campaign_id || 'N/A'}\nAd Set: ${body.adset_id || 'N/A'}\nAd: ${body.ad_id || 'N/A'}`;
+        let notesText = '';
+        if (body.campaign_id) notesText += `Campaign: ${body.campaign_id}\n`;
+        if (body.adset_id) notesText += `Ad Set: ${body.adset_id}\n`;
+        if (body.ad_id) notesText += `Ad: ${body.ad_id}\n`;
+        
         if (Object.keys(customFields).length > 0) {
-          notesText += '\n\nAdditional Info:';
+          notesText += '\nAdditional Info:\n';
           for (const [key, value] of Object.entries(customFields)) {
-            notesText += `\n${key.replace(/_/g, ' ')}: ${value}`;
+            notesText += `${key.replace(/_/g, ' ')}: ${value}\n`;
           }
         }
         
         // Create lead in database
-        const leadName = body.full_name || body.name || 'Unknown';
+        const leadName = body.full_name || body.name || null;
         const leadSource = body.ad_id ? (body.ad_id.includes('ig_') ? 'instagram' : 'facebook') : 'facebook';
 
         // Extract page_id if available (LeadsBridge may send it)
-        const pageId = body.page_id || 'unknown';
-        const formId = body.form_id || 'unknown';
+        const pageId = body.page_id || null;
+        const formId = body.form_id || null;
 
         // Format notes with page and form info for filtering
-        const notesWithIds = `Page ID: ${pageId}\nForm: ${formId}\n\n${notesText}`;
+        let notesWithIds = '';
+        if (pageId) notesWithIds += `Page ID: ${pageId}\n`;
+        if (formId) notesWithIds += `Form: ${formId}\n`;
+        if (notesText) notesWithIds += `\n${notesText}`;
 
         const newLead = await base44.asServiceRole.entities.Lead.create({
-          title: `${leadSource === 'facebook' ? 'FB' : 'IG'} Lead - ${leadName}`,
+          title: leadName ? `${leadSource === 'facebook' ? 'FB' : 'IG'} Lead - ${leadName}` : `${leadSource === 'facebook' ? 'FB' : 'IG'} Lead`,
           lead_name: leadName,
           phone: phoneToCheck,
           email: emailToCheck,
           status: 'new',
           lead_source: leadSource,
           priority: 'medium',
-          property_interest: body.property_type || '',
-          location: body.location || '',
+          property_interest: body.property_type || null,
+          location: body.location || null,
           notes: notesWithIds,
           tags: ['facebook-ads'],
           import_date: new Date().toISOString(),
@@ -207,13 +228,18 @@ Deno.serve(async (req) => {
         });
         
         // Log activity
+        const activityNote = [
+          body.campaign_id ? `Campaign: ${body.campaign_id}` : null,
+          body.ad_id ? `Ad: ${body.ad_id}` : null
+        ].filter(Boolean).join(', ') || 'No campaign/ad data';
+
         await base44.asServiceRole.entities.Lead.update(newLead.id, {
           activity_log: [
             {
               action: `Lead captured from ${leadSource === 'facebook' ? 'Facebook' : 'Instagram'} Ads`,
               actor_email: 'system',
               timestamp: new Date().toISOString(),
-              note: `Campaign: ${body.campaign_id || 'N/A'}, Ad: ${body.ad_id || 'N/A'}`
+              note: activityNote
             }
           ]
         });
@@ -266,7 +292,7 @@ Deno.serve(async (req) => {
                   );
                   if (phoneField) phoneNumber = fieldData[phoneField];
                 }
-                phoneNumber = phoneNumber || '';
+                phoneNumber = phoneNumber || null;
                 
                 // Name: try all variations
                 let leadName = fieldData['full name'] || fieldData.full_name || fieldData.fullname || 
@@ -292,7 +318,8 @@ Deno.serve(async (req) => {
                   }
                 }
                 
-                leadName = leadName || 'Unknown';
+                if (leadName === 'Unknown') leadName = null;
+                leadName = leadName || null;
                 
                 console.log('=== FINAL NAME EXTRACTION ===');
                 console.log('Extracted name:', leadName);
@@ -311,15 +338,15 @@ Deno.serve(async (req) => {
                   );
                   if (emailField) leadEmail = fieldData[emailField];
                 }
-                leadEmail = leadEmail || '';
+                leadEmail = leadEmail || null;
                 
                 // Extract location with flexible field name matching
                 const location = fieldData['preferred_location_?'] || fieldData.preferred_location_ || 
-                                fieldData.preferred_location || fieldData.location || fieldData['preferred location'] || '';
+                                fieldData.preferred_location || fieldData.location || fieldData['preferred location'] || null;
                 
                 // Extract property interest
                 const propertyInterest = fieldData['what_are_you_looking_for_?'] || fieldData.what_are_you_looking_for_ || 
-                                        fieldData.what_are_you_looking_for || fieldData.property_type || '';
+                                        fieldData.what_are_you_looking_for || fieldData.property_type || null;
                 
                 console.log('=== MAPPED VALUES ===');
                 console.log('Name:', leadName);
@@ -359,12 +386,21 @@ Deno.serve(async (req) => {
                 const leadSource = leadData.ad_id ? (leadData.ad_id.includes('ig_') ? 'instagram' : 'facebook') : 'facebook';
 
                 // Get page_id from entry if available
-                const pageId = entry.id || leadData.page_id || 'unknown';
-                const formId = leadData.form_id || 'unknown';
+                const pageId = entry.id || leadData.page_id || null;
+                const formId = leadData.form_id || null;
+
+                // Build notes with null-safe values
+                let notesContent = '';
+                if (pageId) notesContent += `Page ID: ${pageId}\n`;
+                if (formId) notesContent += `Form: ${formId}\n`;
+                notesContent += `\nLead ID: ${leadData.leadgen_id}\n`;
+                if (leadData.campaign_id) notesContent += `Campaign: ${leadData.campaign_id}\n`;
+                if (leadData.adset_id) notesContent += `Ad Set: ${leadData.adset_id}\n`;
+                if (leadData.ad_id) notesContent += `Ad: ${leadData.ad_id}\n`;
 
                 // Create lead in database with properly formatted notes for filtering
                 const newLead = await base44.asServiceRole.entities.Lead.create({
-                  title: `${leadSource === 'facebook' ? 'FB' : 'IG'} Lead - ${leadName}`,
+                  title: leadName ? `${leadSource === 'facebook' ? 'FB' : 'IG'} Lead - ${leadName}` : `${leadSource === 'facebook' ? 'FB' : 'IG'} Lead`,
                   lead_name: leadName,
                   phone: phoneNumber,
                   email: leadEmail,
@@ -373,20 +409,25 @@ Deno.serve(async (req) => {
                   priority: 'medium',
                   property_interest: propertyInterest,
                   location: location,
-                  notes: `Page ID: ${pageId}\nForm: ${formId}\n\nLead ID: ${leadData.leadgen_id}\nCampaign: ${leadData.campaign_id || 'N/A'}\nAd Set: ${leadData.adset_id || 'N/A'}\nAd: ${leadData.ad_id || 'N/A'}`,
+                  notes: notesContent,
                   import_date: new Date().toISOString(),
                   last_activity_date: new Date().toISOString(),
                   tags: ['facebook-ads']
                 });
                 
                 // Log activity
+                const activityNote = [
+                  leadData.campaign_id ? `Campaign: ${leadData.campaign_id}` : null,
+                  leadData.form_id ? `Form: ${leadData.form_id}` : null
+                ].filter(Boolean).join(', ') || 'No campaign/form data';
+
                 await base44.asServiceRole.entities.Lead.update(newLead.id, {
                   activity_log: [
                     {
                       action: `Lead captured from ${leadSource === 'facebook' ? 'Facebook' : 'Instagram'} Ads`,
                       actor_email: 'system',
                       timestamp: new Date().toISOString(),
-                      note: `Campaign: ${leadData.campaign_id || 'N/A'}, Form: ${leadData.form_id || 'N/A'}`
+                      note: activityNote
                     }
                   ]
                 });

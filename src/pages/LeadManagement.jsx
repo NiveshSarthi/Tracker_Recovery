@@ -254,6 +254,21 @@ export default function LeadManagement() {
     },
   });
 
+  const syncLeadsMutation = useMutation({
+    mutationFn: async () => {
+      const response = await base44.functions.invoke('fetchFacebookLeads');
+      return response.data;
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ['leads-management'] });
+      queryClient.invalidateQueries({ queryKey: ['leads'] });
+      toast.success(data.message || 'Leads synced successfully');
+    },
+    onError: (error) => {
+      toast.error(error.message || 'Failed to sync leads');
+    },
+  });
+
   const bulkUnassignMutation = useMutation({
     mutationFn: async (leadIds) => {
       await Promise.all(leadIds.map(id => 
@@ -572,10 +587,21 @@ export default function LeadManagement() {
               {sortedLeads.length} leads
             </Badge>
             {user?.role === 'admin' && (
-              <Button size="sm" variant="outline" onClick={() => setShowAdvancedFilter(true)}>
-                <Filter className="w-4 h-4 mr-1" />
-                Advanced Filters
-              </Button>
+              <>
+                <Button 
+                  size="sm" 
+                  variant="outline" 
+                  onClick={() => syncLeadsMutation.mutate()}
+                  disabled={syncLeadsMutation.isPending}
+                >
+                  <Facebook className="w-4 h-4 mr-1" />
+                  {syncLeadsMutation.isPending ? 'Syncing...' : 'Sync Leads'}
+                </Button>
+                <Button size="sm" variant="outline" onClick={() => setShowAdvancedFilter(true)}>
+                  <Filter className="w-4 h-4 mr-1" />
+                  Advanced Filters
+                </Button>
+              </>
             )}
             <Button size="sm" variant="outline" onClick={handleExportCSV}>
               <Download className="w-4 h-4 mr-1" />
