@@ -33,7 +33,8 @@ import {
   UserCheck,
   Wallet,
   MessageSquare,
-  DollarSign
+  DollarSign,
+  HeadphonesIcon
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -117,6 +118,7 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
     { name: 'Task List', icon: List, page: 'TaskList' },
     { name: 'Team', icon: Users, page: 'Team' },
     { name: 'Analytics', icon: BarChart3, page: 'Analytics', salesOrAdmin: true },
+    { name: 'Support', icon: HeadphonesIcon, page: 'ITSupport' },
     { name: 'Settings', icon: Settings, page: 'Settings' },
   ];
 
