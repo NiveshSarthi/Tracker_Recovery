@@ -283,7 +283,7 @@ export default function MarkAttendanceDialog({ isOpen, onClose, selectedDate, cu
             <div>
               <Label>User *</Label>
               <Select
-                value={formData.user_email || currentUser?.email}
+                value={formData.user_email}
                 onValueChange={(value) => setFormData({ ...formData, user_email: value })}
               >
                 <SelectTrigger>
