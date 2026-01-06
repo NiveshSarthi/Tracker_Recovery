@@ -242,7 +242,10 @@ export default function MarkAttendanceDialog({ isOpen, onClose, selectedDate, cu
     e?.preventDefault();
     e?.stopPropagation();
     
-    console.log('Form submitted', formData);
+    console.log('=== Form Submission Started ===');
+    console.log('Current formData:', formData);
+    console.log('Current user:', currentUser);
+    console.log('Is admin:', isAdmin);
     
     // Auto-fill user email if not set (for HR/admin marking their own)
     const finalFormData = {
@@ -250,24 +253,30 @@ export default function MarkAttendanceDialog({ isOpen, onClose, selectedDate, cu
       user_email: formData.user_email || currentUser?.email || ''
     };
     
+    console.log('Final form data:', finalFormData);
+    
     // Validate required fields
     if (!finalFormData.user_email || finalFormData.user_email.trim() === '') {
       toast.error('Please select a user');
-      console.error('Validation failed: No user selected');
+      console.error('❌ Validation failed: No user selected');
       return;
     }
     
     if (!finalFormData.date || finalFormData.date.trim() === '') {
       toast.error('Please select a date');
-      console.error('Validation failed: No date selected');
+      console.error('❌ Validation failed: No date selected');
       return;
     }
     
-    console.log('Validation passed, submitting attendance...');
+    console.log('✅ Validation passed, submitting attendance...');
+    console.log('Mutation pending status before:', markAttendanceMutation.isPending);
+    
     try {
-      await markAttendanceMutation.mutateAsync(finalFormData);
+      const result = await markAttendanceMutation.mutateAsync(finalFormData);
+      console.log('✅ Mutation completed successfully:', result);
     } catch (err) {
-      console.error('Submit error:', err);
+      console.error('❌ Mutation error caught in handleSubmit:', err);
+      toast.error('Failed to save: ' + (err?.message || 'Unknown error'));
     }
   };
 
