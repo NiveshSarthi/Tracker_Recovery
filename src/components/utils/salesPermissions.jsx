@@ -174,8 +174,8 @@ export const getVisibleLeads = (leads, currentUser, allUsers, departments) => {
   const visibleEmails = visibleUsers.map(u => u.email?.toLowerCase());
 
   return leads.filter(lead => {
-    // Include unassigned leads (so they can be assigned)
-    if (!lead.assigned_to) return true;
+    // Only show assigned leads
+    if (!lead.assigned_to) return false;
     
     const assignedEmail = lead.assigned_to?.toLowerCase();
     return visibleEmails.includes(assignedEmail);
