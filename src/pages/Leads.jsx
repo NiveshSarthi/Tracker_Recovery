@@ -727,8 +727,7 @@ export default function Leads() {
                         <TableCell>
                           <div 
                             onClick={() => {
-                              const url = createPageUrl('LeadDetail') + `?id=${lead.id}`;
-                              window.location.href = url;
+                              navigate(createPageUrl('LeadDetail') + `?id=${lead.id}`);
                             }}
                             className="flex items-center gap-3 hover:opacity-70 transition-opacity cursor-pointer"
                           >
@@ -821,8 +820,7 @@ export default function Leads() {
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
                               <DropdownMenuItem onClick={() => {
-                                const url = createPageUrl('LeadDetail') + `?id=${lead.id}`;
-                                window.location.href = url;
+                                navigate(createPageUrl('LeadDetail') + `?id=${lead.id}`);
                               }}>
                                 <Eye className="w-4 h-4 mr-2" />
                                 View Details
@@ -935,8 +933,7 @@ export default function Leads() {
                   <CardHeader className="pb-4 bg-gradient-to-r from-slate-50 to-blue-50 border-b border-slate-100">
                     <div 
                       onClick={() => {
-                        const url = createPageUrl('LeadDetail') + `?id=${lead.id}`;
-                        window.location.href = url;
+                        navigate(createPageUrl('LeadDetail') + `?id=${lead.id}`);
                       }}
                       className={`flex items-center gap-4 ${!isSalesMember ? 'ml-8' : ''} hover:opacity-80 transition-opacity cursor-pointer`}
                     >
@@ -1068,8 +1065,7 @@ export default function Leads() {
                               variant="ghost" 
                               size="icon"
                               onClick={() => {
-                                const url = createPageUrl('LeadDetail') + `?id=${lead.id}`;
-                                window.location.href = url;
+                                navigate(createPageUrl('LeadDetail') + `?id=${lead.id}`);
                               }}
                               className="h-9 w-9 hover:bg-indigo-100"
                             >
@@ -1104,8 +1100,7 @@ export default function Leads() {
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
                               <DropdownMenuItem onClick={() => {
-                                const url = createPageUrl('LeadDetail') + `?id=${lead.id}`;
-                                window.location.href = url;
+                                navigate(createPageUrl('LeadDetail') + `?id=${lead.id}`);
                               }}>
                                 <Eye className="w-4 h-4 mr-2" />
                                 View Details

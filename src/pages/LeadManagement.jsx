@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import { cn } from '@/lib/utils';
 import {
@@ -99,6 +100,7 @@ const STAGES = [
 ];
 
 export default function LeadManagement() {
+  const navigate = useNavigate();
   const [user, setUser] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [filterSource, setFilterSource] = useState('all');
@@ -983,8 +985,7 @@ export default function LeadManagement() {
                     )}
                     onClick={() => {
                       if (canViewLead) {
-                        const url = createPageUrl('LeadDetail') + `?id=${lead.id}`;
-                        window.location.href = url;
+                        navigate(createPageUrl('LeadDetail') + `?id=${lead.id}`);
                       }
                     }}
                   >
