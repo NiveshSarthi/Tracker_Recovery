@@ -175,10 +175,17 @@ export default function StageChangeDialog({ open, onOpenChange, lead, targetStag
 
     console.log('✅ Validation passed, submitting...');
     try {
-      await updateMutation.mutateAsync({
+      const updateData = {
         ...formData,
         status: targetStage.key,
-      });
+      };
+      
+      // Auto-update contact_status to "contacted" when stage is "contacted"
+      if (targetStage.key === 'contacted') {
+        updateData.contact_status = 'connected';
+      }
+      
+      await updateMutation.mutateAsync(updateData);
       console.log('✅ Mutation completed');
       onOpenChange(false);
     } catch (err) {
