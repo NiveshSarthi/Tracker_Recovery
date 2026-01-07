@@ -433,12 +433,18 @@ export default function SalaryPage() {
       adj.employee_email === employeeEmail && adj.status === 'approved'
     );
 
+    // Performance Allowance (Addition) = All addition-type adjustments
     const performanceAllowance = employeeAdjustments
-      .filter(a => a.adjustment_type === 'performance_allowance')
+      .filter(a => ['bonus', 'incentive', 'reimbursement', 'allowance', 'performance_allowance'].includes(a.adjustment_type))
       .reduce((s, a) => s + (a.amount || 0), 0);
 
+    // Salary Advanced (Minus) = All deduction-type adjustments
+    const salaryAdvanced = employeeAdjustments
+      .filter(a => ['penalty', 'advance_deduction', 'deduction'].includes(a.adjustment_type))
+      .reduce((s, a) => s + Math.abs(a.amount || 0), 0);
+
     const adjustments = employeeAdjustments.reduce((total, adj) => {
-      if (['bonus', 'incentive', 'reimbursement', 'allowance'].includes(adj.adjustment_type)) {
+      if (['bonus', 'incentive', 'reimbursement', 'allowance', 'performance_allowance'].includes(adj.adjustment_type)) {
         return total + (adj.amount || 0);
       } else {
         return total - Math.abs(adj.amount || 0);
@@ -463,10 +469,9 @@ export default function SalaryPage() {
     // Other deductions
     const latePenalty = late * (policy.late_penalty_per_minute || 0) * 10;
     const absentDeduction = unpaidAbsent > 0 ? Math.round((earnedBasic + earnedHra + earnedDa + earnedTa + earnedCea + earnedFi) / paidDays * unpaidAbsent) : 0;
-    const advanceRecovery = salary?.advance_recovery || 0;
     const otherDeductions = salary?.other_deductions || 0;
 
-    const totalDeductions = empPF + empESI + lwf + latePenalty + advanceRecovery + otherDeductions;
+    const totalDeductions = empPF + empESI + lwf + latePenalty + salaryAdvanced + otherDeductions;
 
     const net = gross - totalDeductions;
     
@@ -477,7 +482,7 @@ export default function SalaryPage() {
       totalDays, present, absent, unpaidAbsent, effectivePresent, halfDay, paidLeave,
       weekoff, holiday, late, paidDays, notMarked,
       baseSalary, earnedBasic, earnedHra, earnedDa, earnedTa, earnedCea, earnedFi, empIncentive,
-      adjustments, performanceAllowance, advanceRecovery, otherDeductions, gross, 
+      adjustments, performanceAllowance, salaryAdvanced, otherDeductions, gross, 
       empPF, empESI, lwf, latePenalty, absentDeduction,
       totalDeductions, net, attendancePercentage, policy, hasPolicy: true,
       employeeAdjustments, employeeContribution, monthlyCTC1, yearlyCTC1, monthlyCTC2, yearlyCTC2
@@ -1129,10 +1134,10 @@ export default function SalaryPage() {
                                         <span className="font-black text-red-600">-₹{calc.absentDeduction.toLocaleString()}</span>
                                       </div>
                                     )}
-                                    {salary?.advance_recovery > 0 && (
+                                    {calc.salaryAdvanced > 0 && (
                                       <div className="flex justify-between bg-white p-3 rounded-xl border-2 border-red-100">
-                                        <span className="text-slate-700 font-semibold">Advance Recovery</span>
-                                        <span className="font-black text-red-600">-₹{salary.advance_recovery.toLocaleString()}</span>
+                                        <span className="text-slate-700 font-semibold">Salary Advanced</span>
+                                        <span className="font-black text-red-600">-₹{calc.salaryAdvanced.toLocaleString()}</span>
                                       </div>
                                     )}
                                     {salary?.other_deductions > 0 && (
@@ -1141,12 +1146,7 @@ export default function SalaryPage() {
                                         <span className="font-black text-red-600">-₹{salary.other_deductions.toLocaleString()}</span>
                                       </div>
                                     )}
-                                    {calc.employeeAdjustments?.filter(adj => !['bonus', 'incentive', 'reimbursement', 'allowance'].includes(adj.adjustment_type)).map(adj => (
-                                      <div key={adj.id} className="flex justify-between bg-white p-3 rounded-xl border-2 border-red-100">
-                                        <span className="text-slate-700 font-semibold">{adj.adjustment_type === 'advance_deduction' ? 'Advance' : adj.adjustment_type === 'penalty' ? 'Penalty' : 'Deduction'}</span>
-                                        <span className="font-black text-red-600">-₹{Math.abs(adj.amount || 0).toLocaleString()}</span>
-                                      </div>
-                                    ))}
+
                                   </div>
                                 </div>
                               </div>
