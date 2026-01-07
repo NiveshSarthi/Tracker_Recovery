@@ -429,7 +429,11 @@ export default function SalaryPage() {
     const employeeAdjustments = allAdjustments.filter(adj => 
       adj.employee_email === employeeEmail && adj.status === 'approved'
     );
-    
+
+    const performanceAllowance = employeeAdjustments
+      .filter(a => a.adjustment_type === 'performance_allowance')
+      .reduce((s, a) => s + (a.amount || 0), 0);
+
     const adjustments = employeeAdjustments.reduce((total, adj) => {
       if (['bonus', 'incentive', 'reimbursement', 'allowance'].includes(adj.adjustment_type)) {
         return total + (adj.amount || 0);
@@ -437,7 +441,7 @@ export default function SalaryPage() {
         return total - Math.abs(adj.amount || 0);
       }
     }, 0);
-    
+
     const gross = baseSalary + adjustments;
     
     // CTC 2: Including adjustments
@@ -456,10 +460,11 @@ export default function SalaryPage() {
     // Other deductions
     const latePenalty = late * (policy.late_penalty_per_minute || 0) * 10;
     const absentDeduction = unpaidAbsent > 0 ? Math.round((earnedBasic + earnedHra + earnedDa + earnedTa + earnedCea + earnedFi) / paidDays * unpaidAbsent) : 0;
-    
-    const totalDeductions = empPF + empESI + lwf + latePenalty +
-                           (salary?.advance_recovery || 0) + (salary?.other_deductions || 0);
-    
+    const advanceRecovery = salary?.advance_recovery || 0;
+    const otherDeductions = salary?.other_deductions || 0;
+
+    const totalDeductions = empPF + empESI + lwf + latePenalty + advanceRecovery + otherDeductions;
+
     const net = gross - totalDeductions;
     
     // Attendance percentage
@@ -469,9 +474,10 @@ export default function SalaryPage() {
       totalDays, present, absent, unpaidAbsent, effectivePresent, halfDay, paidLeave,
       weekoff, holiday, late, paidDays, notMarked,
       baseSalary, earnedBasic, earnedHra, earnedDa, earnedTa, earnedCea, earnedFi, empIncentive,
-      adjustments, gross, empPF, empESI, lwf, latePenalty, absentDeduction,
+      adjustments, performanceAllowance, advanceRecovery, otherDeductions, gross, 
+      empPF, empESI, lwf, latePenalty, absentDeduction,
       totalDeductions, net, attendancePercentage, policy, hasPolicy: true,
-      employeeAdjustments, monthlyCTC1, yearlyCTC1, monthlyCTC2, yearlyCTC2
+      employeeAdjustments, employeeContribution, monthlyCTC1, yearlyCTC1, monthlyCTC2, yearlyCTC2
     };
   }, [allPolicies, salaries, attendanceRecords, selectedMonth, allAdjustments]);
 
