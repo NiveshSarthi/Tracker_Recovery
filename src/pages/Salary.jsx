@@ -364,9 +364,10 @@ export default function SalaryPage() {
     const holiday = empAttendance.filter(a => a.status === 'holiday').length;
     const late = empAttendance.filter(a => a.is_late).length;
     
-    // First absent is paid, rest are unpaid
-    const paidAbsent = Math.min(absent, 1);
-    const unpaidAbsent = Math.max(0, absent - 1);
+    // First absent is paid, rest are unpaid (except for December 2025)
+    const isDecember2025 = selectedMonth === '2025-12';
+    const paidAbsent = isDecember2025 ? 0 : Math.min(absent, 1);
+    const unpaidAbsent = isDecember2025 ? absent : Math.max(0, absent - 1);
     const effectivePresent = present + paidAbsent;
     
     // Calculate paid days
