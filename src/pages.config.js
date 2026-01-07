@@ -17,6 +17,7 @@ import FinanceOverview from './pages/FinanceOverview';
 import FinancialReports from './pages/FinancialReports';
 import GroupManagement from './pages/GroupManagement';
 import Home from './pages/Home';
+import ITSupport from './pages/ITSupport';
 import LeadDetail from './pages/LeadDetail';
 import LeadManagement from './pages/LeadManagement';
 import Leads from './pages/Leads';
@@ -66,7 +67,6 @@ import Team from './pages/Team';
 import TeamCostRevenue from './pages/TeamCostRevenue';
 import TeamTasks from './pages/TeamTasks';
 import UserManagement from './pages/UserManagement';
-import ITSupport from './pages/ITSupport';
 import __Layout from './Layout.jsx';
 
 
@@ -90,6 +90,7 @@ export const PAGES = {
     "FinancialReports": FinancialReports,
     "GroupManagement": GroupManagement,
     "Home": Home,
+    "ITSupport": ITSupport,
     "LeadDetail": LeadDetail,
     "LeadManagement": LeadManagement,
     "Leads": Leads,
@@ -139,7 +140,6 @@ export const PAGES = {
     "TeamCostRevenue": TeamCostRevenue,
     "TeamTasks": TeamTasks,
     "UserManagement": UserManagement,
-    "ITSupport": ITSupport,
 }
 
 export const pagesConfig = {

@@ -436,6 +436,7 @@ export default function MarketingPage() {
                 <SelectItem value="published">Published</SelectItem>
                 <SelectItem value="tracking">Tracking</SelectItem>
                 <SelectItem value="closed">Closed</SelectItem>
+                <SelectItem value="trash">Trash</SelectItem>
               </SelectContent>
             </Select>
 
@@ -505,6 +506,7 @@ export default function MarketingPage() {
                     <SelectItem value="published">Published</SelectItem>
                     <SelectItem value="tracking">Tracking</SelectItem>
                     <SelectItem value="closed">Closed</SelectItem>
+                    <SelectItem value="trash">Trash</SelectItem>
                   </SelectContent>
                 </Select>
                 <Button

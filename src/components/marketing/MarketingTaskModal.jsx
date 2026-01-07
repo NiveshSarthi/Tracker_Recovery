@@ -38,7 +38,8 @@ const STATUS_CONFIG = {
   approved: { label: 'Publishing Queue', next: 'published', color: 'bg-yellow-100 text-yellow-800' },
   published: { label: 'Analytics Tracking', next: 'tracking', color: 'bg-emerald-100 text-emerald-700' },
   tracking: { label: 'Analytics Tracking', next: 'closed', color: 'bg-cyan-100 text-cyan-700' },
-  closed: { label: 'Completed', color: 'bg-slate-200 text-slate-800' }
+  closed: { label: 'Completed', color: 'bg-slate-200 text-slate-800' },
+  trash: { label: 'Trash', color: 'bg-gray-200 text-gray-800' }
 };
 
 const PLATFORMS = ['YouTube', 'Instagram', 'TikTok', 'Facebook', 'LinkedIn', 'Twitter'];
@@ -709,28 +710,51 @@ export default function MarketingTaskModal({ isOpen, onClose, task, user }) {
                         </div>
                         
                         {formData.task_type === 'video' && (
+                        <>
                         <div className="space-y-2">
-                          <Label className="text-xs font-medium text-slate-600">Video Category</Label>
-                          <Select 
-                             value={formData.video_subcategory || undefined} 
-                             onValueChange={(v) => {
-                               const updatedData = {...formData, video_subcategory: v};
-                               setFormData(updatedData);
-                               // Auto-save when video category changes
-                               if (isEdit) {
-                                 updateMutation.mutate({ video_subcategory: v });
-                               }
-                             }}
-                             disabled={!canAction}
-                          >
-                            <SelectTrigger className="border-slate-300"><SelectValue placeholder="Select video category" /></SelectTrigger>
-                            <SelectContent>
-                               <SelectItem value="egc_videos">EGC Videos</SelectItem>
-                               <SelectItem value="campaign_video">Campaign Video</SelectItem>
-                               <SelectItem value="awareness_video">Awareness Video</SelectItem>
-                            </SelectContent>
-                          </Select>
+                         <Label className="text-xs font-medium text-slate-600">Video Category</Label>
+                         <Select 
+                            value={formData.video_subcategory || undefined} 
+                            onValueChange={(v) => {
+                              const updatedData = {...formData, video_subcategory: v};
+                              setFormData(updatedData);
+                              // Auto-save when video category changes
+                              if (isEdit) {
+                                updateMutation.mutate({ video_subcategory: v });
+                              }
+                            }}
+                            disabled={!canAction}
+                         >
+                           <SelectTrigger className="border-slate-300"><SelectValue placeholder="Select video category" /></SelectTrigger>
+                           <SelectContent>
+                              <SelectItem value="egc_videos">EGC Videos</SelectItem>
+                              <SelectItem value="campaign_video">Campaign Video</SelectItem>
+                              <SelectItem value="awareness_video">Awareness Video</SelectItem>
+                           </SelectContent>
+                         </Select>
                         </div>
+                        <div className="space-y-2">
+                         <Label className="text-xs font-medium text-slate-600">Level of Editing</Label>
+                         <Select 
+                            value={formData.level_of_editing || undefined} 
+                            onValueChange={(v) => {
+                              const updatedData = {...formData, level_of_editing: v};
+                              setFormData(updatedData);
+                              if (isEdit) {
+                                updateMutation.mutate({ level_of_editing: v });
+                              }
+                            }}
+                            disabled={!canAction}
+                         >
+                           <SelectTrigger className="border-slate-300"><SelectValue placeholder="Select editing level" /></SelectTrigger>
+                           <SelectContent>
+                              <SelectItem value="A+">A+ – Highest Level</SelectItem>
+                              <SelectItem value="A">A – Mid-Level</SelectItem>
+                              <SelectItem value="B">B – Basic Level</SelectItem>
+                           </SelectContent>
+                         </Select>
+                        </div>
+                        </>
                         )}
                       </div>
                       <div className="grid grid-cols-2 gap-4">

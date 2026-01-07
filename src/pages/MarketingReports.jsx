@@ -101,6 +101,43 @@ export default function MarketingReports() {
   
   const avgCtr = filteredData.length ? (totals.ctr / filteredData.length).toFixed(2) : 0;
 
+  // Calculate video targets and actuals
+  const videoTargets = {
+    awareness_video: 32,
+    campaign_video: 16,
+    egc_videos: 12
+  };
+  
+  const videoActuals = useMemo(() => {
+    const filtered = tasks.filter(t => {
+      if (t.task_type !== 'video' || !t.video_subcategory) return false;
+      const taskDate = t.created_date ? parseISO(t.created_date.split('T')[0]) : null;
+      return taskDate && isWithinInterval(taskDate, { start: dateRange.from, end: dateRange.to });
+    });
+    
+    return {
+      awareness_video: filtered.filter(t => t.video_subcategory === 'awareness_video').length,
+      campaign_video: filtered.filter(t => t.video_subcategory === 'campaign_video').length,
+      egc_videos: filtered.filter(t => t.video_subcategory === 'egc_videos').length
+    };
+  }, [tasks, dateRange]);
+  
+  // Status counts for Performance Overview
+  const statusCounts = useMemo(() => {
+    const filtered = tasks.filter(t => {
+      const taskDate = t.created_date ? parseISO(t.created_date.split('T')[0]) : null;
+      return taskDate && isWithinInterval(taskDate, { start: dateRange.from, end: dateRange.to });
+    });
+    
+    return {
+      total: filtered.length,
+      editing: filtered.filter(t => t.status === 'editing').length,
+      review: filtered.filter(t => t.status === 'review').length,
+      published: filtered.filter(t => t.status === 'published').length,
+      unpublished: filtered.filter(t => t.status === 'approved' || t.status === 'trash').length
+    };
+  }, [tasks, dateRange]);
+
   // Export Handlers
   const handleExportPDF = () => {
     const doc = new jsPDF();
@@ -119,86 +156,132 @@ export default function MarketingReports() {
     doc.text(`Period: ${format(dateRange.from, 'MMM d, yyyy')} - ${format(dateRange.to, 'MMM d, yyyy')}`, 14, 28);
     doc.text(`Platform: ${selectedPlatform === 'all' ? 'All Platforms' : selectedPlatform}`, 14, 34);
     
-    // Summary Cards
+    // Performance Overview Section
     let y = 52;
     doc.setTextColor(0, 0, 0);
     doc.setFontSize(14);
     doc.setFont(undefined, 'bold');
-    doc.text('Performance Summary', 14, y);
+    doc.text('Performance Overview', 14, y);
     
     y += 10;
-    const cardWidth = 45;
-    const cardHeight = 22;
+    const cardWidth = 36;
+    const cardHeight = 20;
     const gap = 2;
     
-    // Total Views Card
+    // Status Cards Row
     doc.setFillColor(239, 246, 255);
     doc.roundedRect(14, y, cardWidth, cardHeight, 3, 3, 'F');
-    doc.setFontSize(9);
+    doc.setFontSize(8);
     doc.setTextColor(100, 100, 100);
-    doc.text('Total Views', 18, y + 6);
-    doc.setFontSize(16);
+    doc.text('Total', 18, y + 5);
+    doc.setFontSize(14);
     doc.setTextColor(0, 0, 0);
     doc.setFont(undefined, 'bold');
-    doc.text(totals.views.toLocaleString(), 18, y + 14);
-    doc.setFontSize(7);
-    doc.setFont(undefined, 'normal');
-    doc.setTextColor(120, 120, 120);
-    doc.text('Video & Page views', 18, y + 19);
+    doc.text(statusCounts.total.toString(), 18, y + 13);
     
-    // Engagement Card
-    doc.setFillColor(240, 253, 244);
+    doc.setFillColor(248, 250, 252);
     doc.roundedRect(14 + cardWidth + gap, y, cardWidth, cardHeight, 3, 3, 'F');
-    doc.setFontSize(9);
-    doc.setTextColor(100, 100, 100);
-    doc.text('Engagement', 18 + cardWidth + gap, y + 6);
-    doc.setFontSize(16);
-    doc.setTextColor(0, 0, 0);
-    doc.setFont(undefined, 'bold');
-    doc.text(totals.likes.toLocaleString(), 18 + cardWidth + gap, y + 14);
-    doc.setFontSize(7);
+    doc.setFontSize(8);
     doc.setFont(undefined, 'normal');
-    doc.setTextColor(120, 120, 120);
-    doc.text('Likes & Shares', 18 + cardWidth + gap, y + 19);
-    
-    // Avg CTR Card
-    doc.setFillColor(254, 249, 195);
-    doc.roundedRect(14 + (cardWidth + gap) * 2, y, cardWidth, cardHeight, 3, 3, 'F');
-    doc.setFontSize(9);
     doc.setTextColor(100, 100, 100);
-    doc.text('Avg CTR', 18 + (cardWidth + gap) * 2, y + 6);
-    doc.setFontSize(16);
-    doc.setTextColor(0, 0, 0);
-    doc.setFont(undefined, 'bold');
-    doc.text(`${avgCtr}%`, 18 + (cardWidth + gap) * 2, y + 14);
-    doc.setFontSize(7);
-    doc.setFont(undefined, 'normal');
-    doc.setTextColor(120, 120, 120);
-    doc.text('Click Through Rate', 18 + (cardWidth + gap) * 2, y + 19);
-    
-    // Total Spend Card
-    doc.setFillColor(254, 242, 242);
-    doc.roundedRect(14 + (cardWidth + gap) * 3, y, cardWidth, cardHeight, 3, 3, 'F');
-    doc.setFontSize(9);
-    doc.setTextColor(100, 100, 100);
-    doc.text('Total Spend', 18 + (cardWidth + gap) * 3, y + 6);
-    doc.setFontSize(16);
-    doc.setTextColor(0, 0, 0);
-    doc.setFont(undefined, 'bold');
-    doc.text(`$${totals.spend.toLocaleString()}`, 18 + (cardWidth + gap) * 3, y + 14);
-    doc.setFontSize(7);
-    doc.setFont(undefined, 'normal');
-    doc.setTextColor(120, 120, 120);
-    doc.text('Budget utilized', 18 + (cardWidth + gap) * 3, y + 19);
-    
-    // Daily Breakdown Table
-    y += 35;
+    doc.text('Editing', 18 + cardWidth + gap, y + 5);
     doc.setFontSize(14);
     doc.setFont(undefined, 'bold');
     doc.setTextColor(0, 0, 0);
-    doc.text('Daily Performance Breakdown', 14, y);
+    doc.text(statusCounts.editing.toString(), 18 + cardWidth + gap, y + 13);
+    
+    doc.setFillColor(239, 246, 255);
+    doc.roundedRect(14 + (cardWidth + gap) * 2, y, cardWidth, cardHeight, 3, 3, 'F');
+    doc.setFontSize(8);
+    doc.setFont(undefined, 'normal');
+    doc.setTextColor(100, 100, 100);
+    doc.text('Review', 18 + (cardWidth + gap) * 2, y + 5);
+    doc.setFontSize(14);
+    doc.setFont(undefined, 'bold');
+    doc.setTextColor(0, 0, 0);
+    doc.text(statusCounts.review.toString(), 18 + (cardWidth + gap) * 2, y + 13);
+    
+    doc.setFillColor(240, 253, 244);
+    doc.roundedRect(14 + (cardWidth + gap) * 3, y, cardWidth, cardHeight, 3, 3, 'F');
+    doc.setFontSize(8);
+    doc.setFont(undefined, 'normal');
+    doc.setTextColor(100, 100, 100);
+    doc.text('Published', 18 + (cardWidth + gap) * 3, y + 5);
+    doc.setFontSize(14);
+    doc.setFont(undefined, 'bold');
+    doc.setTextColor(0, 0, 0);
+    doc.text(statusCounts.published.toString(), 18 + (cardWidth + gap) * 3, y + 13);
+    
+    doc.setFillColor(254, 249, 195);
+    doc.roundedRect(14 + (cardWidth + gap) * 4, y, cardWidth, cardHeight, 3, 3, 'F');
+    doc.setFontSize(8);
+    doc.setFont(undefined, 'normal');
+    doc.setTextColor(100, 100, 100);
+    doc.text('Unpublished', 18 + (cardWidth + gap) * 4, y + 5);
+    doc.setFontSize(14);
+    doc.setFont(undefined, 'bold');
+    doc.setTextColor(0, 0, 0);
+    doc.text(statusCounts.unpublished.toString(), 18 + (cardWidth + gap) * 4, y + 13);
+    
+    // Video Production Targets
+    y += 30;
+    doc.setFontSize(14);
+    doc.setFont(undefined, 'bold');
+    doc.text('Video Production Targets', 14, y);
+    
+    y += 10;
+    const targetCardWidth = 60;
+    
+    // Awareness Videos
+    doc.setFillColor(239, 246, 255);
+    doc.roundedRect(14, y, targetCardWidth, cardHeight, 3, 3, 'F');
+    doc.setFontSize(8);
+    doc.setFont(undefined, 'normal');
+    doc.setTextColor(100, 100, 100);
+    doc.text('Awareness Videos', 18, y + 5);
+    doc.setFontSize(12);
+    doc.setFont(undefined, 'bold');
+    doc.setTextColor(0, 0, 0);
+    doc.text(`${videoActuals.awareness_video} / ${videoTargets.awareness_video}`, 18, y + 13);
+    
+    // Campaign Videos
+    doc.setFillColor(254, 249, 195);
+    doc.roundedRect(14 + targetCardWidth + gap, y, targetCardWidth, cardHeight, 3, 3, 'F');
+    doc.setFontSize(8);
+    doc.setFont(undefined, 'normal');
+    doc.setTextColor(100, 100, 100);
+    doc.text('Campaign Videos', 18 + targetCardWidth + gap, y + 5);
+    doc.setFontSize(12);
+    doc.setFont(undefined, 'bold');
+    doc.setTextColor(0, 0, 0);
+    doc.text(`${videoActuals.campaign_video} / ${videoTargets.campaign_video}`, 18 + targetCardWidth + gap, y + 13);
+    
+    // EGC Videos
+    doc.setFillColor(240, 253, 244);
+    doc.roundedRect(14 + (targetCardWidth + gap) * 2, y, targetCardWidth, cardHeight, 3, 3, 'F');
+    doc.setFontSize(8);
+    doc.setFont(undefined, 'normal');
+    doc.setTextColor(100, 100, 100);
+    doc.text('EGC Videos', 18 + (targetCardWidth + gap) * 2, y + 5);
+    doc.setFontSize(12);
+    doc.setFont(undefined, 'bold');
+    doc.setTextColor(0, 0, 0);
+    doc.text(`${videoActuals.egc_videos} / ${videoTargets.egc_videos}`, 18 + (targetCardWidth + gap) * 2, y + 13);
+    
+    // Content Details Table
+    y += 30;
+    doc.setFontSize(14);
+    doc.setFont(undefined, 'bold');
+    doc.setTextColor(0, 0, 0);
+    doc.text('Content Details', 14, y);
     
     y += 8;
+    
+    // Fetch tasks with details for table
+    const contentTasks = tasks.filter(t => {
+      const taskDate = t.created_date ? parseISO(t.created_date.split('T')[0]) : null;
+      return taskDate && isWithinInterval(taskDate, { start: dateRange.from, end: dateRange.to });
+    }).slice(0, 20); // Limit to 20 for PDF space
     
     // Table Header
     doc.setFillColor(248, 250, 252);
@@ -207,15 +290,63 @@ export default function MarketingReports() {
     doc.setLineWidth(0.5);
     doc.rect(14, y - 4, 182, 8, 'S');
     
-    doc.setFontSize(9);
+    doc.setFontSize(8);
     doc.setFont(undefined, 'bold');
     doc.setTextColor(0, 0, 0);
-    doc.text('Date', 16, y);
-    doc.text('Views', 50, y);
-    doc.text('Engagement', 75, y);
-    doc.text('Shares', 110, y);
-    doc.text('CTR %', 135, y);
-    doc.text('Spend ($)', 160, y);
+    doc.text('Campaign', 16, y);
+    doc.text('Type', 70, y);
+    doc.text('Status', 95, y);
+    doc.text('Category', 120, y);
+    doc.text('Editing', 150, y);
+    doc.text('Date', 170, y);
+    
+    y += 8;
+    
+    // Table Rows
+    doc.setFont(undefined, 'normal');
+    doc.setFontSize(7);
+    
+    contentTasks.forEach((task, index) => {
+      if (y > 270) {
+        doc.addPage();
+        y = 20;
+        
+        // Repeat header
+        doc.setFillColor(248, 250, 252);
+        doc.rect(14, y - 4, 182, 8, 'F');
+        doc.setDrawColor(226, 232, 240);
+        doc.rect(14, y - 4, 182, 8, 'S');
+        doc.setFontSize(8);
+        doc.setFont(undefined, 'bold');
+        doc.text('Campaign', 16, y);
+        doc.text('Type', 70, y);
+        doc.text('Status', 95, y);
+        doc.text('Category', 120, y);
+        doc.text('Editing', 150, y);
+        doc.text('Date', 170, y);
+        y += 8;
+        doc.setFont(undefined, 'normal');
+        doc.setFontSize(7);
+      }
+      
+      // Alternate row colors
+      if (index % 2 === 0) {
+        doc.setFillColor(249, 250, 251);
+        doc.rect(14, y - 4, 182, 7, 'F');
+      }
+      
+      doc.setDrawColor(226, 232, 240);
+      doc.line(14, y + 3, 196, y + 3);
+      
+      doc.text((task.campaign_name || '-').substring(0, 20), 16, y);
+      doc.text(task.task_type || '-', 70, y);
+      doc.text(task.status || '-', 95, y);
+      doc.text((task.video_subcategory || '-').replace('_', ' '), 120, y);
+      doc.text(task.level_of_editing || '-', 150, y);
+      doc.text(task.created_date ? format(parseISO(task.created_date), 'MMM d') : '-', 170, y);
+      
+      y += 7;
+    });
     
     y += 8;
     

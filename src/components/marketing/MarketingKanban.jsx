@@ -16,6 +16,7 @@ const COLUMNS = [
   { id: 'published', title: 'Published', color: 'bg-emerald-50 border-emerald-200' },
   { id: 'tracking', title: 'Tracking', color: 'bg-cyan-50 border-cyan-200' },
   { id: 'closed', title: 'Closed', color: 'bg-slate-100 border-slate-200' },
+  { id: 'trash', title: 'Trash', color: 'bg-gray-100 border-gray-300' },
 ];
 
 export default function MarketingKanban({ tasks, onEditTask, user, refetch, selectedTasks = [], onSelectTask }) {
