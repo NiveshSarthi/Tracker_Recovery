@@ -82,8 +82,12 @@ export default function TaskCard({ task, isDragging = false, onStatusChange }) {
     staleTime: 1000 * 60 * 5
   });
 
-  const assigneeUser = users.find(u => u.email === task.assignee_email);
-  const assigneeName = assigneeUser?.full_name || task.assignee_email;
+  const taskAssignees = task.assignees && task.assignees.length > 0 
+    ? task.assignees 
+    : task.assignee_email ? [task.assignee_email] : [];
+  
+  const assigneeUser = users.find(u => u.email === taskAssignees[0]);
+  const assigneeName = assigneeUser?.full_name || taskAssignees[0];
 
   return (
     <Link 
@@ -185,18 +189,32 @@ export default function TaskCard({ task, isDragging = false, onStatusChange }) {
           </div>
 
           {/* Assignee */}
-          {task.assignee_email && (
+          {taskAssignees.length > 0 && (
             <TooltipProvider>
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <Avatar className="w-5 h-5">
-                    <AvatarFallback className="text-[9px] bg-indigo-100 text-indigo-600 font-medium">
-                      {assigneeUser ? getInitials(assigneeUser.full_name || task.assignee_email) : getInitials(task.assignee_email)}
-                    </AvatarFallback>
-                  </Avatar>
+                  <div className="flex items-center gap-0.5">
+                    <Avatar className="w-5 h-5">
+                      <AvatarFallback className="text-[9px] bg-indigo-100 text-indigo-600 font-medium">
+                        {assigneeUser ? getInitials(assigneeUser.full_name || taskAssignees[0]) : getInitials(taskAssignees[0])}
+                      </AvatarFallback>
+                    </Avatar>
+                    {taskAssignees.length > 1 && (
+                      <span className="text-[9px] text-indigo-600 font-bold">+{taskAssignees.length - 1}</span>
+                    )}
+                  </div>
                 </TooltipTrigger>
                 <TooltipContent>
-                  <p>{assigneeName}</p>
+                  <div className="space-y-1">
+                    {taskAssignees.map((email, idx) => {
+                      const user = users.find(u => u.email === email);
+                      return (
+                        <p key={idx} className="text-xs">
+                          {user?.full_name || email}
+                        </p>
+                      );
+                    })}
+                  </div>
                 </TooltipContent>
               </Tooltip>
             </TooltipProvider>

@@ -246,9 +246,37 @@ export default function TaskListTable({ tasks, projects, users, onTaskClick, onR
                             )}
                             {visibleColumns.assignee && (
                               <td className="px-4 py-3">
-                                <span className="text-sm text-slate-600">
-                                  {assignee?.full_name || assignee?.email.split('@')[0] || '-'}
-                                </span>
+                                {(() => {
+                                  const taskAssignees = task.assignees && task.assignees.length > 0 
+                                    ? task.assignees 
+                                    : task.assignee_email ? [task.assignee_email] : [];
+                                  
+                                  if (taskAssignees.length === 0) return <span className="text-sm text-slate-600">-</span>;
+                                  
+                                  const primaryAssignee = users.find(u => u.email === taskAssignees[0]);
+                                  const primaryName = primaryAssignee?.full_name || taskAssignees[0].split('@')[0];
+                                  
+                                  if (taskAssignees.length === 1) {
+                                    return <span className="text-sm text-slate-600">{primaryName}</span>;
+                                  }
+                                  
+                                  const allAssigneeNames = taskAssignees.map(email => {
+                                    const user = users.find(u => u.email === email);
+                                    return user?.full_name || email.split('@')[0];
+                                  }).join(', ');
+                                  
+                                  return (
+                                    <div className="group relative inline-block">
+                                      <span className="text-sm text-slate-600 cursor-help">
+                                        {primaryName} <span className="text-indigo-600">+{taskAssignees.length - 1}</span>
+                                      </span>
+                                      <div className="absolute left-0 bottom-full mb-2 hidden group-hover:block bg-slate-900 text-white text-xs rounded px-3 py-2 whitespace-nowrap z-10 shadow-lg">
+                                        {allAssigneeNames}
+                                        <div className="absolute left-4 top-full w-2 h-2 bg-slate-900 transform rotate-45 -mt-1" />
+                                      </div>
+                                    </div>
+                                  );
+                                })()}
                               </td>
                             )}
                             {visibleColumns.dueDate && (
