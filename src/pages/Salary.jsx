@@ -458,7 +458,7 @@ export default function SalaryPage() {
     const latePenalty = late * (policy.late_penalty_per_minute || 0) * 10;
     const absentDeduction = unpaidAbsent > 0 ? Math.round((earnedBasic + earnedHra + earnedTa + earnedCea + earnedFi) / paidDays * unpaidAbsent) : 0;
     
-    const totalDeductions = empPF + empESI + lwf + latePenalty + absentDeduction +
+    const totalDeductions = empPF + empESI + lwf + latePenalty +
                            (salary?.advance_recovery || 0) + (salary?.other_deductions || 0);
     
     const net = gross - totalDeductions;
