@@ -51,6 +51,15 @@ Deno.serve(async (req) => {
             const policy = allPolicies.find(p => p.user_email === salary.employee_email && p.is_active);
             if (!policy) continue;
 
+            // Construct policy identifier
+            const salaryPolicyName = `${policy.salary_type.replace(/_/g, ' ').toUpperCase()} - ₹${policy.basic_salary}`;
+
+            // Validation: Ensure policy name doesn't contain email
+            if (salaryPolicyName.includes('@')) {
+                console.error('Invalid Salary Policy value detected:', salaryPolicyName);
+                throw new Error('Invalid Salary Policy value in CSV export');
+            }
+
             const empAttendance = attendanceRecords.filter(a => a.user_email === salary.employee_email);
             const employeeData = allUsers.find(u => u.email === salary.employee_email);
             
@@ -182,7 +191,7 @@ Deno.serve(async (req) => {
                 'Leave Days': paidLeave,
                 'Absent': unpaidAbsent,
                 'Paid Days': Math.round(paidDays * 10) / 10,
-                'Salary Policy': salary.employee_email,
+                'Salary Policy': salaryPolicyName,
                 'CTC Type': 'Policy Based',
                 'Policy Gross': Math.round(policyGross),
                 'Paid Ratio': `${Math.round(paidDays * 10) / 10}/${totalDays}`,
@@ -207,7 +216,7 @@ Deno.serve(async (req) => {
                 'PF.1': Math.round(employerPF),
                 'LWF': Math.round(lwfEmployer),
                 'Total Employer Contribution': Math.round(employeeContribution),
-                'Employee Contribution': Math.round(employeeContribution),
+                'Employer Contribution (CTC)': Math.round(employeeContribution),
                 'CTC1': Math.round(ctc1),
                 'CTC Final': Math.round(ctcFinal)
             });
@@ -219,7 +228,7 @@ Deno.serve(async (req) => {
             'Salary Policy', 'CTC Type', 'Policy Gross', 'Paid Ratio', 'Earned Gross', 'Absent Deduction',
             'Basic', 'DA', 'HRA', 'TA', 'CEA', 'FI', 'Gross Salary', 'Salary Advanced (Minus)', 'Performance Allowance (Addition)',
             'ESI', 'PF', 'Labour Welfare Fund', 'Employee Total Deduction', 'Net Salary In hand',
-            'Gratuity', 'ESI.1', 'PF.1', 'LWF', 'Total Employer Contribution', 'Employee Contribution', 'CTC1', 'CTC Final'
+            'Gratuity', 'ESI.1', 'PF.1', 'LWF', 'Total Employer Contribution', 'Employer Contribution (CTC)', 'CTC1', 'CTC Final'
         ];
 
         const escapeCSV = (value) => {
