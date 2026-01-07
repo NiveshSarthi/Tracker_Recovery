@@ -218,7 +218,7 @@ export default function MarketingReports() {
     doc.setFontSize(8);
     doc.setFont(undefined, 'normal');
     doc.setTextColor(100, 100, 100);
-    doc.text('Unpublished', 18 + (cardWidth + gap) * 4, y + 5);
+    doc.text('Approved', 18 + (cardWidth + gap) * 4, y + 5);
     doc.setFontSize(14);
     doc.setFont(undefined, 'bold');
     doc.setTextColor(0, 0, 0);
