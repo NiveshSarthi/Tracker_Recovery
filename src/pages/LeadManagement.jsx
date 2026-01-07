@@ -567,6 +567,7 @@ export default function LeadManagement() {
 
   return (
     <div className="h-screen flex flex-col bg-slate-50">
+      <FollowUpReminderDialog />
       {/* Top Metrics Bar */}
       <div className="p-4 bg-white border-b">
         <LeadMetricsDashboard leads={leads} />
