@@ -134,11 +134,12 @@ Deno.serve(async (req) => {
             const lwfEmployee = (policy.labour_welfare_employee || 0) * (paidDays / totalDays);
 
             const latePenalty = 0; // Calculated separately if needed
+            const absentDeduction = unpaidAbsent > 0 ? Math.round((earnedBasic + earnedHra + earnedDa + earnedTa + earnedCea + earnedFi) / paidDays * unpaidAbsent) : 0;
             const advanceRecovery = salary.advance_recovery || 0;
             const otherDeductions = salary.other_deductions || 0;
 
-            // Total Deductions (matches UI calculation)
-            const totalDeductions = empPF + empESI + lwfEmployee + latePenalty + salaryAdvanced + advanceRecovery + otherDeductions;
+            // Total Deductions (matches UI calculation - MUST include absent deduction)
+            const totalDeductions = empPF + empESI + lwfEmployee + latePenalty + absentDeduction + salaryAdvanced + advanceRecovery + otherDeductions;
 
             // Net Salary (matches UI calculation)
             const netSalary = grossSalary + adjustmentTotal - totalDeductions;
