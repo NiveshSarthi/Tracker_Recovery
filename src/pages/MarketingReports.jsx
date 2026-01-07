@@ -224,7 +224,7 @@ export default function MarketingReports() {
     doc.setTextColor(0, 0, 0);
     doc.text(statusCounts.unpublished.toString(), 18 + (cardWidth + gap) * 4, y + 13);
     
-    // Trash card (new row)
+    // Move to next row for Trash card
     y += cardHeight + 4;
     doc.setFillColor(254, 226, 226);
     doc.roundedRect(14, y, cardWidth, cardHeight, 3, 3, 'F');
@@ -238,7 +238,7 @@ export default function MarketingReports() {
     doc.text(statusCounts.trash.toString(), 18, y + 13);
     
     // Video Production Targets
-    y += 26;
+    y += 30;
     doc.setFontSize(14);
     doc.setFont(undefined, 'bold');
     doc.text('Video Production Targets', 14, y);
