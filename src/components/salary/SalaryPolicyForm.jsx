@@ -17,6 +17,7 @@ export default function SalaryPolicyForm({ isOpen, onClose, policy, allUsers }) 
     salary_type: 'per_day',
     basic_salary: '',
     hra: '',
+    da: '',
     travelling_allowance: '',
     children_education_allowance: '',
     fixed_incentive: '',
@@ -53,11 +54,12 @@ export default function SalaryPolicyForm({ isOpen, onClose, policy, allUsers }) 
   const calculatedGross = React.useMemo(() => {
     const basic = Number(formData.basic_salary) || 0;
     const hra = Number(formData.hra) || 0;
+    const da = Number(formData.da) || 0;
     const ta = Number(formData.travelling_allowance) || 0;
     const cea = Number(formData.children_education_allowance) || 0;
     const fi = Number(formData.fixed_incentive) || 0;
-    return basic + hra + ta + cea + fi;
-  }, [formData.basic_salary, formData.hra, formData.travelling_allowance, formData.children_education_allowance, formData.fixed_incentive]);
+    return basic + hra + da + ta + cea + fi;
+  }, [formData.basic_salary, formData.hra, formData.da, formData.travelling_allowance, formData.children_education_allowance, formData.fixed_incentive]);
 
   useEffect(() => {
     if (policy) {
@@ -66,6 +68,7 @@ export default function SalaryPolicyForm({ isOpen, onClose, policy, allUsers }) 
         salary_type: policy.salary_type || 'per_day',
         basic_salary: policy.basic_salary || '',
         hra: policy.hra || '',
+        da: policy.da || '',
         travelling_allowance: policy.travelling_allowance || '',
         children_education_allowance: policy.children_education_allowance || '',
         fixed_incentive: policy.fixed_incentive || '',
@@ -98,6 +101,7 @@ export default function SalaryPolicyForm({ isOpen, onClose, policy, allUsers }) 
         salary_type: 'per_day',
         basic_salary: '',
         hra: '',
+        da: '',
         travelling_allowance: '',
         children_education_allowance: '',
         fixed_incentive: '',
@@ -133,6 +137,7 @@ export default function SalaryPolicyForm({ isOpen, onClose, policy, allUsers }) 
         ...data,
         basic_salary: parseFloat(data.basic_salary) || 0,
         hra: parseFloat(data.hra) || 0,
+        da: parseFloat(data.da) || 0,
         travelling_allowance: parseFloat(data.travelling_allowance) || 0,
         children_education_allowance: parseFloat(data.children_education_allowance) || 0,
         fixed_incentive: parseFloat(data.fixed_incentive) || 0,
@@ -260,6 +265,15 @@ export default function SalaryPolicyForm({ isOpen, onClose, policy, allUsers }) 
                 />
               </div>
               <div>
+                <Label>DA (₹)</Label>
+                <Input
+                  type="number"
+                  placeholder="3000"
+                  value={formData.da}
+                  onChange={(e) => setFormData({ ...formData, da: e.target.value })}
+                />
+              </div>
+              <div>
                 <Label>Travelling Allowance (₹)</Label>
                 <Input
                   type="number"
@@ -288,7 +302,7 @@ export default function SalaryPolicyForm({ isOpen, onClose, policy, allUsers }) 
               </div>
             </div>
             <p className="text-xs text-green-700 mt-2 font-semibold">
-              Gross = Basic + HRA + TA + CEA + Fixed Incentive = ₹{calculatedGross.toLocaleString()}
+              Gross = Basic + HRA + DA + TA + CEA + Fixed Incentive = ₹{calculatedGross.toLocaleString()}
             </p>
           </div>
 

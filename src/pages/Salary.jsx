@@ -381,7 +381,7 @@ export default function SalaryPage() {
         totalDays, present, absent, unpaidAbsent, effectivePresent, halfDay, paidLeave,
         weekoff, holiday, late, paidDays, notMarked,
         baseSalary: 0, adjustments: 0, gross: 0, totalDeductions: 0, net: 0,
-        earnedBasic: 0, earnedHra: 0, earnedTa: 0, earnedCea: 0, earnedFi: 0, empIncentive: 0,
+        earnedBasic: 0, earnedHra: 0, earnedDa: 0, earnedTa: 0, earnedCea: 0, earnedFi: 0, empIncentive: 0,
         empPF: 0, empESI: 0, lwf: 0, latePenalty: 0, absentDeduction: 0,
         attendancePercentage: 0, hasPolicy: false
       };
@@ -390,21 +390,23 @@ export default function SalaryPage() {
     // Calculate base salary components (pro-rated)
     const basicPerDay = (policy.basic_salary || 0) / totalDays;
     const hraPerDay = (policy.hra || 0) / totalDays;
+    const daPerDay = (policy.da || 0) / totalDays;
     const taPerDay = (policy.travelling_allowance || 0) / totalDays;
     const ceaPerDay = (policy.children_education_allowance || 0) / totalDays;
     const fiPerDay = (policy.fixed_incentive || 0) / totalDays;
     
     const earnedBasic = Math.round(basicPerDay * paidDays);
     const earnedHra = Math.round(hraPerDay * paidDays);
+    const earnedDa = Math.round(daPerDay * paidDays);
     const earnedTa = Math.round(taPerDay * paidDays);
     const earnedCea = Math.round(ceaPerDay * paidDays);
     const earnedFi = Math.round(fiPerDay * paidDays);
     const empIncentive = policy.employer_incentive || 0;
     
-    const baseSalary = earnedBasic + earnedHra + earnedTa + earnedCea + earnedFi + empIncentive;
+    const baseSalary = earnedBasic + earnedHra + earnedDa + earnedTa + earnedCea + earnedFi + empIncentive;
     
     // CTC 1: Based on salary policy only (full month salary, not pro-rated, including employer contributions)
-    const fullMonthGross = (policy.basic_salary || 0) + (policy.hra || 0) + 
+    const fullMonthGross = (policy.basic_salary || 0) + (policy.hra || 0) + (policy.da || 0) + 
                            (policy.travelling_allowance || 0) + (policy.children_education_allowance || 0) + 
                            (policy.fixed_incentive || 0) + (policy.employer_incentive || 0);
     
@@ -456,7 +458,7 @@ export default function SalaryPage() {
     
     // Other deductions
     const latePenalty = late * (policy.late_penalty_per_minute || 0) * 10;
-    const absentDeduction = unpaidAbsent > 0 ? Math.round((earnedBasic + earnedHra + earnedTa + earnedCea + earnedFi) / paidDays * unpaidAbsent) : 0;
+    const absentDeduction = unpaidAbsent > 0 ? Math.round((earnedBasic + earnedHra + earnedDa + earnedTa + earnedCea + earnedFi) / paidDays * unpaidAbsent) : 0;
     
     const totalDeductions = empPF + empESI + lwf + latePenalty +
                            (salary?.advance_recovery || 0) + (salary?.other_deductions || 0);
@@ -469,7 +471,7 @@ export default function SalaryPage() {
     return {
       totalDays, present, absent, unpaidAbsent, effectivePresent, halfDay, paidLeave,
       weekoff, holiday, late, paidDays, notMarked,
-      baseSalary, earnedBasic, earnedHra, earnedTa, earnedCea, earnedFi, empIncentive,
+      baseSalary, earnedBasic, earnedHra, earnedDa, earnedTa, earnedCea, earnedFi, empIncentive,
       adjustments, gross, empPF, empESI, lwf, latePenalty, absentDeduction,
       totalDeductions, net, attendancePercentage, policy, hasPolicy: true,
       employeeAdjustments, monthlyCTC1, yearlyCTC1, monthlyCTC2, yearlyCTC2
@@ -1051,6 +1053,12 @@ export default function SalaryPage() {
                                         <span className="font-black text-slate-900">₹{calc.earnedHra.toLocaleString()}</span>
                                       </div>
                                     )}
+                                    {calc.earnedDa > 0 && (
+                                      <div className="flex justify-between bg-white p-3 rounded-xl border-2 border-slate-200">
+                                        <span className="text-slate-700 font-semibold">DA</span>
+                                        <span className="font-black text-slate-900">₹{calc.earnedDa.toLocaleString()}</span>
+                                      </div>
+                                    )}
                                     {calc.earnedTa > 0 && (
                                       <div className="flex justify-between bg-white p-3 rounded-xl border-2 border-slate-200">
                                         <span className="text-slate-700 font-semibold">Travel</span>
@@ -1330,7 +1338,7 @@ export default function SalaryPage() {
               ) : (
                 policies.map((policy) => {
                   const user = allUsers.find(u => u.email === policy.user_email);
-                  const monthlyGross = (policy.basic_salary || 0) + (policy.hra || 0) + 
+                  const monthlyGross = (policy.basic_salary || 0) + (policy.hra || 0) + (policy.da || 0) + 
                                      (policy.travelling_allowance || 0) + (policy.children_education_allowance || 0) + 
                                      (policy.fixed_incentive || 0);
                   
