@@ -134,7 +134,8 @@ export default function MarketingReports() {
       editing: filtered.filter(t => t.status === 'editing').length,
       review: filtered.filter(t => t.status === 'review').length,
       published: filtered.filter(t => t.status === 'published').length,
-      unpublished: filtered.filter(t => t.status === 'approved' || t.status === 'trash').length
+      unpublished: filtered.filter(t => t.status === 'approved').length,
+      trash: filtered.filter(t => t.status === 'trash').length
     };
   }, [tasks, dateRange]);
 
@@ -223,8 +224,21 @@ export default function MarketingReports() {
     doc.setTextColor(0, 0, 0);
     doc.text(statusCounts.unpublished.toString(), 18 + (cardWidth + gap) * 4, y + 13);
     
+    // Trash card (new row)
+    y += cardHeight + 4;
+    doc.setFillColor(254, 226, 226);
+    doc.roundedRect(14, y, cardWidth, cardHeight, 3, 3, 'F');
+    doc.setFontSize(8);
+    doc.setFont(undefined, 'normal');
+    doc.setTextColor(100, 100, 100);
+    doc.text('Trash', 18, y + 5);
+    doc.setFontSize(14);
+    doc.setFont(undefined, 'bold');
+    doc.setTextColor(0, 0, 0);
+    doc.text(statusCounts.trash.toString(), 18, y + 13);
+    
     // Video Production Targets
-    y += 30;
+    y += 26;
     doc.setFontSize(14);
     doc.setFont(undefined, 'bold');
     doc.text('Video Production Targets', 14, y);
