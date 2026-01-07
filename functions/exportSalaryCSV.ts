@@ -92,15 +92,27 @@ Deno.serve(async (req) => {
             const grossSalary = earnedBasic + earnedHra + earnedDa + earnedTa + earnedCea + earnedFi;
 
             // Adjustments
-            const employeeAdjustments = allAdjustments.filter(adj => adj.employee_email === salary.employee_email);
+            const employeeAdjustments = allAdjustments.filter(adj => adj.employee_email === salary.employee_email && adj.status === 'approved');
 
-            // Performance Allowance (Addition) = Only performance_allowance type
+            // Performance Allowance (Addition) = ALL addition-type adjustments
             const performanceAllowance = employeeAdjustments
-                .filter(a => a.adjustment_type === 'performance_allowance')
+                .filter(a => 
+                    ['bonus', 'incentive', 'reimbursement', 'allowance', 'other'].includes(a.adjustment_type) &&
+                    (a.amount || 0) > 0
+                )
                 .reduce((s, a) => s + (a.amount || 0), 0);
 
+            // Salary Advanced (Minus) = ALL deduction-type adjustments
+            const salaryAdvanced = employeeAdjustments
+                .filter(a => 
+                    a.adjustment_type === 'advance_deduction' ||
+                    a.adjustment_type === 'penalty' ||
+                    (a.adjustment_type === 'other' && (a.amount || 0) < 0)
+                )
+                .reduce((s, a) => s + Math.abs(a.amount || 0), 0);
+
             const adjustmentTotal = employeeAdjustments.reduce((total, adj) => {
-                if (['bonus', 'incentive', 'reimbursement', 'allowance'].includes(adj.adjustment_type)) {
+                if (['bonus', 'incentive', 'reimbursement', 'allowance', 'other'].includes(adj.adjustment_type) && (adj.amount || 0) > 0) {
                     return total + (adj.amount || 0);
                 } else {
                     return total - Math.abs(adj.amount || 0);
@@ -121,7 +133,7 @@ Deno.serve(async (req) => {
             const otherDeductions = salary.other_deductions || 0;
 
             // Total Deductions (matches UI calculation)
-            const totalDeductions = empPF + empESI + lwfEmployee + latePenalty + advanceRecovery + otherDeductions;
+            const totalDeductions = empPF + empESI + lwfEmployee + latePenalty + salaryAdvanced + advanceRecovery + otherDeductions;
 
             // Net Salary (matches UI calculation)
             const netSalary = grossSalary + adjustmentTotal - totalDeductions;
@@ -174,7 +186,7 @@ Deno.serve(async (req) => {
                 'CEA': earnedCea,
                 'FI': earnedFi,
                 'Gross Salary': grossSalary,
-                'Salary Advanced (Minus)': advanceRecovery,
+                'Salary Advanced (Minus)': salaryAdvanced,
                 'Performance Allowance (Addition)': performanceAllowance,
                 'ESI': Math.round(empESI),
                 'PF': Math.round(empPF),
