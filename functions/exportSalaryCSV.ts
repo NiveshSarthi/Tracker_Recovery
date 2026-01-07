@@ -91,6 +91,11 @@ Deno.serve(async (req) => {
             
             const grossSalary = earnedBasic + earnedHra + earnedDa + earnedTa + earnedCea + earnedFi;
 
+            // Policy Gross (Fixed - from salary policy)
+            const policyGross = (policy.basic_salary || 0) + (policy.hra || 0) + (policy.da || 0) + 
+                                (policy.travelling_allowance || 0) + (policy.children_education_allowance || 0) + 
+                                (policy.fixed_incentive || 0);
+
             // Adjustments
             const employeeAdjustments = allAdjustments.filter(adj => adj.employee_email === salary.employee_email && adj.status === 'approved');
 
@@ -137,36 +142,31 @@ Deno.serve(async (req) => {
 
             // Net Salary (matches UI calculation)
             const netSalary = grossSalary + adjustmentTotal - totalDeductions;
-            
-            // CTC1: Policy-based Monthly CTC (NOT pro-rated, NOT attendance-based)
-            // Full month gross from policy
-            const fullMonthGross = (policy.basic_salary || 0) + (policy.hra || 0) + (policy.da || 0) + 
-                                   (policy.travelling_allowance || 0) + (policy.children_education_allowance || 0) + 
-                                   (policy.fixed_incentive || 0) + (policy.employer_incentive || 0);
-            
-            // Employer contributions (based on full month policy values)
+
+            // Employer contributions for CTC-1 (based on policy gross, not earned)
             const employerPF = (policy.employer_pf_percentage > 0) 
-                ? Math.round(fullMonthGross * (policy.employer_pf_percentage / 100))
+                ? Math.round(policyGross * (policy.employer_pf_percentage / 100))
                 : (policy.employer_pf_fixed || 0);
-            
+
             const employerESI = (policy.employer_esi_percentage > 0)
-                ? Math.round(fullMonthGross * (policy.employer_esi_percentage / 100))
+                ? Math.round(policyGross * (policy.employer_esi_percentage / 100))
                 : (policy.employer_esi_fixed || 0);
-            
+
             const lwfEmployer = policy.labour_welfare_employer || 0;
-            
+
             const gratuity = (policy.ex_gratia_percentage > 0)
                 ? Math.round((policy.basic_salary || 0) * (policy.ex_gratia_percentage / 100))
                 : (policy.ex_gratia_fixed || 0);
-            
-            const totalEmployerContribution = employerPF + employerESI + lwfEmployer + gratuity;
-            const employeeContribution = employerPF + employerESI + lwfEmployer + gratuity;
-            
-            // CTC1 = Full Month Gross + Total Employer Contribution (Policy-based)
-            const ctc1 = fullMonthGross + totalEmployerContribution;
-            
-            // CTC Final = CTC1 + Adjustments
-            const ctcFinal = ctc1 + adjustmentTotal;
+
+            const employerIncentive = policy.employer_incentive || 0;
+
+            const employeeContribution = employerPF + employerESI + lwfEmployer + gratuity + employerIncentive;
+
+            // CTC-1: Policy-based only (constant, no attendance influence)
+            const ctc1 = policyGross + employerPF + employerESI + lwfEmployer + gratuity + employerIncentive;
+
+            // CTC Final: CTC-1 + Performance Allowance (additions only)
+            const ctcFinal = ctc1 + performanceAllowance;
             
 
             

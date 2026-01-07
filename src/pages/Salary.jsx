@@ -401,33 +401,36 @@ export default function SalaryPage() {
     const empIncentive = policy.employer_incentive || 0;
     
     const baseSalary = earnedBasic + earnedHra + earnedDa + earnedTa + earnedCea + earnedFi + empIncentive;
-    
-    // CTC 1: Based on salary policy only (full month salary, not pro-rated, including employer contributions)
-    const fullMonthGross = (policy.basic_salary || 0) + (policy.hra || 0) + (policy.da || 0) + 
-                           (policy.travelling_allowance || 0) + (policy.children_education_allowance || 0) + 
-                           (policy.fixed_incentive || 0) + (policy.employer_incentive || 0);
-    
-    // Employer contributions for CTC calculation
+
+    // Policy Gross (Fixed - from salary policy, not attendance-based)
+    const policyGross = (policy.basic_salary || 0) + (policy.hra || 0) + (policy.da || 0) + 
+                        (policy.travelling_allowance || 0) + (policy.children_education_allowance || 0) + 
+                        (policy.fixed_incentive || 0);
+
+    // Employer contributions for CTC-1 (based on policy gross, not earned)
     const employerPF = (policy.employer_pf_percentage > 0) 
-      ? Math.round(fullMonthGross * (policy.employer_pf_percentage / 100))
+      ? Math.round(policyGross * (policy.employer_pf_percentage / 100))
       : (policy.employer_pf_fixed || 0);
-    
+
     const employerESI = (policy.employer_esi_percentage > 0)
-      ? Math.round(fullMonthGross * (policy.employer_esi_percentage / 100))
+      ? Math.round(policyGross * (policy.employer_esi_percentage / 100))
       : (policy.employer_esi_fixed || 0);
-    
+
     const employerLWF = policy.labour_welfare_employer || 0;
-    
+
     const exGratia = (policy.ex_gratia_percentage > 0)
       ? Math.round((policy.basic_salary || 0) * (policy.ex_gratia_percentage / 100))
       : (policy.ex_gratia_fixed || 0);
-    
-    const monthlyCTC1 = fullMonthGross + employerPF + employerESI + employerLWF + exGratia;
+
+    const employerIncentive = policy.employer_incentive || 0;
+
+    // CTC-1: Policy-based only (constant every month, no attendance influence)
+    const monthlyCTC1 = policyGross + employerPF + employerESI + employerLWF + exGratia + employerIncentive;
     const yearlyCTC1 = monthlyCTC1 * 12;
 
-    // Employee Contribution (Employer Cost)
-    const employeeContribution = employerPF + employerESI + employerLWF + exGratia;
-    
+    // Employee Contribution (Employer Cost for display)
+    const employeeContribution = employerPF + employerESI + employerLWF + exGratia + employerIncentive;
+
     // Adjustments from SalaryAdjustment entity
     const employeeAdjustments = allAdjustments.filter(adj => 
       adj.employee_email === employeeEmail && adj.status === 'approved'
@@ -459,9 +462,9 @@ export default function SalaryPage() {
     }, 0);
 
     const gross = baseSalary + adjustments;
-    
-    // CTC 2: Including adjustments
-    const monthlyCTC2 = monthlyCTC1 + adjustments;
+
+    // CTC Final: CTC-1 + Performance Allowance (additions only, no deductions)
+    const monthlyCTC2 = monthlyCTC1 + performanceAllowance;
     const yearlyCTC2 = monthlyCTC2 * 12;
     
     // Statutory deductions
@@ -493,7 +496,7 @@ export default function SalaryPage() {
       adjustments, performanceAllowance, salaryAdvanced, advanceRecovery, otherDeductions, gross, 
       empPF, empESI, lwf, latePenalty, absentDeduction,
       totalDeductions, net, attendancePercentage, policy, hasPolicy: true,
-      employeeAdjustments, employeeContribution, monthlyCTC1, yearlyCTC1, monthlyCTC2, yearlyCTC2
+      employeeAdjustments, employeeContribution, policyGross, monthlyCTC1, yearlyCTC1, monthlyCTC2, yearlyCTC2
     };
   }, [allPolicies, salaries, attendanceRecords, selectedMonth, allAdjustments]);
 
@@ -935,7 +938,13 @@ export default function SalaryPage() {
                                 </p>
                                 <div className="mt-3 space-y-2">
                                   <div className="space-y-1">
-                                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">CTC 1 (Policy)</p>
+                                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">Policy Gross</p>
+                                    <div className="flex items-center justify-end gap-2 text-xs">
+                                      <span className="font-black text-blue-700">₹{calc.policyGross.toLocaleString()}</span>
+                                    </div>
+                                  </div>
+                                  <div className="space-y-1 pt-1 border-t">
+                                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">CTC-1 (Policy Based)</p>
                                     <div className="flex items-center justify-end gap-2 text-xs">
                                       <span className="text-slate-500 font-semibold">Monthly:</span>
                                       <span className="font-black text-indigo-700">₹{calc.monthlyCTC1.toLocaleString()}</span>
@@ -945,8 +954,8 @@ export default function SalaryPage() {
                                       <span className="font-black text-purple-700">₹{calc.yearlyCTC1.toLocaleString()}</span>
                                     </div>
                                   </div>
-                                  <div className="space-y-1 pt-2 border-t">
-                                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">CTC 2 (With Adjustments)</p>
+                                  <div className="space-y-1 pt-1 border-t">
+                                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">CTC Final (+ Performance)</p>
                                     <div className="flex items-center justify-end gap-2 text-xs">
                                       <span className="text-slate-500 font-semibold">Monthly:</span>
                                       <span className="font-black text-emerald-700">₹{calc.monthlyCTC2.toLocaleString()}</span>
