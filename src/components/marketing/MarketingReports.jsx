@@ -170,7 +170,8 @@ export default function MarketingReports({ tasks = [], users = [], departments =
     const published = filteredTasks.filter(t => t.status === 'published').length;
     const tracking = filteredTasks.filter(t => t.status === 'tracking').length;
     const closed = filteredTasks.filter(t => t.status === 'closed').length;
-    const unpublished = filteredTasks.filter(t => t.status === 'approved' || t.status === 'trash').length;
+    const approved = filteredTasks.filter(t => t.status === 'approved').length;
+    const trash = filteredTasks.filter(t => t.status === 'trash').length;
 
     return {
       total: filteredTasks.length,
@@ -186,7 +187,8 @@ export default function MarketingReports({ tasks = [], users = [], departments =
       published,
       tracking,
       closed,
-      unpublished,
+      approved,
+      trash,
       completionRate: filteredTasks.length > 0 ? Math.round((completed / filteredTasks.length) * 100) : 0
     };
   }, [filteredTasks]);
@@ -638,7 +640,7 @@ export default function MarketingReports({ tasks = [], users = [], departments =
     doc.setFont(undefined, 'normal');
     doc.text('Live content', 16 + (cardWidth + gap) * 3, y + 17);
     
-    // Unpublished Card (Approved + Trash)
+    // Approved Card
     doc.setFillColor(220, 222, 235);
     doc.roundedRect(14.8 + (cardWidth + gap) * 4, y + 0.8, cardWidth, cardHeight, 3, 3, 'F');
     doc.setFillColor(245, 158, 11);
@@ -646,16 +648,36 @@ export default function MarketingReports({ tasks = [], users = [], departments =
     doc.setTextColor(254, 243, 199);
     doc.setFontSize(7);
     doc.setFont(undefined, 'bold');
-    doc.text('UNPUBLISHED', 16 + (cardWidth + gap) * 4, y + 5);
+    doc.text('APPROVED', 16 + (cardWidth + gap) * 4, y + 5);
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(16);
     doc.setFont(undefined, 'bold');
-    doc.text(summaryStats.unpublished.toString(), 16 + (cardWidth + gap) * 4, y + 13);
+    doc.text(summaryStats.approved.toString(), 16 + (cardWidth + gap) * 4, y + 13);
     doc.setFontSize(6);
     doc.setFont(undefined, 'normal');
-    doc.text('Approved+Trash', 16 + (cardWidth + gap) * 4, y + 17);
+    doc.text('Ready to publish', 16 + (cardWidth + gap) * 4, y + 17);
     
-    y += cardHeight + 12;
+    // Move to next row for Trash card
+    y += cardHeight + 4;
+    
+    // Trash Card
+    doc.setFillColor(220, 222, 235);
+    doc.roundedRect(14.8, y + 0.8, cardWidth, cardHeight, 3, 3, 'F');
+    doc.setFillColor(239, 68, 68);
+    doc.roundedRect(14, y, cardWidth, cardHeight, 3, 3, 'F');
+    doc.setTextColor(254, 202, 202);
+    doc.setFontSize(7);
+    doc.setFont(undefined, 'bold');
+    doc.text('TRASH', 16, y + 5);
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(16);
+    doc.setFont(undefined, 'bold');
+    doc.text(summaryStats.trash.toString(), 16, y + 13);
+    doc.setFontSize(6);
+    doc.setFont(undefined, 'normal');
+    doc.text('Discarded', 16, y + 17);
+    
+    y += cardHeight + 8;
 
     // Video Subcategory Performance Cards
     if (selectedType === 'video' || selectedVideoSubcategory !== 'all') {
