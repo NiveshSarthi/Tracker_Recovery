@@ -94,18 +94,13 @@ Deno.serve(async (req) => {
             // Adjustments
             const employeeAdjustments = allAdjustments.filter(adj => adj.employee_email === salary.employee_email);
 
-            // Performance Allowance (Addition) = All addition-type adjustments
+            // Performance Allowance (Addition) = Only performance_allowance type
             const performanceAllowance = employeeAdjustments
-                .filter(a => ['bonus', 'incentive', 'reimbursement', 'allowance', 'performance_allowance'].includes(a.adjustment_type))
+                .filter(a => a.adjustment_type === 'performance_allowance')
                 .reduce((s, a) => s + (a.amount || 0), 0);
 
-            // Salary Advanced (Minus) = All deduction-type adjustments
-            const salaryAdvanced = employeeAdjustments
-                .filter(a => ['penalty', 'advance_deduction', 'deduction'].includes(a.adjustment_type))
-                .reduce((s, a) => s + Math.abs(a.amount || 0), 0);
-
             const adjustmentTotal = employeeAdjustments.reduce((total, adj) => {
-                if (['bonus', 'incentive', 'reimbursement', 'allowance', 'performance_allowance'].includes(adj.adjustment_type)) {
+                if (['bonus', 'incentive', 'reimbursement', 'allowance'].includes(adj.adjustment_type)) {
                     return total + (adj.amount || 0);
                 } else {
                     return total - Math.abs(adj.amount || 0);
@@ -121,9 +116,15 @@ Deno.serve(async (req) => {
                 : (policy.employee_esi_fixed || 0) * (paidDays / totalDays);
             const lwfEmployee = (policy.labour_welfare_employee || 0) * (paidDays / totalDays);
 
-            const employeeTotalDeduction = Math.round(empPF + empESI + lwfEmployee);
+            const latePenalty = 0; // Calculated separately if needed
+            const advanceRecovery = salary.advance_recovery || 0;
             const otherDeductions = salary.other_deductions || 0;
-            const netSalary = grossSalary + performanceAllowance - employeeTotalDeduction - salaryAdvanced - otherDeductions;
+
+            // Total Deductions (matches UI calculation)
+            const totalDeductions = empPF + empESI + lwfEmployee + latePenalty + advanceRecovery + otherDeductions;
+
+            // Net Salary (matches UI calculation)
+            const netSalary = grossSalary + adjustmentTotal - totalDeductions;
             
             // CTC1: Policy-based Monthly CTC (NOT pro-rated, NOT attendance-based)
             // Full month gross from policy
@@ -155,8 +156,7 @@ Deno.serve(async (req) => {
             // CTC Final = CTC1 + Adjustments
             const ctcFinal = ctc1 + adjustmentTotal;
             
-            // Total deductions (for CSV)
-            const totalDeductionsCSV = employeeTotalDeduction + salaryAdvanced + otherDeductions;
+
             
             csvRows.push({
                 'Name': salary.employee_name || '',
@@ -174,12 +174,12 @@ Deno.serve(async (req) => {
                 'CEA': earnedCea,
                 'FI': earnedFi,
                 'Gross Salary': grossSalary,
-                'Salary Advanced (Minus)': salaryAdvanced,
+                'Salary Advanced (Minus)': advanceRecovery,
                 'Performance Allowance (Addition)': performanceAllowance,
                 'ESI': Math.round(empESI),
                 'PF': Math.round(empPF),
                 'Labour Welfare Fund': Math.round(lwfEmployee),
-                'Employee Total Deduction': totalDeductionsCSV,
+                'Employee Total Deduction': totalDeductions,
                 'Net Salary In hand': netSalary,
                 'Gratuity': gratuity,
                 'ESI.1': employerESI,
