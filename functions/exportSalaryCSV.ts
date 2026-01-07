@@ -29,6 +29,7 @@ Deno.serve(async (req) => {
             date: { $gte: `${month}-01`, $lte: `${month}-${String(totalDays).padStart(2, '0')}` }
         });
         const allUsers = await base44.asServiceRole.entities.User.list();
+        const allDepartments = await base44.asServiceRole.entities.Department.list();
 
         // Filter salaries
         let filteredSalaries = salaries;
@@ -52,6 +53,14 @@ Deno.serve(async (req) => {
 
             const empAttendance = attendanceRecords.filter(a => a.user_email === salary.employee_email);
             const employeeData = allUsers.find(u => u.email === salary.employee_email);
+            
+            // Get department name instead of ID
+            const departmentName = employeeData?.department_id 
+                ? (allDepartments.find(d => d.id === employeeData.department_id)?.name || '')
+                : '';
+            
+            // Get designation from user profile
+            const designation = employeeData?.designation || employeeData?.job_title || '';
             
             // Count attendance
             const present = empAttendance.filter(a => ['present', 'checked_out', 'work_from_home'].includes(a.status)).length;
@@ -138,8 +147,8 @@ Deno.serve(async (req) => {
             
             csvRows.push({
                 'Name': salary.employee_name || '',
-                'Designation': employeeData?.designation || '',
-                'Department': employeeData?.department_id || '',
+                'Designation': designation,
+                'Department': departmentName,
                 'DOJ': employeeData?.created_date ? employeeData.created_date.split('T')[0] : '',
                 'Total Working Days': totalDays,
                 'Present': present,
