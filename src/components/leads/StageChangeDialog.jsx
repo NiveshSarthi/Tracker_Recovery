@@ -134,6 +134,8 @@ export default function StageChangeDialog({ open, onOpenChange, lead, targetStag
     onSuccess: (updatedLead) => {
       console.log('✅ onSuccess callback triggered');
       queryClient.invalidateQueries({ queryKey: ['leads-management'] });
+      queryClient.invalidateQueries({ queryKey: ['leads'] });
+      queryClient.invalidateQueries({ queryKey: ['lead-detail'] });
       queryClient.invalidateQueries({ queryKey: ['lead-activities'] });
       onSuccess?.(updatedLead);
       setFormData({});
