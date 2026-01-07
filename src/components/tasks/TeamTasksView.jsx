@@ -330,8 +330,12 @@ export default function TeamTasksView() {
 
       // Member Filter
       if (filters.member !== 'all') {
-        if (filters.member === 'unassigned' && task.assignee_email) return false;
-        if (filters.member !== 'unassigned' && task.assignee_email !== filters.member) return false;
+        const taskAssignees = task.assignees && task.assignees.length > 0 
+          ? task.assignees 
+          : task.assignee_email ? [task.assignee_email] : [];
+        
+        if (filters.member === 'unassigned' && taskAssignees.length > 0) return false;
+        if (filters.member !== 'unassigned' && !taskAssignees.includes(filters.member)) return false;
       }
 
       // Department Filter
@@ -448,7 +452,12 @@ export default function TeamTasksView() {
   
   // Calculate assigned tasks from filtered tasks
   const assignedTasks = useMemo(() => {
-    return filteredTasks.filter(t => t.assignee_email).length;
+    return filteredTasks.filter(t => {
+      const taskAssignees = t.assignees && t.assignees.length > 0 
+        ? t.assignees 
+        : t.assignee_email ? [t.assignee_email] : [];
+      return taskAssignees.length > 0;
+    }).length;
   }, [filteredTasks]);
   
   const completionRate = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
@@ -651,7 +660,10 @@ export default function TeamTasksView() {
         y += 8;
       }
 
-      const assignee = users.find(u => u.email === task.assignee_email);
+      const taskAssignees = task.assignees && task.assignees.length > 0 
+        ? task.assignees 
+        : task.assignee_email ? [task.assignee_email] : [];
+      const assignee = users.find(u => u.email === taskAssignees[0]);
       const isSubtask = indent > 0;
 
       // Row border
@@ -745,8 +757,15 @@ export default function TeamTasksView() {
 
       // Assignee
       doc.setFont(undefined, 'normal');
-      const assigneeName = assignee ? (assignee.full_name || assignee.email?.split('@')[0] || 'Unknown') : 'Unassigned';
-      const assigneeShort = assigneeName && assigneeName.length > 20 ? assigneeName.substring(0, 17) + '...' : (assigneeName || 'Unassigned');
+      let assigneeText = 'Unassigned';
+      if (taskAssignees.length > 0) {
+        const primaryAssignee = users.find(u => u.email === taskAssignees[0]);
+        const primaryName = primaryAssignee?.full_name || taskAssignees[0].split('@')[0];
+        assigneeText = taskAssignees.length > 1 
+          ? `${primaryName} +${taskAssignees.length - 1}`
+          : primaryName;
+      }
+      const assigneeShort = assigneeText.length > 20 ? assigneeText.substring(0, 17) + '...' : assigneeText;
       doc.text(assigneeShort, 95, y);
 
       // Status
@@ -1237,20 +1256,63 @@ export default function TeamTasksView() {
                       </div>
                     </TableCell>
                     <TableCell>
-                      {assignee ? (
-                        <div className="flex items-center gap-2">
-                          <Avatar className="w-7 h-7 border-2 border-white shadow-sm">
-                            <AvatarFallback className="text-xs bg-gradient-to-br from-indigo-500 to-purple-500 text-white font-semibold">
-                              {getInitials(assignee.full_name)}
-                            </AvatarFallback>
-                          </Avatar>
-                          <span className="text-sm font-medium text-slate-700 truncate max-w-[120px]" title={assignee?.full_name}>
-                            {assignee?.full_name || assignee?.email?.split('@')[0] || 'Unknown'}
-                          </span>
-                        </div>
-                      ) : (
-                        <span className="text-sm text-slate-400 italic font-medium">Unassigned</span>
-                      )}
+                      {(() => {
+                        const taskAssignees = task.assignees && task.assignees.length > 0 
+                          ? task.assignees 
+                          : task.assignee_email ? [task.assignee_email] : [];
+                        
+                        if (taskAssignees.length === 0) {
+                          return <span className="text-sm text-slate-400 italic font-medium">Unassigned</span>;
+                        }
+                        
+                        const primaryAssignee = users.find(u => u.email === taskAssignees[0]);
+                        
+                        if (taskAssignees.length === 1) {
+                          return (
+                            <div className="flex items-center gap-2">
+                              <Avatar className="w-7 h-7 border-2 border-white shadow-sm">
+                                <AvatarFallback className="text-xs bg-gradient-to-br from-indigo-500 to-purple-500 text-white font-semibold">
+                                  {getInitials(primaryAssignee?.full_name || taskAssignees[0])}
+                                </AvatarFallback>
+                              </Avatar>
+                              <span className="text-sm font-medium text-slate-700 truncate max-w-[120px]" title={primaryAssignee?.full_name || taskAssignees[0]}>
+                                {primaryAssignee?.full_name || taskAssignees[0].split('@')[0]}
+                              </span>
+                            </div>
+                          );
+                        }
+                        
+                        const allAssigneeNames = taskAssignees.map(email => {
+                          const user = users.find(u => u.email === email);
+                          return user?.full_name || email.split('@')[0];
+                        });
+                        
+                        return (
+                          <div className="group relative">
+                            <div className="flex items-center gap-2 cursor-help">
+                              <Avatar className="w-7 h-7 border-2 border-white shadow-sm">
+                                <AvatarFallback className="text-xs bg-gradient-to-br from-indigo-500 to-purple-500 text-white font-semibold">
+                                  {getInitials(primaryAssignee?.full_name || taskAssignees[0])}
+                                </AvatarFallback>
+                              </Avatar>
+                              <span className="text-sm font-medium text-slate-700">
+                                {primaryAssignee?.full_name || taskAssignees[0].split('@')[0]} <span className="text-indigo-600">+{taskAssignees.length - 1}</span>
+                              </span>
+                            </div>
+                            <div className="absolute left-0 bottom-full mb-2 hidden group-hover:block bg-slate-900 text-white text-xs rounded-lg px-3 py-2 z-10 shadow-xl min-w-max">
+                              <div className="space-y-1">
+                                {allAssigneeNames.map((name, idx) => (
+                                  <div key={idx} className="flex items-center gap-2">
+                                    <div className="w-1.5 h-1.5 rounded-full bg-indigo-400" />
+                                    {name}
+                                  </div>
+                                ))}
+                              </div>
+                              <div className="absolute left-4 top-full w-2 h-2 bg-slate-900 transform rotate-45 -mt-1" />
+                            </div>
+                          </div>
+                        );
+                      })()}
                     </TableCell>
                     <TableCell>
                       <Badge 
