@@ -216,19 +216,16 @@ export default function Leads() {
     // Date filter
     if (dateFilter !== 'all' && lead.created_date) {
       const leadDate = new Date(lead.created_date);
+      leadDate.setHours(0, 0, 0, 0);
       const today = new Date();
       today.setHours(0, 0, 0, 0);
       
       if (dateFilter === 'today') {
-        const todayEnd = new Date(today);
-        todayEnd.setHours(23, 59, 59, 999);
-        if (leadDate < today || leadDate > todayEnd) return false;
+        if (leadDate.getTime() !== today.getTime()) return false;
       } else if (dateFilter === 'yesterday') {
         const yesterday = new Date(today);
         yesterday.setDate(yesterday.getDate() - 1);
-        const yesterdayEnd = new Date(yesterday);
-        yesterdayEnd.setHours(23, 59, 59, 999);
-        if (leadDate < yesterday || leadDate > yesterdayEnd) return false;
+        if (leadDate.getTime() !== yesterday.getTime()) return false;
       } else if (dateFilter === 'week') {
         const weekAgo = new Date(today);
         weekAgo.setDate(weekAgo.getDate() - 7);
