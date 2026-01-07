@@ -463,14 +463,18 @@ export default function SalaryPolicyForm({ isOpen, onClose, policy, allUsers }) 
           {/* CTC Calculation */}
           <div className="p-4 bg-purple-50 rounded-lg space-y-2 border-2 border-purple-200">
             <h3 className="font-semibold text-purple-900">💼 Cost to Company (CTC)</h3>
-            
+
             <div className="space-y-2 text-sm">
               <div className="flex justify-between">
-                <span className="text-slate-700">Gross Salary (Monthly):</span>
-                <span className="font-semibold">₹{calculatedGross.toLocaleString()}</span>
+                <span className="text-slate-700">Policy Gross (Basic+HRA+DA+TA+CEA+FI):</span>
+                <span className="font-semibold text-lg text-purple-900">₹{calculatedGross.toLocaleString()}</span>
               </div>
+              <div className="text-xs text-purple-600 italic mb-2">
+                ✓ Employer Incentive is separate and added to employer contributions below
+              </div>
+              <div className="border-t border-purple-300 pt-2"></div>
               <div className="flex justify-between">
-                <span className="text-slate-700">Employer Contributions:</span>
+                <span className="text-slate-700">Employer Contributions (PF+ESI+LWF+Gratuity+Incentive):</span>
                 <span className="font-semibold">₹{(
                   Math.round(Number(formData.employer_pf_percentage) > 0 ? (calculatedGross * Number(formData.employer_pf_percentage) / 100) : Number(formData.employer_pf_fixed)) +
                   Math.round(Number(formData.employer_esi_percentage) > 0 ? (calculatedGross * Number(formData.employer_esi_percentage) / 100) : Number(formData.employer_esi_fixed)) +
@@ -481,7 +485,7 @@ export default function SalaryPolicyForm({ isOpen, onClose, policy, allUsers }) 
               </div>
               <div className="border-t border-purple-300 pt-2 mt-2"></div>
               <div className="flex justify-between text-base">
-                <span className="font-bold text-purple-900">Monthly CTC:</span>
+                <span className="font-bold text-purple-900">Monthly CTC-1 (Policy Based):</span>
                 <span className="font-bold text-purple-900">₹{(
                   calculatedGross +
                   Math.round(Number(formData.employer_pf_percentage) > 0 ? (calculatedGross * Number(formData.employer_pf_percentage) / 100) : Number(formData.employer_pf_fixed)) +
@@ -492,7 +496,7 @@ export default function SalaryPolicyForm({ isOpen, onClose, policy, allUsers }) 
                 ).toLocaleString()}</span>
               </div>
               <div className="flex justify-between text-lg">
-                <span className="font-bold text-purple-900">Annual CTC:</span>
+                <span className="font-bold text-purple-900">Annual CTC-1:</span>
                 <span className="font-bold text-purple-900">₹{((
                   calculatedGross +
                   Math.round(Number(formData.employer_pf_percentage) > 0 ? (calculatedGross * Number(formData.employer_pf_percentage) / 100) : Number(formData.employer_pf_fixed)) +
