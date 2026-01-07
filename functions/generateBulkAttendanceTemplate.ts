@@ -13,12 +13,28 @@ Deno.serve(async (req) => {
         const url = new URL(req.url);
         const month = url.searchParams.get('month') || new Date().toISOString().slice(0, 7);
 
-        // Fetch ALL users without any filtering (including inactive)
-        const allUsers = await base44.asServiceRole.entities.User.list('full_name', 1000);
+        // Fetch ALL users including invitations
+        const allUsers = await base44.asServiceRole.entities.User.list('full_name', 2000);
+        const invitations = await base44.asServiceRole.entities.UserInvitation.filter({ status: 'accepted' });
+        
+        // Merge users and accepted invitations
+        const mergedUsers = [
+            ...allUsers,
+            ...invitations
+                .filter(inv => !allUsers.some(u => u.email?.toLowerCase() === inv.email?.toLowerCase()))
+                .map(inv => ({
+                    id: inv.id,
+                    email: inv.email,
+                    full_name: inv.full_name || inv.email?.split('@')[0],
+                    created_date: inv.created_date
+                }))
+        ];
         
         // Filter out only necessary exclusions
         const excludedNames = ['Nivesh Sarthi', 'Rahul Kushwaha', 'Satpal', 'Tech NS', 'Sachin'];
-        const users = allUsers.filter(u => !excludedNames.includes(u.full_name));
+        const users = mergedUsers
+            .filter(u => !excludedNames.includes(u.full_name))
+            .sort((a, b) => (a.full_name || a.email).localeCompare(b.full_name || b.email));
         
         // Create headers
         const headers = ['S.no', 'Employee Name', 'Job Type', 'Designation', 'DOJ', 'Account'];
