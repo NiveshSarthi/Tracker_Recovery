@@ -180,6 +180,8 @@ Deno.serve(async (req) => {
                 'Present': present,
                 'Absent': unpaidAbsent,
                 'Paid Days': Math.round(paidDays * 10) / 10,
+                'Weekoff days': weekoff,
+                'Leave Days': paidLeave,
                 'Basic': Math.round(earnedBasic),
                 'DA': Math.round(earnedDa),
                 'HRA': Math.round(earnedHra),
@@ -206,7 +208,7 @@ Deno.serve(async (req) => {
 
         // Generate CSV
         const headers = [
-            'Name', 'Designation', 'Department', 'DOJ', 'Total Working Days', 'Present', 'Absent', 'Paid Days',
+            'Name', 'Designation', 'Department', 'DOJ', 'Total Working Days', 'Present', 'Absent', 'Paid Days', 'Weekoff days', 'Leave Days',
             'Basic', 'DA', 'HRA', 'TA', 'CEA', 'FI', 'Gross Salary', 'Salary Advanced (Minus)', 'Performance Allowance (Addition)',
             'ESI', 'PF', 'Labour Welfare Fund', 'Employee Total Deduction', 'Net Salary In hand',
             'Gratuity', 'ESI.1', 'PF.1', 'LWF', 'Employee Contribution', 'CTC1', 'CTC Final'
