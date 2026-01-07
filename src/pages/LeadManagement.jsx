@@ -61,6 +61,7 @@ import LeadProgressBar from '@/components/leads/LeadProgressBar';
 import CreateLeadDialog from '@/components/leads/CreateLeadDialog';
 import FacebookWebhookInfo from '@/components/leads/FacebookWebhookInfo';
 import FacebookConnectionManager from '@/components/leads/FacebookConnectionManager';
+import FollowUpReminderDialog from '@/components/leads/FollowUpReminderDialog';
 import FacebookSetupGuide from '@/components/leads/FacebookSetupGuide';
 import ImportLeadsDialog from '@/components/leads/ImportLeadsDialog';
 import AssignLeadsDialog from '@/components/leads/AssignLeadsDialog';
