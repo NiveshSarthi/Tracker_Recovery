@@ -664,20 +664,19 @@ export default function MarketingReports({ tasks = [], users = [], departments =
       const monthsInRange = range ? Math.max(1, Math.round((range.end - range.start) / (1000 * 60 * 60 * 24 * 30.44))) : 1;
       
       const subcategoryTargets = {
-        'awareness_video': { target: 28, label: 'Awareness Video' },
+        'awareness_video': { target: 32, label: 'Awareness Video' },
         'campaign_video': { target: 16, label: 'Campaign Video' },
-        'egc_videos': { target: 16, label: 'EGC Videos' }
+        'egc_videos': { target: 12, label: 'EGC Videos' }
       };
 
-      // Calculate completed per subcategory
+      // Calculate TOTAL videos created per subcategory (not just completed)
       const subcategoryStats = {};
       Object.keys(subcategoryTargets).forEach(subcat => {
-        const completed = filteredTasks.filter(t => 
+        const totalCreated = filteredTasks.filter(t => 
           t.task_type === 'video' && 
-          t.video_subcategory === subcat && 
-          (t.status === 'closed' || t.status === 'published')
+          t.video_subcategory === subcat
         ).length;
-        subcategoryStats[subcat] = completed;
+        subcategoryStats[subcat] = totalCreated;
       });
 
       // Section title
@@ -694,9 +693,9 @@ export default function MarketingReports({ tasks = [], users = [], departments =
       let xPos = 14;
 
       Object.entries(subcategoryTargets).forEach(([subcat, config], idx) => {
-        const completed = subcategoryStats[subcat] || 0;
+        const totalCreated = subcategoryStats[subcat] || 0;
         const totalTarget = config.target * monthsInRange;
-        const percentage = totalTarget > 0 ? Math.round((completed / totalTarget) * 100) : 0;
+        const percentage = totalTarget > 0 ? Math.round((totalCreated / totalTarget) * 100) : 0;
 
         // Card shadow
         doc.setFillColor(220, 222, 235);
@@ -718,10 +717,10 @@ export default function MarketingReports({ tasks = [], users = [], departments =
         doc.setFont(undefined, 'bold');
         doc.text(config.label.toUpperCase(), xPos + 3, y + 5);
 
-        // Completed / Target
+        // Total Created / Target
         doc.setFontSize(16);
         doc.setFont(undefined, 'bold');
-        doc.text(`${completed}/${totalTarget}`, xPos + 3, y + 12);
+        doc.text(`${totalCreated}/${totalTarget}`, xPos + 3, y + 12);
 
         // Progress label
         doc.setFontSize(6);
@@ -829,9 +828,10 @@ export default function MarketingReports({ tasks = [], users = [], departments =
         const targetPerMonth = monthlyTargets[category] || 0;
         const totalTarget = targetPerMonth * monthsInRange;
         
+        const totalCreatedCount = categoryTasks.length;
         const displayText = totalTarget > 0 
-          ? `(${completedCount}/${totalTarget})`
-          : `(${completedCount}/${categoryTasks.length})`;
+          ? `(${totalCreatedCount}/${totalTarget})`
+          : `(${totalCreatedCount}/${categoryTasks.length})`;
         
         doc.text(displayText, tableWidth - 30, y + 7);
         y += 16;
