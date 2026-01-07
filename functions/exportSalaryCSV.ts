@@ -120,11 +120,13 @@ Deno.serve(async (req) => {
             const employeeTotalDeduction = Math.round(empPF + empESI + lwfEmployee);
             const netSalary = grossSalary + bonus - employeeTotalDeduction - (salary.advance_recovery || 0) - (salary.other_deductions || 0);
             
-            // Employer contributions (based on full month)
+            // CTC1: Policy-based Monthly CTC (NOT pro-rated, NOT attendance-based)
+            // Full month gross from policy
             const fullMonthGross = (policy.basic_salary || 0) + (policy.hra || 0) + (policy.da || 0) + 
                                    (policy.travelling_allowance || 0) + (policy.children_education_allowance || 0) + 
-                                   (policy.fixed_incentive || 0);
+                                   (policy.fixed_incentive || 0) + (policy.employer_incentive || 0);
             
+            // Employer contributions (based on full month policy values)
             const employerPF = (policy.employer_pf_percentage > 0) 
                 ? Math.round(fullMonthGross * (policy.employer_pf_percentage / 100))
                 : (policy.employer_pf_fixed || 0);
@@ -141,9 +143,11 @@ Deno.serve(async (req) => {
             
             const totalEmployerContribution = employerPF + employerESI + lwfEmployer + gratuity;
             
-            // CTC calculations
-            const ctc1 = grossSalary + totalEmployerContribution;
-            const ctc2 = ctc1 + adjustmentTotal;
+            // CTC1 = Full Month Gross + Total Employer Contribution (Policy-based)
+            const ctc1 = fullMonthGross + totalEmployerContribution;
+            
+            // CTC Final = CTC1 + Adjustments
+            const ctcFinal = ctc1 + adjustmentTotal;
             
             csvRows.push({
                 'Name': salary.employee_name || '',
@@ -174,7 +178,7 @@ Deno.serve(async (req) => {
                 'Total Employee Contibution': totalEmployerContribution,
                 'CTC1 ': ctc1,
                 'Adjustment': adjustmentTotal,
-                'CTC Final': ctc2
+                'CTC Final': ctcFinal
             });
         }
 
