@@ -655,7 +655,7 @@ export default function MarketingReports({ tasks = [], users = [], departments =
     doc.text(summaryStats.approved.toString(), 16 + (cardWidth + gap) * 4, y + 13);
     doc.setFontSize(6);
     doc.setFont(undefined, 'normal');
-    doc.text('Ready to publish', 16 + (cardWidth + gap) * 4, y + 17);
+    doc.text('Unpublished', 16 + (cardWidth + gap) * 4, y + 17);
     
     // Move to next row for Trash card
     y += cardHeight + 4;
