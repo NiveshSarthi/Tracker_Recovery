@@ -653,7 +653,7 @@ export default function TeamTasksView() {
         doc.setFont(undefined, 'bold');
         doc.text('S.No', 16, y);
         doc.text('Task / Subtask', 28, y);
-        doc.text('Assignee', 95, y);
+        doc.text('Assignee(s)', 95, y);
         doc.text('Status', 130, y);
         doc.text('Priority', 155, y);
         doc.text('Due Date', 175, y);
