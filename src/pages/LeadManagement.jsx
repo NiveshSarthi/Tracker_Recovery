@@ -521,9 +521,18 @@ export default function LeadManagement() {
     if (selectedLeads.length === 0) return;
 
     if (action === 'mark_contacted') {
+      let successCount = 0;
       for (const id of selectedLeads) {
         const lead = leads.find(l => l.id === id);
         if (lead) {
+          // Check if user is assigned to this lead or is admin
+          const isAssigned = lead.assigned_to === user?.email;
+          const isAdmin = user?.role === 'admin';
+          
+          if (!isAssigned && !isAdmin) {
+            continue; // Skip leads not assigned to current user
+          }
+          
           const willChangeStage = lead.status === 'new';
           
           await updateLeadMutation.mutateAsync({
@@ -540,10 +549,12 @@ export default function LeadManagement() {
             notes: willChangeStage ? 'Contacted & Stage Updated: New → Contacted' : 'Status: Marked as contacted',
             created_by: user?.email,
           });
+          
+          successCount++;
         }
       }
       setSelectedLeads([]);
-      toast.success(`${selectedLeads.length} leads marked as contacted`);
+      toast.success(`${successCount} lead(s) marked as contacted`);
     }
   };
 
