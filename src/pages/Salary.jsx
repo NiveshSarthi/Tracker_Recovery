@@ -315,9 +315,9 @@ export default function SalaryPage() {
     }
   });
 
-  const exportPDFMutation = useMutation({
+  const exportCSVMutation = useMutation({
     mutationFn: async () => {
-      const response = await base44.functions.invoke('exportSalaryPDF', { 
+      const response = await base44.functions.invoke('exportSalaryCSV', { 
         month: selectedMonth,
         filters: {
           search: searchQuery,
@@ -326,23 +326,20 @@ export default function SalaryPage() {
       });
       return response.data;
     },
-    onSuccess: (data) => {
-      const byteCharacters = atob(data.pdf_base64);
-      const byteNumbers = new Array(byteCharacters.length);
-      for (let i = 0; i < byteCharacters.length; i++) {
-        byteNumbers[i] = byteCharacters.charCodeAt(i);
-      }
-      const byteArray = new Uint8Array(byteNumbers);
-      const blob = new Blob([byteArray], { type: 'application/pdf' });
+    onSuccess: (csvText) => {
+      const blob = new Blob([csvText], { type: 'text/csv; charset=utf-8' });
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = data.filename;
+      a.download = `salary-report-${selectedMonth}.csv`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
       window.URL.revokeObjectURL(url);
-      toast.success('PDF exported successfully');
+      toast.success('CSV exported successfully');
+    },
+    onError: (error) => {
+      toast.error('Export failed: ' + error.message);
     }
   });
 
@@ -776,12 +773,12 @@ export default function SalaryPage() {
                       Recalculate
                     </Button>
                     <Button
-                      onClick={() => exportPDFMutation.mutate()}
-                      disabled={exportPDFMutation.isPending}
+                      onClick={() => exportCSVMutation.mutate()}
+                      disabled={exportCSVMutation.isPending}
                       className="gap-2 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 h-12 rounded-2xl font-semibold shadow-lg"
                     >
                       <Download className="w-4 h-4" />
-                      {exportPDFMutation.isPending ? 'Exporting...' : 'Export PDF'}
+                      {exportCSVMutation.isPending ? 'Exporting...' : 'Export CSV'}
                     </Button>
                   </div>
                 </div>
