@@ -118,7 +118,14 @@ Deno.serve(async (req) => {
             const lwfEmployee = (policy.labour_welfare_employee || 0) * (paidDays / totalDays);
             
             const employeeTotalDeduction = Math.round(empPF + empESI + lwfEmployee);
-            const netSalary = grossSalary + bonus - employeeTotalDeduction - (salary.advance_recovery || 0) - (salary.other_deductions || 0);
+            const advanceRecovery = salary.advance_recovery || 0;
+            const otherDeductions = salary.other_deductions || 0;
+            const netSalary = grossSalary + bonus - employeeTotalDeduction - advanceRecovery - otherDeductions;
+            
+            // Performance Allowance
+            const performanceAllowance = employeeAdjustments
+                .filter(a => a.adjustment_type === 'performance_allowance')
+                .reduce((s, a) => s + (a.amount || 0), 0);
             
             // CTC1: Policy-based Monthly CTC (NOT pro-rated, NOT attendance-based)
             // Full month gross from policy
@@ -142,12 +149,16 @@ Deno.serve(async (req) => {
                 : (policy.ex_gratia_fixed || 0);
             
             const totalEmployerContribution = employerPF + employerESI + lwfEmployer + gratuity;
+            const employeeContribution = employerPF + employerESI + lwfEmployer + gratuity;
             
             // CTC1 = Full Month Gross + Total Employer Contribution (Policy-based)
             const ctc1 = fullMonthGross + totalEmployerContribution;
             
             // CTC Final = CTC1 + Adjustments
             const ctcFinal = ctc1 + adjustmentTotal;
+            
+            // Total deductions (for CSV)
+            const totalDeductionsCSV = employeeTotalDeduction + advanceRecovery + otherDeductions;
             
             csvRows.push({
                 'Name': salary.employee_name || '',
@@ -165,17 +176,18 @@ Deno.serve(async (req) => {
                 'CEA': earnedCea,
                 'FI': earnedFi,
                 'Gross Salary': grossSalary,
-                'Bonus': bonus,
+                'Performance Allowance (Addition)': performanceAllowance,
                 'ESI': Math.round(empESI),
                 'PF': Math.round(empPF),
                 'Labour Welfare Fund': Math.round(lwfEmployee),
-                'Employee Total Deduction': employeeTotalDeduction,
+                'Salary Advanced (Minus)': advanceRecovery,
+                'Employee Total Deduction': totalDeductionsCSV,
                 'Net Salary In hand': netSalary,
                 'Gratuity': gratuity,
                 'ESI.1': employerESI,
                 'PF.1': employerPF,
                 'LWF': lwfEmployer,
-                'Total Employee Contibution': totalEmployerContribution,
+                'Employee Contribution': employeeContribution,
                 'CTC1 ': ctc1,
                 'Adjustment': adjustmentTotal,
                 'CTC Final': ctcFinal
@@ -185,9 +197,9 @@ Deno.serve(async (req) => {
         // Generate CSV
         const headers = [
             'Name', 'Designation', 'Department', 'DOJ', 'Total Working Days', 'Present', 'Absent', 'Paid Days',
-            'Basic', 'DA', 'HRA', 'TA', 'CEA', 'FI', 'Gross Salary', 'Bonus',
-            'ESI', 'PF', 'Labour Welfare Fund', 'Employee Total Deduction', 'Net Salary In hand',
-            'Gratuity', 'ESI.1', 'PF.1', 'LWF', 'Total Employee Contibution', 'CTC1 ', 'Adjustment', 'CTC Final'
+            'Basic', 'DA', 'HRA', 'TA', 'CEA', 'FI', 'Gross Salary', 'Performance Allowance (Addition)',
+            'ESI', 'PF', 'Labour Welfare Fund', 'Salary Advanced (Minus)', 'Employee Total Deduction', 'Net Salary In hand',
+            'Gratuity', 'ESI.1', 'PF.1', 'LWF', 'Employee Contribution', 'CTC1 ', 'Adjustment', 'CTC Final'
         ];
 
         const escapeCSV = (value) => {
