@@ -13,8 +13,8 @@ Deno.serve(async (req) => {
         const url = new URL(req.url);
         const month = url.searchParams.get('month') || new Date().toISOString().slice(0, 7);
 
-        // Fetch all users
-        const users = await base44.asServiceRole.entities.User.list('full_name');
+        // Fetch all users (increase limit to ensure all members are fetched)
+        const users = await base44.asServiceRole.entities.User.list('full_name', 500);
         
         // Create headers
         const headers = ['S.no', 'Employee Name', 'Job Type', 'Designation', 'DOJ', 'Account'];
