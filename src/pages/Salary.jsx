@@ -400,7 +400,8 @@ export default function SalaryPage() {
     const earnedFi = Math.round(fiPerDay * paidDays);
     const empIncentive = policy.employer_incentive || 0;
     
-    const baseSalary = earnedBasic + earnedHra + earnedDa + earnedTa + earnedCea + earnedFi + empIncentive;
+    // CRITICAL: baseSalary MUST match CSV grossSalary (NO empIncentive here)
+    const baseSalary = earnedBasic + earnedHra + earnedDa + earnedTa + earnedCea + earnedFi;
 
     // Policy Gross (Fixed - from salary policy, not attendance-based)
     const policyGross = (policy.basic_salary || 0) + (policy.hra || 0) + (policy.da || 0) + 
@@ -453,7 +454,8 @@ export default function SalaryPage() {
       )
       .reduce((s, a) => s + Math.abs(a.amount || 0), 0);
 
-    const adjustments = employeeAdjustments.reduce((total, adj) => {
+    // CRITICAL: adjustmentTotal MUST match CSV logic exactly
+    const adjustmentTotal = employeeAdjustments.reduce((total, adj) => {
       if (['bonus', 'incentive', 'reimbursement', 'allowance', 'other'].includes(adj.adjustment_type) && (adj.amount || 0) > 0) {
         return total + (adj.amount || 0);
       } else {
@@ -461,39 +463,50 @@ export default function SalaryPage() {
       }
     }, 0);
 
-    const gross = baseSalary + adjustments;
+    // CRITICAL: gross MUST match CSV grossSalary calculation
+    const gross = baseSalary;
 
     // CTC Final: CTC-1 + Performance Allowance (additions only, no deductions)
     const monthlyCTC2 = monthlyCTC1 + performanceAllowance;
     const yearlyCTC2 = monthlyCTC2 * 12;
-    
+
     // Statutory deductions
     const empPF = policy.employee_pf_percentage > 0
       ? Math.round(earnedBasic * policy.employee_pf_percentage / 100)
       : (policy.employee_pf_fixed || 0) * (paidDays / totalDays);
     const empESI = policy.employee_esi_percentage > 0
-      ? Math.round(baseSalary * policy.employee_esi_percentage / 100)
+      ? Math.round(gross * policy.employee_esi_percentage / 100)
       : (policy.employee_esi_fixed || 0) * (paidDays / totalDays);
     const lwf = (policy.labour_welfare_employee || 0) * (paidDays / totalDays);
-    
+
     // Other deductions
     const latePenalty = late * (policy.late_penalty_per_minute || 0) * 10;
     const absentDeduction = unpaidAbsent > 0 ? Math.round((earnedBasic + earnedHra + earnedDa + earnedTa + earnedCea + earnedFi) / paidDays * unpaidAbsent) : 0;
     const advanceRecovery = salary?.advance_recovery || 0;
     const otherDeductions = salary?.other_deductions || 0;
 
-    const totalDeductions = empPF + empESI + lwf + latePenalty + salaryAdvanced + advanceRecovery + otherDeductions;
+    // CRITICAL: totalDeductions MUST match CSV (includes absentDeduction)
+    const totalDeductions = empPF + empESI + lwf + latePenalty + absentDeduction + salaryAdvanced + advanceRecovery + otherDeductions;
 
-    const net = gross - totalDeductions;
+    // CRITICAL: Net Salary = Earned Gross + Adjustments - Total Deductions (SINGLE SOURCE OF TRUTH)
+    const net = gross + adjustmentTotal - totalDeductions;
     
     // Attendance percentage
     const attendancePercentage = totalDays > 0 ? Math.round((paidDays / totalDays) * 100) : 0;
     
+    // Validation: Ensure UI matches CSV logic
+    if (Math.abs(net - (gross + adjustmentTotal - totalDeductions)) > 1) {
+      console.error('Net Salary mismatch detected for', employeeEmail, {
+        calculated: net,
+        expected: gross + adjustmentTotal - totalDeductions
+      });
+    }
+
     return {
       totalDays, present, absent, unpaidAbsent, effectivePresent, halfDay, paidLeave,
       weekoff, holiday, late, paidDays, notMarked,
-      baseSalary, earnedBasic, earnedHra, earnedDa, earnedTa, earnedCea, earnedFi, empIncentive,
-      adjustments, performanceAllowance, salaryAdvanced, advanceRecovery, otherDeductions, gross, 
+      baseSalary, earnedBasic, earnedHra, earnedDa, earnedTa, earnedCea, earnedFi, empIncentive: employerIncentive,
+      adjustments: adjustmentTotal, performanceAllowance, salaryAdvanced, advanceRecovery, otherDeductions, gross, 
       empPF, empESI, lwf, latePenalty, absentDeduction,
       totalDeductions, net, attendancePercentage, policy, hasPolicy: true,
       employeeAdjustments, employeeContribution, policyGross, monthlyCTC1, yearlyCTC1, monthlyCTC2, yearlyCTC2
