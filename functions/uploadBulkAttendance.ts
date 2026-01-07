@@ -85,10 +85,25 @@ Deno.serve(async (req) => {
             }, { status: 400 });
         }
 
-        // Fetch all users to map names to emails
+        // Fetch all users AND accepted invitations to map names to emails
         const users = await base44.asServiceRole.entities.User.list();
-        const userEmailMap = new Map(users.map(u => [u.full_name?.toLowerCase()?.trim(), u.email]));
-        const userDataMap = new Map(users.map(u => [u.email, u]));
+        const invitations = await base44.asServiceRole.entities.UserInvitation.filter({ status: 'accepted' });
+        
+        // Merge users and invitations
+        const allMembers = [
+            ...users,
+            ...invitations
+                .filter(inv => !users.some(u => u.email?.toLowerCase() === inv.email?.toLowerCase()))
+                .map(inv => ({
+                    email: inv.email,
+                    full_name: inv.full_name || inv.email?.split('@')[0],
+                    department_id: inv.department_id,
+                    role_id: null
+                }))
+        ];
+        
+        const userEmailMap = new Map(allMembers.map(u => [u.full_name?.toLowerCase()?.trim(), u.email]));
+        const userDataMap = new Map(allMembers.map(u => [u.email, u]));
 
         const processingResults = [];
         let successCount = 0;
