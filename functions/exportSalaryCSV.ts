@@ -178,10 +178,10 @@ Deno.serve(async (req) => {
                 'DOJ': employeeData?.created_date ? employeeData.created_date.split('T')[0] : '',
                 'Total Working Days': totalDays,
                 'Present': present,
-                'Absent': unpaidAbsent,
-                'Paid Days': Math.round(paidDays * 10) / 10,
                 'Weekoff days': weekoff,
                 'Leave Days': paidLeave,
+                'Absent': unpaidAbsent,
+                'Paid Days': Math.round(paidDays * 10) / 10,
                 'Basic': Math.round(earnedBasic),
                 'DA': Math.round(earnedDa),
                 'HRA': Math.round(earnedHra),
@@ -208,7 +208,7 @@ Deno.serve(async (req) => {
 
         // Generate CSV
         const headers = [
-            'Name', 'Designation', 'Department', 'DOJ', 'Total Working Days', 'Present', 'Absent', 'Paid Days', 'Weekoff days', 'Leave Days',
+            'Name', 'Designation', 'Department', 'DOJ', 'Total Working Days', 'Present', 'Weekoff days', 'Leave Days', 'Absent', 'Paid Days',
             'Basic', 'DA', 'HRA', 'TA', 'CEA', 'FI', 'Gross Salary', 'Salary Advanced (Minus)', 'Performance Allowance (Addition)',
             'ESI', 'PF', 'Labour Welfare Fund', 'Employee Total Deduction', 'Net Salary In hand',
             'Gratuity', 'ESI.1', 'PF.1', 'LWF', 'Employee Contribution', 'CTC1', 'CTC Final'
