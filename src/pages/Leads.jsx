@@ -75,6 +75,7 @@ import { getVisibleLeads, getVisibleSalesUsers } from '@/components/utils/salesP
 import AdvancedFilterPanel from '@/components/filters/AdvancedFilterPanel';
 import FilterChips from '@/components/filters/FilterChips';
 import { LEAD_FILTERS } from '@/components/filters/filterConfigs';
+import FollowUpDialog from '@/components/leads/FollowUpDialog';
 
 const statusConfig = {
   new: { label: 'New', color: 'bg-blue-100 text-blue-700', icon: AlertCircle },
@@ -1323,6 +1324,9 @@ export default function Leads() {
         onLoadFilter={handleLoadFilter}
         onDeleteFilter={handleDeleteFilter}
       />
+
+      {/* Follow-up Dialog */}
+      <FollowUpDialog user={user} />
       </div>
     </div>
   );
