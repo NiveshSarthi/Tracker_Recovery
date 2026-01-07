@@ -417,7 +417,7 @@ export default function SalaryPolicyForm({ isOpen, onClose, policy, allUsers }) 
                 />
               </div>
               <div>
-                <Label>Ex-Gratia (%) or Fixed (₹)</Label>
+                <Label>Gratuity (%) or Fixed (₹)</Label>
                 <div className="flex gap-2">
                   <Input
                     type="number"
@@ -448,7 +448,7 @@ export default function SalaryPolicyForm({ isOpen, onClose, policy, allUsers }) 
                 Math.round(Number(formData.employer_pf_percentage) > 0 ? (calculatedGross * Number(formData.employer_pf_percentage) / 100) : Number(formData.employer_pf_fixed)) || 0
               ).toLocaleString()} + ESI: ₹{(
                 Math.round(Number(formData.employer_esi_percentage) > 0 ? (calculatedGross * Number(formData.employer_esi_percentage) / 100) : Number(formData.employer_esi_fixed)) || 0
-              ).toLocaleString()} + LWF: ₹{(Number(formData.labour_welfare_employer) || 0).toLocaleString()} + Ex-Gratia: ₹{(
+              ).toLocaleString()} + LWF: ₹{(Number(formData.labour_welfare_employer) || 0).toLocaleString()} + Gratuity: ₹{(
                 Math.round(Number(formData.ex_gratia_percentage) > 0 ? (Number(formData.basic_salary) * Number(formData.ex_gratia_percentage) / 100) : Number(formData.ex_gratia_fixed)) || 0
               ).toLocaleString()} + Incentive: ₹{(Number(formData.employer_incentive) || 0).toLocaleString()} = ₹{(
                 Math.round(Number(formData.employer_pf_percentage) > 0 ? (calculatedGross * Number(formData.employer_pf_percentage) / 100) : Number(formData.employer_pf_fixed)) +
