@@ -47,6 +47,17 @@ Deno.serve(async (req) => {
         const csvRows = [];
         const isDecember2025 = month === '2025-12';
 
+        // Initialize totals
+        const totals = {
+            present: 0, weekoff: 0, paidLeave: 0, unpaidAbsent: 0, paidDays: 0,
+            earnedBasic: 0, earnedDa: 0, earnedHra: 0, earnedTa: 0, earnedCea: 0, earnedFi: 0,
+            grossSalary: 0, salaryAdvanced: 0, performanceAllowance: 0,
+            empESI: 0, empPF: 0, lwfEmployee: 0, totalDeductions: 0,
+            netSalary: 0,
+            gratuity: 0, employerESI: 0, employerPF: 0, lwfEmployer: 0,
+            employeeContribution: 0, ctc1: 0, ctcFinal: 0
+        };
+
         for (const salary of filteredSalaries) {
             const policy = allPolicies.find(p => p.user_email === salary.employee_email && p.is_active);
             if (!policy) continue;
@@ -177,9 +188,35 @@ Deno.serve(async (req) => {
 
             // CTC Final: CTC-1 + Performance Allowance (additions only)
             const ctcFinal = ctc1 + performanceAllowance;
-            
 
-            
+            // Add to totals
+            totals.present += present;
+            totals.weekoff += weekoff;
+            totals.paidLeave += paidLeave;
+            totals.unpaidAbsent += unpaidAbsent;
+            totals.paidDays += paidDays;
+            totals.earnedBasic += earnedBasic;
+            totals.earnedDa += earnedDa;
+            totals.earnedHra += earnedHra;
+            totals.earnedTa += earnedTa;
+            totals.earnedCea += earnedCea;
+            totals.earnedFi += earnedFi;
+            totals.grossSalary += grossSalary;
+            totals.salaryAdvanced += salaryAdvanced;
+            totals.performanceAllowance += performanceAllowance;
+            totals.empESI += empESI;
+            totals.empPF += empPF;
+            totals.lwfEmployee += lwfEmployee;
+            totals.totalDeductions += totalDeductions;
+            totals.netSalary += netSalary;
+            totals.gratuity += gratuity;
+            totals.employerESI += employerESI;
+            totals.employerPF += employerPF;
+            totals.lwfEmployer += lwfEmployer;
+            totals.employeeContribution += employeeContribution;
+            totals.ctc1 += ctc1;
+            totals.ctcFinal += ctcFinal;
+
             csvRows.push({
                 'Name': salary.employee_name || '',
                 'Designation': designation,
@@ -220,9 +257,51 @@ Deno.serve(async (req) => {
                 'CTC1': Math.round(ctc1),
                 'CTC Final': Math.round(ctcFinal)
             });
-        }
+            }
 
-        // Generate CSV
+            // Add TOTAL row
+            csvRows.push({
+            'Name': 'TOTAL',
+            'Designation': '',
+            'Department': '',
+            'DOJ': '',
+            'Total Working Days': '',
+            'Present': totals.present,
+            'Weekoff days': totals.weekoff,
+            'Leave Days': totals.paidLeave,
+            'Absent': totals.unpaidAbsent,
+            'Paid Days': Math.round(totals.paidDays * 10) / 10,
+            'Salary Policy': '',
+            'CTC Type': '',
+            'Policy Gross': '',
+            'Paid Ratio': '',
+            'Earned Gross': '',
+            'Absent Deduction': '',
+            'Basic': Math.round(totals.earnedBasic),
+            'DA': Math.round(totals.earnedDa),
+            'HRA': Math.round(totals.earnedHra),
+            'TA': Math.round(totals.earnedTa),
+            'CEA': Math.round(totals.earnedCea),
+            'FI': Math.round(totals.earnedFi),
+            'Gross Salary': Math.round(totals.grossSalary),
+            'Salary Advanced (Minus)': Math.round(totals.salaryAdvanced),
+            'Performance Allowance (Addition)': Math.round(totals.performanceAllowance),
+            'ESI': Math.round(totals.empESI),
+            'PF': Math.round(totals.empPF),
+            'Labour Welfare Fund': Math.round(totals.lwfEmployee),
+            'Employee Total Deduction': Math.round(totals.totalDeductions),
+            'Net Salary In hand': Math.round(totals.netSalary),
+            'Gratuity': Math.round(totals.gratuity),
+            'ESI.1': Math.round(totals.employerESI),
+            'PF.1': Math.round(totals.employerPF),
+            'LWF': Math.round(totals.lwfEmployer),
+            'Total Employer Contribution': Math.round(totals.employeeContribution),
+            'Employer Contribution (CTC)': Math.round(totals.employeeContribution),
+            'CTC1': Math.round(totals.ctc1),
+            'CTC Final': Math.round(totals.ctcFinal)
+            });
+
+            // Generate CSV
         const headers = [
             'Name', 'Designation', 'Department', 'DOJ', 'Total Working Days', 'Present', 'Weekoff days', 'Leave Days', 'Absent', 'Paid Days',
             'Salary Policy', 'CTC Type', 'Policy Gross', 'Paid Ratio', 'Earned Gross', 'Absent Deduction',
