@@ -176,11 +176,11 @@ Deno.serve(async (req) => {
                 'CEA': earnedCea,
                 'FI': earnedFi,
                 'Gross Salary': grossSalary,
+                'Salary Advanced (Minus)': advanceRecovery,
                 'Performance Allowance (Addition)': performanceAllowance,
                 'ESI': Math.round(empESI),
                 'PF': Math.round(empPF),
                 'Labour Welfare Fund': Math.round(lwfEmployee),
-                'Salary Advanced (Minus)': advanceRecovery,
                 'Employee Total Deduction': totalDeductionsCSV,
                 'Net Salary In hand': netSalary,
                 'Gratuity': gratuity,
@@ -188,8 +188,7 @@ Deno.serve(async (req) => {
                 'PF.1': employerPF,
                 'LWF': lwfEmployer,
                 'Employee Contribution': employeeContribution,
-                'CTC1 ': ctc1,
-                'Adjustment': adjustmentTotal,
+                'CTC1': ctc1,
                 'CTC Final': ctcFinal
             });
         }
@@ -197,9 +196,9 @@ Deno.serve(async (req) => {
         // Generate CSV
         const headers = [
             'Name', 'Designation', 'Department', 'DOJ', 'Total Working Days', 'Present', 'Absent', 'Paid Days',
-            'Basic', 'DA', 'HRA', 'TA', 'CEA', 'FI', 'Gross Salary', 'Performance Allowance (Addition)',
-            'ESI', 'PF', 'Labour Welfare Fund', 'Salary Advanced (Minus)', 'Employee Total Deduction', 'Net Salary In hand',
-            'Gratuity', 'ESI.1', 'PF.1', 'LWF', 'Employee Contribution', 'CTC1 ', 'Adjustment', 'CTC Final'
+            'Basic', 'DA', 'HRA', 'TA', 'CEA', 'FI', 'Gross Salary', 'Salary Advanced (Minus)', 'Performance Allowance (Addition)',
+            'ESI', 'PF', 'Labour Welfare Fund', 'Employee Total Deduction', 'Net Salary In hand',
+            'Gratuity', 'ESI.1', 'PF.1', 'LWF', 'Employee Contribution', 'CTC1', 'CTC Final'
         ];
 
         const escapeCSV = (value) => {
