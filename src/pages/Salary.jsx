@@ -73,6 +73,7 @@ export default function SalaryPage() {
   const [viewMode, setViewMode] = useState('cards');
   const [statusChangeDialogOpen, setStatusChangeDialogOpen] = useState(false);
   const [changingStatusRecord, setChangingStatusRecord] = useState(null);
+  const [hideNoPolicyMembers, setHideNoPolicyMembers] = useState(false);
 
   const queryClient = useQueryClient();
 
@@ -726,6 +727,16 @@ export default function SalaryPage() {
                     </SelectContent>
                   </Select>
 
+                  {/* Hide No Policy Toggle */}
+                  <Button
+                    variant={hideNoPolicyMembers ? "default" : "outline"}
+                    onClick={() => setHideNoPolicyMembers(!hideNoPolicyMembers)}
+                    className="gap-2 border-2 h-12 rounded-2xl font-semibold"
+                  >
+                    <Eye className="w-4 h-4" />
+                    {hideNoPolicyMembers ? 'Show All' : 'Hide No Policy'}
+                  </Button>
+
                   {/* Actions */}
                   <div className="flex gap-2 ml-auto">
                     <Button
@@ -838,6 +849,7 @@ export default function SalaryPage() {
                   const isExpanded = expandedRows[salary.id];
                   
                   if (!calc.hasPolicy) {
+                    if (hideNoPolicyMembers) return null;
                     return (
                       <Card key={salary.id} className="bg-amber-50/80 backdrop-blur-xl border-2 border-amber-200 shadow-xl">
                         <CardContent className="p-6">
@@ -1228,6 +1240,7 @@ export default function SalaryPage() {
                       <tbody>
                         {filteredSalaries.map((salary) => {
                           const calc = calculateEmployeeSalary(salary.employee_email);
+                          if (!calc.hasPolicy && hideNoPolicyMembers) return null;
                           return (
                             <tr key={salary.id} className="border-b border-slate-100 hover:bg-slate-50 transition-colors">
                               <td className="p-3">
