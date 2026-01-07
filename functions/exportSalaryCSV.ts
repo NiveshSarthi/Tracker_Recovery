@@ -172,9 +172,9 @@ Deno.serve(async (req) => {
                 'PF.1': employerPF,
                 'LWF': lwfEmployer,
                 'Total Employee Contibution': totalEmployerContribution,
-                'CTC1': ctc1,
+                'CTC1 ': ctc1,
                 'Adjustment': adjustmentTotal,
-                'CTC 2': ctc2
+                'CTC Final': ctc2
             });
         }
 
@@ -183,7 +183,7 @@ Deno.serve(async (req) => {
             'Name', 'Designation', 'Department', 'DOJ', 'Total Working Days', 'Present', 'Absent', 'Paid Days',
             'Basic', 'DA', 'HRA', 'TA', 'CEA', 'FI', 'Gross Salary', 'Bonus',
             'ESI', 'PF', 'Labour Welfare Fund', 'Employee Total Deduction', 'Net Salary In hand',
-            'Gratuity', 'ESI.1', 'PF.1', 'LWF', 'Total Employee Contibution', 'CTC1', 'Adjustment', 'CTC 2'
+            'Gratuity', 'ESI.1', 'PF.1', 'LWF', 'Total Employee Contibution', 'CTC1 ', 'Adjustment', 'CTC Final'
         ];
 
         const escapeCSV = (value) => {
