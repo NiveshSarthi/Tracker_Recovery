@@ -13,8 +13,12 @@ Deno.serve(async (req) => {
         const url = new URL(req.url);
         const month = url.searchParams.get('month') || new Date().toISOString().slice(0, 7);
 
-        // Fetch all users (increase limit to ensure all members are fetched)
-        const users = await base44.asServiceRole.entities.User.list('full_name', 500);
+        // Fetch ALL users without any filtering (including inactive)
+        const allUsers = await base44.asServiceRole.entities.User.list('full_name', 1000);
+        
+        // Filter out only necessary exclusions
+        const excludedNames = ['Nivesh Sarthi', 'Rahul Kushwaha', 'Satpal', 'Tech NS', 'Sachin'];
+        const users = allUsers.filter(u => !excludedNames.includes(u.full_name));
         
         // Create headers
         const headers = ['S.no', 'Employee Name', 'Job Type', 'Designation', 'DOJ', 'Account'];
