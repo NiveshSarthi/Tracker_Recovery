@@ -424,6 +424,9 @@ export default function SalaryPage() {
     
     const monthlyCTC1 = fullMonthGross + employerPF + employerESI + employerLWF + exGratia;
     const yearlyCTC1 = monthlyCTC1 * 12;
+
+    // Employee Contribution (Employer Cost)
+    const employeeContribution = employerPF + employerESI + employerLWF + exGratia;
     
     // Adjustments from SalaryAdjustment entity
     const employeeAdjustments = allAdjustments.filter(adj => 
