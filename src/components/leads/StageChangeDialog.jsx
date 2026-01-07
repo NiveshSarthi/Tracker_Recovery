@@ -180,9 +180,12 @@ export default function StageChangeDialog({ open, onOpenChange, lead, targetStag
         status: targetStage.key,
       };
       
-      // Auto-update contact_status to "contacted" when stage is "contacted"
+      // Auto-update contact_status to "connected" when stage is "contacted"
       if (targetStage.key === 'contacted') {
         updateData.contact_status = 'connected';
+        if (!lead.contacted_date) {
+          updateData.contacted_date = new Date().toISOString();
+        }
       }
       
       await updateMutation.mutateAsync(updateData);
