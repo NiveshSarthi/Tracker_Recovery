@@ -1261,8 +1261,8 @@ export default function MarketingReports({ tasks = [], users = [], departments =
             </div>
             <div className="bg-green-50 rounded-lg p-4 border border-green-200">
               <div className="text-xs text-slate-500 font-bold mb-1">Ready</div>
-              <div className="text-2xl font-bold text-slate-900">{statusCounts.readyUnpublished} / {statusCounts.readyPublished}</div>
-              <div className="text-xs text-slate-400 mt-1">Unpub / Pub</div>
+              <div className="text-3xl font-bold text-slate-900">{statusCounts.readyUnpublished + statusCounts.readyPublished}</div>
+              <div className="text-xs text-slate-400 mt-1">{statusCounts.readyUnpublished}/{statusCounts.readyPublished} Pub/Unpub</div>
             </div>
             <div className="bg-yellow-50 rounded-lg p-4 border border-yellow-200">
               <div className="text-xs text-slate-500 font-medium mb-1">Editing</div>
