@@ -218,9 +218,6 @@ Deno.serve(async (req) => {
             totals.ctc1 += ctc1;
             totals.ctcFinal += ctcFinal;
 
-            // CTC based on Net Salary
-            const ctcBasedOnNetSalary = netSalary + employeeContribution;
-
             csvRows.push({
                 'Name': salary.employee_name || '',
                 'Designation': designation,
@@ -253,7 +250,6 @@ Deno.serve(async (req) => {
                 'PF.1': Math.round(employerPF),
                 'LWF': Math.round(lwfEmployer),
                 'Total Employer Contribution': Math.round(employeeContribution),
-                'CTC (based on NetSalary)': Math.round(ctcBasedOnNetSalary),
                 'Employer Contribution (CTC)': Math.round(employeeContribution),
                 'CTC1': Math.round(ctc1),
                 'CTC Final': Math.round(ctcFinal)
@@ -261,9 +257,6 @@ Deno.serve(async (req) => {
             }
 
             // Add TOTAL row
-            // Total CTC based on Net Salary
-            const totalCtcBasedOnNetSalary = totals.netSalary + totals.employeeContribution;
-
             csvRows.push({
             'Name': 'TOTAL',
             'Designation': '',
@@ -296,7 +289,6 @@ Deno.serve(async (req) => {
             'PF.1': Math.round(totals.employerPF),
             'LWF': Math.round(totals.lwfEmployer),
             'Total Employer Contribution': Math.round(totals.employeeContribution),
-            'CTC (based on NetSalary)': Math.round(totalCtcBasedOnNetSalary),
             'Employer Contribution (CTC)': Math.round(totals.employeeContribution),
             'CTC1': Math.round(totals.ctc1),
             'CTC Final': Math.round(totals.ctcFinal)
@@ -308,7 +300,7 @@ Deno.serve(async (req) => {
             'Policy Gross', 'Absent Deduction',
             'Basic', 'DA', 'HRA', 'TA', 'CEA', 'FI', 'Gross Salary', 'Salary Advanced (Minus)', 'Performance Allowance (Addition)',
             'ESI', 'PF', 'Labour Welfare Fund', 'Employee Total Deduction', 'Net Salary In hand',
-            'Gratuity', 'ESI.1', 'PF.1', 'LWF', 'Total Employer Contribution', 'CTC (based on NetSalary)', 'Employer Contribution (CTC)', 'CTC1', 'CTC Final'
+            'Gratuity', 'ESI.1', 'PF.1', 'LWF', 'Total Employer Contribution', 'Employer Contribution (CTC)', 'CTC1', 'CTC Final'
             ];
 
         const escapeCSV = (value) => {
