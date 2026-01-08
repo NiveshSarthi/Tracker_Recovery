@@ -129,13 +129,18 @@ export default function MarketingReports() {
       return taskDate && isWithinInterval(taskDate, { start: dateRange.from, end: dateRange.to });
     });
     
+    const trashCount = filtered.filter(t => t.status === 'trash').length;
+    const totalExcludingTrash = filtered.length - trashCount;
+    const approvedButNotPublished = filtered.filter(t => t.status === 'approved').length;
+    const published = filtered.filter(t => t.status === 'published').length;
+    
     return {
-      total: filtered.length,
+      total: totalExcludingTrash,
       editing: filtered.filter(t => t.status === 'editing').length,
-      review: filtered.filter(t => t.status === 'review').length,
-      published: filtered.filter(t => t.status === 'published').length,
-      unpublished: filtered.filter(t => t.status === 'approved').length,
-      trash: filtered.filter(t => t.status === 'trash').length
+      review: filtered.filter(t => ['review', 'compliance', 'compliance_revision'].includes(t.status)).length,
+      readyUnpublished: approvedButNotPublished,
+      readyPublished: published,
+      trash: trashCount
     };
   }, [tasks, dateRange]);
 
@@ -166,10 +171,10 @@ export default function MarketingReports() {
     
     y += 10;
     const cardWidth = 36;
-    const cardHeight = 20;
+    const cardHeight = 24;
     const gap = 2;
     
-    // Status Cards Row
+    // Total Card
     doc.setFillColor(239, 246, 255);
     doc.roundedRect(14, y, cardWidth, cardHeight, 3, 3, 'F');
     doc.setFontSize(8);
@@ -179,108 +184,123 @@ export default function MarketingReports() {
     doc.setTextColor(0, 0, 0);
     doc.setFont(undefined, 'bold');
     doc.text(statusCounts.total.toString(), 18, y + 13);
-    
-    doc.setFillColor(248, 250, 252);
-    doc.roundedRect(14 + cardWidth + gap, y, cardWidth, cardHeight, 3, 3, 'F');
-    doc.setFontSize(8);
+    doc.setFontSize(7);
     doc.setFont(undefined, 'normal');
     doc.setTextColor(100, 100, 100);
-    doc.text('Editing', 18 + cardWidth + gap, y + 5);
-    doc.setFontSize(14);
+    doc.text('(excl. Trash)', 18, y + 19);
+    
+    // Ready Card
+    doc.setFillColor(240, 253, 244);
+    doc.roundedRect(14 + cardWidth + gap, y, cardWidth, cardHeight, 3, 3, 'F');
+    doc.setFontSize(8);
+    doc.setFont(undefined, 'bold');
+    doc.setTextColor(100, 100, 100);
+    doc.text('Ready', 18 + cardWidth + gap, y + 5);
+    doc.setFontSize(10);
     doc.setFont(undefined, 'bold');
     doc.setTextColor(0, 0, 0);
-    doc.text(statusCounts.editing.toString(), 18 + cardWidth + gap, y + 13);
+    doc.text(`${statusCounts.readyUnpublished} / ${statusCounts.readyPublished}`, 18 + cardWidth + gap, y + 12);
+    doc.setFontSize(7);
+    doc.setFont(undefined, 'normal');
+    doc.setTextColor(100, 100, 100);
+    doc.text('Unpub / Pub', 18 + cardWidth + gap, y + 18);
     
-    doc.setFillColor(239, 246, 255);
+    // Editing Card
+    doc.setFillColor(254, 249, 195);
     doc.roundedRect(14 + (cardWidth + gap) * 2, y, cardWidth, cardHeight, 3, 3, 'F');
     doc.setFontSize(8);
     doc.setFont(undefined, 'normal');
     doc.setTextColor(100, 100, 100);
-    doc.text('Review', 18 + (cardWidth + gap) * 2, y + 5);
+    doc.text('Editing', 18 + (cardWidth + gap) * 2, y + 5);
     doc.setFontSize(14);
     doc.setFont(undefined, 'bold');
     doc.setTextColor(0, 0, 0);
-    doc.text(statusCounts.review.toString(), 18 + (cardWidth + gap) * 2, y + 13);
+    doc.text(statusCounts.editing.toString(), 18 + (cardWidth + gap) * 2, y + 13);
     
-    doc.setFillColor(240, 253, 244);
+    // Review Card
+    doc.setFillColor(248, 250, 252);
     doc.roundedRect(14 + (cardWidth + gap) * 3, y, cardWidth, cardHeight, 3, 3, 'F');
     doc.setFontSize(8);
     doc.setFont(undefined, 'normal');
     doc.setTextColor(100, 100, 100);
-    doc.text('Published', 18 + (cardWidth + gap) * 3, y + 5);
+    doc.text('Review', 18 + (cardWidth + gap) * 3, y + 5);
     doc.setFontSize(14);
     doc.setFont(undefined, 'bold');
     doc.setTextColor(0, 0, 0);
-    doc.text(statusCounts.published.toString(), 18 + (cardWidth + gap) * 3, y + 13);
+    doc.text(statusCounts.review.toString(), 18 + (cardWidth + gap) * 3, y + 13);
     
-    doc.setFillColor(254, 249, 195);
+    // Trash Card
+    doc.setFillColor(254, 226, 226);
     doc.roundedRect(14 + (cardWidth + gap) * 4, y, cardWidth, cardHeight, 3, 3, 'F');
     doc.setFontSize(8);
     doc.setFont(undefined, 'normal');
     doc.setTextColor(100, 100, 100);
-    doc.text('Approved', 18 + (cardWidth + gap) * 4, y + 5);
+    doc.text('Trash', 18 + (cardWidth + gap) * 4, y + 5);
     doc.setFontSize(14);
     doc.setFont(undefined, 'bold');
     doc.setTextColor(0, 0, 0);
-    doc.text(statusCounts.unpublished.toString(), 18 + (cardWidth + gap) * 4, y + 13);
+    doc.text(statusCounts.trash.toString(), 18 + (cardWidth + gap) * 4, y + 13);
     
-    // Move to next row for Trash card
     y += cardHeight + 4;
-    doc.setFillColor(254, 226, 226);
-    doc.roundedRect(14, y, cardWidth, cardHeight, 3, 3, 'F');
-    doc.setFontSize(8);
-    doc.setFont(undefined, 'normal');
-    doc.setTextColor(100, 100, 100);
-    doc.text('Trash', 18, y + 5);
-    doc.setFontSize(14);
-    doc.setFont(undefined, 'bold');
-    doc.setTextColor(0, 0, 0);
-    doc.text(statusCounts.trash.toString(), 18, y + 13);
     
     // Video Production Targets
-    y += 30;
+    y += 6;
     doc.setFontSize(14);
     doc.setFont(undefined, 'bold');
     doc.text('Video Production Targets', 14, y);
     
     y += 10;
-    const targetCardWidth = 60;
+    const targetCardWidth = 45;
     
-    // Awareness Videos
-    doc.setFillColor(239, 246, 255);
+    // Total Videos Card
+    const totalProduced = videoActuals.awareness_video + videoActuals.campaign_video + videoActuals.egc_videos;
+    const totalTarget = videoTargets.awareness_video + videoTargets.campaign_video + videoTargets.egc_videos;
+    doc.setFillColor(243, 244, 246);
     doc.roundedRect(14, y, targetCardWidth, cardHeight, 3, 3, 'F');
     doc.setFontSize(8);
-    doc.setFont(undefined, 'normal');
+    doc.setFont(undefined, 'bold');
     doc.setTextColor(100, 100, 100);
-    doc.text('Awareness Videos', 18, y + 5);
+    doc.text('Total Videos', 18, y + 5);
     doc.setFontSize(12);
     doc.setFont(undefined, 'bold');
     doc.setTextColor(0, 0, 0);
-    doc.text(`${videoActuals.awareness_video} / ${videoTargets.awareness_video}`, 18, y + 13);
+    doc.text(`${totalProduced} / ${totalTarget}`, 18, y + 13);
     
-    // Campaign Videos
-    doc.setFillColor(254, 249, 195);
+    // Awareness Videos
+    doc.setFillColor(239, 246, 255);
     doc.roundedRect(14 + targetCardWidth + gap, y, targetCardWidth, cardHeight, 3, 3, 'F');
     doc.setFontSize(8);
     doc.setFont(undefined, 'normal');
     doc.setTextColor(100, 100, 100);
-    doc.text('Campaign Videos', 18 + targetCardWidth + gap, y + 5);
+    doc.text('Awareness Videos', 18 + targetCardWidth + gap, y + 5);
     doc.setFontSize(12);
     doc.setFont(undefined, 'bold');
     doc.setTextColor(0, 0, 0);
-    doc.text(`${videoActuals.campaign_video} / ${videoTargets.campaign_video}`, 18 + targetCardWidth + gap, y + 13);
+    doc.text(`${videoActuals.awareness_video} / ${videoTargets.awareness_video}`, 18 + targetCardWidth + gap, y + 13);
     
-    // EGC Videos
-    doc.setFillColor(240, 253, 244);
+    // Campaign Videos
+    doc.setFillColor(254, 249, 195);
     doc.roundedRect(14 + (targetCardWidth + gap) * 2, y, targetCardWidth, cardHeight, 3, 3, 'F');
     doc.setFontSize(8);
     doc.setFont(undefined, 'normal');
     doc.setTextColor(100, 100, 100);
-    doc.text('EGC Videos', 18 + (targetCardWidth + gap) * 2, y + 5);
+    doc.text('Campaign Videos', 18 + (targetCardWidth + gap) * 2, y + 5);
     doc.setFontSize(12);
     doc.setFont(undefined, 'bold');
     doc.setTextColor(0, 0, 0);
-    doc.text(`${videoActuals.egc_videos} / ${videoTargets.egc_videos}`, 18 + (targetCardWidth + gap) * 2, y + 13);
+    doc.text(`${videoActuals.campaign_video} / ${videoTargets.campaign_video}`, 18 + (targetCardWidth + gap) * 2, y + 13);
+    
+    // EGC Videos
+    doc.setFillColor(240, 253, 244);
+    doc.roundedRect(14 + (targetCardWidth + gap) * 3, y, targetCardWidth, cardHeight, 3, 3, 'F');
+    doc.setFontSize(8);
+    doc.setFont(undefined, 'normal');
+    doc.setTextColor(100, 100, 100);
+    doc.text('EGC Videos', 18 + (targetCardWidth + gap) * 3, y + 5);
+    doc.setFontSize(12);
+    doc.setFont(undefined, 'bold');
+    doc.setTextColor(0, 0, 0);
+    doc.text(`${videoActuals.egc_videos} / ${videoTargets.egc_videos}`, 18 + (targetCardWidth + gap) * 3, y + 13);
     
     // Content Details Table
     y += 30;
