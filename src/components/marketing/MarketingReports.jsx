@@ -603,7 +603,7 @@ export default function MarketingReports({ tasks = [], users = [], departments =
     doc.text('Performance Overview', 14, y);
     y += 10;
 
-    // Summary Cards - 5 cards as per requirements
+    // Summary Cards - 5 cards as per requirements (Total, Ready, Editing, Review, Trash)
     const cardWidth = 37;
     const cardHeight = 20;
     const gap = 2;
@@ -620,98 +620,78 @@ export default function MarketingReports({ tasks = [], users = [], departments =
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(16);
     doc.setFont(undefined, 'bold');
-    doc.text(summaryStats.total.toString(), 16, y + 13);
+    doc.text(statusCounts.total.toString(), 16, y + 13);
     doc.setFontSize(6);
     doc.setFont(undefined, 'normal');
-    doc.text('All content', 16, y + 17);
+    doc.text('(excl. Trash)', 16, y + 17);
     
-    // Editing Card
+    // Ready Card (Split: Unpublished / Published)
     doc.setFillColor(220, 222, 235);
     doc.roundedRect(14.8 + cardWidth + gap, y + 0.8, cardWidth, cardHeight, 3, 3, 'F');
-    doc.setFillColor(139, 92, 246);
-    doc.roundedRect(14 + cardWidth + gap, y, cardWidth, cardHeight, 3, 3, 'F');
-    doc.setTextColor(221, 214, 254);
-    doc.setFontSize(7);
-    doc.setFont(undefined, 'bold');
-    doc.text('EDITING', 16 + cardWidth + gap, y + 5);
-    doc.setTextColor(255, 255, 255);
-    doc.setFontSize(16);
-    doc.setFont(undefined, 'bold');
-    doc.text(summaryStats.editing.toString(), 16 + cardWidth + gap, y + 13);
-    doc.setFontSize(6);
-    doc.setFont(undefined, 'normal');
-    doc.text('In creation', 16 + cardWidth + gap, y + 17);
-    
-    // Review Card
-    doc.setFillColor(220, 222, 235);
-    doc.roundedRect(14.8 + (cardWidth + gap) * 2, y + 0.8, cardWidth, cardHeight, 3, 3, 'F');
-    doc.setFillColor(59, 130, 246);
-    doc.roundedRect(14 + (cardWidth + gap) * 2, y, cardWidth, cardHeight, 3, 3, 'F');
-    doc.setTextColor(191, 219, 254);
-    doc.setFontSize(7);
-    doc.setFont(undefined, 'bold');
-    doc.text('REVIEW', 16 + (cardWidth + gap) * 2, y + 5);
-    doc.setTextColor(255, 255, 255);
-    doc.setFontSize(16);
-    doc.setFont(undefined, 'bold');
-    doc.text(summaryStats.inReview.toString(), 16 + (cardWidth + gap) * 2, y + 13);
-    doc.setFontSize(6);
-    doc.setFont(undefined, 'normal');
-    doc.text('Under review', 16 + (cardWidth + gap) * 2, y + 17);
-    
-    // Published Card
-    doc.setFillColor(220, 222, 235);
-    doc.roundedRect(14.8 + (cardWidth + gap) * 3, y + 0.8, cardWidth, cardHeight, 3, 3, 'F');
     doc.setFillColor(34, 197, 94);
-    doc.roundedRect(14 + (cardWidth + gap) * 3, y, cardWidth, cardHeight, 3, 3, 'F');
+    doc.roundedRect(14 + cardWidth + gap, y, cardWidth, cardHeight, 3, 3, 'F');
     doc.setTextColor(187, 247, 208);
     doc.setFontSize(7);
     doc.setFont(undefined, 'bold');
-    doc.text('PUBLISHED', 16 + (cardWidth + gap) * 3, y + 5);
+    doc.text('READY', 16 + cardWidth + gap, y + 5);
     doc.setTextColor(255, 255, 255);
-    doc.setFontSize(16);
+    doc.setFontSize(14);
     doc.setFont(undefined, 'bold');
-    doc.text(summaryStats.published.toString(), 16 + (cardWidth + gap) * 3, y + 13);
+    doc.text(`${statusCounts.readyUnpublished} / ${statusCounts.readyPublished}`, 16 + cardWidth + gap, y + 13);
     doc.setFontSize(6);
     doc.setFont(undefined, 'normal');
-    doc.text('Live content', 16 + (cardWidth + gap) * 3, y + 17);
+    doc.text('Unpub / Pub', 16 + cardWidth + gap, y + 17);
     
-    // Approved Card
+    // Editing Card
     doc.setFillColor(220, 222, 235);
-    doc.roundedRect(14.8 + (cardWidth + gap) * 4, y + 0.8, cardWidth, cardHeight, 3, 3, 'F');
+    doc.roundedRect(14.8 + (cardWidth + gap) * 2, y + 0.8, cardWidth, cardHeight, 3, 3, 'F');
     doc.setFillColor(245, 158, 11);
-    doc.roundedRect(14 + (cardWidth + gap) * 4, y, cardWidth, cardHeight, 3, 3, 'F');
+    doc.roundedRect(14 + (cardWidth + gap) * 2, y, cardWidth, cardHeight, 3, 3, 'F');
     doc.setTextColor(254, 243, 199);
     doc.setFontSize(7);
     doc.setFont(undefined, 'bold');
-    doc.text('APPROVED', 16 + (cardWidth + gap) * 4, y + 5);
+    doc.text('EDITING', 16 + (cardWidth + gap) * 2, y + 5);
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(16);
     doc.setFont(undefined, 'bold');
-    doc.text(summaryStats.approved.toString(), 16 + (cardWidth + gap) * 4, y + 13);
+    doc.text(statusCounts.editing.toString(), 16 + (cardWidth + gap) * 2, y + 13);
     doc.setFontSize(6);
     doc.setFont(undefined, 'normal');
-    doc.text('Unpublished', 16 + (cardWidth + gap) * 4, y + 17);
+    doc.text('In creation', 16 + (cardWidth + gap) * 2, y + 17);
     
-    // Move to next row for Trash card
-    y += cardHeight + 4;
+    // Review Card
+    doc.setFillColor(220, 222, 235);
+    doc.roundedRect(14.8 + (cardWidth + gap) * 3, y + 0.8, cardWidth, cardHeight, 3, 3, 'F');
+    doc.setFillColor(100, 116, 139);
+    doc.roundedRect(14 + (cardWidth + gap) * 3, y, cardWidth, cardHeight, 3, 3, 'F');
+    doc.setTextColor(203, 213, 225);
+    doc.setFontSize(7);
+    doc.setFont(undefined, 'bold');
+    doc.text('REVIEW', 16 + (cardWidth + gap) * 3, y + 5);
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(16);
+    doc.setFont(undefined, 'bold');
+    doc.text(statusCounts.review.toString(), 16 + (cardWidth + gap) * 3, y + 13);
+    doc.setFontSize(6);
+    doc.setFont(undefined, 'normal');
+    doc.text('Under review', 16 + (cardWidth + gap) * 3, y + 17);
     
     // Trash Card
     doc.setFillColor(220, 222, 235);
-    doc.roundedRect(14.8, y + 0.8, cardWidth, cardHeight, 3, 3, 'F');
+    doc.roundedRect(14.8 + (cardWidth + gap) * 4, y + 0.8, cardWidth, cardHeight, 3, 3, 'F');
     doc.setFillColor(239, 68, 68);
-    doc.roundedRect(14, y, cardWidth, cardHeight, 3, 3, 'F');
+    doc.roundedRect(14 + (cardWidth + gap) * 4, y, cardWidth, cardHeight, 3, 3, 'F');
     doc.setTextColor(254, 202, 202);
     doc.setFontSize(7);
     doc.setFont(undefined, 'bold');
-    doc.text('TRASH', 16, y + 5);
+    doc.text('TRASH', 16 + (cardWidth + gap) * 4, y + 5);
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(16);
     doc.setFont(undefined, 'bold');
-    doc.text(summaryStats.trash.toString(), 16, y + 13);
+    doc.text(statusCounts.trash.toString(), 16 + (cardWidth + gap) * 4, y + 13);
     doc.setFontSize(6);
     doc.setFont(undefined, 'normal');
-    doc.text('Discarded', 16, y + 17);
+    doc.text('Discarded', 16 + (cardWidth + gap) * 4, y + 17);
     
     y += cardHeight + 8;
 
