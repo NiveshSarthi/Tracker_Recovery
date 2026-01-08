@@ -481,12 +481,13 @@ export default function SalaryPage() {
 
     // Other deductions
     const latePenalty = late * (policy.late_penalty_per_minute || 0) * 10;
-    const absentDeduction = unpaidAbsent > 0 ? Math.round((earnedBasic + earnedHra + earnedDa + earnedTa + earnedCea + earnedFi) / paidDays * unpaidAbsent) : 0;
+    // Absent Deduction: Display-only (audit purpose) - absence already handled via paidDays proration
+    const absentDeduction = unpaidAbsent > 0 ? Math.round((policyGross - gross)) : 0;
     const advanceRecovery = salary?.advance_recovery || 0;
     const otherDeductions = salary?.other_deductions || 0;
 
-    // CRITICAL: totalDeductions MUST match CSV (includes absentDeduction)
-    const totalDeductions = empPF + empESI + lwf + latePenalty + absentDeduction + salaryAdvanced + advanceRecovery + otherDeductions;
+    // CRITICAL: totalDeductions MUST match CSV (absence already deducted via paidDays proration, NOT included here)
+    const totalDeductions = empPF + empESI + lwf + latePenalty + salaryAdvanced + advanceRecovery + otherDeductions;
 
     // CRITICAL: Net Salary = Earned Gross + Adjustments - Total Deductions (SINGLE SOURCE OF TRUTH)
     const net = gross + adjustmentTotal - totalDeductions;
