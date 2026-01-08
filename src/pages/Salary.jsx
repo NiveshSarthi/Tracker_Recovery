@@ -458,9 +458,7 @@ export default function SalaryPage() {
     const adjustmentTotal = employeeAdjustments.reduce((total, adj) => {
       if (['bonus', 'incentive', 'reimbursement', 'allowance', 'other'].includes(adj.adjustment_type) && (adj.amount || 0) > 0) {
         return total + (adj.amount || 0);
-      } else {
-        return total - Math.abs(adj.amount || 0);
-      }
+      } return total;
     }, 0);
 
     // CRITICAL: gross MUST match CSV grossSalary calculation
