@@ -154,14 +154,15 @@ Deno.serve(async (req) => {
             const lwfEmployee = (policy.labour_welfare_employee || 0) * (paidDays / totalDays);
 
             const latePenalty = 0; // Calculated separately if needed
-            const absentDeduction = unpaidAbsent > 0 ? Math.round((earnedBasic + earnedHra + earnedDa + earnedTa + earnedCea + earnedFi) / paidDays * unpaidAbsent) : 0;
+            // Absent Deduction: Display-only (audit purpose) - absence already handled via paidDays proration
+            const absentDeduction = unpaidAbsent > 0 ? Math.round(policyGross - grossSalary) : 0;
             const advanceRecovery = salary.advance_recovery || 0;
             const otherDeductions = salary.other_deductions || 0;
 
-            // Total Deductions (matches UI calculation - MUST include absent deduction)
-            const totalDeductions = empPF + empESI + lwfEmployee + latePenalty + absentDeduction + salaryAdvanced + advanceRecovery + otherDeductions;
+            // Total Deductions (absence already deducted via paidDays proration, NOT included here)
+            const totalDeductions = empPF + empESI + lwfEmployee + latePenalty + salaryAdvanced + advanceRecovery + otherDeductions;
 
-            // Net Salary (matches UI calculation)
+            // Net Salary = Earned Gross + Adjustments - Total Deductions (SINGLE SOURCE OF TRUTH)
             const netSalary = grossSalary + adjustmentTotal - totalDeductions;
 
             // Employer contributions for CTC-1 (based on policy gross, not earned)
