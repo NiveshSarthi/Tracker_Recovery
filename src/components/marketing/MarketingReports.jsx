@@ -724,7 +724,7 @@ export default function MarketingReports({ tasks = [], users = [], departments =
       y += 8;
 
       // Video subcategory cards
-      const videoCardWidth = 60;
+      const videoCardWidth = 45;
       const videoCardHeight = 18;
       const videoCardGap = 3;
       let xPos = 14;
@@ -766,6 +766,35 @@ export default function MarketingReports({ tasks = [], users = [], departments =
 
         xPos += videoCardWidth + videoCardGap;
       });
+
+      // Total Videos Card
+      const totalVideosCreated = Object.values(subcategoryStats).reduce((sum, val) => sum + val, 0);
+      const totalVideosTarget = Object.values(subcategoryTargets).reduce((sum, config) => sum + (config.target * monthsInRange), 0);
+      const totalPercentage = totalVideosTarget > 0 ? Math.round((totalVideosCreated / totalVideosTarget) * 100) : 0;
+
+      // Total Card shadow
+      doc.setFillColor(220, 222, 235);
+      doc.roundedRect(xPos + 0.8, y + 0.8, videoCardWidth, videoCardHeight, 3, 3, 'F');
+      
+      // Total Card background - slate gray
+      doc.setFillColor(100, 116, 139);
+      doc.roundedRect(xPos, y, videoCardWidth, videoCardHeight, 3, 3, 'F');
+
+      // Total label
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(7);
+      doc.setFont(undefined, 'bold');
+      doc.text('TOTAL VIDEOS', xPos + 3, y + 5);
+
+      // Total Created / Target
+      doc.setFontSize(16);
+      doc.setFont(undefined, 'bold');
+      doc.text(`${totalVideosCreated}/${totalVideosTarget}`, xPos + 3, y + 12);
+
+      // Progress label
+      doc.setFontSize(6);
+      doc.setFont(undefined, 'normal');
+      doc.text('Produced / Target', xPos + 3, y + 15);
 
       y += videoCardHeight + 10;
     }
