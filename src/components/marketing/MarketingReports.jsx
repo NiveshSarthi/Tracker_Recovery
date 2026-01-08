@@ -7,7 +7,7 @@ import {
   Download, Filter, ChevronDown, Package, Video, Image as ImageIcon,
   Youtube, Instagram, Facebook, Linkedin, Twitter, PlayCircle
 } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
