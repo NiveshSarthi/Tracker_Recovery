@@ -160,12 +160,11 @@ export default function MarketingReports({ tasks = [], users = [], departments =
   // Status counts for Performance Overview
   const statusCounts = useMemo(() => {
     const trashCount = filteredTasks.filter(t => t.status === 'trash').length;
-    const totalExcludingTrash = filteredTasks.length - trashCount;
     const approvedButNotPublished = filteredTasks.filter(t => t.status === 'approved').length;
     const published = filteredTasks.filter(t => t.status === 'published').length;
     
     return {
-      total: totalExcludingTrash,
+      total: filteredTasks.length,
       editing: filteredTasks.filter(t => t.status === 'editing').length,
       review: filteredTasks.filter(t => ['review', 'compliance', 'compliance_revision'].includes(t.status)).length,
       readyUnpublished: approvedButNotPublished,
@@ -623,7 +622,7 @@ export default function MarketingReports({ tasks = [], users = [], departments =
     doc.text(statusCounts.total.toString(), 16, y + 13);
     doc.setFontSize(6);
     doc.setFont(undefined, 'normal');
-    doc.text('(excl. Trash)', 16, y + 17);
+    doc.text('(incl. Trash)', 16, y + 17);
     
     // Ready Card (Split: Unpublished / Published)
     doc.setFillColor(220, 222, 235);
@@ -1229,7 +1228,7 @@ export default function MarketingReports({ tasks = [], users = [], departments =
             <div className="bg-blue-50 rounded-lg p-4 border border-blue-200">
               <div className="text-xs text-slate-500 font-medium mb-1">Total</div>
               <div className="text-3xl font-bold text-slate-900">{statusCounts.total}</div>
-              <div className="text-xs text-slate-400 mt-1">(excl. Trash)</div>
+              <div className="text-xs text-slate-400 mt-1">(incl. Trash)</div>
             </div>
             <div className="bg-green-50 rounded-lg p-4 border border-green-200">
               <div className="text-xs text-slate-500 font-bold mb-1">Ready</div>
@@ -1260,24 +1259,24 @@ export default function MarketingReports({ tasks = [], users = [], departments =
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div className="bg-slate-50 rounded-lg p-4 border-2 border-slate-300">
-              <div className="text-xs text-slate-500 font-bold mb-1">Total Videos</div>
-              <div className="text-2xl font-bold text-slate-900">
-                {videoActuals.awareness_video + videoActuals.campaign_video + videoActuals.egc_videos} / {videoTargets.awareness_video + videoTargets.campaign_video + videoTargets.egc_videos}
-              </div>
-              <div className="text-xs text-slate-400 mt-1">Produced / Target</div>
-            </div>
-            <div className="bg-blue-50 rounded-lg p-4 border border-blue-200">
+            <div className="bg-purple-50 rounded-lg p-4 border border-purple-200">
               <div className="text-xs text-slate-500 font-medium mb-1">Awareness Videos</div>
               <div className="text-2xl font-bold text-slate-900">{videoActuals.awareness_video} / {videoTargets.awareness_video}</div>
             </div>
-            <div className="bg-yellow-50 rounded-lg p-4 border border-yellow-200">
+            <div className="bg-blue-50 rounded-lg p-4 border border-blue-200">
               <div className="text-xs text-slate-500 font-medium mb-1">Campaign Videos</div>
               <div className="text-2xl font-bold text-slate-900">{videoActuals.campaign_video} / {videoTargets.campaign_video}</div>
             </div>
             <div className="bg-green-50 rounded-lg p-4 border border-green-200">
               <div className="text-xs text-slate-500 font-medium mb-1">EGC Videos</div>
               <div className="text-2xl font-bold text-slate-900">{videoActuals.egc_videos} / {videoTargets.egc_videos}</div>
+            </div>
+            <div className="bg-slate-50 rounded-lg p-4 border-2 border-slate-300">
+              <div className="text-xs text-slate-500 font-bold mb-1">Total Videos</div>
+              <div className="text-2xl font-bold text-slate-900">
+                {videoActuals.awareness_video + videoActuals.campaign_video + videoActuals.egc_videos} / {videoTargets.awareness_video + videoTargets.campaign_video + videoTargets.egc_videos}
+              </div>
+              <div className="text-xs text-slate-400 mt-1">Produced / Target</div>
             </div>
           </div>
         </CardContent>
