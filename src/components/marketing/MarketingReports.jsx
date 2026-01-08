@@ -624,7 +624,7 @@ export default function MarketingReports({ tasks = [], users = [], departments =
     doc.setFont(undefined, 'normal');
     doc.text('(incl. Trash)', 16, y + 17);
     
-    // Ready Card (Split: Unpublished / Published)
+    // Ready Card
     doc.setFillColor(220, 222, 235);
     doc.roundedRect(14.8 + cardWidth + gap, y + 0.8, cardWidth, cardHeight, 3, 3, 'F');
     doc.setFillColor(34, 197, 94);
@@ -634,12 +634,12 @@ export default function MarketingReports({ tasks = [], users = [], departments =
     doc.setFont(undefined, 'bold');
     doc.text('READY', 16 + cardWidth + gap, y + 5);
     doc.setTextColor(255, 255, 255);
-    doc.setFontSize(14);
+    doc.setFontSize(16);
     doc.setFont(undefined, 'bold');
-    doc.text(`${statusCounts.readyUnpublished} / ${statusCounts.readyPublished}`, 16 + cardWidth + gap, y + 13);
+    doc.text((statusCounts.readyUnpublished + statusCounts.readyPublished).toString(), 16 + cardWidth + gap, y + 13);
     doc.setFontSize(6);
     doc.setFont(undefined, 'normal');
-    doc.text('Unpub / Pub', 16 + cardWidth + gap, y + 17);
+    doc.text(`${statusCounts.readyUnpublished}/${statusCounts.readyPublished} Pub/Unpub`, 16 + cardWidth + gap, y + 17);
     
     // Editing Card
     doc.setFillColor(220, 222, 235);
