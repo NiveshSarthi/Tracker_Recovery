@@ -287,11 +287,8 @@ export default function AttendancePage() {
     const monthStart = startOfMonth(selectedMonth);
     const monthEnd = endOfMonth(selectedMonth);
     const allDaysInMonth = eachDayOfInterval({ start: monthStart, end: monthEnd });
-
-    // Get ALL users from allUsers list
-    const uniqueUsers = allUsers.map(u => u.email);
     
-    // Fetch all attendance records for the month (not filtered)
+    // Fetch all attendance records for the month
     const allMonthRecords = await base44.entities.Attendance.filter({
       date: { 
         $gte: format(monthStart, 'yyyy-MM-dd'), 
@@ -299,25 +296,39 @@ export default function AttendancePage() {
       }
     });
     
-    // Build header row: Name, Email, then all dates
-    const dateHeaders = allDaysInMonth.map(day => format(day, 'dd-MMM'));
+    // Get only users who have at least one attendance record
+    const usersWithAttendance = allUsers.filter(user => 
+      allMonthRecords.some(r => r.user_email === user.email)
+    );
+    
+    // Build header row with date columns
+    const dateHeaders = allDaysInMonth.flatMap(day => [
+      `${format(day, 'dd-MMM')} Status`,
+      `${format(day, 'dd-MMM')} In`,
+      `${format(day, 'dd-MMM')} Out`
+    ]);
     const headers = ['Employee Name', 'Email', ...dateHeaders];
 
-    // Build data rows - one row per employee
-    const dataRows = uniqueUsers.map(userEmail => {
-      const user = allUsers.find(u => u.email === userEmail);
-      const userName = user?.full_name || userEmail;
-      
+    // Build data rows - one row per employee with attendance
+    const dataRows = usersWithAttendance.map(user => {
       // Get attendance for each day
-      const dailyAttendance = allDaysInMonth.map(day => {
+      const dailyAttendance = allDaysInMonth.flatMap(day => {
         const dayStr = format(day, 'yyyy-MM-dd');
-        const record = allMonthRecords.find(r => r.user_email === userEmail && r.date === dayStr);
+        const dayOfWeek = day.getDay();
+        const isWeekOff = dayOfWeek === 1; // Monday only
+        const record = allMonthRecords.find(r => r.user_email === user.email && r.date === dayStr);
         
-        if (!record) return '-';
+        if (!record) {
+          if (isWeekOff) {
+            return ['WO', '-', '-'];
+          }
+          return ['-', '-', '-'];
+        }
         
-        // Return status code with working hours
+        // Status code
         const statusCode = {
           present: 'P',
+          checked_out: 'P',
           absent: 'A',
           half_day: 'HD',
           leave: 'L',
@@ -325,23 +336,36 @@ export default function AttendancePage() {
           sick_leave: 'SL',
           casual_leave: 'CL',
           checked_in: 'CI',
-          checked_out: 'CO'
+          weekoff: 'WO',
+          holiday: 'H'
         };
         const status = statusCode[record.status] || record.status;
-        const hours = record.total_hours ? `${record.total_hours}h` : '-';
-        return `${status} (${hours})`;
+        const checkIn = record.check_in_time || '-';
+        const checkOut = record.check_out_time || '-';
+        
+        return [status, checkIn, checkOut];
       });
       
-      return [userName, userEmail, ...dailyAttendance];
+      return [user.full_name || user.email, user.email, ...dailyAttendance];
     });
+
+    // CSV escape function
+    const escapeCSV = (value) => {
+      if (value === null || value === undefined) return '';
+      const str = String(value);
+      if (str.includes(',') || str.includes('"') || str.includes('\n')) {
+        return `"${str.replace(/"/g, '""')}"`;
+      }
+      return str;
+    };
 
     // Combine headers and data
     const csvContent = [
-      headers.join(','),
-      ...dataRows.map(row => row.join(','))
+      headers.map(escapeCSV).join(','),
+      ...dataRows.map(row => row.map(escapeCSV).join(','))
     ].join('\n');
 
-    const blob = new Blob([csvContent], { type: 'text/csv' });
+    const blob = new Blob([csvContent], { type: 'text/csv; charset=utf-8' });
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -369,8 +393,13 @@ export default function AttendancePage() {
         }
       });
       
+      // Filter users with at least one attendance record
+      const usersWithAttendance = allUsers.filter(user => 
+        allMonthRecords.some(r => r.user_email === user.email)
+      );
+      
       // Calculate summary statistics
-      const totalEmployees = allUsers.length;
+      const totalEmployees = usersWithAttendance.length;
       const totalWorkingDays = allDaysInMonth.length;
       const totalAttendanceRecords = allMonthRecords.filter(r => 
         r.status === 'checked_out' || 
@@ -513,27 +542,31 @@ export default function AttendancePage() {
       
       // Table headers
       doc.setFillColor(241, 245, 249); // Light gray background
-      doc.rect(14, y - 5, 270, 8, 'F');
+      doc.rect(14, y - 5, 270, 12, 'F');
       doc.setFont(undefined, 'bold');
-      doc.setFontSize(8);
+      doc.setFontSize(7);
       doc.setTextColor(51, 65, 85);
       
       let x = 16;
       doc.text('Employee', x, y);
       x += 55;
       
-      // Date headers
+      // Date headers with status/time rows
       allDaysInMonth.forEach(day => {
         const dateText = format(day, 'dd');
-        doc.text(dateText, x, y);
+        doc.text(dateText, x - 1, y - 1);
+        doc.setFontSize(5);
+        doc.text('S|In|Out', x - 1.5, y + 2);
+        doc.setFontSize(7);
         x += 6.5;
       });
       
-      y += 8;
+      y += 12;
       doc.setFont(undefined, 'normal');
       
-      // Employee rows
-      uniqueUsers.forEach((userEmail, userIndex) => {
+      // Employee rows (only users with attendance)
+      usersWithAttendance.forEach((userObj, userIndex) => {
+        const userEmail = userObj.email;
         if (y > 185) {
           doc.addPage('landscape');
           pageNum++;
@@ -542,9 +575,9 @@ export default function AttendancePage() {
           
           // Redraw headers
           doc.setFillColor(241, 245, 249);
-          doc.rect(14, y - 5, 270, 8, 'F');
+          doc.rect(14, y - 5, 270, 12, 'F');
           doc.setFont(undefined, 'bold');
-          doc.setFontSize(8);
+          doc.setFontSize(7);
           doc.setTextColor(51, 65, 85);
           
           x = 16;
@@ -552,22 +585,24 @@ export default function AttendancePage() {
           x += 55;
           
           allDaysInMonth.forEach(day => {
-            doc.text(format(day, 'dd'), x, y);
+            doc.text(format(day, 'dd'), x - 1, y - 1);
+            doc.setFontSize(5);
+            doc.text('S|In|Out', x - 1.5, y + 2);
+            doc.setFontSize(7);
             x += 6.5;
           });
           
-          y += 8;
+          y += 12;
           doc.setFont(undefined, 'normal');
         }
         
         // Alternate row colors
         if (userIndex % 2 === 0) {
           doc.setFillColor(248, 250, 252);
-          doc.rect(14, y - 5, 270, 7, 'F');
+          doc.rect(14, y - 6, 270, 10, 'F');
         }
         
-        const userObj = allUsers.find(u => u.email === userEmail);
-        const userName = userObj?.full_name || userEmail;
+        const userName = userObj.full_name || userEmail;
         
         doc.setTextColor(30, 41, 59);
         doc.setFontSize(7);
@@ -575,10 +610,10 @@ export default function AttendancePage() {
         doc.text(userName.substring(0, 28), x, y);
         x += 55;
         
-        // Daily attendance with colors
+        // Daily attendance with status, check-in, and check-out
         allDaysInMonth.forEach(day => {
           const dayStr = format(day, 'yyyy-MM-dd');
-          const dayOfWeek = day.getDay(); // 0=Sunday, 1=Monday, 6=Saturday
+          const dayOfWeek = day.getDay();
           const isWeekOff = dayOfWeek === 1; // Monday only
           const record = allMonthRecords.find(r => r.user_email === userEmail && r.date === dayStr);
           
@@ -617,30 +652,29 @@ export default function AttendancePage() {
             };
             
             const statusText = statusCode[record.status] || '-';
-            const hours = record.total_hours ? record.total_hours.toFixed(1) : '0';
+            const checkIn = record.check_in_time ? record.check_in_time.substring(0, 5) : '-';
+            const checkOut = record.check_out_time ? record.check_out_time.substring(0, 5) : '-';
             
-            // Display status
-            doc.setFontSize(6);
-            doc.text(statusText, x - 1, y - 1);
-            
-            // Display hours below status (skip for weekoff and holiday)
-            if (record.status !== 'weekoff' && record.status !== 'holiday') {
-              doc.setFontSize(5);
-              doc.text(hours + 'h', x - 1, y + 1.5);
-            }
+            // Display status, check-in, check-out in compact format
+            doc.setFontSize(4.5);
+            doc.text(statusText, x - 1.5, y - 2);
+            doc.text(checkIn, x - 1.5, y + 0.5);
+            doc.text(checkOut, x - 1.5, y + 3);
           } else if (isWeekOff) {
             // Show weekoff even if no record exists
             doc.setTextColor(249, 115, 22); // Orange
-            doc.setFontSize(6);
+            doc.setFontSize(4.5);
             doc.text('WO', x - 1, y);
+            doc.text('-', x - 1, y + 2.5);
           } else {
             doc.setTextColor(203, 213, 225); // Light gray for no data
+            doc.setFontSize(4.5);
             doc.text('-', x - 1, y);
           }
           x += 6.5;
         });
         
-        y += 7;
+        y += 10;
         doc.setTextColor(0, 0, 0);
       });
       
