@@ -138,6 +138,42 @@ export default function MarketingReports({ tasks = [], users = [], departments =
     });
   }, [tasks, dateRange, customStartDate, customEndDate, selectedCampaign, selectedType, selectedVideoSubcategory, selectedPlatform, selectedMember, selectedStatus]);
 
+  // Calculate video targets and actuals
+  const videoTargets = {
+    awareness_video: 32,
+    campaign_video: 16,
+    egc_videos: 12
+  };
+  
+  const videoActuals = useMemo(() => {
+    const filtered = filteredTasks.filter(t => 
+      t.task_type === 'video' && t.video_subcategory
+    );
+    
+    return {
+      awareness_video: filtered.filter(t => t.video_subcategory === 'awareness_video').length,
+      campaign_video: filtered.filter(t => t.video_subcategory === 'campaign_video').length,
+      egc_videos: filtered.filter(t => t.video_subcategory === 'egc_videos').length
+    };
+  }, [filteredTasks]);
+  
+  // Status counts for Performance Overview
+  const statusCounts = useMemo(() => {
+    const trashCount = filteredTasks.filter(t => t.status === 'trash').length;
+    const totalExcludingTrash = filteredTasks.length - trashCount;
+    const approvedButNotPublished = filteredTasks.filter(t => t.status === 'approved').length;
+    const published = filteredTasks.filter(t => t.status === 'published').length;
+    
+    return {
+      total: totalExcludingTrash,
+      editing: filteredTasks.filter(t => t.status === 'editing').length,
+      review: filteredTasks.filter(t => ['review', 'compliance', 'compliance_revision'].includes(t.status)).length,
+      readyUnpublished: approvedButNotPublished,
+      readyPublished: published,
+      trash: trashCount
+    };
+  }, [filteredTasks]);
+
   // Get unique collateral
   const collateral = useMemo(() => {
     return [...new Set(tasks.map(t => t.campaign_name).filter(Boolean))].sort();
@@ -171,7 +207,7 @@ export default function MarketingReports({ tasks = [], users = [], departments =
     };
   }, [filteredTasks]);
 
-  // Calculate summary stats with workflow insights
+  // Summary stats for other sections
   const summaryStats = useMemo(() => {
     const completed = filteredTasks.filter(t => t.status === 'closed' || t.status === 'published').length;
     const inProgress = filteredTasks.filter(t => ['editing', 'review', 'compliance', 'approved'].includes(t.status)).length;
