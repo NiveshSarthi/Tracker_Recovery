@@ -532,6 +532,71 @@ export default function MarketingReports() {
         </CardContent>
       </Card>
 
+      {/* Performance Overview */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Performance Overview</CardTitle>
+          <CardDescription>Content status distribution</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+            <div className="bg-blue-50 rounded-lg p-4 border border-blue-200">
+              <div className="text-xs text-slate-500 font-medium mb-1">Total</div>
+              <div className="text-3xl font-bold text-slate-900">{statusCounts.total}</div>
+              <div className="text-xs text-slate-400 mt-1">(excl. Trash)</div>
+            </div>
+            <div className="bg-green-50 rounded-lg p-4 border border-green-200">
+              <div className="text-xs text-slate-500 font-bold mb-1">Ready</div>
+              <div className="text-2xl font-bold text-slate-900">{statusCounts.readyUnpublished} / {statusCounts.readyPublished}</div>
+              <div className="text-xs text-slate-400 mt-1">Unpub / Pub</div>
+            </div>
+            <div className="bg-yellow-50 rounded-lg p-4 border border-yellow-200">
+              <div className="text-xs text-slate-500 font-medium mb-1">Editing</div>
+              <div className="text-3xl font-bold text-slate-900">{statusCounts.editing}</div>
+            </div>
+            <div className="bg-slate-50 rounded-lg p-4 border border-slate-200">
+              <div className="text-xs text-slate-500 font-medium mb-1">Review</div>
+              <div className="text-3xl font-bold text-slate-900">{statusCounts.review}</div>
+            </div>
+            <div className="bg-red-50 rounded-lg p-4 border border-red-200">
+              <div className="text-xs text-slate-500 font-medium mb-1">Trash</div>
+              <div className="text-3xl font-bold text-slate-900">{statusCounts.trash}</div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Video Production Targets */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Video Production Targets</CardTitle>
+          <CardDescription>Monthly video production goals and actuals</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div className="bg-slate-50 rounded-lg p-4 border-2 border-slate-300">
+              <div className="text-xs text-slate-500 font-bold mb-1">Total Videos</div>
+              <div className="text-2xl font-bold text-slate-900">
+                {videoActuals.awareness_video + videoActuals.campaign_video + videoActuals.egc_videos} / {videoTargets.awareness_video + videoTargets.campaign_video + videoTargets.egc_videos}
+              </div>
+              <div className="text-xs text-slate-400 mt-1">Produced / Target</div>
+            </div>
+            <div className="bg-blue-50 rounded-lg p-4 border border-blue-200">
+              <div className="text-xs text-slate-500 font-medium mb-1">Awareness Videos</div>
+              <div className="text-2xl font-bold text-slate-900">{videoActuals.awareness_video} / {videoTargets.awareness_video}</div>
+            </div>
+            <div className="bg-yellow-50 rounded-lg p-4 border border-yellow-200">
+              <div className="text-xs text-slate-500 font-medium mb-1">Campaign Videos</div>
+              <div className="text-2xl font-bold text-slate-900">{videoActuals.campaign_video} / {videoTargets.campaign_video}</div>
+            </div>
+            <div className="bg-green-50 rounded-lg p-4 border border-green-200">
+              <div className="text-xs text-slate-500 font-medium mb-1">EGC Videos</div>
+              <div className="text-2xl font-bold text-slate-900">{videoActuals.egc_videos} / {videoTargets.egc_videos}</div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
       {/* Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           <Card>
