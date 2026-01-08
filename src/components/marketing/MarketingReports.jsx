@@ -190,23 +190,6 @@ export default function MarketingReports({ tasks = [], users = [], departments =
     return Array.from(platformSet).sort();
   }, [tasks]);
 
-  // Status counts for Performance Overview
-  const statusCounts = useMemo(() => {
-    const trashCount = filteredTasks.filter(t => t.status === 'trash').length;
-    const totalExcludingTrash = filteredTasks.length - trashCount;
-    const approvedButNotPublished = filteredTasks.filter(t => t.status === 'approved').length;
-    const published = filteredTasks.filter(t => t.status === 'published').length;
-    
-    return {
-      total: totalExcludingTrash,
-      editing: filteredTasks.filter(t => t.status === 'editing').length,
-      review: filteredTasks.filter(t => ['review', 'compliance', 'compliance_revision'].includes(t.status)).length,
-      readyUnpublished: approvedButNotPublished,
-      readyPublished: published,
-      trash: trashCount
-    };
-  }, [filteredTasks]);
-
   // Summary stats for other sections
   const summaryStats = useMemo(() => {
     const completed = filteredTasks.filter(t => t.status === 'closed' || t.status === 'published').length;
