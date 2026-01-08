@@ -229,11 +229,7 @@ Deno.serve(async (req) => {
                 'Leave Days': paidLeave,
                 'Absent': unpaidAbsent,
                 'Paid Days': Math.round(paidDays * 10) / 10,
-                'Salary Policy': salaryPolicyName,
-                'CTC Type': 'Policy Based',
                 'Policy Gross': Math.round(policyGross),
-                'Paid Ratio': `${Math.round(paidDays * 10) / 10}/${totalDays}`,
-                'Earned Gross': Math.round(grossSalary),
                 'Absent Deduction': Math.round(absentDeduction),
                 'Basic': Math.round(earnedBasic),
                 'DA': Math.round(earnedDa),
@@ -272,11 +268,7 @@ Deno.serve(async (req) => {
             'Leave Days': totals.paidLeave,
             'Absent': totals.unpaidAbsent,
             'Paid Days': Math.round(totals.paidDays * 10) / 10,
-            'Salary Policy': '',
-            'CTC Type': '',
             'Policy Gross': '',
-            'Paid Ratio': '',
-            'Earned Gross': '',
             'Absent Deduction': '',
             'Basic': Math.round(totals.earnedBasic),
             'DA': Math.round(totals.earnedDa),
@@ -303,13 +295,13 @@ Deno.serve(async (req) => {
             });
 
             // Generate CSV
-        const headers = [
+            const headers = [
             'Name', 'Designation', 'Department', 'DOJ', 'Total Working Days', 'Present', 'Weekoff days', 'Leave Days', 'Absent', 'Paid Days',
-            'Salary Policy', 'CTC Type', 'Policy Gross', 'Paid Ratio', 'Earned Gross', 'Absent Deduction',
+            'Policy Gross', 'Absent Deduction',
             'Basic', 'DA', 'HRA', 'TA', 'CEA', 'FI', 'Gross Salary', 'Salary Advanced (Minus)', 'Performance Allowance (Addition)',
             'ESI', 'PF', 'Labour Welfare Fund', 'Employee Total Deduction', 'Net Salary In hand',
             'Gratuity', 'ESI.1', 'PF.1', 'LWF', 'Total Employer Contribution', 'Employer Contribution (CTC)', 'CTC1', 'CTC Final'
-        ];
+            ];
 
         const escapeCSV = (value) => {
             if (value === null || value === undefined) return '';
