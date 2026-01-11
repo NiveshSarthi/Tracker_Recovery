@@ -63,7 +63,7 @@ export default function Backlog() {
       try {
         const userData = await base44.auth.me();
         setUser(userData);
-      } catch (e) {}
+      } catch (e) { }
     };
     fetchUser();
   }, []);
@@ -76,9 +76,9 @@ export default function Backlog() {
   const tasks = useMemo(() => {
     if (!user) return [];
     if (user.role === 'admin') return rawTasks;
-    return rawTasks.filter(t => 
-      t.reporter_email === user.email || 
-      t.assignee_email === user.email || 
+    return rawTasks.filter(t =>
+      t.reporter_email === user.email ||
+      t.assignee_email === user.email ||
       (t.assignees && t.assignees.includes(user.email))
     );
   }, [rawTasks, user]);
@@ -132,10 +132,10 @@ export default function Backlog() {
     }
     // Age filter
     if (advancedFilters.age) {
-      const daysSinceCreated = task.created_date 
+      const daysSinceCreated = task.created_date
         ? (Date.now() - new Date(task.created_date).getTime()) / (1000 * 60 * 60 * 24)
         : 0;
-      
+
       switch (advancedFilters.age) {
         case 'new_7':
           if (daysSinceCreated > 7) return false;
@@ -165,7 +165,7 @@ export default function Backlog() {
   const filteredTasks = tasks.filter(task => {
     // Apply advanced filters first
     if (!applyAdvancedFilters(task)) return false;
-    
+
     if (searchQuery && !task.title.toLowerCase().includes(searchQuery.toLowerCase())) {
       return false;
     }
@@ -183,11 +183,11 @@ export default function Backlog() {
 
   const handleDragEnd = (result) => {
     if (!result.destination) return;
-    
+
     const reorderedTasks = Array.from(filteredTasks);
     const [removed] = reorderedTasks.splice(result.source.index, 1);
     reorderedTasks.splice(result.destination.index, 0, removed);
-    
+
     reorderedTasks.forEach((task, index) => {
       if (task.order !== index) {
         updateTaskMutation.mutate({ id: task.id, data: { order: index } });
@@ -210,8 +210,8 @@ export default function Backlog() {
   };
 
   const toggleTaskSelection = (taskId) => {
-    setSelectedTasks(prev => 
-      prev.includes(taskId) 
+    setSelectedTasks(prev =>
+      prev.includes(taskId)
         ? prev.filter(id => id !== taskId)
         : [...prev, taskId]
     );
@@ -337,7 +337,7 @@ export default function Backlog() {
             className="pl-10"
           />
         </div>
-        
+
         <Select value={selectedProject} onValueChange={setSelectedProject}>
           <SelectTrigger className="w-[180px]">
             <SelectValue placeholder="All Projects" />
@@ -393,7 +393,7 @@ export default function Backlog() {
                 </DropdownMenuTrigger>
                 <DropdownMenuContent>
                   {sprints.map(sprint => (
-                    <DropdownMenuItem 
+                    <DropdownMenuItem
                       key={sprint.id}
                       onClick={() => handleMoveToSprint(sprint.id)}
                     >
@@ -429,7 +429,7 @@ export default function Backlog() {
             {(provided) => (
               <div ref={provided.innerRef} {...provided.droppableProps}>
                 {filteredTasks.map((task, index) => (
-                  <Draggable key={task.id} draggableId={task.id} index={index}>
+                  <Draggable key={task.id || task._id} draggableId={task.id || task._id} index={index}>
                     {(provided, snapshot) => (
                       <div
                         ref={provided.innerRef}
@@ -442,15 +442,15 @@ export default function Backlog() {
                         <div {...provided.dragHandleProps}>
                           <GripVertical className="w-5 h-5 text-slate-300 cursor-grab" />
                         </div>
-                        
+
                         <Checkbox
                           checked={selectedTasks.includes(task.id)}
                           onCheckedChange={() => toggleTaskSelection(task.id)}
                         />
 
                         <div className="flex-1 min-w-0">
-                          <Link 
-                            to={createPageUrl(`TaskDetail?id=${task.id}`)}
+                          <Link
+                            to={createPageUrl(`TaskDetail?id=${task.id || task._id}`)}
                             className="font-medium text-slate-900 hover:text-indigo-600"
                           >
                             {task.title}
@@ -477,9 +477,9 @@ export default function Backlog() {
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
-                            <DropdownMenuItem onClick={() => updateTaskMutation.mutate({ 
-                              id: task.id, 
-                              data: { status: 'todo' } 
+                            <DropdownMenuItem onClick={() => updateTaskMutation.mutate({
+                              id: task.id,
+                              data: { status: 'todo' }
                             })}>
                               Move to To Do
                             </DropdownMenuItem>

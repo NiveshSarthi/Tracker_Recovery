@@ -74,7 +74,7 @@ export default function SprintKanban({ tasks, onTaskMove, onRemoveTask }) {
         const totalPoints = columnTasks.reduce((sum, t) => sum + (t.story_points || 0), 0);
 
         return (
-          <div 
+          <div
             key={column.id}
             className={cn(
               "flex-1 min-w-[280px] max-w-[350px] flex flex-col bg-slate-50 rounded-xl",
@@ -110,17 +110,17 @@ export default function SprintKanban({ tasks, onTaskMove, onRemoveTask }) {
                   )}
                 >
                   <div className="flex items-start justify-between gap-2 mb-2">
-                    <Link 
-                      to={createPageUrl(`TaskDetail?id=${task.id}`)}
+                    <Link
+                      to={createPageUrl(`TaskDetail?id=${task.id || task._id}`)}
                       className="font-medium text-sm text-slate-900 hover:text-indigo-600 flex-1"
                     >
                       {task.title}
                     </Link>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <Button 
-                          variant="ghost" 
-                          size="icon" 
+                        <Button
+                          variant="ghost"
+                          size="icon"
                           className="w-6 h-6 opacity-0 group-hover:opacity-100"
                         >
                           <MoreHorizontal className="w-4 h-4" />
@@ -128,12 +128,12 @@ export default function SprintKanban({ tasks, onTaskMove, onRemoveTask }) {
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
                         <DropdownMenuItem asChild>
-                          <Link to={createPageUrl(`TaskDetail?id=${task.id}`)}>
+                          <Link to={createPageUrl(`TaskDetail?id=${task.id || task._id}`)}>
                             <ExternalLink className="w-4 h-4 mr-2" />
                             View Details
                           </Link>
                         </DropdownMenuItem>
-                        <DropdownMenuItem 
+                        <DropdownMenuItem
                           className="text-red-600"
                           onClick={() => onRemoveTask(task.id)}
                         >

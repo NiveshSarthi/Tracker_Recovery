@@ -31,7 +31,7 @@ export default function MarketingKanban({ tasks, onEditTask, user, refetch, sele
       }
     }
   };
-  
+
   const onDragEnd = async (result) => {
     const { destination, source, draggableId } = result;
 
@@ -44,16 +44,16 @@ export default function MarketingKanban({ tasks, onEditTask, user, refetch, sele
     // Permission Check for Dragging
     // Simplified: Admin can move anywhere. Editor can move to Review. Reviewer can move to Revision/Approved/Compliance.
     // This is a quick UX check, stricter check should be in backend or before mutation
-    
+
     try {
       const task = tasks.find(t => t.id === draggableId);
       // Log activity
       await MarketingLogger.log(draggableId, 'status_changed', user, {
-          field: 'status',
-          oldValue: task.status,
-          newValue: newStatus
+        field: 'status',
+        oldValue: task.status,
+        newValue: newStatus
       });
-      
+
       await base44.entities.MarketingTask.update(draggableId, { status: newStatus });
       toast.success(`Moved to ${COLUMNS.find(c => c.id === newStatus)?.title}`);
       refetch();
@@ -66,71 +66,71 @@ export default function MarketingKanban({ tasks, onEditTask, user, refetch, sele
     <DragDropContext onDragEnd={onDragEnd}>
       <div className="flex h-full overflow-x-auto gap-4 pb-4">
         {COLUMNS.map((column) => {
-            const columnTasks = tasks.filter(t => t.status === column.id);
-            
-            return (
-              <div key={column.id} className="min-w-[320px] flex flex-col h-full">
-                {/* Column Header */}
-                <div className={`p-4 rounded-t-xl border-b-2 flex justify-between items-center ${column.color} backdrop-blur-sm`}>
-                  <div className="flex items-center gap-2">
-                    <div className={`w-2 h-2 rounded-full ${column.color.replace('bg-', 'bg-slate-').replace('border-', 'bg-').split(' ')[0] === 'bg-slate-100' ? 'bg-slate-400' : column.color.replace('bg-', 'bg-').split(' ')[0].replace('-50', '-500')}`}></div>
-                    <h3 className="font-bold text-sm text-slate-800 uppercase tracking-wide">{column.title}</h3>
-                  </div>
-                  <span className="text-xs font-bold bg-white px-2.5 py-1 rounded-full text-slate-600 shadow-sm">
-                    {columnTasks.length}
-                  </span>
+          const columnTasks = tasks.filter(t => t.status === column.id);
+
+          return (
+            <div key={column.id} className="min-w-[320px] flex flex-col h-full">
+              {/* Column Header */}
+              <div className={`p-4 rounded-t-xl border-b-2 flex justify-between items-center ${column.color} backdrop-blur-sm`}>
+                <div className="flex items-center gap-2">
+                  <div className={`w-2 h-2 rounded-full ${column.color.replace('bg-', 'bg-slate-').replace('border-', 'bg-').split(' ')[0] === 'bg-slate-100' ? 'bg-slate-400' : column.color.replace('bg-', 'bg-').split(' ')[0].replace('-50', '-500')}`}></div>
+                  <h3 className="font-bold text-sm text-slate-800 uppercase tracking-wide">{column.title}</h3>
                 </div>
-                
-                {/* Droppable Area */}
-                <div className={`flex-1 bg-slate-50/80 border-x border-b rounded-b-xl p-3 overflow-y-auto scrollbar-thin scrollbar-thumb-slate-200 ${column.id === 'closed' ? 'bg-slate-100/80' : ''}`}>
-                  <Droppable droppableId={column.id}>
-                    {(provided, snapshot) => (
-                      <div
-                        ref={provided.innerRef}
-                        {...provided.droppableProps}
-                        className={`min-h-[150px] space-y-3 transition-colors rounded-lg ${snapshot.isDraggingOver ? 'bg-indigo-50/50 ring-2 ring-indigo-100 ring-inset' : ''}`}
-                      >
-                        {columnTasks.map((task, index) => (
-                          <Draggable key={task.id} draggableId={task.id} index={index}>
-                            {(provided, snapshot) => (
-                              <div
-                                ref={provided.innerRef}
-                                {...provided.draggableProps}
-                                {...provided.dragHandleProps}
-                                style={{
-                                  ...provided.draggableProps.style,
-                                  opacity: snapshot.isDragging ? 0.9 : 1,
-                                  rotate: snapshot.isDragging ? '2deg' : '0deg',
-                                }}
-                              >
-                                <div className="relative">
-                                  {onSelectTask && (
-                                    <div className="absolute top-2 left-2 z-10">
-                                      <Checkbox
-                                        checked={selectedTasks.includes(task.id)}
-                                        onCheckedChange={() => onSelectTask(task.id)}
-                                        onClick={(e) => e.stopPropagation()}
-                                        className="bg-white border-2 shadow-sm"
-                                      />
-                                    </div>
-                                  )}
-                                  <MarketingTaskCard 
-                                    task={task} 
-                                    onClick={() => onEditTask(task)} 
-                                    onDelete={handleDeleteTask}
-                                  />
-                                </div>
-                              </div>
-                            )}
-                          </Draggable>
-                        ))}
-                        {provided.placeholder}
-                      </div>
-                    )}
-                  </Droppable>
-                </div>
+                <span className="text-xs font-bold bg-white px-2.5 py-1 rounded-full text-slate-600 shadow-sm">
+                  {columnTasks.length}
+                </span>
               </div>
-            );
+
+              {/* Droppable Area */}
+              <div className={`flex-1 bg-slate-50/80 border-x border-b rounded-b-xl p-3 overflow-y-auto scrollbar-thin scrollbar-thumb-slate-200 ${column.id === 'closed' ? 'bg-slate-100/80' : ''}`}>
+                <Droppable droppableId={column.id}>
+                  {(provided, snapshot) => (
+                    <div
+                      ref={provided.innerRef}
+                      {...provided.droppableProps}
+                      className={`min-h-[150px] space-y-3 transition-colors rounded-lg ${snapshot.isDraggingOver ? 'bg-indigo-50/50 ring-2 ring-indigo-100 ring-inset' : ''}`}
+                    >
+                      {columnTasks.map((task, index) => (
+                        <Draggable key={task.id || task._id} draggableId={task.id || task._id} index={index}>
+                          {(provided, snapshot) => (
+                            <div
+                              ref={provided.innerRef}
+                              {...provided.draggableProps}
+                              {...provided.dragHandleProps}
+                              style={{
+                                ...provided.draggableProps.style,
+                                opacity: snapshot.isDragging ? 0.9 : 1,
+                                rotate: snapshot.isDragging ? '2deg' : '0deg',
+                              }}
+                            >
+                              <div className="relative">
+                                {onSelectTask && (
+                                  <div className="absolute top-2 left-2 z-10">
+                                    <Checkbox
+                                      checked={selectedTasks.includes(task.id)}
+                                      onCheckedChange={() => onSelectTask(task.id)}
+                                      onClick={(e) => e.stopPropagation()}
+                                      className="bg-white border-2 shadow-sm"
+                                    />
+                                  </div>
+                                )}
+                                <MarketingTaskCard
+                                  task={task}
+                                  onClick={() => onEditTask(task)}
+                                  onDelete={handleDeleteTask}
+                                />
+                              </div>
+                            </div>
+                          )}
+                        </Draggable>
+                      ))}
+                      {provided.placeholder}
+                    </div>
+                  )}
+                </Droppable>
+              </div>
+            </div>
+          );
         })}
       </div>
     </DragDropContext>

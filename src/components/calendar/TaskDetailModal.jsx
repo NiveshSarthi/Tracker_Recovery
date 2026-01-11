@@ -66,9 +66,9 @@ export default function TaskDetailModal({ task, project, onClose }) {
                   {task.task_type}
                 </Badge>
                 {project && (
-                  <span 
+                  <span
                     className="text-xs font-medium px-2 py-0.5 rounded"
-                    style={{ 
+                    style={{
                       backgroundColor: `${project.color || '#6366F1'}20`,
                       color: project.color || '#6366F1'
                     }}
@@ -166,7 +166,7 @@ export default function TaskDetailModal({ task, project, onClose }) {
 
           {/* Actions */}
           <div className="flex gap-2 pt-4 border-t">
-            <Link to={createPageUrl(`TaskDetail?id=${task.id}`)} className="flex-1">
+            <Link to={createPageUrl(`TaskDetail?id=${task.id || task._id}`)} className="flex-1">
               <Button variant="outline" className="w-full">
                 <ExternalLink className="w-4 h-4 mr-2" />
                 View Details

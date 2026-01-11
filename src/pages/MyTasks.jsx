@@ -96,27 +96,27 @@ export default function MyTasks() {
     queryFn: async () => {
       // Generate recurring instances first
       await base44.functions.invoke('generateRecurringTaskInstances', {});
-      
+
       // Fetch all tasks including new instances
       const allTasks = await base44.entities.Task.list('-updated_date', 1000);
-      
+
       const today = format(new Date(), 'yyyy-MM-dd');
-      
+
       // Filter: Keep non-recurring tasks AND only today's recurring instances
       return allTasks.filter(task => {
         // Hide master recurring tasks (they're templates)
         if (task.is_recurring && !task.is_recurring_instance) return false;
-        
+
         // For recurring instances, only show today's or overdue incomplete ones
         if (task.is_recurring_instance) {
           if (task.status === 'done') return false; // Hide completed instances
           if (!task.instance_date) return true;
-          
+
           const instanceDate = task.instance_date;
           // Show if instance is for today or overdue
           return instanceDate <= today;
         }
-        
+
         return true;
       });
     },
@@ -161,10 +161,10 @@ export default function MyTasks() {
 
   const handleDragEnd = async (result) => {
     if (!result.destination) return;
-    
+
     const sourceIndex = result.source.index;
     const destIndex = result.destination.index;
-    
+
     if (sourceIndex === destIndex) return;
 
     const reorderedTasks = Array.from(filteredTasks);
@@ -200,9 +200,9 @@ export default function MyTasks() {
     if (t.created_by === user?.email && !t.assignee_email && (!t.assignees || t.assignees.length === 0)) return true;
     return false;
   });
-  
+
   const sortedMyTasks = [...myTasks].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
-  
+
   const applyAdvancedFilters = (task) => {
     // Status filter
     if (advancedFilters.status?.length > 0 && !advancedFilters.status.includes(task.status)) {
@@ -242,12 +242,12 @@ export default function MyTasks() {
     if (advancedFilters.date_range) {
       const taskDate = task.due_date || task.created_date;
       if (!taskDate) return false;
-      
+
       const today = new Date();
       today.setHours(0, 0, 0, 0);
       const taskDateObj = new Date(taskDate);
       taskDateObj.setHours(0, 0, 0, 0);
-      
+
       switch (advancedFilters.date_range) {
         case 'today':
           if (taskDateObj.getTime() !== today.getTime()) return false;
@@ -286,7 +286,7 @@ export default function MyTasks() {
     }
     return true;
   };
-  
+
   const filteredTasks = sortedMyTasks.filter(task => {
     // Apply advanced filters first
     if (!applyAdvancedFilters(task)) return false;
@@ -315,17 +315,17 @@ export default function MyTasks() {
     if (filters.search) {
       const searchLower = filters.search.toLowerCase();
       if (!task.title.toLowerCase().includes(searchLower) &&
-          !(task.description || '').toLowerCase().includes(searchLower)) {
+        !(task.description || '').toLowerCase().includes(searchLower)) {
         return false;
       }
     }
 
     // Status filter
     if (filters.status !== 'all' && task.status !== filters.status) return false;
-    
+
     // Priority filter
     if (filters.priority !== 'all' && task.priority !== filters.priority) return false;
-    
+
     // Type filter
     if (filters.type !== 'all' && task.task_type !== filters.type) return false;
 
@@ -363,8 +363,8 @@ export default function MyTasks() {
   };
 
   const handleTaskSelect = (taskId) => {
-    setSelectedTasks(prev => 
-      prev.includes(taskId) 
+    setSelectedTasks(prev =>
+      prev.includes(taskId)
         ? prev.filter(id => id !== taskId)
         : [...prev, taskId]
     );
@@ -556,154 +556,154 @@ export default function MyTasks() {
           {/* Task List */}
           <div className="mt-6">
             {filteredTasks.length === 0 ? (
-            <div className="text-center py-16 bg-white rounded-xl border border-slate-200">
-              <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-slate-100 mb-4">
-                <CheckCircle2 className="w-8 h-8 text-slate-400" />
+              <div className="text-center py-16 bg-white rounded-xl border border-slate-200">
+                <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-slate-100 mb-4">
+                  <CheckCircle2 className="w-8 h-8 text-slate-400" />
+                </div>
+                <h3 className="text-lg font-semibold text-slate-900 mb-2">
+                  {activeTab === 'overdue' ? 'All Caught Up!' : 'No tasks found'}
+                </h3>
+                <p className="text-slate-500 mb-6 max-w-md mx-auto text-sm">
+                  {activeTab === 'overdue'
+                    ? "You have no overdue tasks."
+                    : "Create a new task to get started"}
+                </p>
+                <Link to={createPageUrl('NewTask')}>
+                  <Button className="bg-indigo-600 hover:bg-indigo-700">
+                    <Plus className="w-4 h-4 mr-2" />
+                    Create Task
+                  </Button>
+                </Link>
               </div>
-              <h3 className="text-lg font-semibold text-slate-900 mb-2">
-                {activeTab === 'overdue' ? 'All Caught Up!' : 'No tasks found'}
-              </h3>
-              <p className="text-slate-500 mb-6 max-w-md mx-auto text-sm">
-                {activeTab === 'overdue' 
-                  ? "You have no overdue tasks." 
-                  : "Create a new task to get started"}
-              </p>
-              <Link to={createPageUrl('NewTask')}>
-                <Button className="bg-indigo-600 hover:bg-indigo-700">
-                  <Plus className="w-4 h-4 mr-2" />
-                  Create Task
-                </Button>
-              </Link>
-            </div>
-          ) : viewMode === 'list' ? (
-            <DragDropContext onDragEnd={handleDragEnd}>
-              <Droppable droppableId="tasks">
-              {(provided) => (
-                <div 
-                  ref={provided.innerRef}
-                  {...provided.droppableProps}
-                  className="bg-white rounded-xl border border-slate-200 divide-y divide-slate-100 overflow-hidden"
-                >
-                    {filteredTasks.map((task, index) => {
-                      const StatusIcon = statusConfig[task.status]?.icon || Circle;
-                      const dueLabel = getDueDateLabel(task.due_date);
-                      const isOverdue = task.due_date && isPast(new Date(task.due_date)) && !isToday(new Date(task.due_date)) && task.status !== 'done';
-                      const taskSprint = sprints.find(s => s.id === task.sprint_id);
+            ) : viewMode === 'list' ? (
+              <DragDropContext onDragEnd={handleDragEnd}>
+                <Droppable droppableId="tasks">
+                  {(provided) => (
+                    <div
+                      ref={provided.innerRef}
+                      {...provided.droppableProps}
+                      className="bg-white rounded-xl border border-slate-200 divide-y divide-slate-100 overflow-hidden"
+                    >
+                      {filteredTasks.map((task, index) => {
+                        const StatusIcon = statusConfig[task.status]?.icon || Circle;
+                        const dueLabel = getDueDateLabel(task.due_date);
+                        const isOverdue = task.due_date && isPast(new Date(task.due_date)) && !isToday(new Date(task.due_date)) && task.status !== 'done';
+                        const taskSprint = sprints.find(s => s.id === task.sprint_id);
 
-                      return (
-                        <Draggable key={task.id} draggableId={task.id} index={index}>
-                          {(provided, snapshot) => (
-                            <div 
-                              ref={provided.innerRef}
-                              {...provided.draggableProps}
-                              className={cn(
-                                "flex items-center gap-4 p-4 hover:bg-slate-50 transition-all group",
-                                snapshot.isDragging && "shadow-xl rounded-lg border-2 border-indigo-300 bg-white"
-                              )}
-                            >
-                              <div 
-                                {...provided.dragHandleProps}
-                                className="cursor-grab active:cursor-grabbing text-slate-400 hover:text-slate-600"
+                        return (
+                          <Draggable key={task.id || task._id} draggableId={task.id || task._id} index={index}>
+                            {(provided, snapshot) => (
+                              <div
+                                ref={provided.innerRef}
+                                {...provided.draggableProps}
+                                className={cn(
+                                  "flex items-center gap-4 p-4 hover:bg-slate-50 transition-all group",
+                                  snapshot.isDragging && "shadow-xl rounded-lg border-2 border-indigo-300 bg-white"
+                                )}
                               >
-                                <GripVertical className="w-4 h-4" />
-                              </div>
-
-                              <Checkbox
-                                checked={selectedTasks.includes(task.id)}
-                                onCheckedChange={() => handleTaskSelect(task.id)}
-                                className="flex-shrink-0"
-                              />
-
-                              <Link to={createPageUrl(`TaskDetail?id=${task.id}`)} className="flex-1 min-w-0">
-                                <span className={cn(
-                                  "font-medium text-slate-900 truncate group-hover:text-indigo-600 transition-colors",
-                                  task.status === 'done' && "line-through text-slate-500"
-                                )}>
-                                  {task.title}
-                                </span>
-                              </Link>
-
-                              <div className="hidden md:flex items-center gap-2">
-                                <Badge 
-                                  variant="outline" 
-                                  className={cn(
-                                    "text-xs",
-                                    task.priority === 'critical' && "border-red-200 bg-red-50 text-red-700",
-                                    task.priority === 'high' && "border-orange-200 bg-orange-50 text-orange-700",
-                                    task.priority === 'medium' && "border-blue-200 bg-blue-50 text-blue-700",
-                                    task.priority === 'low' && "border-slate-200 bg-slate-50 text-slate-700"
-                                  )}
+                                <div
+                                  {...provided.dragHandleProps}
+                                  className="cursor-grab active:cursor-grabbing text-slate-400 hover:text-slate-600"
                                 >
-                                  {task.priority}
-                                </Badge>
+                                  <GripVertical className="w-4 h-4" />
+                                </div>
 
-                                {taskSprint && (
-                                  <Badge variant="outline" className="text-xs border-purple-200 bg-purple-50 text-purple-700">
-                                    <Zap className="w-3 h-3 mr-1" />
-                                    {taskSprint.name}
-                                  </Badge>
-                                )}
+                                <Checkbox
+                                  checked={selectedTasks.includes(task.id)}
+                                  onCheckedChange={() => handleTaskSelect(task.id)}
+                                  className="flex-shrink-0"
+                                />
 
-                                {dueLabel && (
-                                  <div className={cn(
-                                    "text-xs flex items-center gap-1 px-2 py-1 rounded font-medium",
-                                    isOverdue ? "bg-red-50 text-red-700" : 
-                                    dueLabel === 'Today' ? "bg-blue-50 text-blue-700" :
-                                    "bg-slate-100 text-slate-600"
+                                <Link to={createPageUrl(`TaskDetail?id=${task.id || task._id}`)} className="flex-1 min-w-0">
+                                  <span className={cn(
+                                    "font-medium text-slate-900 truncate group-hover:text-indigo-600 transition-colors",
+                                    task.status === 'done' && "line-through text-slate-500"
                                   )}>
-                                    {isOverdue ? <Flame className="w-3 h-3" /> : <CalendarIcon className="w-3 h-3" />}
-                                    {dueLabel}
-                                  </div>
-                                )}
-                              </div>
+                                    {task.title}
+                                  </span>
+                                </Link>
 
-                              <DropdownMenu>
-                                <DropdownMenuTrigger asChild>
-                                  <Button variant="ghost" size="icon" className="opacity-0 group-hover:opacity-100">
-                                    <MoreHorizontal className="w-4 h-4" />
-                                  </Button>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end">
-                                  <DropdownMenuItem asChild>
-                                    <Link to={createPageUrl(`TaskDetail?id=${task.id}`)}>
-                                      <Eye className="w-4 h-4 mr-2" />
-                                      View
-                                    </Link>
-                                  </DropdownMenuItem>
-                                  <DropdownMenuItem asChild>
-                                    <Link to={createPageUrl(`EditTask?id=${task.id}`)}>
-                                      <Edit className="w-4 h-4 mr-2" />
-                                      Edit
-                                    </Link>
-                                  </DropdownMenuItem>
-                                  <DropdownMenuSeparator />
-                                  <DropdownMenuItem 
-                                    className="text-red-600"
-                                    onClick={() => deleteTaskMutation.mutate(task.id)}
+                                <div className="hidden md:flex items-center gap-2">
+                                  <Badge
+                                    variant="outline"
+                                    className={cn(
+                                      "text-xs",
+                                      task.priority === 'critical' && "border-red-200 bg-red-50 text-red-700",
+                                      task.priority === 'high' && "border-orange-200 bg-orange-50 text-orange-700",
+                                      task.priority === 'medium' && "border-blue-200 bg-blue-50 text-blue-700",
+                                      task.priority === 'low' && "border-slate-200 bg-slate-50 text-slate-700"
+                                    )}
                                   >
-                                    <Trash2 className="w-4 h-4 mr-2" />
-                                    Delete
-                                  </DropdownMenuItem>
-                                </DropdownMenuContent>
-                              </DropdownMenu>
-                            </div>
-                          )}
-                        </Draggable>
-                      );
-                    })}
-                    {provided.placeholder}
-                  </div>
-                )}
-              </Droppable>
-            </DragDropContext>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
-              {filteredTasks.map((task) => (
-                <TaskCard key={task.id} task={task} />
-              ))}
-            </div>
-          )}
-        </div>
+                                    {task.priority}
+                                  </Badge>
+
+                                  {taskSprint && (
+                                    <Badge variant="outline" className="text-xs border-purple-200 bg-purple-50 text-purple-700">
+                                      <Zap className="w-3 h-3 mr-1" />
+                                      {taskSprint.name}
+                                    </Badge>
+                                  )}
+
+                                  {dueLabel && (
+                                    <div className={cn(
+                                      "text-xs flex items-center gap-1 px-2 py-1 rounded font-medium",
+                                      isOverdue ? "bg-red-50 text-red-700" :
+                                        dueLabel === 'Today' ? "bg-blue-50 text-blue-700" :
+                                          "bg-slate-100 text-slate-600"
+                                    )}>
+                                      {isOverdue ? <Flame className="w-3 h-3" /> : <CalendarIcon className="w-3 h-3" />}
+                                      {dueLabel}
+                                    </div>
+                                  )}
+                                </div>
+
+                                <DropdownMenu>
+                                  <DropdownMenuTrigger asChild>
+                                    <Button variant="ghost" size="icon" className="opacity-0 group-hover:opacity-100">
+                                      <MoreHorizontal className="w-4 h-4" />
+                                    </Button>
+                                  </DropdownMenuTrigger>
+                                  <DropdownMenuContent align="end">
+                                    <DropdownMenuItem asChild>
+                                      <Link to={createPageUrl(`TaskDetail?id=${task.id || task._id}`)}>
+                                        <Eye className="w-4 h-4 mr-2" />
+                                        View
+                                      </Link>
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem asChild>
+                                      <Link to={createPageUrl(`EditTask?id=${task.id}`)}>
+                                        <Edit className="w-4 h-4 mr-2" />
+                                        Edit
+                                      </Link>
+                                    </DropdownMenuItem>
+                                    <DropdownMenuSeparator />
+                                    <DropdownMenuItem
+                                      className="text-red-600"
+                                      onClick={() => deleteTaskMutation.mutate(task.id)}
+                                    >
+                                      <Trash2 className="w-4 h-4 mr-2" />
+                                      Delete
+                                    </DropdownMenuItem>
+                                  </DropdownMenuContent>
+                                </DropdownMenu>
+                              </div>
+                            )}
+                          </Draggable>
+                        );
+                      })}
+                      {provided.placeholder}
+                    </div>
+                  )}
+                </Droppable>
+              </DragDropContext>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
+                {filteredTasks.map((task) => (
+                  <TaskCard key={task.id || task._id} task={task} />
+                ))}
+              </div>
+            )}
+          </div>
         </TabsContent>
       </Tabs>
 

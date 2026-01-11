@@ -93,14 +93,14 @@ export default function Dashboard() {
   const tasks = useMemo(() => {
     if (!user) return [];
     if (user.role === 'admin') return rawTasks;
-    
+
     // Get Syndicate project ID
     const syndicateProject = projects.find(p => p.name === 'Syndicate');
-    
-    return rawTasks.filter(t => 
-      t.project_id === syndicateProject?.id || // Show all Syndicate project tasks
-      t.reporter_email === user.email || 
-      t.assignee_email === user.email || 
+
+    return rawTasks.filter(t =>
+      t.project_id === (syndicateProject?.id || syndicateProject?._id) || // Show all Syndicate project tasks
+      t.reporter_email === user.email ||
+      t.assignee_email === user.email ||
       (t.assignees && t.assignees.includes(user.email))
     );
   }, [rawTasks, user, projects]);
@@ -168,13 +168,13 @@ export default function Dashboard() {
 
   // Calculate stats - filter by group if selected
   const isAdmin = user?.role === 'admin';
-  
+
   // Check for any department containing "sales" (case insensitive)
   const salesDepts = departments.filter(d => d.name?.toLowerCase().includes('sales'));
   const salesDeptIds = salesDepts.map(d => d.id);
   const isSalesUser = salesDeptIds.includes(user?.department_id);
   const isSalesExec = isSalesExecutive(user);
-  
+
   const showSalesKPI = isAdmin;
 
   // Combine users and pending invitations for team view
@@ -187,11 +187,11 @@ export default function Dashboard() {
       is_invitation: true
     }))
   ];
-  
+
   const baseTasks = viewAllTasks && isAdmin ? tasks : tasks.filter(t => t.assignee_email === user?.email);
   const allMyTasks = baseTasks;
-  const myTasks = selectedGroup === 'all' 
-    ? allMyTasks 
+  const myTasks = selectedGroup === 'all'
+    ? allMyTasks
     : selectedGroup === 'ungrouped'
       ? allMyTasks.filter(t => !t.group_id)
       : allMyTasks.filter(t => t.group_id === selectedGroup);
@@ -221,22 +221,22 @@ export default function Dashboard() {
     // Status
     if (activeTaskFilters.status === 'active' && t.status === 'done') return false;
     if (activeTaskFilters.status === 'inactive' && t.status !== 'done') return false;
-    
+
     // Priority
     if (activeTaskFilters.priority !== 'all' && t.priority !== activeTaskFilters.priority) return false;
-    
+
     // Date
     if (activeTaskFilters.date !== 'all') {
-       if (!t.due_date) return false;
-       const date = new Date(t.due_date);
-       if (activeTaskFilters.date === 'today' && !isToday(date)) return false;
-       if (activeTaskFilters.date === 'tomorrow' && !isTomorrow(date)) return false;
-       if (activeTaskFilters.date === 'week' && !isThisWeek(date)) return false;
+      if (!t.due_date) return false;
+      const date = new Date(t.due_date);
+      if (activeTaskFilters.date === 'today' && !isToday(date)) return false;
+      if (activeTaskFilters.date === 'tomorrow' && !isTomorrow(date)) return false;
+      if (activeTaskFilters.date === 'week' && !isThisWeek(date)) return false;
     }
-    
+
     return true;
   });
-  
+
   // Upcoming tasks (next 7 days)
   const upcomingTasks = myTasks.filter(t => {
     if (!t.due_date || t.status === 'done') return false;
@@ -280,8 +280,8 @@ export default function Dashboard() {
                   Welcome back, {user?.full_name?.split(' ')[0] || 'there'}
                 </h1>
                 <p className="text-xs sm:text-sm md:text-base text-slate-600 mt-1 sm:mt-2 font-medium">
-                  {viewAllTasks && isAdmin 
-                    ? "Viewing all team members' tasks" 
+                  {viewAllTasks && isAdmin
+                    ? "Viewing all team members' tasks"
                     : "Here's what's happening with your tasks today"}
                 </p>
               </div>
@@ -295,39 +295,39 @@ export default function Dashboard() {
                     </Button>
                   </Link>
                 )}
-          {isAdmin && (
-            <Select 
-              value={viewAllTasks ? "team" : "my_tasks"} 
-              onValueChange={(val) => setViewAllTasks(val === "team")}
-            >
-              <SelectTrigger className="w-[140px]">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="my_tasks">My Tasks</SelectItem>
-                <SelectItem value="team">All Team</SelectItem>
-              </SelectContent>
-            </Select>
-          )}
-          {taskGroups.length > 0 && (
-            <Select value={selectedGroup} onValueChange={setSelectedGroup}>
-              <SelectTrigger className="w-32 sm:w-40">
-                <SelectValue placeholder="Filter by group" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Groups</SelectItem>
-                <SelectItem value="ungrouped">Ungrouped</SelectItem>
-                {taskGroups.map(g => (
-                  <SelectItem key={g.id} value={g.id}>
-                    <div className="flex items-center gap-2">
-                      <div className="w-2 h-2 rounded-full" style={{ backgroundColor: g.color }} />
-                      {g.name}
-                    </div>
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
+                {isAdmin && (
+                  <Select
+                    value={viewAllTasks ? "team" : "my_tasks"}
+                    onValueChange={(val) => setViewAllTasks(val === "team")}
+                  >
+                    <SelectTrigger className="w-[140px]">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="my_tasks">My Tasks</SelectItem>
+                      <SelectItem value="team">All Team</SelectItem>
+                    </SelectContent>
+                  </Select>
+                )}
+                {taskGroups.length > 0 && (
+                  <Select value={selectedGroup} onValueChange={setSelectedGroup}>
+                    <SelectTrigger className="w-32 sm:w-40">
+                      <SelectValue placeholder="Filter by group" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Groups</SelectItem>
+                      <SelectItem value="ungrouped">Ungrouped</SelectItem>
+                      {taskGroups.map(g => (
+                        <SelectItem key={g.id} value={g.id}>
+                          <div className="flex items-center gap-2">
+                            <div className="w-2 h-2 rounded-full" style={{ backgroundColor: g.color }} />
+                            {g.name}
+                          </div>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
                 {/* New Project - Only for Admin */}
                 {isAdmin && (
                   <Link to={createPageUrl('NewProject')}>
@@ -342,10 +342,10 @@ export default function Dashboard() {
           </div>
         </div>
 
-      {/* Quick Actions */}
-      <QuickActions isSalesExec={isSalesExec} isSalesManager={user?.job_title === 'Sales Manager'} />
+        {/* Quick Actions */}
+        <QuickActions isSalesExec={isSalesExec} isSalesManager={user?.job_title === 'Sales Manager'} />
 
-      {/* Sales KPI Dashboard - Moved to SalesPerformance page */}
+        {/* Sales KPI Dashboard - Moved to SalesPerformance page */}
 
         {/* Stats Cards with Attendance Widget */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
@@ -399,8 +399,8 @@ export default function Dashboard() {
                       const currentMeeting = meetings.find(m => {
                         const start = new Date(m.start_date);
                         const end = new Date(m.end_date);
-                        return (m.participants?.includes(user?.email) || m.created_by === user?.email) && 
-                               now >= start && now <= end && m.status !== 'cancelled';
+                        return (m.participants?.includes(user?.email) || m.created_by === user?.email) &&
+                          now >= start && now <= end && m.status !== 'cancelled';
                       });
 
                       if (currentMeeting) {
@@ -417,7 +417,7 @@ export default function Dashboard() {
                         .sort((a, b) => new Date(a.start_date) - new Date(b.start_date))[0];
 
                       if (nextMeeting) {
-                         return (
+                        return (
                           <>
                             <h3 className="text-xl font-bold text-emerald-600 mt-1">Available</h3>
                             <p className="text-xs text-slate-500 mt-1 truncate">Next: {format(new Date(nextMeeting.start_date), 'h:mm a')}</p>
@@ -434,9 +434,9 @@ export default function Dashboard() {
                     })()}
                   </div>
                   <div className="mt-3 flex justify-end relative">
-                     <div className={cn("p-2 rounded-lg bg-gradient-to-br from-indigo-100 to-purple-100 text-indigo-600")}>
-                       <Video className="w-4 h-4" />
-                     </div>
+                    <div className={cn("p-2 rounded-lg bg-gradient-to-br from-indigo-100 to-purple-100 text-indigo-600")}>
+                      <Video className="w-4 h-4" />
+                    </div>
                   </div>
                 </div>
 
@@ -467,11 +467,11 @@ export default function Dashboard() {
             </div>
           </div>
 
-            {/* Right side - Today's Attendance */}
-            <div className="lg:col-span-1">
+          {/* Right side - Today's Attendance */}
+          <div className="lg:col-span-1">
             <TodayAttendanceWidget user={user} />
-            </div>
-            </div>
+          </div>
+        </div>
 
         {/* Blocked Tasks Alert */}
         {blockedTasks.length > 0 && (
@@ -498,172 +498,172 @@ export default function Dashboard() {
           </div>
         )}
 
-      {/* Follow-up Reminders Widget - Sales Team Only */}
-      {(isSalesUser || isSalesExec) && (
-        <FollowUpReminderWidget user={user} />
-      )}
+        {/* Follow-up Reminders Widget - Sales Team Only */}
+        {(isSalesUser || isSalesExec) && (
+          <FollowUpReminderWidget user={user} />
+        )}
 
-      {/* AI Standup Summary - Admin Only */}
-      {isAdmin && <AIStandupSummary user={user} />}
+        {/* AI Standup Summary - Admin Only */}
+        {isAdmin && <AIStandupSummary user={user} />}
 
-      {/* Main Content Grid - Prioritized Info */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4 md:gap-6 items-start">
-        <div className="md:col-span-1 space-y-6">
-           <RecentTasks 
-             users={allTeamMembers}
-             tasks={dueTasks} 
-             title={
-               <div className="flex items-center gap-2">
-                 <Select value={dueFilter} onValueChange={setDueFilter}>
-                   <SelectTrigger className="h-auto border-none shadow-none p-0 text-sm sm:text-base font-semibold bg-transparent focus:ring-0 hover:bg-transparent text-slate-900 dark:text-white">
-                     <SelectValue />
-                   </SelectTrigger>
-                   <SelectContent>
-                     <SelectItem value="today">Due Today</SelectItem>
-                     <SelectItem value="tomorrow">Due Tomorrow</SelectItem>
-                     <SelectItem value="week">Due Week</SelectItem>
-                   </SelectContent>
-                 </Select>
-               </div>
-             }
-             viewAllLink={viewAllTasks && isAdmin ? 'TeamTasks' : 'MyTasks'}
-           />
-           <TasksByStatus 
-             tasks={myTasks} 
-             projects={projects}
-             taskGroups={taskGroups}
-             departments={departments}
-             users={allTeamMembers}
-             viewAllLink={viewAllTasks && isAdmin ? 'TeamTasks' : 'MyTasks'}
-           />
-        </div>
-        <div className="md:col-span-2 space-y-6">
-           {!isSalesExec && user?.job_title !== 'Sales Manager' && (
-             <TeamWorkload 
-               tasks={tasks} 
-               users={allTeamMembers} 
-               taskGroups={taskGroups} 
-               departments={departments}
-               userGroups={userGroups}
-             />
-           )}
-           <RecentTasks 
-             users={allTeamMembers}
-             tasks={filteredActiveTasks.slice(0, 5)} 
-             title="Active Tasks"
-             viewAllLink={viewAllTasks && isAdmin ? 'TeamTasks' : 'MyTasks'}
-             extraControls={
-               <div className="flex items-center gap-2">
-                 <Select 
-                   value={activeTaskFilters.status} 
-                   onValueChange={(v) => setActiveTaskFilters(prev => ({ ...prev, status: v }))}
-                 >
-                   <SelectTrigger className="h-7 text-xs w-[90px]">
-                     <SelectValue placeholder="Status" />
-                   </SelectTrigger>
-                   <SelectContent>
-                     <SelectItem value="active">Active</SelectItem>
-                     <SelectItem value="inactive">Inactive</SelectItem>
-                     <SelectItem value="all">All</SelectItem>
-                   </SelectContent>
-                 </Select>
-
-                 <Select 
-                   value={activeTaskFilters.date} 
-                   onValueChange={(v) => setActiveTaskFilters(prev => ({ ...prev, date: v }))}
-                 >
-                   <SelectTrigger className="h-7 text-xs w-[90px]">
-                     <SelectValue placeholder="Date" />
-                   </SelectTrigger>
-                   <SelectContent>
-                     <SelectItem value="all">Any Date</SelectItem>
-                     <SelectItem value="today">Today</SelectItem>
-                     <SelectItem value="tomorrow">Tomorrow</SelectItem>
-                     <SelectItem value="week">This Week</SelectItem>
-                   </SelectContent>
-                 </Select>
-
-                 <Select 
-                   value={activeTaskFilters.priority} 
-                   onValueChange={(v) => setActiveTaskFilters(prev => ({ ...prev, priority: v }))}
-                 >
-                   <SelectTrigger className="h-7 text-xs w-[90px]">
-                     <SelectValue placeholder="Priority" />
-                   </SelectTrigger>
-                   <SelectContent>
-                     <SelectItem value="all">Priority</SelectItem>
-                     <SelectItem value="critical">Critical</SelectItem>
-                     <SelectItem value="high">High</SelectItem>
-                     <SelectItem value="medium">Medium</SelectItem>
-                     <SelectItem value="low">Low</SelectItem>
-                   </SelectContent>
-                 </Select>
-               </div>
-             }
-           />
-        </div>
-      </div>
-
-      {/* Workload & Priority */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4 md:gap-6 items-stretch">
-        <div className="md:col-span-2">
-          <WorkloadView tasks={myTasks} />
-        </div>
-        <div className="md:col-span-1">
-          <PriorityChart tasks={myTasks.filter(t => t.status !== 'done')} />
-        </div>
-      </div>
-
-      {/* Velocity & Upcoming */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4 md:gap-6">
-        <VelocityChart tasks={tasks} />
-        <RecentTasks 
-          users={allTeamMembers}
-          tasks={upcomingTasks.slice(0, 5)} 
-          title="Upcoming This Week"
-        />
-      </div>
-
-      {/* Activity, Feed and Meetings */}
-      {!isSalesExec && user?.job_title !== 'Sales Manager' && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 md:gap-6">
-          <div className="sm:col-span-1">
-            <TeamActivityFeed activities={activities} users={users} tasks={tasks} />
+        {/* Main Content Grid - Prioritized Info */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4 md:gap-6 items-start">
+          <div className="md:col-span-1 space-y-6">
+            <RecentTasks
+              users={allTeamMembers}
+              tasks={dueTasks}
+              title={
+                <div className="flex items-center gap-2">
+                  <Select value={dueFilter} onValueChange={setDueFilter}>
+                    <SelectTrigger className="h-auto border-none shadow-none p-0 text-sm sm:text-base font-semibold bg-transparent focus:ring-0 hover:bg-transparent text-slate-900 dark:text-white">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="today">Due Today</SelectItem>
+                      <SelectItem value="tomorrow">Due Tomorrow</SelectItem>
+                      <SelectItem value="week">Due Week</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              }
+              viewAllLink={viewAllTasks && isAdmin ? 'TeamTasks' : 'MyTasks'}
+            />
+            <TasksByStatus
+              tasks={myTasks}
+              projects={projects}
+              taskGroups={taskGroups}
+              departments={departments}
+              users={allTeamMembers}
+              viewAllLink={viewAllTasks && isAdmin ? 'TeamTasks' : 'MyTasks'}
+            />
           </div>
-          <div className="sm:col-span-1">
-            <RecentActivities activities={activities} users={users} />
-          </div>
-          <div className="sm:col-span-2 lg:col-span-1">
-            <UpcomingMeetings 
-              meetings={meetings.filter(m => 
-                (m.participants?.includes(user?.email) || m.created_by === user?.email) &&
-                new Date(m.end_date) > new Date() &&
-                m.status !== 'cancelled'
-              )}
-              users={users}
-              currentUserEmail={user?.email}
+          <div className="md:col-span-2 space-y-6">
+            {!isSalesExec && user?.job_title !== 'Sales Manager' && (
+              <TeamWorkload
+                tasks={tasks}
+                users={allTeamMembers}
+                taskGroups={taskGroups}
+                departments={departments}
+                userGroups={userGroups}
+              />
+            )}
+            <RecentTasks
+              users={allTeamMembers}
+              tasks={filteredActiveTasks.slice(0, 5)}
+              title="Active Tasks"
+              viewAllLink={viewAllTasks && isAdmin ? 'TeamTasks' : 'MyTasks'}
+              extraControls={
+                <div className="flex items-center gap-2">
+                  <Select
+                    value={activeTaskFilters.status}
+                    onValueChange={(v) => setActiveTaskFilters(prev => ({ ...prev, status: v }))}
+                  >
+                    <SelectTrigger className="h-7 text-xs w-[90px]">
+                      <SelectValue placeholder="Status" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="active">Active</SelectItem>
+                      <SelectItem value="inactive">Inactive</SelectItem>
+                      <SelectItem value="all">All</SelectItem>
+                    </SelectContent>
+                  </Select>
+
+                  <Select
+                    value={activeTaskFilters.date}
+                    onValueChange={(v) => setActiveTaskFilters(prev => ({ ...prev, date: v }))}
+                  >
+                    <SelectTrigger className="h-7 text-xs w-[90px]">
+                      <SelectValue placeholder="Date" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">Any Date</SelectItem>
+                      <SelectItem value="today">Today</SelectItem>
+                      <SelectItem value="tomorrow">Tomorrow</SelectItem>
+                      <SelectItem value="week">This Week</SelectItem>
+                    </SelectContent>
+                  </Select>
+
+                  <Select
+                    value={activeTaskFilters.priority}
+                    onValueChange={(v) => setActiveTaskFilters(prev => ({ ...prev, priority: v }))}
+                  >
+                    <SelectTrigger className="h-7 text-xs w-[90px]">
+                      <SelectValue placeholder="Priority" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">Priority</SelectItem>
+                      <SelectItem value="critical">Critical</SelectItem>
+                      <SelectItem value="high">High</SelectItem>
+                      <SelectItem value="medium">Medium</SelectItem>
+                      <SelectItem value="low">Low</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              }
             />
           </div>
         </div>
-      )}
 
-      {/* Admin Team Overview */}
-      {isAdmin && (
-        <AdminTeamOverview 
-          users={users}
-          tasks={tasks}
-          activities={activities}
-        />
-      )}
+        {/* Workload & Priority */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4 md:gap-6 items-stretch">
+          <div className="md:col-span-2">
+            <WorkloadView tasks={myTasks} />
+          </div>
+          <div className="md:col-span-1">
+            <PriorityChart tasks={myTasks.filter(t => t.status !== 'done')} />
+          </div>
+        </div>
 
-      {/* Group Stats */}
-      {taskGroups.length > 0 && (
-        <GroupStats 
-          groups={taskGroups} 
-          tasks={allMyTasks}
-          onSelectGroup={(groupId) => setSelectedGroup(groupId || 'ungrouped')}
-        />
-      )}
+        {/* Velocity & Upcoming */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4 md:gap-6">
+          <VelocityChart tasks={tasks} />
+          <RecentTasks
+            users={allTeamMembers}
+            tasks={upcomingTasks.slice(0, 5)}
+            title="Upcoming This Week"
+          />
+        </div>
+
+        {/* Activity, Feed and Meetings */}
+        {!isSalesExec && user?.job_title !== 'Sales Manager' && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 md:gap-6">
+            <div className="sm:col-span-1">
+              <TeamActivityFeed activities={activities} users={users} tasks={tasks} />
+            </div>
+            <div className="sm:col-span-1">
+              <RecentActivities activities={activities} users={users} />
+            </div>
+            <div className="sm:col-span-2 lg:col-span-1">
+              <UpcomingMeetings
+                meetings={meetings.filter(m =>
+                  (m.participants?.includes(user?.email) || m.created_by === user?.email) &&
+                  new Date(m.end_date) > new Date() &&
+                  m.status !== 'cancelled'
+                )}
+                users={users}
+                currentUserEmail={user?.email}
+              />
+            </div>
+          </div>
+        )}
+
+        {/* Admin Team Overview */}
+        {isAdmin && (
+          <AdminTeamOverview
+            users={users}
+            tasks={tasks}
+            activities={activities}
+          />
+        )}
+
+        {/* Group Stats */}
+        {taskGroups.length > 0 && (
+          <GroupStats
+            groups={taskGroups}
+            tasks={allMyTasks}
+            onSelectGroup={(groupId) => setSelectedGroup(groupId || 'ungrouped')}
+          />
+        )}
 
         {/* Projects Overview */}
         {!isSalesExec && user?.job_title !== 'Sales Manager' && (
@@ -679,65 +679,68 @@ export default function Dashboard() {
               </Link>
             </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-3 md:gap-4">
-            {projects.filter(p => p.status === 'active').slice(0, 3).map((project) => {
-              const projectTasks = tasks.filter(t => t.project_id === project.id);
-              const completed = projectTasks.filter(t => t.status === 'done').length;
-              const total = projectTasks.length;
-              const progress = total > 0 ? Math.round((completed / total) * 100) : 0;
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-3 md:gap-4">
+              {projects.filter(p => p.status === 'active').slice(0, 3).map((project) => {
+                const projectId = project.id || project._id;
+                if (!projectId) return null;
 
-              return (
-                <Link 
-                  key={project.id} 
-                  to={createPageUrl(`ProjectBoard?id=${project.id}`)}
-                  className="block"
-                >
-                  <div className="relative overflow-hidden p-4 rounded-xl border-2 border-slate-200/50 dark:border-slate-700 hover:border-indigo-300 dark:hover:border-indigo-500 hover:shadow-xl hover:-translate-y-1 transition-all group bg-white/60 backdrop-blur-sm">
-                    <div className="absolute -top-12 -right-12 w-24 h-24 bg-gradient-to-br from-indigo-500/10 to-purple-500/10 rounded-full blur-2xl opacity-0 group-hover:opacity-100 transition-opacity" />
-                    <div className="relative flex items-start gap-3">
-                      <div 
-                        className="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 shadow-md"
-                        style={{ backgroundColor: `${project.color}20` }}
-                      >
-                        <FolderKanban className="w-5 h-5" style={{ color: project.color }} />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <h4 className="font-semibold text-slate-900 dark:text-white truncate group-hover:text-transparent group-hover:bg-gradient-to-r group-hover:from-indigo-600 group-hover:to-purple-600 group-hover:bg-clip-text transition-all">
-                          {project.name}
-                        </h4>
-                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                          {total} tasks · {progress}% complete
-                        </p>
-                        <div className="mt-3 h-1.5 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
-                          <div 
-                            className="h-full rounded-full transition-all duration-500"
-                            style={{ 
-                              width: `${progress}%`,
-                              backgroundColor: project.color || '#6366F1'
-                            }}
-                          />
+                const projectTasks = tasks.filter(t => t.project_id === projectId);
+                const completed = projectTasks.filter(t => t.status === 'done').length;
+                const total = projectTasks.length;
+                const progress = total > 0 ? Math.round((completed / total) * 100) : 0;
+
+                return (
+                  <Link
+                    key={project.id || project._id}
+                    to={createPageUrl(`ProjectBoard?id=${project.id || project._id}`)}
+                    className="block"
+                  >
+                    <div className="relative overflow-hidden p-4 rounded-xl border-2 border-slate-200/50 dark:border-slate-700 hover:border-indigo-300 dark:hover:border-indigo-500 hover:shadow-xl hover:-translate-y-1 transition-all group bg-white/60 backdrop-blur-sm">
+                      <div className="absolute -top-12 -right-12 w-24 h-24 bg-gradient-to-br from-indigo-500/10 to-purple-500/10 rounded-full blur-2xl opacity-0 group-hover:opacity-100 transition-opacity" />
+                      <div className="relative flex items-start gap-3">
+                        <div
+                          className="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 shadow-md"
+                          style={{ backgroundColor: `${project.color}20` }}
+                        >
+                          <FolderKanban className="w-5 h-5" style={{ color: project.color }} />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <h4 className="font-semibold text-slate-900 dark:text-white truncate group-hover:text-transparent group-hover:bg-gradient-to-r group-hover:from-indigo-600 group-hover:to-purple-600 group-hover:bg-clip-text transition-all">
+                            {project.name}
+                          </h4>
+                          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                            {total} tasks · {progress}% complete
+                          </p>
+                          <div className="mt-3 h-1.5 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
+                            <div
+                              className="h-full rounded-full transition-all duration-500"
+                              style={{
+                                width: `${progress}%`,
+                                backgroundColor: project.color || '#6366F1'
+                              }}
+                            />
+                          </div>
                         </div>
                       </div>
                     </div>
-                  </div>
-                </Link>
-              );
-            })}
+                  </Link>
+                );
+              })}
 
-            {projects.filter(p => p.status === 'active').length === 0 && (
-              <div className="col-span-full text-center py-8">
-                <div className="w-16 h-16 bg-gradient-to-br from-indigo-100 to-purple-100 rounded-xl flex items-center justify-center mx-auto mb-4 shadow-lg">
-                  <FolderKanban className="w-8 h-8 text-indigo-600" />
+              {projects.filter(p => p.status === 'active').length === 0 && (
+                <div className="col-span-full text-center py-8">
+                  <div className="w-16 h-16 bg-gradient-to-br from-indigo-100 to-purple-100 rounded-xl flex items-center justify-center mx-auto mb-4 shadow-lg">
+                    <FolderKanban className="w-8 h-8 text-indigo-600" />
+                  </div>
+                  <p className="text-slate-600 text-sm mb-4 font-medium">No projects yet</p>
+                  <Link to={createPageUrl('NewProject')}>
+                    <Button size="sm" className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 shadow-lg">
+                      <Plus className="w-4 h-4 mr-2" />
+                      Create Project
+                    </Button>
+                  </Link>
                 </div>
-                <p className="text-slate-600 text-sm mb-4 font-medium">No projects yet</p>
-                <Link to={createPageUrl('NewProject')}>
-                  <Button size="sm" className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 shadow-lg">
-                    <Plus className="w-4 h-4 mr-2" />
-                    Create Project
-                  </Button>
-                </Link>
-              </div>
-            )}
+              )}
             </div>
           </div>
         )}

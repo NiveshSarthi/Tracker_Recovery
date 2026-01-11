@@ -107,7 +107,7 @@ export default function Projects() {
     if (searchQuery) {
       const searchLower = searchQuery.toLowerCase();
       if (!project.name.toLowerCase().includes(searchLower) &&
-          !(project.description || '').toLowerCase().includes(searchLower)) {
+        !(project.description || '').toLowerCase().includes(searchLower)) {
         return false;
       }
     }
@@ -149,31 +149,31 @@ export default function Projects() {
 
   const getProjectStats = (projectId) => {
     let projectTasks = tasks.filter(t => t.project_id === projectId);
-    
+
     const today = format(new Date(), 'yyyy-MM-dd');
-    
+
     // Filter out master recurring tasks and future recurring instances (same as ProjectBoard)
     projectTasks = projectTasks.filter(task => {
       if (task.is_recurring && !task.is_recurring_instance) return false;
-      
+
       if (task.is_recurring_instance) {
         if (task.status === 'done') return false;
         if (!task.instance_date) return true;
         return task.instance_date <= today;
       }
-      
+
       return true;
     });
-    
+
     // Filter tasks based on user permissions
     if (currentUser && currentUser.role !== 'admin') {
-      projectTasks = projectTasks.filter(t => 
-        t.reporter_email === currentUser.email || 
-        t.assignee_email === currentUser.email || 
+      projectTasks = projectTasks.filter(t =>
+        t.reporter_email === currentUser.email ||
+        t.assignee_email === currentUser.email ||
         (t.assignees && t.assignees.includes(currentUser.email))
       );
     }
-    
+
     const done = projectTasks.filter(t => t.status === 'done').length;
     const total = projectTasks.length;
     return {
@@ -232,21 +232,21 @@ export default function Projects() {
           </div>
         </div>
 
-      {/* Filter Chips */}
-      {Object.keys(advancedFilters).length > 0 && (
-        <FilterChips
-          filters={advancedFilters}
-          onRemoveFilter={handleRemoveFilter}
-          onClearAll={handleClearAllFilters}
-          moduleConfig={{
-            title: 'Project Filters',
-            filters: Object.entries(PROJECT_FILTERS).map(([field, config]) => ({
-              field,
-              ...config
-            }))
-          }}
-        />
-      )}
+        {/* Filter Chips */}
+        {Object.keys(advancedFilters).length > 0 && (
+          <FilterChips
+            filters={advancedFilters}
+            onRemoveFilter={handleRemoveFilter}
+            onClearAll={handleClearAllFilters}
+            moduleConfig={{
+              title: 'Project Filters',
+              filters: Object.entries(PROJECT_FILTERS).map(([field, config]) => ({
+                field,
+                ...config
+              }))
+            }}
+          />
+        )}
 
         {/* Filters */}
         <div className="flex flex-col sm:flex-row gap-4 bg-white/60 backdrop-blur-sm rounded-xl p-4 border border-white/50 shadow-lg">
@@ -308,202 +308,202 @@ export default function Projects() {
             </div>
           </div>
         ) : viewMode === 'grid' ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredProjects.map((project) => {
-            const DomainIcon = domainIcons[project.domain] || Layers;
-            const stats = getProjectStats(project.id);
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {filteredProjects.map((project) => {
+              const DomainIcon = domainIcons[project.domain] || Layers;
+              const stats = getProjectStats(project.id);
 
-            return (
-              <Link 
-                key={project.id} 
-                to={createPageUrl(`ProjectBoard?id=${project.id}`)}
-                className="block group"
-              >
-                <div className="relative overflow-hidden bg-white/80 backdrop-blur-sm rounded-2xl border-2 border-slate-200/50 p-6 hover:shadow-2xl hover:border-indigo-300 hover:-translate-y-1 transition-all">
-                  {/* Header */}
-                  <div className="flex items-start justify-between mb-4">
-                    <div className="flex items-center gap-3">
-                      <div 
-                        className="w-12 h-12 rounded-xl flex items-center justify-center"
-                        style={{ backgroundColor: `${project.color || '#6366F1'}20` }}
-                      >
-                        <DomainIcon className="w-6 h-6" style={{ color: project.color || '#6366F1' }} />
-                      </div>
-                      <div>
-                        <h3 className="font-semibold text-slate-900 group-hover:text-indigo-600 transition-colors">
-                          {project.name}
-                        </h3>
-                        <Badge className={cn("text-xs mt-1", statusColors[project.status])}>
-                          {project.status?.replace('_', ' ')}
-                        </Badge>
-                      </div>
-                    </div>
-                    
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild onClick={(e) => e.preventDefault()}>
-                        <Button variant="ghost" size="icon" className="opacity-0 group-hover:opacity-100">
-                          <MoreHorizontal className="w-4 h-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem>
-                          <Settings className="w-4 h-4 mr-2" />
-                          Settings
-                        </DropdownMenuItem>
-                        <DropdownMenuItem>
-                          <Archive className="w-4 h-4 mr-2" />
-                          Archive
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem className="text-red-600">
-                          <Trash2 className="w-4 h-4 mr-2" />
-                          Delete
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </div>
-
-                  {/* Description */}
-                  {project.description && (
-                    <p className="text-sm text-slate-500 line-clamp-2 mb-4">
-                      {project.description}
-                    </p>
-                  )}
-
-                  {/* Progress */}
-                  <div className="space-y-2 mb-4">
-                    <div className="flex justify-between text-sm">
-                      <span className="text-slate-500">{stats.total} tasks</span>
-                      <span className="font-medium text-slate-700">{stats.progress}%</span>
-                    </div>
-                    <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
-                      <div 
-                        className="h-full rounded-full transition-all duration-500"
-                        style={{ 
-                          width: `${stats.progress}%`,
-                          backgroundColor: project.color || '#6366F1'
-                        }}
-                      />
-                    </div>
-                  </div>
-
-                  {/* Footer */}
-                  <div className="flex items-center justify-between pt-4 border-t border-slate-100">
-                    {/* Team */}
-                    <div className="flex -space-x-2">
-                      {(project.members || []).slice(0, 3).map((email, i) => (
-                        <Avatar key={i} className="w-7 h-7 border-2 border-white">
-                          <AvatarFallback className="text-[10px] bg-indigo-100 text-indigo-600">
-                            {email.slice(0, 2).toUpperCase()}
-                          </AvatarFallback>
-                        </Avatar>
-                      ))}
-                      {(project.members || []).length > 3 && (
-                        <div className="w-7 h-7 rounded-full bg-slate-100 border-2 border-white flex items-center justify-center text-[10px] text-slate-600">
-                          +{project.members.length - 3}
+              return (
+                <Link
+                  key={project.id || project._id}
+                  to={createPageUrl(`ProjectBoard?id=${project.id || project._id}`)}
+                  className="block group"
+                >
+                  <div className="relative overflow-hidden bg-white/80 backdrop-blur-sm rounded-2xl border-2 border-slate-200/50 p-6 hover:shadow-2xl hover:border-indigo-300 hover:-translate-y-1 transition-all">
+                    {/* Header */}
+                    <div className="flex items-start justify-between mb-4">
+                      <div className="flex items-center gap-3">
+                        <div
+                          className="w-12 h-12 rounded-xl flex items-center justify-center"
+                          style={{ backgroundColor: `${project.color || '#6366F1'}20` }}
+                        >
+                          <DomainIcon className="w-6 h-6" style={{ color: project.color || '#6366F1' }} />
                         </div>
+                        <div>
+                          <h3 className="font-semibold text-slate-900 group-hover:text-indigo-600 transition-colors">
+                            {project.name}
+                          </h3>
+                          <Badge className={cn("text-xs mt-1", statusColors[project.status])}>
+                            {project.status?.replace('_', ' ')}
+                          </Badge>
+                        </div>
+                      </div>
+
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild onClick={(e) => e.preventDefault()}>
+                          <Button variant="ghost" size="icon" className="opacity-0 group-hover:opacity-100">
+                            <MoreHorizontal className="w-4 h-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem>
+                            <Settings className="w-4 h-4 mr-2" />
+                            Settings
+                          </DropdownMenuItem>
+                          <DropdownMenuItem>
+                            <Archive className="w-4 h-4 mr-2" />
+                            Archive
+                          </DropdownMenuItem>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem className="text-red-600">
+                            <Trash2 className="w-4 h-4 mr-2" />
+                            Delete
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </div>
+
+                    {/* Description */}
+                    {project.description && (
+                      <p className="text-sm text-slate-500 line-clamp-2 mb-4">
+                        {project.description}
+                      </p>
+                    )}
+
+                    {/* Progress */}
+                    <div className="space-y-2 mb-4">
+                      <div className="flex justify-between text-sm">
+                        <span className="text-slate-500">{stats.total} tasks</span>
+                        <span className="font-medium text-slate-700">{stats.progress}%</span>
+                      </div>
+                      <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
+                        <div
+                          className="h-full rounded-full transition-all duration-500"
+                          style={{
+                            width: `${stats.progress}%`,
+                            backgroundColor: project.color || '#6366F1'
+                          }}
+                        />
+                      </div>
+                    </div>
+
+                    {/* Footer */}
+                    <div className="flex items-center justify-between pt-4 border-t border-slate-100">
+                      {/* Team */}
+                      <div className="flex -space-x-2">
+                        {(project.members || []).slice(0, 3).map((email, i) => (
+                          <Avatar key={i} className="w-7 h-7 border-2 border-white">
+                            <AvatarFallback className="text-[10px] bg-indigo-100 text-indigo-600">
+                              {email.slice(0, 2).toUpperCase()}
+                            </AvatarFallback>
+                          </Avatar>
+                        ))}
+                        {(project.members || []).length > 3 && (
+                          <div className="w-7 h-7 rounded-full bg-slate-100 border-2 border-white flex items-center justify-center text-[10px] text-slate-600">
+                            +{project.members.length - 3}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Date */}
+                      {project.end_date && (
+                        <span className="text-xs text-slate-400 flex items-center gap-1">
+                          <Calendar className="w-3 h-3" />
+                          {format(new Date(project.end_date), 'MMM d')}
+                        </span>
                       )}
                     </div>
-
-                    {/* Date */}
-                    {project.end_date && (
-                      <span className="text-xs text-slate-400 flex items-center gap-1">
-                        <Calendar className="w-3 h-3" />
-                        {format(new Date(project.end_date), 'MMM d')}
-                      </span>
-                    )}
                   </div>
-                </div>
-              </Link>
-            );
-          })}
-        </div>
-      ) : (
-        <div className="bg-white rounded-xl border border-slate-200 divide-y divide-slate-100">
-          {filteredProjects.map((project) => {
-            const DomainIcon = domainIcons[project.domain] || Layers;
-            const stats = getProjectStats(project.id);
+                </Link>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="bg-white rounded-xl border border-slate-200 divide-y divide-slate-100">
+            {filteredProjects.map((project) => {
+              const DomainIcon = domainIcons[project.domain] || Layers;
+              const stats = getProjectStats(project.id);
 
-            return (
-              <Link 
-                key={project.id} 
-                to={createPageUrl(`ProjectBoard?id=${project.id}`)}
-                className="flex items-center gap-4 p-4 hover:bg-slate-50 transition-colors"
-              >
-                <div 
-                  className="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0"
-                  style={{ backgroundColor: `${project.color || '#6366F1'}20` }}
+              return (
+                <Link
+                  key={project.id || project._id}
+                  to={createPageUrl(`ProjectBoard?id=${project.id || project._id}`)}
+                  className="flex items-center gap-4 p-4 hover:bg-slate-50 transition-colors"
                 >
-                  <DomainIcon className="w-5 h-5" style={{ color: project.color || '#6366F1' }} />
-                </div>
-                
-                <div className="flex-1 min-w-0">
-                  <h3 className="font-medium text-slate-900">{project.name}</h3>
-                  <p className="text-sm text-slate-500 truncate">{project.description}</p>
-                </div>
+                  <div
+                    className="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0"
+                    style={{ backgroundColor: `${project.color || '#6366F1'}20` }}
+                  >
+                    <DomainIcon className="w-5 h-5" style={{ color: project.color || '#6366F1' }} />
+                  </div>
 
-                <Badge className={cn("text-xs", statusColors[project.status])}>
-                  {project.status?.replace('_', ' ')}
-                </Badge>
+                  <div className="flex-1 min-w-0">
+                    <h3 className="font-medium text-slate-900">{project.name}</h3>
+                    <p className="text-sm text-slate-500 truncate">{project.description}</p>
+                  </div>
 
-                <div className="hidden md:flex items-center gap-2 text-sm text-slate-500">
-                  <span>{stats.total} tasks</span>
-                  <span>·</span>
-                  <span>{stats.progress}% complete</span>
-                </div>
+                  <Badge className={cn("text-xs", statusColors[project.status])}>
+                    {project.status?.replace('_', ' ')}
+                  </Badge>
 
-                <div className="hidden sm:flex -space-x-2">
-                  {(project.members || []).slice(0, 3).map((email, i) => (
-                    <Avatar key={i} className="w-6 h-6 border-2 border-white">
-                      <AvatarFallback className="text-[9px] bg-indigo-100 text-indigo-600">
-                        {email.slice(0, 2).toUpperCase()}
-                      </AvatarFallback>
-                    </Avatar>
-                  ))}
-                </div>
-              </Link>
-            );
-          })}
-        </div>
-      )}
+                  <div className="hidden md:flex items-center gap-2 text-sm text-slate-500">
+                    <span>{stats.total} tasks</span>
+                    <span>·</span>
+                    <span>{stats.progress}% complete</span>
+                  </div>
+
+                  <div className="hidden sm:flex -space-x-2">
+                    {(project.members || []).slice(0, 3).map((email, i) => (
+                      <Avatar key={i} className="w-6 h-6 border-2 border-white">
+                        <AvatarFallback className="text-[9px] bg-indigo-100 text-indigo-600">
+                          {email.slice(0, 2).toUpperCase()}
+                        </AvatarFallback>
+                      </Avatar>
+                    ))}
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        )}
 
         <ProjectTemplates open={showTemplates} onOpenChange={setShowTemplates} />
 
         {/* Advanced Filter Panel */}
         <AdvancedFilterPanel
-        isOpen={showAdvancedFilter}
-        onClose={() => setShowAdvancedFilter(false)}
-        filters={advancedFilters}
-        onApplyFilters={setAdvancedFilters}
-        moduleConfig={{
-          status: {
-            label: 'Status',
-            type: 'multi-select',
-            options: [
-              { value: 'active', label: 'Active' },
-              { value: 'on_hold', label: 'On Hold' },
-              { value: 'completed', label: 'Completed' },
-              { value: 'archived', label: 'Archived' }
-            ]
-          },
-          domain: {
-            label: 'Domain',
-            type: 'multi-select',
-            options: [
-              { value: 'it', label: 'IT' },
-              { value: 'real_estate', label: 'Real Estate' },
-              { value: 'generic', label: 'Generic' }
-            ]
-          },
-          owner_email: {
-            label: 'Project Owner',
-            type: 'user-select'
-          }
-        }}
-        savedFilters={savedFilters}
-        onSaveFilter={handleSaveFilter}
-        onLoadFilter={handleLoadFilter}
-        onDeleteFilter={handleDeleteFilter}
+          isOpen={showAdvancedFilter}
+          onClose={() => setShowAdvancedFilter(false)}
+          filters={advancedFilters}
+          onApplyFilters={setAdvancedFilters}
+          moduleConfig={{
+            status: {
+              label: 'Status',
+              type: 'multi-select',
+              options: [
+                { value: 'active', label: 'Active' },
+                { value: 'on_hold', label: 'On Hold' },
+                { value: 'completed', label: 'Completed' },
+                { value: 'archived', label: 'Archived' }
+              ]
+            },
+            domain: {
+              label: 'Domain',
+              type: 'multi-select',
+              options: [
+                { value: 'it', label: 'IT' },
+                { value: 'real_estate', label: 'Real Estate' },
+                { value: 'generic', label: 'Generic' }
+              ]
+            },
+            owner_email: {
+              label: 'Project Owner',
+              type: 'user-select'
+            }
+          }}
+          savedFilters={savedFilters}
+          onSaveFilter={handleSaveFilter}
+          onLoadFilter={handleLoadFilter}
+          onDeleteFilter={handleDeleteFilter}
         />
       </div>
     </div>

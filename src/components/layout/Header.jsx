@@ -132,25 +132,25 @@ export default function Header({ user, onToggleSidebar }) {
 
   const filteredResults = React.useMemo(() => {
     if (!searchQuery.trim()) return { tasks: [], projects: [], users: [], depts: [], groups: [] };
-    
+
     const query = searchQuery.toLowerCase();
     return {
-      tasks: searchTasks.filter(t => 
-        t.title.toLowerCase().includes(query) || 
+      tasks: searchTasks.filter(t =>
+        t.title.toLowerCase().includes(query) ||
         (t.description || '').toLowerCase().includes(query)
       ).slice(0, 5),
-      projects: searchProjects.filter(p => 
-        p.name.toLowerCase().includes(query) || 
+      projects: searchProjects.filter(p =>
+        p.name.toLowerCase().includes(query) ||
         (p.description || '').toLowerCase().includes(query)
       ).slice(0, 3),
-      users: searchUsers.filter(u => 
-        (u.full_name || '').toLowerCase().includes(query) || 
+      users: searchUsers.filter(u =>
+        (u.full_name || '').toLowerCase().includes(query) ||
         (u.email || '').toLowerCase().includes(query)
       ).slice(0, 3),
-      depts: searchDepts.filter(d => 
+      depts: searchDepts.filter(d =>
         d.name.toLowerCase().includes(query)
       ).slice(0, 3),
-      groups: searchGroups.filter(g => 
+      groups: searchGroups.filter(g =>
         g.name.toLowerCase().includes(query)
       ).slice(0, 3),
     };
@@ -233,9 +233,9 @@ export default function Header({ user, onToggleSidebar }) {
           </div>
 
           {/* Notifications */}
-          <Button 
-            variant="ghost" 
-            size="icon" 
+          <Button
+            variant="ghost"
+            size="icon"
             className="relative w-8 h-8 sm:w-9 sm:h-9"
             onClick={() => setNotificationPanelOpen(true)}
           >
@@ -246,7 +246,7 @@ export default function Header({ user, onToggleSidebar }) {
               </span>
             )}
           </Button>
-          
+
           <Popover open={notificationsOpen} onOpenChange={setNotificationsOpen}>
             <PopoverTrigger asChild>
               <Button variant="ghost" size="icon" className="relative hidden">
@@ -271,9 +271,8 @@ export default function Header({ user, onToggleSidebar }) {
                     {notifications.map((notif) => (
                       <div
                         key={notif.id}
-                        className={`p-3 hover:bg-slate-50 cursor-pointer transition-colors ${
-                          !notif.read ? 'bg-blue-50' : ''
-                        }`}
+                        className={`p-3 hover:bg-slate-50 cursor-pointer transition-colors ${!notif.read ? 'bg-blue-50' : ''
+                          }`}
                         onClick={() => {
                           markAsRead(notif.id);
                           if (notif.link) {
@@ -383,49 +382,49 @@ export default function Header({ user, onToggleSidebar }) {
       {/* Search Dialog */}
       <Dialog open={searchOpen} onOpenChange={setSearchOpen}>
         <DialogContent className="p-0 overflow-hidden shadow-2xl max-w-[calc(100vw-2rem)] sm:max-w-2xl max-h-[85vh]">
-          <Command 
-            shouldFilter={false} 
+          <Command
+            shouldFilter={false}
             className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-slate-500 dark:[&_[cmdk-group-heading]]:text-slate-400 [&_[cmdk-group]:not([hidden])_~[cmdk-group]]:pt-0 [&_[cmdk-group]]:px-2 [&_[cmdk-input-wrapper]_svg]:h-5 [&_[cmdk-input-wrapper]_svg]:w-5 [&_[cmdk-input]]:h-12 [&_[cmdk-item]]:px-2 [&_[cmdk-item]]:py-3 [&_[cmdk-item]_svg]:h-5 [&_[cmdk-item]_svg]:w-5"
           >
-            <CommandInput 
-              placeholder="Type to search tasks, projects, or people..." 
+            <CommandInput
+              placeholder="Type to search tasks, projects, or people..."
               value={searchQuery}
               onValueChange={setSearchQuery}
             />
             <CommandList className="max-h-[60vh]">
-          <CommandEmpty>
-            <div className="flex flex-col items-center justify-center py-6 text-slate-500">
-              <Search className="w-8 h-8 text-slate-300 mb-2" />
-              <p className="text-sm">No results found for "{searchQuery}"</p>
-            </div>
-          </CommandEmpty>
+              <CommandEmpty>
+                <div className="flex flex-col items-center justify-center py-6 text-slate-500">
+                  <Search className="w-8 h-8 text-slate-300 mb-2" />
+                  <p className="text-sm">No results found for "{searchQuery}"</p>
+                </div>
+              </CommandEmpty>
 
-          {!searchQuery && (
-            <CommandGroup heading="Quick Actions">
-              <CommandItem onSelect={() => { navigate(createPageUrl('Dashboard')); setSearchOpen(false); }}>
-                <LayoutDashboard className="mr-2 h-4 w-4" />
-                <span>Dashboard</span>
-              </CommandItem>
-              <CommandItem onSelect={() => { navigate(createPageUrl('NewTask')); setSearchOpen(false); }}>
-                <Plus className="mr-2 h-4 w-4" />
-                <span>New Task</span>
-              </CommandItem>
-              <CommandItem onSelect={() => { navigate(createPageUrl('MyTasks')); setSearchOpen(false); }}>
-                <CheckSquare className="mr-2 h-4 w-4" />
-                <span>My Tasks</span>
-              </CommandItem>
-              <CommandItem onSelect={() => { navigate(createPageUrl('Projects')); setSearchOpen(false); }}>
-                <FileText className="mr-2 h-4 w-4" />
-                <span>Projects</span>
-              </CommandItem>
-            </CommandGroup>
-          )}
+              {!searchQuery && (
+                <CommandGroup heading="Quick Actions">
+                  <CommandItem onSelect={() => { navigate(createPageUrl('Dashboard')); setSearchOpen(false); }}>
+                    <LayoutDashboard className="mr-2 h-4 w-4" />
+                    <span>Dashboard</span>
+                  </CommandItem>
+                  <CommandItem onSelect={() => { navigate(createPageUrl('NewTask')); setSearchOpen(false); }}>
+                    <Plus className="mr-2 h-4 w-4" />
+                    <span>New Task</span>
+                  </CommandItem>
+                  <CommandItem onSelect={() => { navigate(createPageUrl('MyTasks')); setSearchOpen(false); }}>
+                    <CheckSquare className="mr-2 h-4 w-4" />
+                    <span>My Tasks</span>
+                  </CommandItem>
+                  <CommandItem onSelect={() => { navigate(createPageUrl('Projects')); setSearchOpen(false); }}>
+                    <FileText className="mr-2 h-4 w-4" />
+                    <span>Projects</span>
+                  </CommandItem>
+                </CommandGroup>
+              )}
 
               {filteredResults.projects.length > 0 && (
                 <CommandGroup heading="Projects">
                   {filteredResults.projects.map(p => (
-                    <CommandItem 
-                      key={p.id} 
+                    <CommandItem
+                      key={p.id}
                       value={`project-${p.id}-${p.name}`}
                       onSelect={() => {
                         navigate(createPageUrl(`ProjectBoard?id=${p.id}`));
@@ -434,7 +433,7 @@ export default function Header({ user, onToggleSidebar }) {
                     >
                       <div className="flex items-center gap-3 w-full">
                         <div className="w-8 h-8 rounded-lg bg-indigo-100 flex items-center justify-center flex-shrink-0 text-indigo-600">
-                           <Settings className="w-4 h-4" />
+                          <Settings className="w-4 h-4" />
                         </div>
                         <div className="flex-1 min-w-0">
                           <div className="font-medium text-sm text-slate-900 truncate">{p.name}</div>
@@ -449,40 +448,39 @@ export default function Header({ user, onToggleSidebar }) {
 
               {filteredResults.tasks.length > 0 && (
                 <CommandGroup heading="Tasks">
-                   {filteredResults.tasks.map(t => (
-                     <CommandItem
-                       key={t.id}
-                       value={`task-${t.id}-${t.title}`}
-                       onSelect={() => {
-                         navigate(createPageUrl(`TaskDetail?id=${t.id}`));
-                         setSearchOpen(false);
-                       }}
-                     >
-                        <div className="flex items-center gap-3 w-full">
-                           <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${
-                              t.status === 'done' ? 'bg-emerald-100 text-emerald-600' : 'bg-blue-100 text-blue-600'
-                           }`}>
-                              {t.status === 'done' ? <Settings className="w-4 h-4" /> : <CommandIcon className="w-4 h-4" />}
-                           </div>
-                           <div className="flex-1 min-w-0">
-                             <div className="flex items-center gap-2">
-                                <span className="font-medium text-sm text-slate-900 truncate">{t.title}</span>
-                                {t.priority === 'high' || t.priority === 'critical' ? (
-                                   <span className="w-2 h-2 rounded-full bg-red-500" />
-                                ) : null}
-                             </div>
-                             <div className="flex items-center gap-2 mt-0.5">
-                                <Badge variant="secondary" className="text-[10px] px-1 py-0 h-4 font-normal text-slate-500">{t.status}</Badge>
-                                <span className="text-xs text-slate-400 truncate max-w-[200px]">{t.description || 'No description'}</span>
-                             </div>
-                           </div>
-                           <CommandShortcut>↵</CommandShortcut>
+                  {filteredResults.tasks.map(t => (
+                    <CommandItem
+                      key={t.id}
+                      value={`task-${t.id}-${t.title}`}
+                      onSelect={() => {
+                        navigate(createPageUrl(`TaskDetail?id=${t.id || t._id}`));
+                        setSearchOpen(false);
+                      }}
+                    >
+                      <div className="flex items-center gap-3 w-full">
+                        <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${t.status === 'done' ? 'bg-emerald-100 text-emerald-600' : 'bg-blue-100 text-blue-600'
+                          }`}>
+                          {t.status === 'done' ? <Settings className="w-4 h-4" /> : <CommandIcon className="w-4 h-4" />}
                         </div>
-                     </CommandItem>
-                   ))}
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2">
+                            <span className="font-medium text-sm text-slate-900 truncate">{t.title}</span>
+                            {t.priority === 'high' || t.priority === 'critical' ? (
+                              <span className="w-2 h-2 rounded-full bg-red-500" />
+                            ) : null}
+                          </div>
+                          <div className="flex items-center gap-2 mt-0.5">
+                            <Badge variant="secondary" className="text-[10px] px-1 py-0 h-4 font-normal text-slate-500">{t.status}</Badge>
+                            <span className="text-xs text-slate-400 truncate max-w-[200px]">{t.description || 'No description'}</span>
+                          </div>
+                        </div>
+                        <CommandShortcut>↵</CommandShortcut>
+                      </div>
+                    </CommandItem>
+                  ))}
                 </CommandGroup>
               )}
-              
+
               {filteredResults.users.length > 0 && (
                 <CommandGroup heading="People">
                   {filteredResults.users.map(u => (
@@ -496,8 +494,8 @@ export default function Header({ user, onToggleSidebar }) {
                     >
                       <div className="flex items-center gap-3 w-full">
                         <Avatar className="w-8 h-8 flex-shrink-0">
-                           <AvatarImage src={u.avatar_url} />
-                           <AvatarFallback className="bg-slate-100 text-slate-600">{getInitials(u.full_name)}</AvatarFallback>
+                          <AvatarImage src={u.avatar_url} />
+                          <AvatarFallback className="bg-slate-100 text-slate-600">{getInitials(u.full_name)}</AvatarFallback>
                         </Avatar>
                         <div className="min-w-0 flex-1">
                           <div className="font-medium text-sm text-slate-900 truncate">{u.full_name}</div>
@@ -555,7 +553,7 @@ export default function Header({ user, onToggleSidebar }) {
       </Dialog>
 
       {/* Notification Panel */}
-      <NotificationPanel 
+      <NotificationPanel
         isOpen={notificationPanelOpen}
         onClose={() => setNotificationPanelOpen(false)}
         user={user}

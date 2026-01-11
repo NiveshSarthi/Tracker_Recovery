@@ -62,15 +62,17 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
   const [accountsOpen, setAccountsOpen] = useState(true);
 
   // Check if user is in a sales department
-  const salesDeptIds = departments
-    .filter(d => d.name?.toLowerCase().includes('sales'))
-    .map(d => d.id);
-  const isSalesUser = (user?.department_id && salesDeptIds.includes(user.department_id)) || 
+  const salesDeptIds = Array.isArray(departments)
+    ? departments
+      .filter(d => d && d.name && d.name.toLowerCase().includes('sales'))
+      .map(d => d.id || d._id)
+    : [];
+  const isSalesUser = (user?.department_id && salesDeptIds.includes(user.department_id)) ||
     (user?.job_title && ['Sales Executive', 'Sales Manager', 'Sales Head'].includes(user.job_title));
 
   const marketingDeptIds = departments
     .filter(d => d.name?.toLowerCase().includes('marketing'))
-    .map(d => d.id);
+    .map(d => d.id || d._id);
   const isMarketingUser = user?.department_id && marketingDeptIds.includes(user.department_id);
 
   const itDeptIds = departments
@@ -78,12 +80,12 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
       const name = d.name?.toLowerCase() || '';
       return name.includes('it') || name.includes('information technology') || name.includes('tech');
     })
-    .map(d => d.id);
+    .map(d => d.id || d._id);
   const isITUser = user?.department_id && itDeptIds.includes(user.department_id);
 
   const hrDeptIds = departments
     .filter(d => d.name?.toLowerCase().includes('hr') || d.name?.toLowerCase().includes('human resource'))
-    .map(d => d.id);
+    .map(d => d.id || d._id);
   const isHRUser = user?.department_id && hrDeptIds.includes(user.department_id);
 
   const isSalesExec = isSalesExecutive(user);
@@ -128,12 +130,12 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
     <>
       {/* Mobile overlay */}
       {!collapsed && (
-        <div 
+        <div
           className="fixed inset-0 bg-black/50 z-40 lg:hidden"
           onClick={onToggle}
         />
       )}
-      
+
       <aside className={cn(
         "fixed lg:relative z-50 h-full bg-slate-900 text-white transition-all duration-300 flex flex-col",
         collapsed ? "-translate-x-full lg:translate-x-0 lg:w-20" : "translate-x-0 w-full sm:w-72 lg:w-72"
@@ -158,9 +160,9 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
               </div>
             </div>
           )}
-          <Button 
-            variant="ghost" 
-            size="icon" 
+          <Button
+            variant="ghost"
+            size="icon"
             onClick={onToggle}
             className="text-slate-400 hover:text-white hover:bg-slate-800 lg:hidden"
           >
@@ -171,13 +173,13 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
         <ScrollArea className="flex-1 py-4">
           {/* Main Navigation - Dashboard */}
           <div className="px-3 space-y-1">
-            <Link 
+            <Link
               to={createPageUrl('Dashboard')}
               onClick={() => window.innerWidth < 1024 && onToggle()}
               className={cn(
                 "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200",
                 currentPage === 'Dashboard'
-                  ? "bg-indigo-600 text-white shadow-lg shadow-indigo-500/25" 
+                  ? "bg-indigo-600 text-white shadow-lg shadow-indigo-500/25"
                   : "text-slate-400 hover:text-white hover:bg-slate-800"
               )}
             >
@@ -197,13 +199,13 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
                   </CollapsibleTrigger>
                 </div>
                 <CollapsibleContent className="space-y-1">
-                  <Link 
+                  <Link
                     to={createPageUrl('TeamTasks')}
                     onClick={() => window.innerWidth < 1024 && onToggle()}
                     className={cn(
                       "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200",
                       currentPage === 'TeamTasks'
-                        ? "bg-indigo-600 text-white shadow-lg shadow-indigo-500/25" 
+                        ? "bg-indigo-600 text-white shadow-lg shadow-indigo-500/25"
                         : "text-slate-400 hover:text-white hover:bg-slate-800"
                     )}
                   >
@@ -226,26 +228,26 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
                   </CollapsibleTrigger>
                 </div>
                 <CollapsibleContent className="space-y-1">
-                  <Link 
+                  <Link
                     to={createPageUrl('MyActivity')}
                     onClick={() => window.innerWidth < 1024 && onToggle()}
                     className={cn(
                       "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200",
                       currentPage === 'MyActivity'
-                        ? "bg-indigo-600 text-white shadow-lg shadow-indigo-500/25" 
+                        ? "bg-indigo-600 text-white shadow-lg shadow-indigo-500/25"
                         : "text-slate-400 hover:text-white hover:bg-slate-800"
                     )}
                   >
                     <Target className="w-5 h-5 flex-shrink-0" />
                     <span className="font-medium">Sales Activity</span>
                   </Link>
-                  <Link 
+                  <Link
                     to={createPageUrl('SalesPerformance')}
                     onClick={() => window.innerWidth < 1024 && onToggle()}
                     className={cn(
                       "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200",
                       currentPage === 'SalesPerformance'
-                        ? "bg-indigo-600 text-white shadow-lg shadow-indigo-500/25" 
+                        ? "bg-indigo-600 text-white shadow-lg shadow-indigo-500/25"
                         : "text-slate-400 hover:text-white hover:bg-slate-800"
                     )}
                   >
@@ -268,26 +270,26 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
                   </CollapsibleTrigger>
                 </div>
                 <CollapsibleContent className="space-y-1">
-                  <Link 
+                  <Link
                     to={createPageUrl('LeadManagement')}
                     onClick={() => window.innerWidth < 1024 && onToggle()}
                     className={cn(
                       "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200",
                       currentPage === 'LeadManagement'
-                        ? "bg-indigo-600 text-white shadow-lg shadow-indigo-500/25" 
+                        ? "bg-indigo-600 text-white shadow-lg shadow-indigo-500/25"
                         : "text-slate-400 hover:text-white hover:bg-slate-800"
                     )}
                   >
                     <UserCheck className="w-5 h-5 flex-shrink-0" />
                     <span className="font-medium">Lead Management</span>
                   </Link>
-                  <Link 
+                  <Link
                     to={createPageUrl('Leads')}
                     onClick={() => window.innerWidth < 1024 && onToggle()}
                     className={cn(
                       "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200",
                       currentPage === 'Leads'
-                        ? "bg-indigo-600 text-white shadow-lg shadow-indigo-500/25" 
+                        ? "bg-indigo-600 text-white shadow-lg shadow-indigo-500/25"
                         : "text-slate-400 hover:text-white hover:bg-slate-800"
                     )}
                   >
@@ -310,65 +312,65 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
                   </CollapsibleTrigger>
                 </div>
                 <CollapsibleContent className="space-y-1">
-                  <Link 
+                  <Link
                     to={createPageUrl('Accounts')}
                     onClick={() => window.innerWidth < 1024 && onToggle()}
                     className={cn(
                       "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200",
                       currentPage === 'Accounts'
-                        ? "bg-indigo-600 text-white shadow-lg shadow-indigo-500/25" 
+                        ? "bg-indigo-600 text-white shadow-lg shadow-indigo-500/25"
                         : "text-slate-400 hover:text-white hover:bg-slate-800"
                     )}
                   >
                     <Wallet className="w-5 h-5 flex-shrink-0" />
                     <span className="font-medium">Overview</span>
                   </Link>
-                  <Link 
+                  <Link
                     to={createPageUrl('Receivables')}
                     onClick={() => window.innerWidth < 1024 && onToggle()}
                     className={cn(
                       "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200",
                       currentPage === 'Receivables'
-                        ? "bg-indigo-600 text-white shadow-lg shadow-indigo-500/25" 
+                        ? "bg-indigo-600 text-white shadow-lg shadow-indigo-500/25"
                         : "text-slate-400 hover:text-white hover:bg-slate-800"
                     )}
                   >
                     <TrendingUp className="w-5 h-5 flex-shrink-0" />
                     <span className="font-medium">Receivables</span>
                   </Link>
-                  <Link 
+                  <Link
                     to={createPageUrl('Payables')}
                     onClick={() => window.innerWidth < 1024 && onToggle()}
                     className={cn(
                       "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200",
                       currentPage === 'Payables'
-                        ? "bg-indigo-600 text-white shadow-lg shadow-indigo-500/25" 
+                        ? "bg-indigo-600 text-white shadow-lg shadow-indigo-500/25"
                         : "text-slate-400 hover:text-white hover:bg-slate-800"
                     )}
                   >
                     <TrendingDown className="w-5 h-5 flex-shrink-0" />
                     <span className="font-medium">Payables</span>
                   </Link>
-                  <Link 
+                  <Link
                     to={createPageUrl('MarketingExpenses')}
                     onClick={() => window.innerWidth < 1024 && onToggle()}
                     className={cn(
                       "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200",
                       currentPage === 'MarketingExpenses'
-                        ? "bg-indigo-600 text-white shadow-lg shadow-indigo-500/25" 
+                        ? "bg-indigo-600 text-white shadow-lg shadow-indigo-500/25"
                         : "text-slate-400 hover:text-white hover:bg-slate-800"
                     )}
                   >
                     <Target className="w-5 h-5 flex-shrink-0" />
                     <span className="font-medium">Marketing Expenses</span>
                   </Link>
-                  <Link 
+                  <Link
                     to={createPageUrl('CashFlowForecast')}
                     onClick={() => window.innerWidth < 1024 && onToggle()}
                     className={cn(
                       "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200",
                       currentPage === 'CashFlowForecast'
-                        ? "bg-indigo-600 text-white shadow-lg shadow-indigo-500/25" 
+                        ? "bg-indigo-600 text-white shadow-lg shadow-indigo-500/25"
                         : "text-slate-400 hover:text-white hover:bg-slate-800"
                     )}
                   >
@@ -397,18 +399,18 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
               if (item.hiddenForSalesExec && isSalesExec) return null;
               // Hide Reports and Projects from Sales Managers and Executives
               if ((item.name === 'Reports' || item.name === 'Projects') && !canAccessReportsProjects) return null;
-              
+
               const Icon = item.icon;
               const isActive = currentPage === item.page;
               return (
-                <Link 
-                  key={item.name} 
+                <Link
+                  key={item.name}
                   to={createPageUrl(item.page)}
                   onClick={() => window.innerWidth < 1024 && onToggle()}
                   className={cn(
                     "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200",
-                    isActive 
-                      ? "bg-indigo-600 text-white shadow-lg shadow-indigo-500/25" 
+                    isActive
+                      ? "bg-indigo-600 text-white shadow-lg shadow-indigo-500/25"
                       : "text-slate-400 hover:text-white hover:bg-slate-800"
                   )}
                 >
@@ -434,14 +436,14 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
                     const Icon = item.icon;
                     const isActive = currentPage === item.page;
                     return (
-                      <Link 
-                        key={item.name} 
+                      <Link
+                        key={item.name}
                         to={createPageUrl(item.page)}
                         onClick={() => window.innerWidth < 1024 && onToggle()}
                         className={cn(
                           "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200",
-                          isActive 
-                            ? "bg-indigo-600 text-white shadow-lg shadow-indigo-500/25" 
+                          isActive
+                            ? "bg-indigo-600 text-white shadow-lg shadow-indigo-500/25"
                             : "text-slate-400 hover:text-white hover:bg-slate-800"
                         )}
                       >
@@ -474,13 +476,13 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
                   {projects.slice(0, 5).map((project) => {
                     const DomainIcon = domainIcons[project.domain] || Layers;
                     return (
-                      <Link 
-                        key={project.id} 
-                        to={createPageUrl(`ProjectBoard?id=${project.id}`)}
+                      <Link
+                        key={project.id || project._id}
+                        to={createPageUrl(`ProjectBoard?id=${project.id || project._id}`)}
                         onClick={() => window.innerWidth < 1024 && onToggle()}
                         className="flex items-center gap-3 px-3 py-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
                       >
-                        <div 
+                        <div
                           className="w-2 h-2 rounded-full flex-shrink-0"
                           style={{ backgroundColor: project.color || '#6366F1' }}
                         />
@@ -489,7 +491,7 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
                     );
                   })}
                   {projects.length > 5 && (
-                    <Link 
+                    <Link
                       to={createPageUrl('Projects')}
                       className="flex items-center gap-3 px-3 py-2 text-sm text-indigo-400 hover:text-indigo-300"
                     >
@@ -514,14 +516,14 @@ export default function Sidebar({ projects = [], currentPage, user, collapsed, o
             // Analytics visible to sales users and admins
             if (item.salesOrAdmin && !isSalesUser && !isAdmin) return null;
             return (
-              <Link 
-                key={item.name} 
+              <Link
+                key={item.name}
                 to={createPageUrl(item.page)}
                 onClick={() => window.innerWidth < 1024 && onToggle()}
                 className={cn(
                   "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200",
-                  isActive 
-                    ? "bg-indigo-600 text-white" 
+                  isActive
+                    ? "bg-indigo-600 text-white"
                     : "text-slate-400 hover:text-white hover:bg-slate-800"
                 )}
               >

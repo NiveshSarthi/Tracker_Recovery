@@ -80,7 +80,7 @@ export default function Team() {
   // Manual Link Fallback
   const [showLinkDialog, setShowLinkDialog] = useState(false);
   const [generatedLink, setGeneratedLink] = useState('');
-  
+
   const queryClient = useQueryClient();
 
   useEffect(() => {
@@ -88,7 +88,7 @@ export default function Team() {
       try {
         const userData = await base44.auth.me();
         setCurrentUser(userData);
-      } catch (e) {}
+      } catch (e) { }
     };
     fetchUser();
   }, []);
@@ -98,10 +98,10 @@ export default function Team() {
       setInviteError('Please enter a valid email address');
       return;
     }
-    
+
     setInviteSending(true);
     setInviteError('');
-    
+
     try {
       const link = `${window.location.origin}/Register?invite=${encodeURIComponent(inviteEmail)}`;
 
@@ -121,11 +121,11 @@ You have been assigned the role: ${inviteRole}
 Best regards,
 ${currentUser?.full_name || 'The Team'}`
       });
-      
+
       setInviteSuccess(true);
       setInviteEmail('');
       setInviteRole('user');
-      
+
       setTimeout(() => {
         setInviteDialogOpen(false);
         setInviteSuccess(false);
@@ -162,7 +162,7 @@ ${currentUser?.full_name || 'The Team'}`
     queryKey: ['groups'],
     queryFn: () => base44.entities.Group.list(),
   });
-  
+
   const { data: departments = [] } = useQuery({
     queryKey: ['departments'],
     queryFn: () => base44.entities.Department.list('name'),
@@ -252,7 +252,7 @@ ${currentUser?.full_name || 'The Team'}`
       queryClient.invalidateQueries({ queryKey: ['invitations'] });
       setAddMemberDialogOpen(false);
       setNewMember({ full_name: '', email: '', role: 'user', department_id: '', job_title: '' });
-      
+
       const link = `${window.location.origin}/Register?token=${variables.token}`;
 
       try {
@@ -280,7 +280,7 @@ ${currentUser?.full_name || 'The Team'}`
 
   const handleAddMember = () => {
     if (!newMember.email || !newMember.full_name) return;
-    
+
     createInvitationMutation.mutate({
       email: newMember.email,
       full_name: newMember.full_name,
@@ -297,10 +297,10 @@ ${currentUser?.full_name || 'The Team'}`
     ...users.map(u => ({ ...u, type: 'user' })),
     ...invitations
       .filter(i => !users.some(u => u.email === i.email))
-      .map(i => ({ 
-        ...i, 
-        type: 'invitation', 
-        id: i.id, 
+      .map(i => ({
+        ...i,
+        type: 'invitation',
+        id: i.id,
         full_name: i.full_name || i.email.split('@')[0],
         role: i.status === 'accepted' ? 'active' : 'pending',
         department_id: i.department_id
@@ -310,8 +310,8 @@ ${currentUser?.full_name || 'The Team'}`
   const filteredUsers = allMembers.filter(member => {
     if (searchQuery) {
       const query = searchQuery.toLowerCase();
-      return (member.full_name?.toLowerCase().includes(query) || 
-              member.email?.toLowerCase().includes(query));
+      return (member.full_name?.toLowerCase().includes(query) ||
+        member.email?.toLowerCase().includes(query));
     }
     return true;
   });
@@ -322,9 +322,9 @@ ${currentUser?.full_name || 'The Team'}`
       total: userTasks.length,
       completed: userTasks.filter(t => t.status === 'done').length,
       inProgress: userTasks.filter(t => t.status === 'in_progress').length,
-      overdue: userTasks.filter(t => 
-        t.due_date && 
-        new Date(t.due_date) < new Date() && 
+      overdue: userTasks.filter(t =>
+        t.due_date &&
+        new Date(t.due_date) < new Date() &&
         t.status !== 'done'
       ).length
     };
@@ -360,7 +360,7 @@ ${currentUser?.full_name || 'The Team'}`
         </div>
         {currentUser?.role === 'admin' && (
           <div className="flex gap-2">
-            <Button 
+            <Button
               variant="outline"
               onClick={() => {
                 setInviteDialogOpen(true);
@@ -373,7 +373,7 @@ ${currentUser?.full_name || 'The Team'}`
               <Mail className="w-4 h-4 mr-2" />
               Invite via Email
             </Button>
-            <Button 
+            <Button
               className="bg-indigo-600 hover:bg-indigo-700"
               onClick={() => setAddMemberDialogOpen(true)}
             >
@@ -401,11 +401,11 @@ ${currentUser?.full_name || 'The Team'}`
           <h2 className="text-lg font-semibold text-slate-900">Groups</h2>
           <div className="flex gap-3 flex-wrap">
             {groups.map((group) => (
-              <div 
-                key={group.id}
+              <div
+                key={group.id || group._id}
                 className="bg-white rounded-xl border border-slate-200 p-4 flex items-center gap-3"
               >
-                <div 
+                <div
                   className="w-10 h-10 rounded-lg flex items-center justify-center"
                   style={{ backgroundColor: `${group.color || '#6366F1'}20` }}
                 >
@@ -427,10 +427,10 @@ ${currentUser?.full_name || 'The Team'}`
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
           {filteredUsers.map((user) => {
             const stats = getUserStats(user.email);
-            
+
             return (
-              <div 
-                key={user.id}
+              <div
+                key={user.id || user._id}
                 className="bg-white rounded-2xl border border-slate-200 p-6 hover:shadow-md transition-shadow"
               >
                 <div className="flex items-start justify-between mb-4">
@@ -445,7 +445,7 @@ ${currentUser?.full_name || 'The Team'}`
                       <p className="text-sm text-slate-500">{user.email}</p>
                     </div>
                   </div>
-                  
+
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button variant="ghost" size="icon" className="w-8 h-8">
@@ -476,17 +476,17 @@ ${currentUser?.full_name || 'The Team'}`
 
                 <div className="flex gap-2 mb-4 flex-wrap">
                   {user.type === 'invitation' && (
-                    <Badge className={cn("text-xs", 
-                       (roles.find(r => r.id === user.role_id)?.name || 'team member').toLowerCase() === 'admin' ? roleColors.admin : roleColors['team member']
+                    <Badge className={cn("text-xs",
+                      (roles.find(r => r.id === user.role_id)?.name || 'team member').toLowerCase() === 'admin' ? roleColors.admin : roleColors['team member']
                     )}>
                       <Shield className="w-3 h-3 mr-1" />
                       {roles.find(r => r.id === user.role_id)?.name || 'Team Member'}
                     </Badge>
                   )}
-                  
-                  <Badge className={cn("text-xs", 
-                    user.type === 'invitation' 
-                      ? (user.role === 'active' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700') 
+
+                  <Badge className={cn("text-xs",
+                    user.type === 'invitation'
+                      ? (user.role === 'active' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700')
                       : (user.active === false ? 'bg-slate-100 text-slate-500' : (roleColors[(roles.find(r => r.id === user.role_id)?.name || user.role || 'user').toLowerCase()] || roleColors.user))
                   )}>
                     {user.type === 'invitation' ? (
@@ -569,30 +569,30 @@ ${currentUser?.full_name || 'The Team'}`
               Manually add a member to the team. They will receive an email to claim their account.
             </DialogDescription>
           </DialogHeader>
-          
+
           <div className="space-y-4 py-4">
             <div className="space-y-2">
               <Label>Full Name</Label>
               <Input
                 placeholder="John Doe"
                 value={newMember.full_name}
-                onChange={(e) => setNewMember({...newMember, full_name: e.target.value})}
+                onChange={(e) => setNewMember({ ...newMember, full_name: e.target.value })}
               />
             </div>
-            
+
             <div className="space-y-2">
               <Label>Email Address</Label>
               <Input
                 placeholder="john@example.com"
                 value={newMember.email}
-                onChange={(e) => setNewMember({...newMember, email: e.target.value})}
+                onChange={(e) => setNewMember({ ...newMember, email: e.target.value })}
               />
             </div>
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>Role</Label>
-                <Select value={newMember.role} onValueChange={(val) => setNewMember({...newMember, role: val})}>
+                <Select value={newMember.role} onValueChange={(val) => setNewMember({ ...newMember, role: val })}>
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
@@ -605,7 +605,7 @@ ${currentUser?.full_name || 'The Team'}`
 
               <div className="space-y-2">
                 <Label>Department</Label>
-                <Select value={newMember.department_id} onValueChange={(val) => setNewMember({...newMember, department_id: val})}>
+                <Select value={newMember.department_id} onValueChange={(val) => setNewMember({ ...newMember, department_id: val })}>
                   <SelectTrigger>
                     <SelectValue placeholder="Select..." />
                   </SelectTrigger>
@@ -623,7 +623,7 @@ ${currentUser?.full_name || 'The Team'}`
               <Input
                 placeholder="e.g. Senior Developer"
                 value={newMember.job_title}
-                onChange={(e) => setNewMember({...newMember, job_title: e.target.value})}
+                onChange={(e) => setNewMember({ ...newMember, job_title: e.target.value })}
               />
             </div>
           </div>
@@ -632,7 +632,7 @@ ${currentUser?.full_name || 'The Team'}`
             <Button variant="outline" onClick={() => setAddMemberDialogOpen(false)}>
               Cancel
             </Button>
-            <Button 
+            <Button
               onClick={handleAddMember}
               className="bg-indigo-600 hover:bg-indigo-700"
               disabled={!newMember.email || !newMember.full_name || createInvitationMutation.isPending}
@@ -662,7 +662,7 @@ ${currentUser?.full_name || 'The Team'}`
               We couldn't send the email directly due to system restrictions. Please copy this link and send it to the member manually.
             </DialogDescription>
           </DialogHeader>
-          
+
           <div className="flex items-center gap-2 p-3 bg-slate-100 rounded-lg mt-2">
             <code className="flex-1 text-xs overflow-hidden text-ellipsis whitespace-nowrap">
               {generatedLink}
@@ -693,7 +693,7 @@ ${currentUser?.full_name || 'The Team'}`
           <DialogHeader>
             <DialogTitle>Edit User Role</DialogTitle>
           </DialogHeader>
-          
+
           <div className="py-4 space-y-6">
             <div className="flex items-center gap-3">
               <Avatar className="w-12 h-12">
@@ -709,8 +709,8 @@ ${currentUser?.full_name || 'The Team'}`
 
             <div className="space-y-2">
               <Label>Department</Label>
-              <Select 
-                value={editingUser?.department_id || ''} 
+              <Select
+                value={editingUser?.department_id || ''}
                 onValueChange={(v) => setEditingUser(u => ({ ...u, department_id: v === 'none' ? '' : v }))}
               >
                 <SelectTrigger>
@@ -727,8 +727,8 @@ ${currentUser?.full_name || 'The Team'}`
 
             <div className="space-y-2">
               <Label>Role *</Label>
-              <Select 
-                value={editingUser?.role_id || ''} 
+              <Select
+                value={editingUser?.role_id || ''}
                 onValueChange={(v) => setEditingUser(u => ({ ...u, role_id: v }))}
               >
                 <SelectTrigger>
@@ -772,7 +772,7 @@ ${currentUser?.full_name || 'The Team'}`
                 ) : (
                   projects.map(project => (
                     <div key={project.id} className="flex items-center gap-2">
-                      <Checkbox 
+                      <Checkbox
                         id={`edit-project-${project.id}`}
                         checked={(editingUser?.project_ids || []).includes(project.id)}
                         onCheckedChange={(checked) => {
@@ -783,11 +783,11 @@ ${currentUser?.full_name || 'The Team'}`
                           }
                         }}
                       />
-                      <Label 
-                        htmlFor={`edit-project-${project.id}`} 
+                      <Label
+                        htmlFor={`edit-project-${project.id}`}
                         className="text-sm font-normal cursor-pointer flex items-center gap-2"
                       >
-                        <div 
+                        <div
                           className="w-2 h-2 rounded-full"
                           style={{ backgroundColor: project.color || '#6366F1' }}
                         />
@@ -815,7 +815,7 @@ ${currentUser?.full_name || 'The Team'}`
             <Button variant="outline" onClick={() => setEditingUser(null)}>
               Cancel
             </Button>
-            <Button 
+            <Button
               onClick={() => {
                 if (editingUser.type === 'invitation') {
                   updateInvitationDataMutation.mutate({
@@ -829,9 +829,9 @@ ${currentUser?.full_name || 'The Team'}`
                   });
                 } else {
                   const originalUser = users.find(u => u.id === editingUser.id);
-                  updateUserMutation.mutate({ 
-                    userId: editingUser.id, 
-                    data: { 
+                  updateUserMutation.mutate({
+                    userId: editingUser.id,
+                    data: {
                       role_id: editingUser.role_id,
                       department_id: editingUser.department_id,
                       active: editingUser.active,
@@ -859,7 +859,7 @@ ${currentUser?.full_name || 'The Team'}`
               Send an invitation email to add a new member to your team.
             </DialogDescription>
           </DialogHeader>
-          
+
           {inviteSuccess ? (
             <div className="py-8 text-center">
               <CheckCircle2 className="w-12 h-12 text-emerald-500 mx-auto mb-3" />
@@ -879,7 +879,7 @@ ${currentUser?.full_name || 'The Team'}`
                     onChange={(e) => setInviteEmail(e.target.value)}
                   />
                 </div>
-                
+
                 <div className="space-y-2">
                   <Label htmlFor="role">Role</Label>
                   <Select value={inviteRole} onValueChange={setInviteRole}>
@@ -892,17 +892,17 @@ ${currentUser?.full_name || 'The Team'}`
                     </SelectContent>
                   </Select>
                 </div>
-                
+
                 {inviteError && (
                   <p className="text-sm text-red-600">{inviteError}</p>
                 )}
               </div>
-              
+
               <DialogFooter>
                 <Button variant="outline" onClick={() => setInviteDialogOpen(false)}>
                   Cancel
                 </Button>
-                <Button 
+                <Button
                   onClick={handleInvite}
                   disabled={inviteSending}
                   className="bg-indigo-600 hover:bg-indigo-700"

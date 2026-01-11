@@ -64,7 +64,7 @@ export default function AdminTeamOverview({ users = [], tasks = [], activities =
   const getMemberStats = (email) => {
     const memberTasks = tasks.filter(t => t.assignee_email === email);
     const today = new Date();
-    
+
     return {
       total: memberTasks.length,
       done: memberTasks.filter(t => t.status === 'done').length,
@@ -88,7 +88,7 @@ export default function AdminTeamOverview({ users = [], tasks = [], activities =
   const sortedUsers = [...users].sort((a, b) => {
     const statsA = getMemberStats(a.email);
     const statsB = getMemberStats(b.email);
-    
+
     if (sortBy === 'tasks') return statsB.total - statsA.total;
     if (sortBy === 'overdue') return statsB.overdue - statsA.overdue;
     return (a.full_name || a.email).localeCompare(b.full_name || b.email);
@@ -173,8 +173,8 @@ export default function AdminTeamOverview({ users = [], tasks = [], activities =
                     <Avatar className="w-10 h-10 flex-shrink-0">
                       <AvatarFallback className={cn(
                         "text-sm font-medium",
-                        stats.overdue > 0 
-                          ? "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400" 
+                        stats.overdue > 0
+                          ? "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400"
                           : "bg-indigo-100 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-400"
                       )}>
                         {getInitials(member)}
@@ -248,8 +248,8 @@ export default function AdminTeamOverview({ users = [], tasks = [], activities =
                       const count = stats.tasks.filter(t => t.status === key).length;
                       const Icon = config.icon;
                       return (
-                        <div 
-                          key={key} 
+                        <div
+                          key={key}
                           className={cn(
                             "p-2 rounded-lg text-center",
                             config.bg,
@@ -272,9 +272,9 @@ export default function AdminTeamOverview({ users = [], tasks = [], activities =
                         {stats.tasks.slice(0, 5).map((task) => {
                           const StatusIcon = statusConfig[task.status]?.icon || Circle;
                           return (
-                            <Link 
+                            <Link
                               key={task.id}
-                              to={createPageUrl(`TaskDetail?id=${task.id}`)}
+                              to={createPageUrl(`TaskDetail?id=${task.id || task._id}`)}
                               className="flex items-center gap-2 p-2 rounded-lg bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-600 transition-colors"
                             >
                               <StatusIcon className={cn("w-3.5 h-3.5", statusConfig[task.status]?.color)} />
@@ -297,7 +297,7 @@ export default function AdminTeamOverview({ users = [], tasks = [], activities =
                       <h5 className="text-xs font-medium text-slate-500 dark:text-slate-400 mb-2">Recent Activity</h5>
                       <div className="space-y-1">
                         {recentActivity.map((activity) => (
-                          <div 
+                          <div
                             key={activity.id}
                             className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400"
                           >

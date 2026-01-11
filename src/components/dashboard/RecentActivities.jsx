@@ -44,13 +44,13 @@ export default function RecentActivities({ activities = [], users = [] }) {
   const getActionDetails = (activity) => {
     const config = actionConfig[activity.action] || actionConfig.updated;
     let description = config.label;
-    
+
     if (activity.action === 'status_changed' && activity.new_value) {
       description = `changed status to ${activity.new_value.replace('_', ' ')}`;
     } else if (activity.action === 'assigned' && activity.new_value) {
       description = `assigned to ${activity.new_value}`;
     }
-    
+
     return { ...config, description };
   };
 
@@ -71,40 +71,43 @@ export default function RecentActivities({ activities = [], users = [] }) {
         </div>
       ) : (
         <div className="flex-1 max-h-[280px] overflow-y-auto pr-2 space-y-3">
-            {activities.map((activity) => {
-              const { icon: Icon, color, description } = getActionDetails(activity);
-              
-              return (
-                <div key={activity.id} className="flex items-start gap-3 p-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors">
-                  <div className={cn("w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0", color)}>
-                    <Icon className="w-4 h-4" />
-                  </div>
-                  
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm text-slate-700 dark:text-slate-300">
-                      <span className="font-medium">{getUserName(activity.actor_email)}</span>
-                      {' '}{description}
-                    </p>
-                    {activity.task_id && (
-                      <Link 
-                        to={createPageUrl(`TaskDetail?id=${activity.task_id}`)}
-                        className="text-xs text-indigo-600 hover:underline truncate block mt-0.5"
-                      >
-                        View task →
-                      </Link>
-                    )}
-                    <p className="text-[10px] text-slate-400 dark:text-slate-500 mt-1">
-                      {(() => {
-                        const dateStr = activity.created_date.includes('Z') || activity.created_date.includes('+') 
-                          ? activity.created_date 
+          {activities.map((activity) => {
+            const { icon: Icon, color, description } = getActionDetails(activity);
+
+            return (
+              <div key={activity.id} className="flex items-start gap-3 p-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors">
+                <div className={cn("w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0", color)}>
+                  <Icon className="w-4 h-4" />
+                </div>
+
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm text-slate-700 dark:text-slate-300">
+                    <span className="font-medium">{getUserName(activity.actor_email)}</span>
+                    {' '}{description}
+                  </p>
+                  {activity.task_id && (
+                    <Link
+                      to={createPageUrl(`TaskDetail?id=${activity.task_id}`)}
+                      className="text-xs text-indigo-600 hover:underline truncate block mt-0.5"
+                    >
+                      View task →
+                    </Link>
+                  )}
+                  <p className="text-[10px] text-slate-400 dark:text-slate-500 mt-1">
+                    {(() => {
+                      if (!activity.created_date) return 'Recently';
+                      try {
+                        const dateStr = activity.created_date.includes('Z') || activity.created_date.includes('+')
+                          ? activity.created_date
                           : activity.created_date + 'Z';
                         return formatDistanceToNow(parseISO(dateStr), { addSuffix: true });
-                      })()}
-                    </p>
-                  </div>
+                      } catch (e) { return 'Recently'; }
+                    })()}
+                  </p>
                 </div>
-              );
-            })}
+              </div>
+            );
+          })}
         </div>
       )}
     </div>

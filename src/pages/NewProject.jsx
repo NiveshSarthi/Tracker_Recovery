@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import { format } from 'date-fns';
 import {
@@ -37,7 +37,7 @@ import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
 
 const COLORS = [
-  '#6366F1', '#8B5CF6', '#EC4899', '#EF4444', '#F97316', 
+  '#6366F1', '#8B5CF6', '#EC4899', '#EF4444', '#F97316',
   '#EAB308', '#22C55E', '#14B8A6', '#0EA5E9', '#3B82F6'
 ];
 
@@ -48,6 +48,7 @@ const DOMAIN_OPTIONS = [
 ];
 
 export default function NewProject() {
+  const navigate = useNavigate();
   const [formData, setFormData] = useState({
     name: '',
     description: '',
@@ -69,8 +70,8 @@ export default function NewProject() {
       try {
         const userData = await base44.auth.me();
         setUser(userData);
-        setFormData(prev => ({ 
-          ...prev, 
+        setFormData(prev => ({
+          ...prev,
           owner_email: userData.email,
           members: [userData.email]
         }));
@@ -93,14 +94,19 @@ export default function NewProject() {
 
   const [selectedDepartment, setSelectedDepartment] = useState('all');
 
-  const filteredUsers = users.filter(u => 
+  const filteredUsers = users.filter(u =>
     selectedDepartment === 'all' || u.department_id === selectedDepartment
   );
 
   const createProjectMutation = useMutation({
     mutationFn: (data) => base44.entities.Project.create(data),
     onSuccess: (project) => {
-      window.location.href = createPageUrl(`ProjectBoard?id=${project.id}`);
+      const projectId = project.id || project._id;
+      if (projectId) {
+        navigate(createPageUrl(`ProjectBoard?id=${projectId}`));
+      } else {
+        console.error('Project created but no ID returned', project);
+      }
     },
   });
 
@@ -180,8 +186,8 @@ export default function NewProject() {
                       onClick={() => setFormData(prev => ({ ...prev, domain: option.value }))}
                       className={cn(
                         "p-4 rounded-xl border-2 text-left transition-all",
-                        isSelected 
-                          ? "border-indigo-500 bg-indigo-50" 
+                        isSelected
+                          ? "border-indigo-500 bg-indigo-50"
                           : "border-slate-200 hover:border-slate-300"
                       )}
                     >
@@ -243,9 +249,9 @@ export default function NewProject() {
                       mode="single"
                       selected={formData.start_date ? new Date(formData.start_date) : undefined}
                       onSelect={(date) => {
-                        setFormData(prev => ({ 
-                          ...prev, 
-                          start_date: date ? format(date, 'yyyy-MM-dd') : '' 
+                        setFormData(prev => ({
+                          ...prev,
+                          start_date: date ? format(date, 'yyyy-MM-dd') : ''
                         }));
                         setStartDateOpen(false);
                       }}
@@ -274,9 +280,9 @@ export default function NewProject() {
                       mode="single"
                       selected={formData.end_date ? new Date(formData.end_date) : undefined}
                       onSelect={(date) => {
-                        setFormData(prev => ({ 
-                          ...prev, 
-                          end_date: date ? format(date, 'yyyy-MM-dd') : '' 
+                        setFormData(prev => ({
+                          ...prev,
+                          end_date: date ? format(date, 'yyyy-MM-dd') : ''
                         }));
                         setEndDateOpen(false);
                       }}
@@ -291,8 +297,8 @@ export default function NewProject() {
               <Label className="text-sm font-medium">Team Members</Label>
               <div className="flex flex-col md:flex-row gap-2">
                 <div className="w-full md:w-1/3">
-                  <Select 
-                    value={selectedDepartment} 
+                  <Select
+                    value={selectedDepartment}
                     onValueChange={setSelectedDepartment}
                   >
                     <SelectTrigger>
@@ -307,8 +313,8 @@ export default function NewProject() {
                   </Select>
                 </div>
                 <div className="flex-1">
-                  <Select 
-                    value="" 
+                  <Select
+                    value=""
                     onValueChange={(value) => {
                       if (value && !formData.members.includes(value)) {
                         setFormData(prev => ({ ...prev, members: [...prev.members, value] }));
@@ -331,7 +337,7 @@ export default function NewProject() {
                   </Select>
                 </div>
               </div>
-              
+
               {formData.members.length > 0 && (
                 <div className="flex flex-wrap gap-2">
                   {formData.members.map((member, i) => (
@@ -340,8 +346,8 @@ export default function NewProject() {
                       {member === user?.email ? (
                         <span className="text-xs text-slate-400">(Owner)</span>
                       ) : (
-                        <X 
-                          className="w-3 h-3 cursor-pointer ml-1" 
+                        <X
+                          className="w-3 h-3 cursor-pointer ml-1"
                           onClick={() => handleRemoveMember(member)}
                         />
                       )}
@@ -359,8 +365,8 @@ export default function NewProject() {
                 Cancel
               </Button>
             </Link>
-            <Button 
-              type="submit" 
+            <Button
+              type="submit"
               className="bg-indigo-600 hover:bg-indigo-700"
               disabled={createProjectMutation.isPending || !formData.name}
             >

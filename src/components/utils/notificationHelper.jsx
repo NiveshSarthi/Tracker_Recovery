@@ -40,12 +40,12 @@ export async function createNotification({
   projectId
 }) {
   const emails = Array.isArray(userEmails) ? userEmails : [userEmails];
-  
+
   // Filter out the actor (don't notify yourself)
   const filteredEmails = emails.filter(email => email !== actorEmail);
-  
+
   if (filteredEmails.length === 0) return;
-  
+
   // Create notifications for all recipients
   const notifications = filteredEmails.map(email => ({
     user_email: email,
@@ -58,7 +58,7 @@ export async function createNotification({
     project_id: projectId,
     read: false
   }));
-  
+
   await Promise.all(
     notifications.map(notif => base44.entities.Notification.create(notif))
   );
@@ -74,8 +74,8 @@ export async function notifyTaskAssigned({ task, assigneeEmail, actorEmail, acto
     title: 'New Task Assigned',
     message: `${actorName} assigned you a task: "${task.title}"`,
     actorEmail,
-    link: `TaskDetail?id=${task.id}`,
-    taskId: task.id,
+    link: `TaskDetail?id=${task.id || task._id}`,
+    taskId: task.id || task._id,
     projectId: task.project_id
   });
 }
@@ -85,15 +85,15 @@ export async function notifyTaskAssigned({ task, assigneeEmail, actorEmail, acto
  */
 export async function notifyStatusChange({ task, watchers, actorEmail, actorName, oldStatus, newStatus }) {
   if (!watchers || watchers.length === 0) return;
-  
+
   await createNotification({
     userEmails: watchers,
     type: NotificationType.STATUS_CHANGED,
     title: 'Task Status Updated',
     message: `${actorName} moved "${task.title}" from ${oldStatus} to ${newStatus}`,
     actorEmail,
-    link: `TaskDetail?id=${task.id}`,
-    taskId: task.id,
+    link: `TaskDetail?id=${task.id || task._id}`,
+    taskId: task.id || task._id,
     projectId: task.project_id
   });
 }
@@ -118,15 +118,15 @@ export async function notifyMention({ mentionedEmails, taskId, actorEmail, actor
  */
 export async function notifyComment({ task, watchers, actorEmail, actorName }) {
   if (!watchers || watchers.length === 0) return;
-  
+
   await createNotification({
     userEmails: watchers,
     type: NotificationType.COMMENT_ADDED,
     title: 'New Comment',
     message: `${actorName} commented on "${task.title}"`,
     actorEmail,
-    link: `TaskDetail?id=${task.id}`,
-    taskId: task.id,
+    link: `TaskDetail?id=${task.id || task._id}`,
+    taskId: task.id || task._id,
     projectId: task.project_id
   });
 }
@@ -166,20 +166,20 @@ export async function cleanupOldNotifications() {
   try {
     const thirtyDaysAgo = new Date();
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-    
+
     const oldNotifications = await base44.entities.Notification.filter({
       read: true
     });
-    
+
     const toDelete = oldNotifications.filter(n => {
       const createdDate = new Date(n.created_date);
       return createdDate < thirtyDaysAgo;
     });
-    
+
     await Promise.all(
       toDelete.map(n => base44.entities.Notification.delete(n.id))
     );
-    
+
     return toDelete.length;
   } catch (error) {
     console.error('Failed to cleanup old notifications:', error);

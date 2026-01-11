@@ -3,12 +3,12 @@ import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import { format, parseISO, isToday } from 'date-fns';
 import { cn } from '@/lib/utils';
-import { 
-  Video, 
-  CheckCircle2, 
-  Circle, 
-  Clock, 
-  AlertCircle, 
+import {
+  Video,
+  CheckCircle2,
+  Circle,
+  Clock,
+  AlertCircle,
   Plus,
   Calendar as CalendarIcon,
   X
@@ -33,10 +33,10 @@ const statusConfig = {
   blocked: { icon: AlertCircle, color: 'text-red-500' },
 };
 
-export default function DayDetailPanel({ 
-  date, 
-  tasks = [], 
-  meetings = [], 
+export default function DayDetailPanel({
+  date,
+  tasks = [],
+  meetings = [],
   onClose,
   onScheduleMeeting
 }) {
@@ -114,7 +114,7 @@ export default function DayDetailPanel({
                 </h4>
                 <div className="space-y-2">
                   {meetings.map((meeting) => (
-                    <Link 
+                    <Link
                       key={meeting.id}
                       to={createPageUrl(`MeetingRoom?id=${meeting.id}`)}
                       className="block"
@@ -156,9 +156,9 @@ export default function DayDetailPanel({
                   {tasks.map((task) => {
                     const StatusIcon = statusConfig[task.status]?.icon || Circle;
                     return (
-                      <Link 
+                      <Link
                         key={task.id}
-                        to={createPageUrl(`TaskDetail?id=${task.id}`)}
+                        to={createPageUrl(`TaskDetail?id=${task.id || task._id}`)}
                         className="block"
                       >
                         <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-700/50 border border-slate-100 dark:border-slate-600 hover:border-slate-300 dark:hover:border-slate-500 transition-colors">

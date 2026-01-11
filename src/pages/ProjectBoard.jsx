@@ -56,10 +56,10 @@ export default function ProjectBoard() {
   const { data: project, isLoading: projectLoading } = useQuery({
     queryKey: ['project', projectId],
     queryFn: async () => {
-      const projects = await base44.entities.Project.filter({ id: projectId });
-      return projects[0];
+      const project = await base44.entities.Project.get(projectId);
+      return project;
     },
-    enabled: !!projectId,
+    enabled: !!projectId && projectId !== 'undefined',
   });
 
   const { data: rawTasks = [], isLoading: tasksLoading } = useQuery({
@@ -67,26 +67,26 @@ export default function ProjectBoard() {
     queryFn: async () => {
       // Generate recurring instances
       await base44.functions.invoke('generateRecurringTaskInstances', {});
-      
+
       const allTasks = await base44.entities.Task.filter({ project_id: projectId }, '-updated_date', 1000);
-      
+
       const today = format(new Date(), 'yyyy-MM-dd');
-      
+
       // Filter out master recurring tasks and future recurring instances
       return allTasks.filter(task => {
         if (task.is_recurring && !task.is_recurring_instance) return false;
-        
+
         // For recurring instances, only show today's or overdue incomplete ones
         if (task.is_recurring_instance) {
           if (task.status === 'done') return false;
           if (!task.instance_date) return true;
           return task.instance_date <= today;
         }
-        
+
         return true;
       });
     },
-    enabled: !!projectId,
+    enabled: !!projectId && projectId !== 'undefined',
   });
 
   const { data: currentUser } = useQuery({
@@ -97,9 +97,9 @@ export default function ProjectBoard() {
   const tasks = useMemo(() => {
     if (!currentUser) return [];
     if (currentUser.role === 'admin') return rawTasks;
-    return rawTasks.filter(t => 
-      t.reporter_email === currentUser.email || 
-      t.assignee_email === currentUser.email || 
+    return rawTasks.filter(t =>
+      t.reporter_email === currentUser.email ||
+      t.assignee_email === currentUser.email ||
       (t.assignees && t.assignees.includes(currentUser.email))
     );
   }, [rawTasks, currentUser]);
@@ -112,7 +112,7 @@ export default function ProjectBoard() {
   const { data: taskGroups = [] } = useQuery({
     queryKey: ['task-groups', projectId],
     queryFn: () => base44.entities.TaskGroup.filter({ project_id: projectId }, 'order'),
-    enabled: !!projectId,
+    enabled: !!projectId && projectId !== 'undefined',
   });
 
   const updateTaskMutation = useMutation({
@@ -135,7 +135,7 @@ export default function ProjectBoard() {
     if (filters.search) {
       const searchLower = filters.search.toLowerCase();
       if (!task.title.toLowerCase().includes(searchLower) &&
-          !(task.description || '').toLowerCase().includes(searchLower)) {
+        !(task.description || '').toLowerCase().includes(searchLower)) {
         return false;
       }
     }
@@ -217,7 +217,7 @@ export default function ProjectBoard() {
               </Button>
             </Link>
             <div className="flex items-center gap-3">
-              <div 
+              <div
                 className="w-12 h-12 rounded-xl flex items-center justify-center"
                 style={{ backgroundColor: `${project.color || '#6366F1'}20` }}
               >
@@ -238,10 +238,10 @@ export default function ProjectBoard() {
             <div className="hidden md:flex -space-x-2">
               {(project.members || []).slice(0, 4).map((email, i) => {
                 const user = users.find(u => u.email === email);
-                const initials = user?.full_name 
+                const initials = user?.full_name
                   ? user.full_name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)
                   : email.slice(0, 2).toUpperCase();
-                
+
                 return (
                   <Avatar key={i} className="w-8 h-8 border-2 border-white" title={user?.full_name || email}>
                     <AvatarFallback className="text-xs bg-indigo-100 text-indigo-600">
@@ -315,7 +315,7 @@ export default function ProjectBoard() {
           <div className="flex items-center gap-2">
             <span className="text-slate-600">Progress:</span>
             <div className="w-32 h-2 bg-slate-100 rounded-full overflow-hidden">
-              <div 
+              <div
                 className="h-full bg-indigo-500 rounded-full"
                 style={{ width: `${stats.total > 0 ? (stats.done / stats.total) * 100 : 0}%` }}
               />
@@ -368,8 +368,8 @@ export default function ProjectBoard() {
         {/* Filters Panel */}
         {showFilters && (
           <div className="pt-4">
-            <TaskFilters 
-              filters={filters} 
+            <TaskFilters
+              filters={filters}
               onFilterChange={setFilters}
               users={users}
             />
@@ -382,27 +382,27 @@ export default function ProjectBoard() {
         {/* Task Groups Sidebar */}
         <div className="w-56 flex-shrink-0 bg-white rounded-xl border border-slate-200 p-4 overflow-y-auto hidden lg:block">
           <h4 className="font-medium text-slate-900 mb-3 text-sm">Categories</h4>
-          <TaskGroupManager 
+          <TaskGroupManager
             projectId={projectId}
             groups={taskGroups}
             tasks={tasks}
-            onSelectGroup={(groupId) => setFilters(prev => ({ 
-              ...prev, 
-              group: groupId === null ? 'all' : groupId || 'ungrouped' 
+            onSelectGroup={(groupId) => setFilters(prev => ({
+              ...prev,
+              group: groupId === null ? 'all' : groupId || 'ungrouped'
             }))}
           />
         </div>
 
         <div className="flex-1 h-full min-h-0 overflow-hidden relative">
           {viewMode === 'board' && (
-            <KanbanBoard 
-                  tasks={filteredTasks}
-                  columns={columns}
-                  onTaskMove={handleTaskMove}
-                  onAddTask={handleAddTask}
-                  users={users}
-                  className="h-full"
-                />
+            <KanbanBoard
+              tasks={filteredTasks}
+              columns={columns}
+              onTaskMove={handleTaskMove}
+              onAddTask={handleAddTask}
+              users={users}
+              className="h-full"
+            />
           )}
 
           {viewMode === 'list' && (
@@ -415,8 +415,8 @@ export default function ProjectBoard() {
 
           {viewMode === 'calendar' && (
             <div className="h-full overflow-y-auto">
-              <ProjectCalendarView 
-                tasks={filteredTasks} 
+              <ProjectCalendarView
+                tasks={filteredTasks}
                 allTasks={tasks}
                 onTaskUpdate={handleTaskMove}
                 projectId={projectId}
@@ -425,6 +425,6 @@ export default function ProjectBoard() {
           )}
         </div>
       </div>
-      </div>
-      );
-      }
+    </div>
+  );
+}

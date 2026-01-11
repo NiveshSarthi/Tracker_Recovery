@@ -93,7 +93,7 @@ export default function TaskDetail() {
   const [duplicateOpen, setDuplicateOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const queryClient = useQueryClient();
-  
+
   const urlParams = new URLSearchParams(window.location.search);
   const taskId = urlParams.get('id');
 
@@ -102,7 +102,7 @@ export default function TaskDetail() {
       try {
         const userData = await base44.auth.me();
         setUser(userData);
-      } catch (e) {}
+      } catch (e) { }
     };
     fetchUser();
   }, []);
@@ -110,8 +110,8 @@ export default function TaskDetail() {
   const { data: task, isLoading } = useQuery({
     queryKey: ['task', taskId],
     queryFn: async () => {
-      const tasks = await base44.entities.Task.filter({ id: taskId });
-      return tasks[0];
+      const task = await base44.entities.Task.get(taskId);
+      return task;
     },
     enabled: !!taskId,
   });
@@ -129,8 +129,9 @@ export default function TaskDetail() {
     queryKey: ['task-project', task?.project_id],
     queryFn: async () => {
       if (!task?.project_id) return null;
-      const projects = await base44.entities.Project.filter({ id: task.project_id });
-      return projects[0];
+      if (!task?.project_id) return null;
+      const project = await base44.entities.Project.get(task.project_id);
+      return project;
     },
     enabled: !!task?.project_id,
   });
@@ -177,12 +178,12 @@ export default function TaskDetail() {
   const subtasks = React.useMemo(() => {
     if (!user || !task) return [];
     if (user.role === 'admin') return rawSubtasks;
-    
+
     // If the user can view the parent task, they can view all its subtasks
     if (canViewTask) {
       return rawSubtasks;
     }
-    
+
     return [];
   }, [rawSubtasks, user, task, canViewTask]);
 
@@ -190,7 +191,7 @@ export default function TaskDetail() {
     mutationFn: async (data) => {
       const oldStatus = task.status;
       await base44.entities.Task.update(taskId, data);
-      
+
       // If status changed, notify watchers
       if (data.status && data.status !== oldStatus && task.watchers && task.watchers.length > 0) {
         await notifyStatusChange({
@@ -202,7 +203,7 @@ export default function TaskDetail() {
           newStatus: data.status
         });
       }
-      
+
       return data;
     },
     onSuccess: () => {
@@ -214,26 +215,26 @@ export default function TaskDetail() {
     mutationFn: async (deleteType = 'single') => {
       // If deleteType is 'series', delete the entire recurring series
       if (deleteType === 'series') {
-        const masterTaskId = task.is_recurring_instance 
-          ? task.parent_recurring_task_id 
+        const masterTaskId = task.is_recurring_instance
+          ? task.parent_recurring_task_id
           : taskId;
-        
+
         // Delete all instances
-        const instances = await base44.entities.Task.filter({ 
-          parent_recurring_task_id: masterTaskId 
+        const instances = await base44.entities.Task.filter({
+          parent_recurring_task_id: masterTaskId
         });
         for (const instance of instances) {
           await base44.entities.Task.delete(instance.id);
         }
-        
+
         // Delete completion logs
-        const completions = await base44.entities.RecurringTaskCompletion.filter({ 
-          recurring_task_id: masterTaskId 
+        const completions = await base44.entities.RecurringTaskCompletion.filter({
+          recurring_task_id: masterTaskId
         });
         for (const completion of completions) {
           await base44.entities.RecurringTaskCompletion.delete(completion.id);
         }
-        
+
         // Delete the master task
         await base44.entities.Task.delete(masterTaskId);
       } else {
@@ -263,7 +264,7 @@ export default function TaskDetail() {
         completed_by: user?.email
       });
     }
-    
+
     updateTaskMutation.mutate({ status, progress: status === 'done' ? 100 : task.progress });
   };
 
@@ -272,8 +273,8 @@ export default function TaskDetail() {
     queryKey: ['marketing-task-linked', task?.marketing_task_id],
     queryFn: async () => {
       if (!task?.marketing_task_id) return null;
-      const res = await base44.entities.MarketingTask.filter({ id: task.marketing_task_id });
-      return res[0];
+      const res = await base44.entities.MarketingTask.get(task.marketing_task_id);
+      return res;
     },
     enabled: !!task?.marketing_task_id
   });
@@ -308,13 +309,13 @@ export default function TaskDetail() {
   const canManageMarketing = React.useMemo(() => {
     if (!user) return false;
     if (user.role === 'admin') return true;
-    
+
     // Check if user is in marketing department
     if (user.department_id && departments.length > 0) {
-       const dept = departments.find(d => d.id === user.department_id);
-       return dept?.name?.toLowerCase().includes('marketing');
+      const dept = departments.find(d => d.id === user.department_id);
+      return dept?.name?.toLowerCase().includes('marketing');
     }
-    
+
     return false;
   }, [user, departments]);
 
@@ -404,7 +405,7 @@ export default function TaskDetail() {
               </Badge>
               <RecurringTaskBadge task={task} />
               {project && (
-                <Link 
+                <Link
                   to={createPageUrl(`ProjectBoard?id=${project.id}`)}
                   className="text-sm text-slate-500 hover:text-indigo-600 flex items-center gap-1"
                 >
@@ -423,8 +424,8 @@ export default function TaskDetail() {
         </div>
 
         <div className="flex items-center gap-2">
-          <Button 
-            variant="outline" 
+          <Button
+            variant="outline"
             size="sm"
             onClick={() => setDuplicateOpen(true)}
           >
@@ -476,10 +477,10 @@ export default function TaskDetail() {
               </AlertDialogHeader>
               <AlertDialogFooter>
                 <AlertDialogCancel disabled={deleteTaskMutation.isPending}>Cancel</AlertDialogCancel>
-                
+
                 {task.is_recurring_instance ? (
                   <>
-                    <AlertDialogAction 
+                    <AlertDialogAction
                       onClick={(e) => {
                         e.preventDefault();
                         deleteTaskMutation.mutate('single');
@@ -489,7 +490,7 @@ export default function TaskDetail() {
                     >
                       {deleteTaskMutation.isPending ? 'Deleting...' : 'Delete This Instance'}
                     </AlertDialogAction>
-                    <AlertDialogAction 
+                    <AlertDialogAction
                       onClick={(e) => {
                         e.preventDefault();
                         deleteTaskMutation.mutate('series');
@@ -501,7 +502,7 @@ export default function TaskDetail() {
                     </AlertDialogAction>
                   </>
                 ) : (
-                  <AlertDialogAction 
+                  <AlertDialogAction
                     onClick={(e) => {
                       e.preventDefault();
                       deleteTaskMutation.mutate(task.is_recurring ? 'series' : 'single');
@@ -566,8 +567,8 @@ export default function TaskDetail() {
                 )}
               </div>
               {task.parent_task_id && (
-                <Button 
-                  variant="outline" 
+                <Button
+                  variant="outline"
                   size="sm"
                   onClick={() => window.location.href = createPageUrl(`TaskDetail?id=${task.parent_task_id}`)}
                 >
@@ -576,7 +577,7 @@ export default function TaskDetail() {
                 </Button>
               )}
             </div>
-            <SubtaskList 
+            <SubtaskList
               parentTaskId={taskId}
               projectId={task.project_id}
               subtasks={subtasks}
@@ -587,7 +588,7 @@ export default function TaskDetail() {
 
           {/* Meetings */}
           <div className="bg-white rounded-2xl border border-slate-200 p-6">
-            <TaskMeetingSection 
+            <TaskMeetingSection
               taskId={taskId}
               taskTitle={task.title}
               projectId={task.project_id}
@@ -603,7 +604,7 @@ export default function TaskDetail() {
               </h3>
               <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
                 {task.attachments.map((att, i) => (
-                  <a 
+                  <a
                     key={i}
                     href={att.url}
                     target="_blank"
@@ -623,7 +624,7 @@ export default function TaskDetail() {
             <h3 className="font-semibold text-slate-900 mb-4">
               Comments ({comments.length})
             </h3>
-            <CommentSection 
+            <CommentSection
               taskId={taskId}
               comments={comments}
               users={users}
@@ -668,14 +669,14 @@ export default function TaskDetail() {
 
             <div>
               <label className="text-sm font-medium text-slate-500 block mb-2">Sprint</label>
-              <Select 
-                value={task.sprint_id || "none"} 
+              <Select
+                value={task.sprint_id || "none"}
                 onValueChange={async (val) => {
                   const newSprintId = val === "none" ? null : val;
                   const oldSprintId = task.sprint_id;
                   const oldSprint = sprints.find(s => s.id === oldSprintId);
                   const newSprint = sprints.find(s => s.id === newSprintId);
-                  
+
                   // Log sprint change for parent task
                   await base44.entities.SprintChangeLog.create({
                     task_id: task.id,
@@ -688,9 +689,9 @@ export default function TaskDetail() {
                     project_id: task.project_id,
                     is_subtask: false
                   });
-                  
+
                   await updateTaskMutation.mutateAsync({ sprint_id: newSprintId });
-                  
+
                   // Update all subtasks to the same sprint
                   if (subtasks.length > 0) {
                     await Promise.all(
@@ -707,7 +708,7 @@ export default function TaskDetail() {
                           project_id: task.project_id,
                           is_subtask: true
                         });
-                        
+
                         return base44.entities.Task.update(subtask.id, { sprint_id: newSprintId });
                       })
                     );
@@ -737,7 +738,7 @@ export default function TaskDetail() {
                 <div>
                   <label className="text-sm font-medium text-slate-500 block mb-2">Task Section</label>
                   <Badge variant="outline" className="flex items-center gap-2 w-fit">
-                    <div 
+                    <div
                       className="w-2 h-2 rounded-full"
                       style={{ backgroundColor: taskGroup.color || '#6366F1' }}
                     />
@@ -759,7 +760,7 @@ export default function TaskDetail() {
                     const initials = assigneeUser?.full_name
                       ? assigneeUser.full_name.split(' ').map(n => n[0]).join('').slice(0, 2)
                       : email.slice(0, 2);
-                    
+
                     return (
                       <div key={idx} className="flex items-center gap-2">
                         <Avatar className="w-8 h-8">
@@ -795,7 +796,7 @@ export default function TaskDetail() {
                 <div>
                   <label className="text-sm font-medium text-slate-500 block mb-2">Assigned Group</label>
                   <Badge variant="outline" className="flex items-center gap-2 w-fit">
-                    <div 
+                    <div
                       className="w-2 h-2 rounded-full"
                       style={{ backgroundColor: assignedGroup.color || '#6366F1' }}
                     />
@@ -861,7 +862,7 @@ export default function TaskDetail() {
 
           {/* Watchers */}
           <div className="bg-white rounded-2xl border border-slate-200 p-6">
-            <TaskWatchers 
+            <TaskWatchers
               task={task}
               users={users}
               currentUserEmail={user?.email}
@@ -882,17 +883,17 @@ export default function TaskDetail() {
 
           {/* Marketing Integration - Only visible if linked or user has permission */}
           {(task.marketing_task_id || canManageMarketing) && (
-          <div className="bg-white rounded-2xl border border-slate-200 p-6">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="font-semibold text-slate-900 flex items-center gap-2">
-                <Video className="w-4 h-4 text-indigo-600" />
-                Marketing Campaign
-              </h3>
-            </div>
+            <div className="bg-white rounded-2xl border border-slate-200 p-6">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="font-semibold text-slate-900 flex items-center gap-2">
+                  <Video className="w-4 h-4 text-indigo-600" />
+                  Marketing Campaign
+                </h3>
+              </div>
 
-            {task.marketing_task_id && marketingTask ? (
-              <div className="space-y-3">
-                 <div className="p-3 bg-indigo-50 border border-indigo-100 rounded-lg">
+              {task.marketing_task_id && marketingTask ? (
+                <div className="space-y-3">
+                  <div className="p-3 bg-indigo-50 border border-indigo-100 rounded-lg">
                     <div className="flex justify-between items-start mb-2">
                       <span className="font-medium text-sm text-indigo-900 line-clamp-1">{marketingTask.campaign_name}</span>
                       <Badge className="bg-white text-indigo-600 border-indigo-200 shadow-sm hover:bg-white">
@@ -900,33 +901,33 @@ export default function TaskDetail() {
                       </Badge>
                     </div>
                     <div className="text-xs text-indigo-600/80 mb-3">
-                       {marketingTask.task_type} • V{marketingTask.version}
+                      {marketingTask.task_type} • V{marketingTask.version}
                     </div>
-                    <Link to={createPageUrl('Marketing')}> 
-                       <Button size="sm" className="w-full bg-indigo-600 hover:bg-indigo-700 h-8 text-xs">
-                          Open Campaign Board
-                       </Button>
+                    <Link to={createPageUrl('Marketing')}>
+                      <Button size="sm" className="w-full bg-indigo-600 hover:bg-indigo-700 h-8 text-xs">
+                        Open Campaign Board
+                      </Button>
                     </Link>
-                 </div>
-              </div>
-            ) : (
-              <div className="text-center py-2">
-                <p className="text-sm text-slate-500 mb-3">
-                  No marketing campaign linked to this task.
-                </p>
-                <Button 
-                  variant="outline" 
-                  size="sm" 
-                  className="w-full border-dashed border-slate-300 hover:border-indigo-500 hover:text-indigo-600"
-                  onClick={() => createMarketingTaskMutation.mutate()}
-                  disabled={createMarketingTaskMutation.isPending}
-                >
-                  <Plus className="w-4 h-4 mr-2" />
-                  Start Marketing Workflow
-                </Button>
-              </div>
-            )}
-          </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="text-center py-2">
+                  <p className="text-sm text-slate-500 mb-3">
+                    No marketing campaign linked to this task.
+                  </p>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="w-full border-dashed border-slate-300 hover:border-indigo-500 hover:text-indigo-600"
+                    onClick={() => createMarketingTaskMutation.mutate()}
+                    disabled={createMarketingTaskMutation.isPending}
+                  >
+                    <Plus className="w-4 h-4 mr-2" />
+                    Start Marketing Workflow
+                  </Button>
+                </div>
+              )}
+            </div>
           )}
 
           {/* Recurring Task Control - Admin & Creator */}
@@ -957,7 +958,7 @@ export default function TaskDetail() {
           {/* Recurring Task Completion Log */}
           {(task.is_recurring || task.parent_recurring_task_id) && (
             <div className="bg-white rounded-2xl border border-slate-200 p-6">
-              <RecurringTaskCompletionLog 
+              <RecurringTaskCompletionLog
                 recurringTaskId={task.parent_recurring_task_id || task.id}
                 users={users}
               />
@@ -969,7 +970,7 @@ export default function TaskDetail() {
             <h3 className="font-semibold text-slate-900 mb-4">Recent Activity</h3>
             <div className="space-y-3">
               {activities.slice(0, 5).map((activity) => (
-                <div key={activity.id} className="flex gap-3 text-sm">
+                <div key={activity.id || activity._id} className="flex gap-3 text-sm">
                   <Avatar className="w-6 h-6">
                     <AvatarFallback className="text-[10px] bg-slate-100 text-slate-600">
                       {getInitials(activity.actor_email)}
@@ -989,15 +990,15 @@ export default function TaskDetail() {
             </div>
           </div>
         </div>
-        </div>
+      </div>
 
-        {task && (
-        <TaskDuplicateDialog 
+      {task && (
+        <TaskDuplicateDialog
           task={task}
           open={duplicateOpen}
           onOpenChange={setDuplicateOpen}
         />
-        )}
-        </div>
-        );
-        }
+      )}
+    </div>
+  );
+}

@@ -167,7 +167,7 @@ export default function TaskListTable({ tasks, projects, users, onTaskClick, onR
           <DragDropContext onDragEnd={handleDragEnd}>
             <Droppable droppableId="task-table">
               {(provided) => (
-                <tbody 
+                <tbody
                   ref={provided.innerRef}
                   {...provided.droppableProps}
                   className="divide-y divide-slate-100"
@@ -179,7 +179,7 @@ export default function TaskListTable({ tasks, projects, users, onTaskClick, onR
                     const priority = priorityConfig[task.priority] || priorityConfig.medium;
 
                     return (
-                      <Draggable key={task.id} draggableId={task.id} index={index}>
+                      <Draggable key={task.id || task._id} draggableId={task.id || task._id} index={index}>
                         {(provided, snapshot) => (
                           <tr
                             ref={provided.innerRef}
@@ -190,7 +190,7 @@ export default function TaskListTable({ tasks, projects, users, onTaskClick, onR
                               snapshot.isDragging && "shadow-2xl bg-white"
                             )}
                           >
-                            <td 
+                            <td
                               {...provided.dragHandleProps}
                               className="px-2 py-3 w-8"
                               onClick={(e) => e.stopPropagation()}
@@ -201,26 +201,26 @@ export default function TaskListTable({ tasks, projects, users, onTaskClick, onR
                             </td>
                             {visibleColumns.task && (
                               <td className="px-4 py-3">
-                               <div className="flex flex-col">
-                                 <span className={cn(
-                                   "font-medium text-slate-900 group-hover:text-indigo-600 transition-colors",
-                                   task.status === 'done' && "line-through text-slate-500"
-                                 )}>
-                                   {task.title}
-                                 </span>
-                                 <div className="flex items-center gap-2 mt-0.5">
-                                   {project && (
-                                     <span className="text-xs text-indigo-600 font-medium">
-                                       {project.name}
-                                     </span>
-                                   )}
-                                   {task.parent_task_id && (
-                                     <Badge variant="outline" className="text-xs">
-                                       Subtask
-                                     </Badge>
-                                   )}
-                                 </div>
-                               </div>
+                                <div className="flex flex-col">
+                                  <span className={cn(
+                                    "font-medium text-slate-900 group-hover:text-indigo-600 transition-colors",
+                                    task.status === 'done' && "line-through text-slate-500"
+                                  )}>
+                                    {task.title}
+                                  </span>
+                                  <div className="flex items-center gap-2 mt-0.5">
+                                    {project && (
+                                      <span className="text-xs text-indigo-600 font-medium">
+                                        {project.name}
+                                      </span>
+                                    )}
+                                    {task.parent_task_id && (
+                                      <Badge variant="outline" className="text-xs">
+                                        Subtask
+                                      </Badge>
+                                    )}
+                                  </div>
+                                </div>
                               </td>
                             )}
                             {visibleColumns.status && (
@@ -247,24 +247,24 @@ export default function TaskListTable({ tasks, projects, users, onTaskClick, onR
                             {visibleColumns.assignee && (
                               <td className="px-4 py-3">
                                 {(() => {
-                                  const taskAssignees = task.assignees && task.assignees.length > 0 
-                                    ? task.assignees 
+                                  const taskAssignees = task.assignees && task.assignees.length > 0
+                                    ? task.assignees
                                     : task.assignee_email ? [task.assignee_email] : [];
-                                  
+
                                   if (taskAssignees.length === 0) return <span className="text-sm text-slate-600">-</span>;
-                                  
+
                                   const primaryAssignee = users.find(u => u.email === taskAssignees[0]);
                                   const primaryName = primaryAssignee?.full_name || taskAssignees[0].split('@')[0];
-                                  
+
                                   if (taskAssignees.length === 1) {
                                     return <span className="text-sm text-slate-600">{primaryName}</span>;
                                   }
-                                  
+
                                   const allAssigneeNames = taskAssignees.map(email => {
                                     const user = users.find(u => u.email === email);
                                     return user?.full_name || email.split('@')[0];
                                   }).join(', ');
-                                  
+
                                   return (
                                     <div className="group relative inline-block">
                                       <span className="text-sm text-slate-600 cursor-help">

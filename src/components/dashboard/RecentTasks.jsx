@@ -68,28 +68,28 @@ export default function RecentTasks({ tasks = [], users = [], title = "Recent Ta
         {tasks.slice(0, 5).map((task) => {
           const dueLabel = getDueDateLabel(task.due_date);
           const isOverdue = task.due_date && isPast(new Date(task.due_date)) && task.status !== 'done';
-          
+
           return (
-            <Link 
-              key={task.id} 
-              to={createPageUrl(`TaskDetail?id=${task.id}`)}
+            <Link
+              key={task.id}
+              to={createPageUrl(`TaskDetail?id=${task.id || task._id}`)}
               className="block"
             >
               <div className="p-4 rounded-xl border border-slate-100 dark:border-slate-700 hover:border-indigo-200 dark:hover:border-indigo-500 hover:bg-slate-50 dark:hover:bg-slate-700 transition-all group">
                 <div className="flex items-start gap-3">
                   <div className={cn(
                     "w-5 h-5 rounded-full border-2 flex-shrink-0 mt-0.5 flex items-center justify-center",
-                    task.status === 'done' 
-                      ? 'border-emerald-500 bg-emerald-500' 
+                    task.status === 'done'
+                      ? 'border-emerald-500 bg-emerald-500'
                       : task.status === 'blocked'
-                      ? 'border-red-500'
-                      : 'border-slate-300'
+                        ? 'border-red-500'
+                        : 'border-slate-300'
                   )}>
                     {task.status === 'done' && (
                       <CheckCircle2 className="w-3 h-3 text-white" />
                     )}
                   </div>
-                  
+
                   <div className="flex-1 min-w-0">
                     <div className="flex items-start justify-between gap-2">
                       <h4 className={cn(
@@ -98,19 +98,19 @@ export default function RecentTasks({ tasks = [], users = [], title = "Recent Ta
                       )}>
                         {task.title}
                       </h4>
-                      <Badge 
-                        variant="outline" 
+                      <Badge
+                        variant="outline"
                         className={cn("text-xs flex-shrink-0", priorityConfig[task.priority]?.color)}
                       >
                         {task.priority}
                       </Badge>
                     </div>
-                    
+
                     <div className="flex items-center gap-3 mt-2 text-xs text-slate-500 dark:text-slate-400">
                       <Badge className={cn("text-xs", statusConfig[task.status]?.color)}>
                         {statusConfig[task.status]?.label}
                       </Badge>
-                      
+
                       {dueLabel && (
                         <span className={cn(
                           "flex items-center gap-1",
@@ -124,7 +124,7 @@ export default function RecentTasks({ tasks = [], users = [], title = "Recent Ta
                           {dueLabel}
                         </span>
                       )}
-                      
+
                       {task.assignee_email && (
                         <div className="flex items-center gap-1">
                           <span className="text-xs font-medium text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-slate-700 px-1.5 py-0.5 rounded-md">

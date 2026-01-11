@@ -31,7 +31,7 @@ const actionConfig = {
 
 export default function TeamActivityFeed({ activities = [], users = [], tasks = [] }) {
   const getUser = (email) => users.find(u => u.email === email);
-  
+
   const getInitials = (email) => {
     const user = getUser(email);
     if (user?.full_name) {
@@ -100,8 +100,8 @@ export default function TeamActivityFeed({ activities = [], users = [], tasks = 
                   </span>
                   {' '}{config.label}{' '}
                   {task ? (
-                    <Link 
-                      to={createPageUrl(`TaskDetail?id=${task.id}`)}
+                    <Link
+                      to={createPageUrl(`TaskDetail?id=${task.id || task._id}`)}
                       className="font-medium text-indigo-600 hover:underline"
                     >
                       {task.title}
@@ -110,19 +110,23 @@ export default function TeamActivityFeed({ activities = [], users = [], tasks = 
                     <span className="text-slate-500">a task</span>
                   )}
                 </p>
-                
+
                 {activity.field_changed && (
                   <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">
                     {activity.field_changed}: {activity.old_value} → {activity.new_value}
                   </p>
                 )}
-                
+
                 <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">
                   {(() => {
-                    const dateStr = activity.created_date.includes('Z') || activity.created_date.includes('+') 
-                      ? activity.created_date 
-                      : activity.created_date + 'Z';
-                    return formatDistanceToNow(parseISO(dateStr), { addSuffix: true });
+                    if (!activity.created_date) return 'Recently';
+                    try {
+                      if (!activity.created_date) return 'Recently';
+                      const dateStr = activity.created_date.includes('Z') || activity.created_date.includes('+')
+                        ? activity.created_date
+                        : activity.created_date + 'Z';
+                      return formatDistanceToNow(parseISO(dateStr), { addSuffix: true });
+                    } catch (e) { return 'Recently'; }
                   })()}
                 </p>
               </div>

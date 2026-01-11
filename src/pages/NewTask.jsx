@@ -189,7 +189,7 @@ export default function NewTask() {
       const marketingMemberEmails = users
         .filter(u => u.department_id === marketingDepartment.id && u.status !== 'inactive' && u.is_active !== false)
         .map(u => u.email);
-      
+
       setFormData(prev => ({
         ...prev,
         project_id: marketingProject.id,
@@ -209,12 +209,12 @@ export default function NewTask() {
   React.useEffect(() => {
     if (taskCategory === 'marketing' && marketingTemplate && marketingProject && marketingDepartment && users.length > 0) {
       const template = MARKETING_TEMPLATES[marketingTemplate];
-      
+
       // Get all active marketing department members
       const marketingMemberEmails = users
         .filter(u => u.department_id === marketingDepartment.id && u.status !== 'inactive' && u.is_active !== false)
         .map(u => u.email);
-      
+
       if (template) {
         setFormData(prev => ({
           ...prev,
@@ -257,7 +257,7 @@ export default function NewTask() {
 
   const selectedProject = projects.find(p => p.id === formData.project_id);
   const projectDomain = selectedProject?.domain || 'generic';
-  const relevantCustomFields = customFields.filter(f => 
+  const relevantCustomFields = customFields.filter(f =>
     f.domain === 'all' || f.domain === projectDomain
   );
 
@@ -272,7 +272,7 @@ export default function NewTask() {
   const createTaskMutation = useMutation({
     mutationFn: async (data) => {
       const task = await base44.entities.Task.create(data);
-      
+
       // If marketing collateral task, create MarketingTask
       if (taskCategory === 'marketing' && marketingTemplate) {
         const template = MARKETING_TEMPLATES[marketingTemplate];
@@ -294,7 +294,7 @@ export default function NewTask() {
           marketing_task_id: marketingTask.id
         });
       }
-      
+
       // Log activity
       await base44.entities.Activity.create({
         task_id: task.id,
@@ -303,7 +303,7 @@ export default function NewTask() {
         action: 'created',
         metadata: { title: data.title }
       });
-      
+
       // Send assignment notifications to all assignees
       if (data.assignees && data.assignees.length > 0) {
         await notifyMultipleAssignees({
@@ -313,17 +313,17 @@ export default function NewTask() {
           module: MODULES.TASK,
           itemName: data.title,
           itemId: task.id,
-          link: `/TaskDetail?id=${task.id}`
+          link: `/TaskDetail?id=${task.id || task._id}`
         });
       }
-      
+
       return task;
     },
     onSuccess: (task) => {
       if (formData.project_id) {
-        window.location.href = createPageUrl(`ProjectBoard?id=${formData.project_id}`);
+        navigate(createPageUrl(`ProjectBoard?id=${formData.project_id}`));
       } else {
-        window.location.href = createPageUrl('MyTasks');
+        navigate(createPageUrl('MyTasks'));
       }
     },
   });
@@ -335,6 +335,7 @@ export default function NewTask() {
       estimated_hours: formData.estimated_hours ? parseFloat(formData.estimated_hours) : null,
       story_points: formData.story_points ? parseInt(formData.story_points) : null,
       reporter_email: user?.email,
+      created_by: user?.email, // Ensure created_by is set for filtering
       assignee_email: formData.assignees.length > 0 ? formData.assignees[0] : null,
     };
     createTaskMutation.mutate(dataToSubmit);
@@ -390,8 +391,8 @@ export default function NewTask() {
                   }}
                   className={cn(
                     "p-6 rounded-2xl border-2 transition-all text-left",
-                    taskCategory === 'normal' 
-                      ? "border-indigo-500 bg-indigo-50 shadow-lg" 
+                    taskCategory === 'normal'
+                      ? "border-indigo-500 bg-indigo-50 shadow-lg"
                       : "border-slate-200 hover:border-slate-300"
                   )}
                 >
@@ -414,8 +415,8 @@ export default function NewTask() {
                   onClick={() => setTaskCategory('marketing')}
                   className={cn(
                     "p-6 rounded-2xl border-2 transition-all text-left",
-                    taskCategory === 'marketing' 
-                      ? "border-fuchsia-500 bg-fuchsia-50 shadow-lg" 
+                    taskCategory === 'marketing'
+                      ? "border-fuchsia-500 bg-fuchsia-50 shadow-lg"
                       : "border-slate-200 hover:border-slate-300"
                   )}
                 >
@@ -538,8 +539,8 @@ export default function NewTask() {
                     <div className="w-1 h-5 bg-gradient-to-b from-blue-500 to-cyan-600 rounded-full"></div>
                     Project
                   </Label>
-                  <Select 
-                    value={formData.project_id} 
+                  <Select
+                    value={formData.project_id}
                     onValueChange={(value) => setFormData(prev => ({ ...prev, project_id: value, group_id: '' }))}
                   >
                     <SelectTrigger className="border-2 border-slate-200 focus:border-blue-500 rounded-xl h-12 transition-all">
@@ -547,9 +548,9 @@ export default function NewTask() {
                     </SelectTrigger>
                     <SelectContent>
                       {projects.map(project => (
-                        <SelectItem key={project.id} value={project.id}>
+                        <SelectItem key={project.id || project._id} value={project.id || project._id}>
                           <div className="flex items-center gap-2">
-                            <div 
+                            <div
                               className="w-3 h-3 rounded-full shadow-sm"
                               style={{ backgroundColor: project.color || '#6366F1' }}
                             />
@@ -566,8 +567,8 @@ export default function NewTask() {
                     <div className="w-1 h-5 bg-gradient-to-b from-blue-500 to-cyan-600 rounded-full"></div>
                     Group (Optional)
                   </Label>
-                  <Select 
-                    value={formData.assigned_group_id || "none"} 
+                  <Select
+                    value={formData.assigned_group_id || "none"}
                     onValueChange={(value) => setFormData(prev => ({ ...prev, assigned_group_id: value === "none" ? '' : value }))}
                   >
                     <SelectTrigger className="border-2 border-slate-200 focus:border-blue-500 rounded-xl h-12 transition-all">
@@ -576,9 +577,9 @@ export default function NewTask() {
                     <SelectContent>
                       <SelectItem value="none">No Group</SelectItem>
                       {userGroups.map(group => (
-                        <SelectItem key={group.id} value={group.id}>
+                        <SelectItem key={group.id || group._id} value={group.id || group._id}>
                           <div className="flex items-center gap-2">
-                            <div 
+                            <div
                               className="w-3 h-3 rounded-full shadow-sm"
                               style={{ backgroundColor: group.color || '#6366F1' }}
                             />
@@ -597,8 +598,8 @@ export default function NewTask() {
                   <div className="w-1 h-5 bg-gradient-to-b from-blue-500 to-cyan-600 rounded-full"></div>
                   Task Type
                 </Label>
-                <Select 
-                  value={formData.task_type} 
+                <Select
+                  value={formData.task_type}
                   onValueChange={(value) => setFormData(prev => ({ ...prev, task_type: value }))}
                 >
                   <SelectTrigger className="border-2 border-slate-200 focus:border-blue-500 rounded-xl h-12 transition-all">
@@ -622,8 +623,8 @@ export default function NewTask() {
                     <div className="w-1 h-5 bg-gradient-to-b from-blue-500 to-cyan-600 rounded-full"></div>
                     Status
                   </Label>
-                  <Select 
-                    value={formData.status} 
+                  <Select
+                    value={formData.status}
                     onValueChange={(value) => setFormData(prev => ({ ...prev, status: value }))}
                   >
                     <SelectTrigger className="border-2 border-slate-200 focus:border-blue-500 rounded-xl h-12 transition-all">
@@ -644,8 +645,8 @@ export default function NewTask() {
                     <div className="w-1 h-5 bg-gradient-to-b from-blue-500 to-cyan-600 rounded-full"></div>
                     Priority
                   </Label>
-                  <Select 
-                    value={formData.priority} 
+                  <Select
+                    value={formData.priority}
                     onValueChange={(value) => setFormData(prev => ({ ...prev, priority: value }))}
                   >
                     <SelectTrigger className="border-2 border-slate-200 focus:border-blue-500 rounded-xl h-12 transition-all">
@@ -709,20 +710,20 @@ export default function NewTask() {
               {/* AI Assignee Suggestions */}
               {user?.role === 'admin' && (
                 <AIAssigneeSuggestions
-                taskData={{
-                  ...formData,
-                  project_name: projects.find(p => p.id === formData.project_id)?.name
-                }}
-                teamMembers={users}
-                tasks={[]}
-                onSelectAssignee={(email) => {
-                  if (!formData.assignees.includes(email)) {
-                    setFormData(prev => ({ ...prev, assignees: [...prev.assignees, email] }));
-                  }
-                }}
-                selectedAssignees={formData.assignees}
+                  taskData={{
+                    ...formData,
+                    project_name: projects.find(p => p.id === formData.project_id)?.name
+                  }}
+                  teamMembers={users}
+                  tasks={[]}
+                  onSelectAssignee={(email) => {
+                    if (!formData.assignees.includes(email)) {
+                      setFormData(prev => ({ ...prev, assignees: [...prev.assignees, email] }));
+                    }
+                  }}
+                  selectedAssignees={formData.assignees}
                 />
-                )}
+              )}
             </div>
           </div>
 
@@ -759,9 +760,9 @@ export default function NewTask() {
                         mode="single"
                         selected={formData.start_date ? new Date(formData.start_date) : undefined}
                         onSelect={(date) => {
-                          setFormData(prev => ({ 
-                            ...prev, 
-                            start_date: date ? format(date, 'yyyy-MM-dd') : '' 
+                          setFormData(prev => ({
+                            ...prev,
+                            start_date: date ? format(date, 'yyyy-MM-dd') : ''
                           }));
                           setStartDateOpen(false);
                         }}
@@ -793,9 +794,9 @@ export default function NewTask() {
                         mode="single"
                         selected={formData.due_date ? new Date(formData.due_date) : undefined}
                         onSelect={(date) => {
-                          setFormData(prev => ({ 
-                            ...prev, 
-                            due_date: date ? format(date, 'yyyy-MM-dd') : '' 
+                          setFormData(prev => ({
+                            ...prev,
+                            due_date: date ? format(date, 'yyyy-MM-dd') : ''
                           }));
                           setDueDateOpen(false);
                         }}
@@ -844,10 +845,10 @@ export default function NewTask() {
               {/* AI Completion Time Prediction */}
               {user?.role === 'admin' && (
                 <AICompletionPredictor
-                taskData={formData}
-                tasks={[]}
+                  taskData={formData}
+                  tasks={[]}
                 />
-                )}
+              )}
             </div>
           </div>
 
@@ -911,8 +912,8 @@ export default function NewTask() {
               <X className="w-4 h-4 mr-2" />
               Cancel
             </Button>
-            <Button 
-              type="submit" 
+            <Button
+              type="submit"
               className="w-full sm:w-auto bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white shadow-lg hover:shadow-xl transition-all rounded-xl h-12 px-8"
               disabled={createTaskMutation.isPending || !formData.title}
             >

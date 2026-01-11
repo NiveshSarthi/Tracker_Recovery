@@ -142,7 +142,7 @@ export default function UserManagement() {
       setEditingUser(null);
       toast.success('Member updated successfully');
     },
-    });
+  });
 
   const updateInvitationDataMutation = useMutation({
     mutationFn: async ({ id, data }) => {
@@ -154,7 +154,7 @@ export default function UserManagement() {
         status: data.active ? 'accepted' : 'revoked',
         full_name: data.full_name
       };
-      
+
       await base44.entities.UserInvitation.update(id, updatePayload);
     },
     onSuccess: () => {
@@ -185,7 +185,7 @@ export default function UserManagement() {
       queryClient.invalidateQueries({ queryKey: ['team-data'] });
       toast.success(active ? 'User activated' : 'User deactivated');
     },
-    });
+  });
 
   const toggleInvitationActiveMutation = useMutation({
     mutationFn: async ({ id, active }) => {
@@ -209,7 +209,7 @@ export default function UserManagement() {
         token,
         expires_at: addDays(new Date(), 7).toISOString()
       });
-      
+
       // Send invitation email
       await base44.integrations.Core.SendEmail({
         to: data.email,
@@ -314,7 +314,7 @@ export default function UserManagement() {
   const handleBulkDelete = async () => {
     let successCount = 0;
     const allGroups = await base44.entities.Group.list();
-    
+
     for (const userId of selectedUsers) {
       const user = allUsers.find(u => u.id === userId);
       if (user && user.id !== currentUser?.id) {
@@ -374,7 +374,7 @@ export default function UserManagement() {
         status: 'accepted', // Mark as accepted (approved/active)
         expires_at: addDays(new Date(), 365).toISOString() // 1 year expiry for direct adds
       });
-      
+
       // Send welcome email (optional)
       await base44.integrations.Core.SendEmail({
         to: data.email,
@@ -437,7 +437,7 @@ export default function UserManagement() {
     if (search) {
       const searchLower = search.toLowerCase();
       if (!user.full_name?.toLowerCase().includes(searchLower) &&
-          !user.email?.toLowerCase().includes(searchLower)) {
+        !user.email?.toLowerCase().includes(searchLower)) {
         return false;
       }
     }
@@ -513,7 +513,7 @@ export default function UserManagement() {
         u.last_login || 'Never'
       ].join(','))
     ].join('\n');
-    
+
     const blob = new Blob([csv], { type: 'text/csv' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -543,7 +543,7 @@ export default function UserManagement() {
             <p className="text-xs sm:text-sm text-slate-500">{allUsers.length} members</p>
           </div>
           <div className="flex gap-2 flex-wrap w-full sm:w-auto">
-            <Button 
+            <Button
               variant="outline"
               onClick={() => activateAllMutation.mutate()}
               disabled={activateAllMutation.isPending}
@@ -551,7 +551,7 @@ export default function UserManagement() {
               <Power className="w-4 h-4 mr-2" />
               Activate All Inactive
             </Button>
-            <Button 
+            <Button
               variant="outline"
               onClick={() => setShowAddMemberDialog(true)}
               className="border-emerald-600 text-emerald-600 hover:bg-emerald-50"
@@ -559,7 +559,7 @@ export default function UserManagement() {
               <Plus className="w-4 h-4 mr-2" />
               Add Member
             </Button>
-            <Button 
+            <Button
               onClick={() => setShowInviteDialog(true)}
               className="bg-indigo-600 hover:bg-indigo-700"
             >
@@ -597,7 +597,7 @@ export default function UserManagement() {
                 <SelectContent>
                   <SelectItem value="all">All Roles</SelectItem>
                   {roles.map(role => (
-                    <SelectItem key={role.id} value={role.id}>{role.name}</SelectItem>
+                    <SelectItem key={role.id || role._id} value={role.id || role._id}>{role.name}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -632,9 +632,9 @@ export default function UserManagement() {
                   <PowerOff className="w-3 h-3 mr-1" />
                   Deactivate
                 </Button>
-                <Button 
-                  size="sm" 
-                  variant="outline" 
+                <Button
+                  size="sm"
+                  variant="outline"
                   className="text-red-600 hover:bg-red-50 border-red-300"
                   onClick={() => setBulkDeleteDialogOpen(true)}
                 >
@@ -651,189 +651,189 @@ export default function UserManagement() {
             <div className="bg-white rounded-lg sm:rounded-xl border border-slate-200 overflow-hidden">
               <div className="overflow-x-auto scrollbar-thin -webkit-overflow-scrolling-touch">
                 <table className="w-full min-w-[900px]">
-                <thead className="bg-slate-50">
-                  <tr>
-                    <th className="px-4 py-3 text-left">
-                      <Checkbox 
-                        checked={selectedUsers.length === filteredUsers.length && filteredUsers.length > 0}
-                        onCheckedChange={handleSelectAll}
-                      />
-                    </th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 uppercase">User</th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 uppercase">Role</th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 uppercase">Department</th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 uppercase">Job Title</th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 uppercase">Reports To</th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 uppercase">Status</th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 uppercase">Projects</th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 uppercase">Last Login</th>
-                    <th className="px-4 py-3 text-right text-xs font-semibold text-slate-600 uppercase">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {filteredUsers.map(user => (
-                    <tr key={user.id} className={cn("hover:bg-slate-50", selectedUsers.includes(user.id) && "bg-indigo-50")}>
-                      <td className="px-4 py-3">
-                        <Checkbox 
-                          checked={selectedUsers.includes(user.id)}
-                          onCheckedChange={(checked) => handleSelectUser(user.id, checked)}
+                  <thead className="bg-slate-50">
+                    <tr>
+                      <th className="px-4 py-3 text-left">
+                        <Checkbox
+                          checked={selectedUsers.length === filteredUsers.length && filteredUsers.length > 0}
+                          onCheckedChange={handleSelectAll}
                         />
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="flex items-center gap-3">
-                          <Avatar className="w-9 h-9">
-                            <AvatarFallback className="bg-indigo-100 text-indigo-600 text-sm">
-                              {user.full_name?.[0] || user.email?.[0]?.toUpperCase()}
-                            </AvatarFallback>
-                          </Avatar>
-                          <div>
-                            <p className="font-medium text-slate-900">{getUserDisplayName(user)}</p>
-                            <p className="text-xs text-slate-500">{user.email}</p>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="px-4 py-3">
-                        <Badge variant="outline" className="flex items-center gap-1 w-fit">
-                          <Shield className="w-3 h-3" />
-                          {getRoleName(user.role_id)}
-                        </Badge>
-                      </td>
-                      <td className="px-4 py-3">
-                        <span className="text-sm text-slate-600">
-                          {getDepartmentName(user.department_id)}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3">
-                        <span className="text-sm text-slate-600">
-                          {user.job_title || '-'}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3">
-                        <span className="text-sm text-slate-600">
-                          {user.reports_to ? (allUsers.find(u => u.email?.toLowerCase() === user.reports_to?.toLowerCase())?.full_name || user.reports_to) : '-'}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="flex items-center gap-2">
-                          <Switch
-                            checked={user.status === 'active' || (user.active === true)}
-                            onCheckedChange={(checked) => {
-                              if (user.type === 'invitation') {
-                                toggleInvitationActiveMutation.mutate({ id: user.id, active: checked });
-                              } else {
-                                toggleUserActiveMutation.mutate({ 
-                                  userId: user.id, 
-                                  active: checked, 
-                                  user 
-                                });
-                              }
-                            }}
-                            disabled={user.id === currentUser?.id}
+                      </th>
+                      <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 uppercase">User</th>
+                      <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 uppercase">Role</th>
+                      <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 uppercase">Department</th>
+                      <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 uppercase">Job Title</th>
+                      <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 uppercase">Reports To</th>
+                      <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 uppercase">Status</th>
+                      <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 uppercase">Projects</th>
+                      <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 uppercase">Last Login</th>
+                      <th className="px-4 py-3 text-right text-xs font-semibold text-slate-600 uppercase">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {filteredUsers.map(user => (
+                      <tr key={user.id || user._id} className={cn("hover:bg-slate-50", selectedUsers.includes(user.id || user._id) && "bg-indigo-50")}>
+                        <td className="px-4 py-3">
+                          <Checkbox
+                            checked={selectedUsers.includes(user.id)}
+                            onCheckedChange={(checked) => handleSelectUser(user.id, checked)}
                           />
-                          <Badge className={cn(
-                            "text-xs",
-                            (user.status === 'active' || user.active === true)
-                              ? "bg-emerald-100 text-emerald-700"
-                              : "bg-slate-100 text-slate-600"
-                          )}>
-                            {user.type === 'invitation' 
-                              ? (user.status === 'active' ? 'Active' : (user.status === 'inactive' ? 'Revoked' : 'Invited'))
-                              : (user.status === 'active' || user.active === true ? 'Active' : 'Inactive')
-                            }
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="flex items-center gap-3">
+                            <Avatar className="w-9 h-9">
+                              <AvatarFallback className="bg-indigo-100 text-indigo-600 text-sm">
+                                {user.full_name?.[0] || user.email?.[0]?.toUpperCase()}
+                              </AvatarFallback>
+                            </Avatar>
+                            <div>
+                              <p className="font-medium text-slate-900">{getUserDisplayName(user)}</p>
+                              <p className="text-xs text-slate-500">{user.email}</p>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="px-4 py-3">
+                          <Badge variant="outline" className="flex items-center gap-1 w-fit">
+                            <Shield className="w-3 h-3" />
+                            {getRoleName(user.role_id)}
                           </Badge>
-                        </div>
-                      </td>
-                      <td className="px-4 py-3">
-                        <span className="text-sm text-slate-600">
-                          {user.project_ids?.length || 0} projects
-                        </span>
-                      </td>
-                      <td className="px-4 py-3">
-                        <span className="text-sm text-slate-500">
-                          {user.last_login 
-                            ? format(new Date(user.last_login), 'MMM d, yyyy')
-                            : 'Never'
-                          }
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" className="w-8 h-8">
-                              <MoreHorizontal className="w-4 h-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuItem onClick={() => setEditingUser({ ...user, reports_to: user.reports_to || '' })}>
-                              <Edit className="w-4 h-4 mr-2" />
-                              Edit Member
-                            </DropdownMenuItem>
-                            
-                            {user.type === 'invitation' && user.status === 'invited' && (
-                              <DropdownMenuItem onClick={() => resendInvitationMutation.mutate(user)}>
-                                <Send className="w-4 h-4 mr-2" />
-                                Resend Invite
+                        </td>
+                        <td className="px-4 py-3">
+                          <span className="text-sm text-slate-600">
+                            {getDepartmentName(user.department_id)}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3">
+                          <span className="text-sm text-slate-600">
+                            {user.job_title || '-'}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3">
+                          <span className="text-sm text-slate-600">
+                            {user.reports_to ? (allUsers.find(u => u.email?.toLowerCase() === user.reports_to?.toLowerCase())?.full_name || user.reports_to) : '-'}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="flex items-center gap-2">
+                            <Switch
+                              checked={user.status === 'active' || (user.active === true)}
+                              onCheckedChange={(checked) => {
+                                if (user.type === 'invitation') {
+                                  toggleInvitationActiveMutation.mutate({ id: user.id, active: checked });
+                                } else {
+                                  toggleUserActiveMutation.mutate({
+                                    userId: user.id,
+                                    active: checked,
+                                    user
+                                  });
+                                }
+                              }}
+                              disabled={user.id === currentUser?.id}
+                            />
+                            <Badge className={cn(
+                              "text-xs",
+                              (user.status === 'active' || user.active === true)
+                                ? "bg-emerald-100 text-emerald-700"
+                                : "bg-slate-100 text-slate-600"
+                            )}>
+                              {user.type === 'invitation'
+                                ? (user.status === 'active' ? 'Active' : (user.status === 'inactive' ? 'Revoked' : 'Invited'))
+                                : (user.status === 'active' || user.active === true ? 'Active' : 'Inactive')
+                              }
+                            </Badge>
+                          </div>
+                        </td>
+                        <td className="px-4 py-3">
+                          <span className="text-sm text-slate-600">
+                            {user.project_ids?.length || 0} projects
+                          </span>
+                        </td>
+                        <td className="px-4 py-3">
+                          <span className="text-sm text-slate-500">
+                            {user.last_login
+                              ? format(new Date(user.last_login), 'MMM d, yyyy')
+                              : 'Never'
+                            }
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button variant="ghost" size="icon" className="w-8 h-8">
+                                <MoreHorizontal className="w-4 h-4" />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              <DropdownMenuItem onClick={() => setEditingUser({ ...user, reports_to: user.reports_to || '' })}>
+                                <Edit className="w-4 h-4 mr-2" />
+                                Edit Member
                               </DropdownMenuItem>
-                            )}
 
-                            <DropdownMenuSeparator />
-                            {(user.status === 'active' || user.active === true) ? (
-                              <DropdownMenuItem 
+                              {user.type === 'invitation' && user.status === 'invited' && (
+                                <DropdownMenuItem onClick={() => resendInvitationMutation.mutate(user)}>
+                                  <Send className="w-4 h-4 mr-2" />
+                                  Resend Invite
+                                </DropdownMenuItem>
+                              )}
+
+                              <DropdownMenuSeparator />
+                              {(user.status === 'active' || user.active === true) ? (
+                                <DropdownMenuItem
+                                  onClick={() => {
+                                    if (user.type === 'invitation') {
+                                      toggleInvitationActiveMutation.mutate({ id: user.id, active: false });
+                                    } else {
+                                      toggleUserActiveMutation.mutate({
+                                        userId: user.id,
+                                        active: false,
+                                        user
+                                      });
+                                    }
+                                  }}
+                                  disabled={user.id === currentUser?.id}
+                                  className="text-red-600"
+                                >
+                                  <PowerOff className="w-4 h-4 mr-2" />
+                                  Deactivate
+                                </DropdownMenuItem>
+                              ) : (
+                                <DropdownMenuItem
+                                  onClick={() => {
+                                    if (user.type === 'invitation') {
+                                      toggleInvitationActiveMutation.mutate({ id: user.id, active: true });
+                                    } else {
+                                      toggleUserActiveMutation.mutate({
+                                        userId: user.id,
+                                        active: true,
+                                        user
+                                      });
+                                    }
+                                  }}
+                                  className="text-emerald-600"
+                                >
+                                  <Power className="w-4 h-4 mr-2" />
+                                  Activate
+                                </DropdownMenuItem>
+                              )}
+
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem
                                 onClick={() => {
-                                  if (user.type === 'invitation') {
-                                    toggleInvitationActiveMutation.mutate({ id: user.id, active: false });
-                                  } else {
-                                    toggleUserActiveMutation.mutate({ 
-                                      userId: user.id, 
-                                      active: false, 
-                                      user 
-                                    });
-                                  }
+                                  setUserToDelete(user);
+                                  setDeleteDialogOpen(true);
                                 }}
                                 disabled={user.id === currentUser?.id}
                                 className="text-red-600"
                               >
-                                <PowerOff className="w-4 h-4 mr-2" />
-                                Deactivate
+                                <Trash2 className="w-4 h-4 mr-2" />
+                                Delete User
                               </DropdownMenuItem>
-                            ) : (
-                              <DropdownMenuItem 
-                                onClick={() => {
-                                  if (user.type === 'invitation') {
-                                    toggleInvitationActiveMutation.mutate({ id: user.id, active: true });
-                                  } else {
-                                    toggleUserActiveMutation.mutate({ 
-                                      userId: user.id, 
-                                      active: true, 
-                                      user 
-                                    });
-                                  }
-                                }}
-                                className="text-emerald-600"
-                              >
-                                <Power className="w-4 h-4 mr-2" />
-                                Activate
-                              </DropdownMenuItem>
-                            )}
-                            
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem 
-                              onClick={() => {
-                                setUserToDelete(user);
-                                setDeleteDialogOpen(true);
-                              }}
-                              disabled={user.id === currentUser?.id}
-                              className="text-red-600"
-                            >
-                              <Trash2 className="w-4 h-4 mr-2" />
-                              Delete User
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
                 </table>
               </div>
             </div>
@@ -877,7 +877,7 @@ export default function UserManagement() {
                         <td className="px-4 py-3">
                           <div className="flex items-center gap-1 text-sm text-slate-500">
                             <Clock className="w-3 h-3" />
-                            {invitation.expires_at 
+                            {invitation.expires_at
                               ? format(new Date(invitation.expires_at), 'MMM d, yyyy')
                               : 'No expiry'
                             }
@@ -885,16 +885,16 @@ export default function UserManagement() {
                         </td>
                         <td className="px-4 py-3 text-right">
                           <div className="flex justify-end gap-2">
-                            <Button 
-                              variant="ghost" 
+                            <Button
+                              variant="ghost"
                               size="sm"
                               onClick={() => resendInvitationMutation.mutate(invitation)}
                             >
                               <Send className="w-4 h-4 mr-1" />
                               Resend
                             </Button>
-                            <Button 
-                              variant="ghost" 
+                            <Button
+                              variant="ghost"
                               size="sm"
                               className="text-red-600 hover:text-red-700"
                               onClick={() => revokeInvitationMutation.mutate(invitation.id)}
@@ -919,7 +919,7 @@ export default function UserManagement() {
             <DialogHeader>
               <DialogTitle>Invite User</DialogTitle>
             </DialogHeader>
-            
+
             <div className="space-y-4 py-4">
               <div className="space-y-2">
                 <Label>Email Address *</Label>
@@ -933,8 +933,8 @@ export default function UserManagement() {
 
               <div className="space-y-2">
                 <Label>Department (Optional)</Label>
-                <Select 
-                  value={inviteData.department_id} 
+                <Select
+                  value={inviteData.department_id}
                   onValueChange={(v) => setInviteData(p => ({ ...p, department_id: v }))}
                 >
                   <SelectTrigger>
@@ -951,8 +951,8 @@ export default function UserManagement() {
 
               <div className="space-y-2">
                 <Label>Role *</Label>
-                <Select 
-                  value={inviteData.role_id} 
+                <Select
+                  value={inviteData.role_id}
                   onValueChange={(v) => setInviteData(p => ({ ...p, role_id: v }))}
                 >
                   <SelectTrigger>
@@ -978,8 +978,8 @@ export default function UserManagement() {
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label>User Category</Label>
-                  <Select 
-                    value={inviteData.user_category} 
+                  <Select
+                    value={inviteData.user_category}
                     onValueChange={(v) => setInviteData(p => ({ ...p, user_category: v }))}
                   >
                     <SelectTrigger>
@@ -1008,8 +1008,8 @@ export default function UserManagement() {
 
               <div className="space-y-2">
                 <Label>Reports To (Optional)</Label>
-                <Select 
-                  value={inviteData.reports_to || 'none'} 
+                <Select
+                  value={inviteData.reports_to || 'none'}
                   onValueChange={(v) => setInviteData(p => ({ ...p, reports_to: v === 'none' ? '' : v }))}
                 >
                   <SelectTrigger>
@@ -1034,7 +1034,7 @@ export default function UserManagement() {
                   ) : (
                     projects.map(project => (
                       <div key={project.id} className="flex items-center gap-2">
-                        <Checkbox 
+                        <Checkbox
                           id={`project-${project.id}`}
                           checked={inviteData.project_ids.includes(project.id)}
                           onCheckedChange={(checked) => {
@@ -1045,11 +1045,11 @@ export default function UserManagement() {
                             }
                           }}
                         />
-                        <Label 
-                          htmlFor={`project-${project.id}`} 
+                        <Label
+                          htmlFor={`project-${project.id}`}
                           className="text-sm font-normal cursor-pointer flex items-center gap-2"
                         >
-                          <div 
+                          <div
                             className="w-2 h-2 rounded-full"
                             style={{ backgroundColor: project.color || '#6366F1' }}
                           />
@@ -1069,7 +1069,7 @@ export default function UserManagement() {
               <Button variant="outline" onClick={() => setShowInviteDialog(false)}>
                 Cancel
               </Button>
-              <Button 
+              <Button
                 onClick={() => inviteUserMutation.mutate(inviteData)}
                 disabled={!inviteData.email || !inviteData.role_id}
                 className="bg-indigo-600 hover:bg-indigo-700"
@@ -1087,7 +1087,7 @@ export default function UserManagement() {
             <DialogHeader>
               <DialogTitle>Edit User Role</DialogTitle>
             </DialogHeader>
-            
+
             <div className="py-4 space-y-6">
               <div className="flex items-center gap-3">
                 <Avatar className="w-12 h-12">
@@ -1113,8 +1113,8 @@ export default function UserManagement() {
 
               <div className="space-y-2">
                 <Label>Department</Label>
-                <Select 
-                  value={editingUser?.department_id || ''} 
+                <Select
+                  value={editingUser?.department_id || ''}
                   onValueChange={(v) => setEditingUser(u => ({ ...u, department_id: v === 'none' ? '' : v }))}
                 >
                   <SelectTrigger>
@@ -1131,8 +1131,8 @@ export default function UserManagement() {
 
               <div className="space-y-2">
                 <Label>Role *</Label>
-                <Select 
-                  value={editingUser?.role_id || ''} 
+                <Select
+                  value={editingUser?.role_id || ''}
                   onValueChange={(v) => setEditingUser(u => ({ ...u, role_id: v }))}
                 >
                   <SelectTrigger>
@@ -1172,8 +1172,8 @@ export default function UserManagement() {
                 <div className="space-y-2">
                   <Label>Job Title</Label>
                   {isSalesUser({ department_id: editingUser?.department_id }, departments) ? (
-                    <Select 
-                      value={editingUser?.job_title || ''} 
+                    <Select
+                      value={editingUser?.job_title || ''}
                       onValueChange={(v) => setEditingUser(u => ({ ...u, job_title: v }))}
                     >
                       <SelectTrigger>
@@ -1186,7 +1186,7 @@ export default function UserManagement() {
                       </SelectContent>
                     </Select>
                   ) : (
-                    <Input 
+                    <Input
                       placeholder="e.g. HR Manager"
                       value={editingUser?.job_title || ''}
                       onChange={(e) => setEditingUser(u => ({ ...u, job_title: e.target.value }))}
@@ -1196,8 +1196,8 @@ export default function UserManagement() {
 
                 <div className="space-y-2">
                   <Label>Reports To {currentUser?.role !== 'admin' && <span className="text-xs text-slate-400 font-normal">(Admin Only)</span>}</Label>
-                  <Select 
-                    value={editingUser?.reports_to || 'none'} 
+                  <Select
+                    value={editingUser?.reports_to || 'none'}
                     onValueChange={(v) => setEditingUser(u => ({ ...u, reports_to: v === 'none' ? '' : v }))}
                     disabled={currentUser?.role !== 'admin'}
                   >
@@ -1209,10 +1209,10 @@ export default function UserManagement() {
                       {allUsers
                         .filter(u => u.email !== editingUser?.email) // Prevent selecting self
                         .map(u => (
-                        <SelectItem key={u.id} value={u.email}>
-                          {getUserDisplayName(u)}
-                        </SelectItem>
-                      ))}
+                          <SelectItem key={u.id} value={u.email}>
+                            {getUserDisplayName(u)}
+                          </SelectItem>
+                        ))}
                     </SelectContent>
                   </Select>
                 </div>
@@ -1221,8 +1221,8 @@ export default function UserManagement() {
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label>User Category</Label>
-                  <Select 
-                    value={editingUser?.user_category || 'internal'} 
+                  <Select
+                    value={editingUser?.user_category || 'internal'}
                     onValueChange={(v) => setEditingUser(u => ({ ...u, user_category: v }))}
                   >
                     <SelectTrigger>
@@ -1257,7 +1257,7 @@ export default function UserManagement() {
                   ) : (
                     projects.map(project => (
                       <div key={project.id} className="flex items-center gap-2">
-                        <Checkbox 
+                        <Checkbox
                           id={`edit-project-${project.id}`}
                           checked={(editingUser?.project_ids || []).includes(project.id)}
                           onCheckedChange={(checked) => {
@@ -1268,11 +1268,11 @@ export default function UserManagement() {
                             }
                           }}
                         />
-                        <Label 
-                          htmlFor={`edit-project-${project.id}`} 
+                        <Label
+                          htmlFor={`edit-project-${project.id}`}
                           className="text-sm font-normal cursor-pointer flex items-center gap-2"
                         >
-                          <div 
+                          <div
                             className="w-2 h-2 rounded-full"
                             style={{ backgroundColor: project.color || '#6366F1' }}
                           />
@@ -1303,10 +1303,10 @@ export default function UserManagement() {
               <Button variant="outline" onClick={() => setEditingUser(null)}>
                 Cancel
               </Button>
-              <Button 
+              <Button
                 onClick={async () => {
                   if (!editingUser) return;
-                  
+
                   if (editingUser.type === 'invitation') {
                     const updateData = {
                       role_id: editingUser.role_id,
@@ -1318,14 +1318,14 @@ export default function UserManagement() {
                       territory: editingUser.territory || '',
                       full_name: editingUser.full_name
                     };
-                    
+
                     updateInvitationDataMutation.mutate({
                       id: editingUser.id,
                       data: updateData
                     });
                   } else {
                     const originalUser = users.find(u => u.id === editingUser.id);
-                    
+
                     // Update name via backend if changed and user is admin
                     if (currentUser?.role === 'admin' && editingUser.full_name !== originalUser?.full_name) {
                       try {
@@ -1333,7 +1333,7 @@ export default function UserManagement() {
                           email: editingUser.email,
                           full_name: editingUser.full_name
                         });
-                        
+
                         if (response.data?.error) {
                           toast.error('Failed to update name: ' + response.data.error);
                           return;
@@ -1343,10 +1343,10 @@ export default function UserManagement() {
                         return;
                       }
                     }
-                    
-                    updateUserMutation.mutate({ 
-                      userId: editingUser.id, 
-                      data: { 
+
+                    updateUserMutation.mutate({
+                      userId: editingUser.id,
+                      data: {
                         role_id: editingUser.role_id,
                         department_id: editingUser.department_id,
                         active: editingUser.active,
@@ -1356,7 +1356,7 @@ export default function UserManagement() {
                         reports_to: editingUser.reports_to || null,
                         user_category: editingUser.user_category || 'internal',
                         territory: editingUser.territory || ''
-                        },
+                      },
                       oldUser: originalUser
                     });
                   }
@@ -1423,7 +1423,7 @@ export default function UserManagement() {
             <DialogHeader>
               <DialogTitle>Add Member Directly</DialogTitle>
             </DialogHeader>
-            
+
             <div className="space-y-4 py-4">
               <div className="space-y-2">
                 <Label>Email Address *</Label>
@@ -1446,8 +1446,8 @@ export default function UserManagement() {
 
               <div className="space-y-2">
                 <Label>Department (Optional)</Label>
-                <Select 
-                  value={memberData.department_id} 
+                <Select
+                  value={memberData.department_id}
                   onValueChange={(v) => setMemberData(p => ({ ...p, department_id: v }))}
                 >
                   <SelectTrigger>
@@ -1464,8 +1464,8 @@ export default function UserManagement() {
 
               <div className="space-y-2">
                 <Label>Role *</Label>
-                <Select 
-                  value={memberData.role_id} 
+                <Select
+                  value={memberData.role_id}
                   onValueChange={(v) => setMemberData(p => ({ ...p, role_id: v }))}
                 >
                   <SelectTrigger>
@@ -1491,8 +1491,8 @@ export default function UserManagement() {
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label>User Category</Label>
-                  <Select 
-                    value={memberData.user_category} 
+                  <Select
+                    value={memberData.user_category}
                     onValueChange={(v) => setMemberData(p => ({ ...p, user_category: v }))}
                   >
                     <SelectTrigger>
@@ -1531,8 +1531,8 @@ export default function UserManagement() {
 
                 <div className="space-y-2">
                   <Label>Reports To (Optional)</Label>
-                  <Select 
-                    value={memberData.reports_to || 'none'} 
+                  <Select
+                    value={memberData.reports_to || 'none'}
                     onValueChange={(v) => setMemberData(p => ({ ...p, reports_to: v === 'none' ? '' : v }))}
                   >
                     <SelectTrigger>
@@ -1558,7 +1558,7 @@ export default function UserManagement() {
                   ) : (
                     projects.map(project => (
                       <div key={project.id} className="flex items-center gap-2">
-                        <Checkbox 
+                        <Checkbox
                           id={`member-project-${project.id}`}
                           checked={memberData.project_ids.includes(project.id)}
                           onCheckedChange={(checked) => {
@@ -1569,11 +1569,11 @@ export default function UserManagement() {
                             }
                           }}
                         />
-                        <Label 
-                          htmlFor={`member-project-${project.id}`} 
+                        <Label
+                          htmlFor={`member-project-${project.id}`}
                           className="text-sm font-normal cursor-pointer flex items-center gap-2"
                         >
-                          <div 
+                          <div
                             className="w-2 h-2 rounded-full"
                             style={{ backgroundColor: project.color || '#6366F1' }}
                           />
@@ -1593,11 +1593,11 @@ export default function UserManagement() {
               <Button variant="outline" onClick={() => setShowAddMemberDialog(false)}>
                 Cancel
               </Button>
-              <Button 
+              <Button
                 onClick={() => addMemberMutation.mutate(memberData)}
                 disabled={
-                  !memberData.email || 
-                  !memberData.full_name || 
+                  !memberData.email ||
+                  !memberData.full_name ||
                   !memberData.role_id ||
                   addMemberMutation.isPending
                 }

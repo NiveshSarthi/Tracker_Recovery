@@ -18,28 +18,28 @@ export default function OverviewTab({ leads, activities, fbPages, dateRange, isL
 
   const generateAIInsight = async () => {
     if (leads.length === 0) return;
-    
+
     setInsightLoading(true);
     try {
       const totalLeads = leads.length;
       const converted = leads.filter(l => l.status === 'closed_won').length;
       const newLeads = leads.filter(l => l.status === 'new').length;
       const contacted = leads.filter(l => l.contact_status === 'connected').length;
-      const conversionRate = ((converted/totalLeads)*100).toFixed(1);
-      
+      const conversionRate = totalLeads > 0 ? ((converted / totalLeads) * 100).toFixed(1) : '0.0';
+
       // Calculate historical comparison (previous period)
       const periodLength = new Date(dateRange.end) - new Date(dateRange.start);
       const prevStart = new Date(new Date(dateRange.start).getTime() - periodLength);
       const prevEnd = new Date(dateRange.start);
-      
+
       // Simulate previous period data (in real app, fetch from DB)
       const prevLeadsCount = Math.floor(totalLeads * (0.85 + Math.random() * 0.3));
       const prevConverted = Math.floor(converted * (0.8 + Math.random() * 0.4));
-      const prevConversionRate = ((prevConverted/prevLeadsCount)*100).toFixed(1);
-      
-      const leadsTrend = ((totalLeads - prevLeadsCount) / prevLeadsCount * 100).toFixed(1);
+      const prevConversionRate = prevLeadsCount > 0 ? ((prevConverted / prevLeadsCount) * 100).toFixed(1) : '0.0';
+
+      const leadsTrend = prevLeadsCount > 0 ? ((totalLeads - prevLeadsCount) / prevLeadsCount * 100).toFixed(1) : '0.0';
       const conversionTrend = (conversionRate - prevConversionRate).toFixed(1);
-      
+
       const sourceCounts = {};
       const sourceConversions = {};
       leads.forEach(l => {
@@ -53,8 +53,8 @@ export default function OverviewTab({ leads, activities, fbPages, dateRange, isL
       const conversionTimes = leads.filter(l => l.status === 'closed_won' && l.closed_date).map(l => {
         return (new Date(l.closed_date) - new Date(l.created_date)) / (1000 * 60 * 60 * 24);
       });
-      const avgConversionTime = conversionTimes.length > 0 
-        ? (conversionTimes.reduce((a, b) => a + b, 0) / conversionTimes.length).toFixed(1) 
+      const avgConversionTime = conversionTimes.length > 0
+        ? (conversionTimes.reduce((a, b) => a + b, 0) / conversionTimes.length).toFixed(1)
         : 'N/A';
 
       // Response time analysis
@@ -89,10 +89,10 @@ PREVIOUS PERIOD COMPARISON:
 
 LEAD SOURCES & PERFORMANCE:
 ${Object.entries(sourceCounts).map(([source, count]) => {
-  const conv = sourceConversions[source] || 0;
-  const rate = ((conv/count)*100).toFixed(1);
-  return `${source}: ${count} leads, ${conv} conversions (${rate}%)`;
-}).join('\n')}
+        const conv = sourceConversions[source] || 0;
+        const rate = ((conv / count) * 100).toFixed(1);
+        return `${source}: ${count} leads, ${conv} conversions (${rate}%)`;
+      }).join('\n')}
 
 ANOMALIES DETECTED:
 ${anomalies.length > 0 ? anomalies.join(', ') : 'None'}
@@ -110,7 +110,7 @@ Be specific, data-driven, and actionable. Use real estate/CRM industry benchmark
         add_context_from_internet: true // Get industry benchmarks
       });
 
-      setAiInsight(response);
+      setAiInsight(typeof response === 'string' ? response : JSON.stringify(response));
     } catch (error) {
       console.error('AI insight generation failed:', error);
       setAiInsight('Unable to generate AI insights at this time.');

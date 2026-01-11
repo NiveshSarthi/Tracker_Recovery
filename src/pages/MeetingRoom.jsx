@@ -54,7 +54,7 @@ export default function MeetingRoom() {
       try {
         const userData = await base44.auth.me();
         setUser(userData);
-      } catch (e) {}
+      } catch (e) { }
     };
     fetchUser();
   }, []);
@@ -244,12 +244,12 @@ export default function MeetingRoom() {
               ) : null}
             </>
           )}
-          
+
           <Button variant="outline" onClick={copyMeetingLink}>
             {copied ? <Check className="w-4 h-4 mr-2" /> : <Copy className="w-4 h-4 mr-2" />}
             {copied ? 'Copied!' : 'Copy Link'}
           </Button>
-          
+
           {canEdit && (
             <>
               <Link to={createPageUrl(`EditMeeting?id=${meetingId}`)}>
@@ -257,7 +257,7 @@ export default function MeetingRoom() {
                   <Edit className="w-4 h-4" />
                 </Button>
               </Link>
-              
+
               <AlertDialog>
                 <AlertDialogTrigger asChild>
                   <Button variant="outline" size="icon" className="text-red-600">
@@ -273,7 +273,7 @@ export default function MeetingRoom() {
                   </AlertDialogHeader>
                   <AlertDialogFooter>
                     <AlertDialogCancel>Cancel</AlertDialogCancel>
-                    <AlertDialogAction 
+                    <AlertDialogAction
                       onClick={() => deleteMeetingMutation.mutate()}
                       className="bg-red-600 hover:bg-red-700"
                     >
@@ -308,7 +308,7 @@ export default function MeetingRoom() {
               </h3>
               <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
                 {meeting.attachments.map((att, i) => (
-                  <a 
+                  <a
                     key={i}
                     href={att.url}
                     target="_blank"
@@ -328,7 +328,7 @@ export default function MeetingRoom() {
             <h3 className="font-semibold text-slate-900 mb-4">
               Discussion ({comments.length})
             </h3>
-            <MeetingComments 
+            <MeetingComments
               meetingId={meetingId}
               comments={comments}
               users={users}
@@ -391,11 +391,11 @@ export default function MeetingRoom() {
           {(project || task) && (
             <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
               {project && (
-                <Link 
+                <Link
                   to={createPageUrl(`ProjectBoard?id=${project.id}`)}
                   className="flex items-center gap-3 hover:bg-slate-50 -mx-2 px-2 py-2 rounded-lg"
                 >
-                  <div 
+                  <div
                     className="w-8 h-8 rounded-lg flex items-center justify-center"
                     style={{ backgroundColor: `${project.color || '#6366F1'}20` }}
                   >
@@ -407,10 +407,10 @@ export default function MeetingRoom() {
                   </div>
                 </Link>
               )}
-              
+
               {task && (
-                <Link 
-                  to={createPageUrl(`TaskDetail?id=${task.id}`)}
+                <Link
+                  to={createPageUrl(`TaskDetail?id=${activeTask.id || activeTask._id}`)}
                   className="flex items-center gap-3 hover:bg-slate-50 -mx-2 px-2 py-2 rounded-lg"
                 >
                   <div className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center">

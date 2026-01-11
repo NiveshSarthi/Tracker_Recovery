@@ -52,8 +52,8 @@ export default function EditTask() {
   const { data: task, isLoading: taskLoading } = useQuery({
     queryKey: ['edit-task', taskId],
     queryFn: async () => {
-      const tasks = await base44.entities.Task.filter({ id: taskId });
-      return tasks[0];
+      const task = await base44.entities.Task.get(taskId);
+      return task;
     },
     enabled: !!taskId,
   });
@@ -159,7 +159,7 @@ export default function EditTask() {
       try {
         const userData = await base44.auth.me();
         setUser(userData);
-      } catch (e) {}
+      } catch (e) { }
     };
     fetchUser();
   }, []);
@@ -169,7 +169,7 @@ export default function EditTask() {
       // Track changes for activity log
       const fieldsToTrack = ['status', 'priority', 'assignee_email', 'due_date', 'sprint_id'];
       const activities = [];
-      
+
       for (const field of fieldsToTrack) {
         if (task[field] !== data[field]) {
           activities.push({
@@ -183,12 +183,12 @@ export default function EditTask() {
           });
         }
       }
-      
+
       // Log sprint change if sprint_id changed
       if (task.sprint_id !== data.sprint_id) {
         const oldSprint = sprints.find(s => s.id === task.sprint_id);
         const newSprint = sprints.find(s => s.id === data.sprint_id);
-        
+
         await base44.entities.SprintChangeLog.create({
           task_id: taskId,
           task_title: task.title,
@@ -201,14 +201,14 @@ export default function EditTask() {
           is_subtask: task.parent_task_id ? true : false
         });
       }
-      
+
       await base44.entities.Task.update(taskId, data);
-      
+
       // Log all changes
       for (const activity of activities) {
         await base44.entities.Activity.create(activity);
       }
-      
+
       // Create notification if assignee changed
       if (task.assignee_email !== data.assignee_email && data.assignee_email && data.assignee_email !== user?.email) {
         await base44.entities.Notification.create({
@@ -224,7 +224,7 @@ export default function EditTask() {
       }
     },
     onSuccess: () => {
-      window.location.href = createPageUrl(`TaskDetail?id=${taskId}`);
+      navigate(createPageUrl(`TaskDetail?id=${task.id || task._id}`));
     },
   });
 
@@ -336,361 +336,361 @@ export default function EditTask() {
               </div>
 
               {/* AI Task Suggestions */}
-            {formData.project_id && user?.role === 'admin' && (
-              <AITaskSuggestions
-                projectData={projects.find(p => p.id === formData.project_id)}
-                currentTitle={formData.title}
-                currentDescription={formData.description}
-                currentTags={formData.tags}
-                onApplyTitle={(title) => setFormData(prev => ({ ...prev, title }))}
-                onApplyDescription={(desc) => setFormData(prev => ({ ...prev, description: desc }))}
-                onApplyTag={(tag) => setFormData(prev => ({ ...prev, tags: [...prev.tags, tag] }))}
-                existingTasks={projectTasks}
-              />
-            )}
+              {formData.project_id && user?.role === 'admin' && (
+                <AITaskSuggestions
+                  projectData={projects.find(p => p.id === formData.project_id)}
+                  currentTitle={formData.title}
+                  currentDescription={formData.description}
+                  currentTags={formData.tags}
+                  onApplyTitle={(title) => setFormData(prev => ({ ...prev, title }))}
+                  onApplyDescription={(desc) => setFormData(prev => ({ ...prev, description: desc }))}
+                  onApplyTag={(tag) => setFormData(prev => ({ ...prev, tags: [...prev.tags, tag] }))}
+                  existingTasks={projectTasks}
+                />
+              )}
 
-            {/* Row: Project & Task Section */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {/* Row: Project & Task Section */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-2">
+                  <Label className="text-sm font-medium">Project</Label>
+                  <Select
+                    value={formData.project_id}
+                    onValueChange={(value) => setFormData(prev => ({ ...prev, project_id: value, group_id: '' }))}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select project" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {projects.map(project => (
+                        <SelectItem key={project.id} value={project.id}>
+                          {project.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-2">
+                  <Label className="text-sm font-medium">Group (Optional)</Label>
+                  <Select
+                    value={formData.assigned_group_id || "none"}
+                    onValueChange={(value) => setFormData(prev => ({ ...prev, assigned_group_id: value === "none" ? '' : value }))}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select group" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">No Group</SelectItem>
+                      {userGroups.map(group => (
+                        <SelectItem key={group.id} value={group.id}>
+                          <div className="flex items-center gap-2">
+                            <div
+                              className="w-2 h-2 rounded-full"
+                              style={{ backgroundColor: group.color || '#6366F1' }}
+                            />
+                            {group.name}
+                          </div>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              {/* Row: Task Type & Assigned Group */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-2">
+                  <Label className="text-sm font-medium">Task Type</Label>
+                  <Select
+                    value={formData.task_type}
+                    onValueChange={(value) => setFormData(prev => ({ ...prev, task_type: value }))}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="epic">Epic</SelectItem>
+                      <SelectItem value="story">Story</SelectItem>
+                      <SelectItem value="task">Task</SelectItem>
+                      <SelectItem value="bug">Bug</SelectItem>
+                      <SelectItem value="feature">Feature</SelectItem>
+                      <SelectItem value="improvement">Improvement</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-2">
+                  <Label className="text-sm font-medium">Assigned Group (Optional)</Label>
+                  <Select
+                    value={formData.assigned_group_id || "none"}
+                    onValueChange={(value) => setFormData(prev => ({ ...prev, assigned_group_id: value === "none" ? '' : value }))}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select group" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">No Group</SelectItem>
+                      {userGroups.map(group => (
+                        <SelectItem key={group.id} value={group.id}>
+                          <div className="flex items-center gap-2">
+                            <div
+                              className="w-2 h-2 rounded-full"
+                              style={{ backgroundColor: group.color || '#6366F1' }}
+                            />
+                            {group.name}
+                          </div>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              {/* Row: Status & Priority */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-2">
+                  <Label className="text-sm font-medium">Status</Label>
+                  <Select
+                    value={formData.status}
+                    onValueChange={(value) => setFormData(prev => ({ ...prev, status: value }))}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="backlog">Backlog</SelectItem>
+                      <SelectItem value="todo">To Do</SelectItem>
+                      <SelectItem value="in_progress">In Progress</SelectItem>
+                      <SelectItem value="review">Review</SelectItem>
+                      <SelectItem value="done">Done</SelectItem>
+                      <SelectItem value="blocked">Blocked</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-2">
+                  <Label className="text-sm font-medium">Priority</Label>
+                  <Select
+                    value={formData.priority}
+                    onValueChange={(value) => setFormData(prev => ({ ...prev, priority: value }))}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="critical">Critical</SelectItem>
+                      <SelectItem value="high">High</SelectItem>
+                      <SelectItem value="medium">Medium</SelectItem>
+                      <SelectItem value="low">Low</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              {/* Blocked Reason */}
+              {formData.status === 'blocked' && (
+                <div className="space-y-2">
+                  <Label className="text-sm font-medium">Blocked Reason</Label>
+                  <Input
+                    value={formData.blocked_reason}
+                    onChange={(e) => setFormData(prev => ({ ...prev, blocked_reason: e.target.value }))}
+                    placeholder="Why is this task blocked?"
+                  />
+                </div>
+              )}
+
+              {/* AI Assignee Suggestions */}
+              {user?.role === 'admin' && (
+                <AIAssigneeSuggestions
+                  taskData={{
+                    ...formData,
+                    project_name: projects.find(p => p.id === formData.project_id)?.name
+                  }}
+                  teamMembers={users}
+                  tasks={projectTasks}
+                  onSelectAssignee={(email) => {
+                    setFormData(prev => ({ ...prev, assignee_email: email }));
+                  }}
+                  selectedAssignees={formData.assignee_email ? [formData.assignee_email] : []}
+                />
+              )}
+
+              {/* Assignee */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-2">
+                  <Label className="text-sm font-medium">Department Filter</Label>
+                  <Select
+                    value={selectedDepartment}
+                    onValueChange={setSelectedDepartment}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Filter by department" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Departments</SelectItem>
+                      {departments.map(d => (
+                        <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-2">
+                  <Label className="text-sm font-medium">Assignee</Label>
+                  <Select
+                    value={formData.assignee_email}
+                    onValueChange={(value) => setFormData(prev => ({ ...prev, assignee_email: value }))}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select assignee" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={null}>Unassigned</SelectItem>
+                      {filteredUsers.map(u => (
+                        <SelectItem key={u.email} value={u.email}>
+                          {u.full_name || u.email}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              {/* Dates */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-2">
+                  <Label className="text-sm font-medium">Start Date</Label>
+                  <Popover open={startDateOpen} onOpenChange={setStartDateOpen}>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        className={cn(
+                          "w-full justify-start text-left font-normal",
+                          !formData.start_date && "text-slate-500"
+                        )}
+                      >
+                        <CalendarIcon className="mr-2 h-4 w-4" />
+                        {formData.start_date ? format(new Date(formData.start_date), 'PPP') : 'Pick a date'}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0">
+                      <Calendar
+                        mode="single"
+                        selected={formData.start_date ? new Date(formData.start_date) : undefined}
+                        onSelect={(date) => {
+                          setFormData(prev => ({
+                            ...prev,
+                            start_date: date ? format(date, 'yyyy-MM-dd') : ''
+                          }));
+                          setStartDateOpen(false);
+                        }}
+                      />
+                    </PopoverContent>
+                  </Popover>
+                </div>
+
+                <div className="space-y-2">
+                  <Label className="text-sm font-medium">Due Date</Label>
+                  <Popover open={dueDateOpen} onOpenChange={setDueDateOpen}>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        className={cn(
+                          "w-full justify-start text-left font-normal",
+                          !formData.due_date && "text-slate-500"
+                        )}
+                      >
+                        <CalendarIcon className="mr-2 h-4 w-4" />
+                        {formData.due_date ? format(new Date(formData.due_date), 'PPP') : 'Pick a date'}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0">
+                      <Calendar
+                        mode="single"
+                        selected={formData.due_date ? new Date(formData.due_date) : undefined}
+                        onSelect={(date) => {
+                          setFormData(prev => ({
+                            ...prev,
+                            due_date: date ? format(date, 'yyyy-MM-dd') : ''
+                          }));
+                          setDueDateOpen(false);
+                        }}
+                      />
+                    </PopoverContent>
+                  </Popover>
+                </div>
+              </div>
+
+              {/* Sprint Assignment */}
               <div className="space-y-2">
-                <Label className="text-sm font-medium">Project</Label>
-                <Select 
-                  value={formData.project_id} 
-                  onValueChange={(value) => setFormData(prev => ({ ...prev, project_id: value, group_id: '' }))}
+                <Label className="text-sm font-medium">Sprint</Label>
+                <Select
+                  value={formData.sprint_id || "none"}
+                  onValueChange={(val) => setFormData(prev => ({ ...prev, sprint_id: val === "none" ? null : val }))}
                 >
                   <SelectTrigger>
-                    <SelectValue placeholder="Select project" />
+                    <SelectValue placeholder="Select Sprint" />
                   </SelectTrigger>
                   <SelectContent>
-                    {projects.map(project => (
-                      <SelectItem key={project.id} value={project.id}>
-                        {project.name}
+                    <SelectItem value="none">No Sprint</SelectItem>
+                    {sprints.map(s => (
+                      <SelectItem key={s.id} value={s.id}>
+                        {s.name}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               </div>
 
-              <div className="space-y-2">
-                <Label className="text-sm font-medium">Group (Optional)</Label>
-                <Select 
-                  value={formData.assigned_group_id || "none"} 
-                  onValueChange={(value) => setFormData(prev => ({ ...prev, assigned_group_id: value === "none" ? '' : value }))}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select group" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">No Group</SelectItem>
-                    {userGroups.map(group => (
-                      <SelectItem key={group.id} value={group.id}>
-                        <div className="flex items-center gap-2">
-                          <div 
-                            className="w-2 h-2 rounded-full"
-                            style={{ backgroundColor: group.color || '#6366F1' }}
-                          />
-                          {group.name}
-                        </div>
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-
-            {/* Row: Task Type & Assigned Group */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="space-y-2">
-                <Label className="text-sm font-medium">Task Type</Label>
-                <Select 
-                  value={formData.task_type} 
-                  onValueChange={(value) => setFormData(prev => ({ ...prev, task_type: value }))}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="epic">Epic</SelectItem>
-                    <SelectItem value="story">Story</SelectItem>
-                    <SelectItem value="task">Task</SelectItem>
-                    <SelectItem value="bug">Bug</SelectItem>
-                    <SelectItem value="feature">Feature</SelectItem>
-                    <SelectItem value="improvement">Improvement</SelectItem>
-                  </SelectContent>
-                </Select>
+              {/* Estimates */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-2">
+                  <Label className="text-sm font-medium">Estimated Hours</Label>
+                  <Input
+                    type="number"
+                    min="0"
+                    step="0.5"
+                    value={formData.estimated_hours}
+                    onChange={(e) => setFormData(prev => ({ ...prev, estimated_hours: e.target.value }))}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-sm font-medium">Story Points</Label>
+                  <Input
+                    type="number"
+                    min="0"
+                    value={formData.story_points}
+                    onChange={(e) => setFormData(prev => ({ ...prev, story_points: e.target.value }))}
+                  />
+                </div>
               </div>
 
-              <div className="space-y-2">
-                <Label className="text-sm font-medium">Assigned Group (Optional)</Label>
-                <Select 
-                  value={formData.assigned_group_id || "none"} 
-                  onValueChange={(value) => setFormData(prev => ({ ...prev, assigned_group_id: value === "none" ? '' : value }))}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select group" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">No Group</SelectItem>
-                    {userGroups.map(group => (
-                      <SelectItem key={group.id} value={group.id}>
-                        <div className="flex items-center gap-2">
-                          <div 
-                            className="w-2 h-2 rounded-full"
-                            style={{ backgroundColor: group.color || '#6366F1' }}
-                          />
-                          {group.name}
-                        </div>
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
+              {/* AI Completion Time Prediction */}
+              {user?.role === 'admin' && (
+                <AICompletionPredictor
+                  taskData={formData}
+                  tasks={projectTasks}
+                />
+              )}
 
-            {/* Row: Status & Priority */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {/* Tags */}
               <div className="space-y-2">
-                <Label className="text-sm font-medium">Status</Label>
-                <Select 
-                  value={formData.status} 
-                  onValueChange={(value) => setFormData(prev => ({ ...prev, status: value }))}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="backlog">Backlog</SelectItem>
-                    <SelectItem value="todo">To Do</SelectItem>
-                    <SelectItem value="in_progress">In Progress</SelectItem>
-                    <SelectItem value="review">Review</SelectItem>
-                    <SelectItem value="done">Done</SelectItem>
-                    <SelectItem value="blocked">Blocked</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-2">
-                <Label className="text-sm font-medium">Priority</Label>
-                <Select 
-                  value={formData.priority} 
-                  onValueChange={(value) => setFormData(prev => ({ ...prev, priority: value }))}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="critical">Critical</SelectItem>
-                    <SelectItem value="high">High</SelectItem>
-                    <SelectItem value="medium">Medium</SelectItem>
-                    <SelectItem value="low">Low</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-
-            {/* Blocked Reason */}
-            {formData.status === 'blocked' && (
-              <div className="space-y-2">
-                <Label className="text-sm font-medium">Blocked Reason</Label>
-                <Input
-                  value={formData.blocked_reason}
-                  onChange={(e) => setFormData(prev => ({ ...prev, blocked_reason: e.target.value }))}
-                  placeholder="Why is this task blocked?"
+                <Label className="text-sm font-medium">Tags</Label>
+                <StandardTagSelect
+                  selectedTags={formData.tags}
+                  onChange={(tags) => setFormData(prev => ({ ...prev, tags }))}
                 />
               </div>
-            )}
 
-            {/* AI Assignee Suggestions */}
-            {user?.role === 'admin' && (
-              <AIAssigneeSuggestions
-                taskData={{
-                  ...formData,
-                  project_name: projects.find(p => p.id === formData.project_id)?.name
-                }}
-                teamMembers={users}
-                tasks={projectTasks}
-                onSelectAssignee={(email) => {
-                  setFormData(prev => ({ ...prev, assignee_email: email }));
-                }}
-                selectedAssignees={formData.assignee_email ? [formData.assignee_email] : []}
-              />
-            )}
-
-            {/* Assignee */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="space-y-2">
-                <Label className="text-sm font-medium">Department Filter</Label>
-                <Select 
-                  value={selectedDepartment} 
-                  onValueChange={setSelectedDepartment}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Filter by department" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All Departments</SelectItem>
-                    {departments.map(d => (
-                      <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-2">
-                <Label className="text-sm font-medium">Assignee</Label>
-                <Select 
-                  value={formData.assignee_email} 
-                  onValueChange={(value) => setFormData(prev => ({ ...prev, assignee_email: value }))}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select assignee" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={null}>Unassigned</SelectItem>
-                    {filteredUsers.map(u => (
-                      <SelectItem key={u.email} value={u.email}>
-                        {u.full_name || u.email}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+              {/* Recurring Task Options */}
+              <RecurringTaskForm formData={formData} setFormData={setFormData} isEditing={true} />
             </div>
-
-            {/* Dates */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="space-y-2">
-                <Label className="text-sm font-medium">Start Date</Label>
-                <Popover open={startDateOpen} onOpenChange={setStartDateOpen}>
-                  <PopoverTrigger asChild>
-                    <Button
-                      variant="outline"
-                      className={cn(
-                        "w-full justify-start text-left font-normal",
-                        !formData.start_date && "text-slate-500"
-                      )}
-                    >
-                      <CalendarIcon className="mr-2 h-4 w-4" />
-                      {formData.start_date ? format(new Date(formData.start_date), 'PPP') : 'Pick a date'}
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0">
-                    <Calendar
-                      mode="single"
-                      selected={formData.start_date ? new Date(formData.start_date) : undefined}
-                      onSelect={(date) => {
-                        setFormData(prev => ({ 
-                          ...prev, 
-                          start_date: date ? format(date, 'yyyy-MM-dd') : '' 
-                        }));
-                        setStartDateOpen(false);
-                      }}
-                    />
-                  </PopoverContent>
-                </Popover>
-              </div>
-
-              <div className="space-y-2">
-                <Label className="text-sm font-medium">Due Date</Label>
-                <Popover open={dueDateOpen} onOpenChange={setDueDateOpen}>
-                  <PopoverTrigger asChild>
-                    <Button
-                      variant="outline"
-                      className={cn(
-                        "w-full justify-start text-left font-normal",
-                        !formData.due_date && "text-slate-500"
-                      )}
-                    >
-                      <CalendarIcon className="mr-2 h-4 w-4" />
-                      {formData.due_date ? format(new Date(formData.due_date), 'PPP') : 'Pick a date'}
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0">
-                    <Calendar
-                      mode="single"
-                      selected={formData.due_date ? new Date(formData.due_date) : undefined}
-                      onSelect={(date) => {
-                        setFormData(prev => ({ 
-                          ...prev, 
-                          due_date: date ? format(date, 'yyyy-MM-dd') : '' 
-                        }));
-                        setDueDateOpen(false);
-                      }}
-                    />
-                  </PopoverContent>
-                </Popover>
-              </div>
-            </div>
-
-            {/* Sprint Assignment */}
-            <div className="space-y-2">
-              <Label className="text-sm font-medium">Sprint</Label>
-              <Select 
-                value={formData.sprint_id || "none"} 
-                onValueChange={(val) => setFormData(prev => ({ ...prev, sprint_id: val === "none" ? null : val }))}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Select Sprint" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="none">No Sprint</SelectItem>
-                  {sprints.map(s => (
-                    <SelectItem key={s.id} value={s.id}>
-                      {s.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            {/* Estimates */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="space-y-2">
-                <Label className="text-sm font-medium">Estimated Hours</Label>
-                <Input
-                  type="number"
-                  min="0"
-                  step="0.5"
-                  value={formData.estimated_hours}
-                  onChange={(e) => setFormData(prev => ({ ...prev, estimated_hours: e.target.value }))}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label className="text-sm font-medium">Story Points</Label>
-                <Input
-                  type="number"
-                  min="0"
-                  value={formData.story_points}
-                  onChange={(e) => setFormData(prev => ({ ...prev, story_points: e.target.value }))}
-                />
-              </div>
-            </div>
-
-            {/* AI Completion Time Prediction */}
-            {user?.role === 'admin' && (
-              <AICompletionPredictor
-                taskData={formData}
-                tasks={projectTasks}
-              />
-            )}
-
-            {/* Tags */}
-            <div className="space-y-2">
-              <Label className="text-sm font-medium">Tags</Label>
-              <StandardTagSelect
-                selectedTags={formData.tags}
-                onChange={(tags) => setFormData(prev => ({ ...prev, tags }))}
-              />
-            </div>
-
-            {/* Recurring Task Options */}
-            <RecurringTaskForm formData={formData} setFormData={setFormData} isEditing={true} />
           </div>
-        </div>
 
-        <div className="flex justify-end gap-3">
+          <div className="flex justify-end gap-3">
             <Button type="button" variant="outline" onClick={() => navigate(-1)}>Cancel</Button>
-            <Button 
-              type="submit" 
+            <Button
+              type="submit"
               className="bg-indigo-600 hover:bg-indigo-700"
               disabled={updateTaskMutation.isPending || !formData.title}
             >

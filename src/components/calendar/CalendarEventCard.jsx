@@ -45,10 +45,10 @@ export default function CalendarEventCard({ event, type = 'task' }) {
   }
 
   const StatusIcon = statusIcons[event.status] || Circle;
-  
+
   return (
     <Link
-      to={createPageUrl(`TaskDetail?id=${event.id}`)}
+      to={createPageUrl(`TaskDetail?id=${event.id || event._id}`)}
       onClick={(e) => e.stopPropagation()}
       className="block"
     >
@@ -59,8 +59,8 @@ export default function CalendarEventCard({ event, type = 'task' }) {
       )}>
         <StatusIcon className={cn(
           "w-3.5 h-3.5 flex-shrink-0",
-          event.status === 'done' ? "text-emerald-500" : 
-          event.status === 'blocked' ? "text-red-500" : "text-slate-400 dark:text-slate-500"
+          event.status === 'done' ? "text-emerald-500" :
+            event.status === 'blocked' ? "text-red-500" : "text-slate-400 dark:text-slate-500"
         )} />
         <div className="flex-1 min-w-0">
           <p className={cn(

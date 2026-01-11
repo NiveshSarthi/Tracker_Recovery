@@ -2,13 +2,13 @@ import React, { useState, useMemo } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 import { format, isToday, isPast, addDays, isWithinInterval, startOfWeek, endOfWeek, parseISO } from 'date-fns';
-import { 
-  Table, 
-  TableBody, 
-  TableCell, 
-  TableHead, 
-  TableHeader, 
-  TableRow 
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow
 } from "@/components/ui/table";
 import {
   Select,
@@ -74,7 +74,7 @@ export default function TeamTasksView() {
       try {
         const userData = await base44.auth.me();
         setUser(userData);
-      } catch (e) {}
+      } catch (e) { }
     };
     fetchUser();
   }, []);
@@ -117,22 +117,22 @@ export default function TeamTasksView() {
     queryFn: async () => {
       // Generate recurring instances
       await base44.functions.invoke('generateRecurringTaskInstances', {});
-      
+
       const allTasks = await base44.entities.Task.list('-updated_date', 1000);
-      
+
       const today = format(new Date(), 'yyyy-MM-dd');
-      
+
       // Filter out master recurring tasks and future recurring instances
       return allTasks.filter(task => {
         if (task.is_recurring && !task.is_recurring_instance) return false;
-        
+
         // For recurring instances, only show today's or overdue incomplete ones
         if (task.is_recurring_instance) {
           if (task.status === 'done') return false;
           if (!task.instance_date) return true;
           return task.instance_date <= today;
         }
-        
+
         return true;
       });
     },
@@ -153,14 +153,14 @@ export default function TeamTasksView() {
   // Get active sprints only for the logged-in user
   const activeSprints = useMemo(() => {
     if (!user) return [];
-    
-    const userTasks = tasks.filter(t => 
-      t.assignee_email === user.email || 
+
+    const userTasks = tasks.filter(t =>
+      t.assignee_email === user.email ||
       (t.assignees && t.assignees.includes(user.email))
     );
-    
+
     const userSprintIds = new Set(userTasks.map(t => t.sprint_id).filter(Boolean));
-    
+
     return sprints.filter(s => s.status === 'active' && s.status !== 'completed' && userSprintIds.has(s.id));
   }, [sprints, tasks, user]);
 
@@ -195,16 +195,16 @@ export default function TeamTasksView() {
   // Flatten hierarchy for display - recursive
   const flattenedTasks = useMemo(() => {
     const result = [];
-    
+
     const flatten = (task, level = 0) => {
       const hasSubtasks = task.subtasks && task.subtasks.length > 0;
       result.push({ ...task, level, hasSubtasks, isSubtask: level > 0 });
-      
+
       if (!collapsedParents.has(task.id) && hasSubtasks) {
         task.subtasks.forEach(subtask => flatten(subtask, level + 1));
       }
     };
-    
+
     taskHierarchy.forEach(task => flatten(task));
     return result;
   }, [taskHierarchy, collapsedParents]);
@@ -303,17 +303,17 @@ export default function TeamTasksView() {
 
       // Role-based filtering: Non-admins only see their own tasks
       if (user && user.role !== 'admin') {
-        const isMyTask = task.assignee_email === user.email || 
-                         (task.assignees && task.assignees.includes(user.email)) ||
-                         (task.created_by === user.email && !task.assignee_email && (!task.assignees || task.assignees.length === 0));
+        const isMyTask = task.assignee_email === user.email ||
+          (task.assignees && task.assignees.includes(user.email)) ||
+          (task.created_by === user.email && !task.assignee_email && (!task.assignees || task.assignees.length === 0));
         if (!isMyTask) return false;
       }
 
       // View filter - My Tasks (for admins)
       if (filters.view === 'my_tasks' && user && user.role === 'admin') {
-        const isMyTask = task.assignee_email === user.email || 
-                         (task.assignees && task.assignees.includes(user.email)) ||
-                         (task.created_by === user.email && !task.assignee_email && (!task.assignees || task.assignees.length === 0));
+        const isMyTask = task.assignee_email === user.email ||
+          (task.assignees && task.assignees.includes(user.email)) ||
+          (task.created_by === user.email && !task.assignee_email && (!task.assignees || task.assignees.length === 0));
         if (!isMyTask) return false;
       }
 
@@ -322,18 +322,18 @@ export default function TeamTasksView() {
         const searchLower = filters.search.toLowerCase();
         const matchesTitle = task.title?.toLowerCase().includes(searchLower);
         const assignee = users.find(u => u.email === task.assignee_email);
-        const matchesAssignee = assignee?.full_name?.toLowerCase().includes(searchLower) || 
-                                task.assignee_email?.toLowerCase().includes(searchLower);
-        
+        const matchesAssignee = assignee?.full_name?.toLowerCase().includes(searchLower) ||
+          task.assignee_email?.toLowerCase().includes(searchLower);
+
         if (!matchesTitle && !matchesAssignee) return false;
       }
 
       // Member Filter
       if (filters.member !== 'all') {
-        const taskAssignees = task.assignees && task.assignees.length > 0 
-          ? task.assignees 
+        const taskAssignees = task.assignees && task.assignees.length > 0
+          ? task.assignees
           : task.assignee_email ? [task.assignee_email] : [];
-        
+
         if (filters.member === 'unassigned' && taskAssignees.length > 0) return false;
         if (filters.member !== 'unassigned' && !taskAssignees.includes(filters.member)) return false;
       }
@@ -364,7 +364,7 @@ export default function TeamTasksView() {
           if (!isWithinInterval(dueDate, { start, end })) return false;
         }
         if (filters.timeline === 'overdue') {
-           if (task.status === 'done' || !isPast(dueDate) || isToday(dueDate)) return false;
+          if (task.status === 'done' || !isPast(dueDate) || isToday(dueDate)) return false;
         }
       }
 
@@ -425,19 +425,19 @@ export default function TeamTasksView() {
     // Non-admins always see only their tasks
     if (user && user.role !== 'admin') {
       return tasks.filter(t => {
-        const isMyTask = t.assignee_email === user.email || 
-                         (t.assignees && t.assignees.includes(user.email)) ||
-                         (t.created_by === user.email && !t.assignee_email && (!t.assignees || t.assignees.length === 0));
+        const isMyTask = t.assignee_email === user.email ||
+          (t.assignees && t.assignees.includes(user.email)) ||
+          (t.created_by === user.email && !t.assignee_email && (!t.assignees || t.assignees.length === 0));
         return isMyTask;
       });
     }
-    
+
     // Admins can toggle between "All Tasks" and "My Tasks"
     if (filters.view === 'my_tasks' && user) {
       return tasks.filter(t => {
-        const isMyTask = t.assignee_email === user.email || 
-                         (t.assignees && t.assignees.includes(user.email)) ||
-                         (t.created_by === user.email && !t.assignee_email && (!t.assignees || t.assignees.length === 0));
+        const isMyTask = t.assignee_email === user.email ||
+          (t.assignees && t.assignees.includes(user.email)) ||
+          (t.created_by === user.email && !t.assignee_email && (!t.assignees || t.assignees.length === 0));
         return isMyTask;
       });
     }
@@ -447,28 +447,41 @@ export default function TeamTasksView() {
   const totalTasks = filteredTasks.length;
   const completedTasks = filteredTasks.filter(t => t.status === 'done').length;
   const inProgressTasks = filteredTasks.filter(t => t.status === 'in_progress').length;
-  const overdueTasks = filteredTasks.filter(t => t.due_date && t.status !== 'done' && isPast(new Date(t.due_date)) && !isToday(new Date(t.due_date))).length;
-  const todayTasks = filteredTasks.filter(t => t.due_date && isToday(new Date(t.due_date))).length;
-  
+  const overdueTasks = filteredTasks.filter(t => {
+    if (!t.due_date || t.status === 'done') return false;
+    try {
+      const date = new Date(t.due_date);
+      return !isNaN(date.getTime()) && isPast(date) && !isToday(date);
+    } catch (e) { return false; }
+  }).length;
+
+  const todayTasks = filteredTasks.filter(t => {
+    if (!t.due_date) return false;
+    try {
+      const date = new Date(t.due_date);
+      return !isNaN(date.getTime()) && isToday(date);
+    } catch (e) { return false; }
+  }).length;
+
   // Calculate assigned tasks from filtered tasks
   const assignedTasks = useMemo(() => {
     return filteredTasks.filter(t => {
-      const taskAssignees = t.assignees && t.assignees.length > 0 
-        ? t.assignees 
+      const taskAssignees = t.assignees && t.assignees.length > 0
+        ? t.assignees
         : t.assignee_email ? [t.assignee_email] : [];
       return taskAssignees.length > 0;
     }).length;
   }, [filteredTasks]);
-  
+
   const completionRate = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
 
   const handleExportPDF = () => {
     const doc = new jsPDF();
-    
+
     // Use the current filtered tasks from the view instead of re-filtering
     // This ensures PDF matches what user sees on screen
     const tasksToExport = filteredTasks;
-    
+
     // Build hierarchy from filtered tasks
     const taskMap = new Map(tasksToExport.map(t => [t.id, { ...t, subtasks: [] }]));
     const parentTasks = [];
@@ -533,12 +546,12 @@ export default function TeamTasksView() {
     // Header with gradient effect (simulated with rectangles)
     doc.setFillColor(79, 70, 229); // indigo-600
     doc.rect(0, 0, 210, 35, 'F');
-    
+
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(22);
     doc.setFont(undefined, 'bold');
     doc.text('Team Tasks Report', 14, 16);
-    
+
     doc.setFontSize(11);
     doc.setFont(undefined, 'normal');
     doc.text(deptName, 14, 24);
@@ -625,7 +638,7 @@ export default function TeamTasksView() {
     doc.setDrawColor(226, 232, 240); // slate-200
     doc.setLineWidth(0.5);
     doc.rect(14, y - 4, 182, 8, 'S');
-    
+
     doc.setTextColor(0, 0, 0);
     doc.setFontSize(9);
     doc.setFont(undefined, 'bold');
@@ -642,7 +655,7 @@ export default function TeamTasksView() {
       if (y > 275) {
         doc.addPage();
         y = 20;
-        
+
         // Repeat header on new page
         doc.setFillColor(248, 250, 252);
         doc.rect(14, y - 4, 182, 8, 'F');
@@ -660,8 +673,8 @@ export default function TeamTasksView() {
         y += 8;
       }
 
-      const taskAssignees = task.assignees && task.assignees.length > 0 
-        ? task.assignees 
+      const taskAssignees = task.assignees && task.assignees.length > 0
+        ? task.assignees
         : task.assignee_email ? [task.assignee_email] : [];
       const assignee = users.find(u => u.email === taskAssignees[0]);
       const isSubtask = indent > 0;
@@ -685,42 +698,42 @@ export default function TeamTasksView() {
       const leftMargin = 28 + (indent * 5);
       const assigneeColumnStart = 95; // Where assignee column starts
       const totalAvailableWidth = assigneeColumnStart - leftMargin - 2; // 2mm safety margin
-      
+
       let taskTitle = task.title || 'Untitled Task';
-      
+
       // If parent task has subtasks, reserve space for counter
       if (indent === 0 && task.subtasks && task.subtasks.length > 0) {
         const completedSubtasks = task.subtasks.filter(st => st.status === 'done').length;
         const totalSubtasks = task.subtasks.length;
         const counterText = ` (${completedSubtasks}/${totalSubtasks})`;
-        
+
         // Calculate counter width in the smaller font
         doc.setFontSize(7);
         const counterWidth = doc.getTextWidth(counterText);
         doc.setFontSize(8);
-        
+
         // Maximum width for title = total available - counter width - spacing
         const maxTitleWidth = totalAvailableWidth - counterWidth - 3;
-        
+
         // Truncate title to fit
         taskTitle = task.title || 'Untitled Task';
         let currentWidth = doc.getTextWidth(taskTitle);
-        
+
         while (currentWidth > maxTitleWidth && taskTitle.length > 0) {
           taskTitle = taskTitle.substring(0, taskTitle.length - 1);
           currentWidth = doc.getTextWidth(taskTitle);
         }
-        
+
         // Add ellipsis if truncated
         if (task.title && taskTitle.length < task.title.length) {
           if (taskTitle.length > 3) {
             taskTitle = taskTitle.substring(0, taskTitle.length - 3).trim() + '...';
           }
         }
-        
+
         // Render title
         doc.text(taskTitle, leftMargin, y);
-        
+
         // Render counter
         doc.setTextColor(100, 100, 100);
         doc.setFontSize(7);
@@ -731,19 +744,19 @@ export default function TeamTasksView() {
         // For subtasks and tasks without subtasks
         taskTitle = task.title || 'Untitled Task';
         let currentWidth = doc.getTextWidth(taskTitle);
-        
+
         while (currentWidth > totalAvailableWidth && taskTitle.length > 0) {
           taskTitle = taskTitle.substring(0, taskTitle.length - 1);
           currentWidth = doc.getTextWidth(taskTitle);
         }
-        
+
         // Add ellipsis if truncated
         if (task.title && taskTitle.length < task.title.length) {
           if (taskTitle.length > 3) {
             taskTitle = taskTitle.substring(0, taskTitle.length - 3).trim() + '...';
           }
         }
-        
+
         // Render indent arrow for subtasks
         if (indent > 0) {
           doc.setTextColor(100, 100, 100);
@@ -751,7 +764,7 @@ export default function TeamTasksView() {
           doc.text(indentStr, leftMargin - (indent * 3), y);
           doc.setTextColor(0, 0, 0);
         }
-        
+
         doc.text(taskTitle, leftMargin, y);
       }
 
@@ -761,7 +774,7 @@ export default function TeamTasksView() {
       if (taskAssignees.length > 0) {
         const primaryAssignee = users.find(u => u.email === taskAssignees[0]);
         const primaryName = primaryAssignee?.full_name || taskAssignees[0].split('@')[0];
-        assigneeText = taskAssignees.length > 1 
+        assigneeText = taskAssignees.length > 1
           ? `${primaryName} +${taskAssignees.length - 1}`
           : primaryName;
       }
@@ -790,7 +803,7 @@ export default function TeamTasksView() {
     let taskCounter = 0;
     const renderTaskRecursive = (task, level = 0, subtaskCounter = 0, parentSerialNo = '') => {
       let serialNo = '';
-      
+
       if (level === 0) {
         taskCounter++;
         serialNo = taskCounter.toString();
@@ -799,9 +812,9 @@ export default function TeamTasksView() {
         const letter = String.fromCharCode(97 + subtaskCounter);
         serialNo = `${parentSerialNo}${letter}`;
       }
-      
+
       renderTask(task, level, serialNo);
-      
+
       if (task.subtasks && task.subtasks.length > 0) {
         task.subtasks.forEach((subtask, idx) => renderTaskRecursive(subtask, level + 1, idx, serialNo));
       }
@@ -924,7 +937,7 @@ export default function TeamTasksView() {
           <span className="font-semibold text-emerald-900">Export Current View to PDF</span>
           <span className="text-xs text-emerald-600">({filteredTasks.length} tasks)</span>
         </div>
-        <Button 
+        <Button
           onClick={handleExportPDF}
           className="bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white shadow-lg hover:shadow-xl transition-all"
         >
@@ -965,19 +978,19 @@ export default function TeamTasksView() {
 
         <div className="flex-1 relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-          <Input 
-            placeholder="Search tasks or members..." 
+          <Input
+            placeholder="Search tasks or members..."
             className="pl-9 bg-white"
             value={filters.search}
             onChange={(e) => setFilters(prev => ({ ...prev, search: e.target.value }))}
           />
         </div>
-        
+
         <Button variant="outline" onClick={() => setShowAdvancedFilter(true)} className="whitespace-nowrap">
           <Filter className="w-4 h-4 mr-2" />
           Advanced Filters
         </Button>
-        
+
         <Select value={filters.member} onValueChange={(v) => setFilters(prev => ({ ...prev, member: v }))}>
           <SelectTrigger className="w-full lg:w-48 bg-white">
             <SelectValue placeholder="Member" />
@@ -1051,8 +1064,8 @@ export default function TeamTasksView() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {activeSprints.map(sprint => {
               const sprintTasks = tasks.filter(t => t.sprint_id === sprint.id);
-              const userSprintTasks = sprintTasks.filter(t => 
-                t.assignee_email === user?.email || 
+              const userSprintTasks = sprintTasks.filter(t =>
+                t.assignee_email === user?.email ||
                 (t.assignees && t.assignees.includes(user?.email))
               );
               const sprintProject = projects.find(p => p.id === sprint.project_id);
@@ -1060,7 +1073,7 @@ export default function TeamTasksView() {
               const progress = userSprintTasks.length > 0 ? Math.round((completedTasks / userSprintTasks.length) * 100) : 0;
               const totalPoints = userSprintTasks.reduce((sum, t) => sum + (t.story_points || 0), 0);
               const completedPoints = userSprintTasks.filter(t => t.status === 'done').reduce((sum, t) => sum + (t.story_points || 0), 0);
-              
+
               return (
                 <Link key={sprint.id} to={createPageUrl(`SprintBoard?id=${sprint.id}`)}>
                   <div className="bg-white rounded-xl border border-indigo-200 p-5 shadow-sm hover:shadow-md transition-all cursor-pointer">
@@ -1075,11 +1088,11 @@ export default function TeamTasksView() {
                         )}
                       </div>
                     </div>
-                    
+
                     {sprint.goal && (
                       <p className="text-sm text-slate-600 mb-3 line-clamp-2">{sprint.goal}</p>
                     )}
-                    
+
                     <div className="grid grid-cols-3 gap-3 mb-3">
                       <div>
                         <div className="text-xs text-slate-500">My Tasks</div>
@@ -1094,15 +1107,15 @@ export default function TeamTasksView() {
                         <div className="text-lg font-bold text-emerald-600">{progress}%</div>
                       </div>
                     </div>
-                    
+
                     <div className="space-y-2">
                       <div className="w-full bg-slate-100 rounded-full h-2">
-                        <div 
-                          className="bg-gradient-to-r from-indigo-500 to-purple-500 h-2 rounded-full transition-all" 
+                        <div
+                          className="bg-gradient-to-r from-indigo-500 to-purple-500 h-2 rounded-full transition-all"
                           style={{ width: `${progress}%` }}
                         />
                       </div>
-                      
+
                       {sprint.end_date && (
                         <div className="flex items-center gap-1 text-xs text-slate-500">
                           <Calendar className="w-3 h-3" />
@@ -1223,7 +1236,7 @@ export default function TeamTasksView() {
                       )}
                     </TableCell>
                     <TableCell>
-                      <div 
+                      <div
                         className="flex flex-col"
                         style={{ paddingLeft: `${task.level * 20}px` }}
                       >
@@ -1241,7 +1254,7 @@ export default function TeamTasksView() {
                             task.level === 1 && "text-sm",
                             task.level > 1 && "text-xs"
                           )} title={task.title || 'Untitled'}>
-                           {task.title || 'Untitled Task'}
+                            {task.title || 'Untitled Task'}
                           </span>
                           {task.hasSubtasks && (
                             <Badge variant="outline" className="text-xs">
@@ -1251,22 +1264,22 @@ export default function TeamTasksView() {
                         </div>
                         <span className="text-xs text-slate-500 flex items-center gap-1 mt-0.5">
                           <Clock className="w-3 h-3" />
-                          Updated {format(new Date(task.updated_date || task.created_date), 'MMM d')}
+                          Updated {(task.updated_date || task.created_date) ? format(new Date(task.updated_date || task.created_date), 'MMM d') : '-'}
                         </span>
                       </div>
                     </TableCell>
                     <TableCell>
                       {(() => {
-                        const taskAssignees = task.assignees && task.assignees.length > 0 
-                          ? task.assignees 
+                        const taskAssignees = task.assignees && task.assignees.length > 0
+                          ? task.assignees
                           : task.assignee_email ? [task.assignee_email] : [];
-                        
+
                         if (taskAssignees.length === 0) {
                           return <span className="text-sm text-slate-400 italic font-medium">Unassigned</span>;
                         }
-                        
+
                         const primaryAssignee = users.find(u => u.email === taskAssignees[0]);
-                        
+
                         if (taskAssignees.length === 1) {
                           return (
                             <div className="flex items-center gap-2">
@@ -1281,12 +1294,12 @@ export default function TeamTasksView() {
                             </div>
                           );
                         }
-                        
+
                         const allAssigneeNames = taskAssignees.map(email => {
                           const user = users.find(u => u.email === email);
                           return user?.full_name || email.split('@')[0];
                         });
-                        
+
                         return (
                           <div className="group relative">
                             <div className="flex items-center gap-2 cursor-help">
@@ -1315,8 +1328,8 @@ export default function TeamTasksView() {
                       })()}
                     </TableCell>
                     <TableCell>
-                      <Badge 
-                        variant="secondary" 
+                      <Badge
+                        variant="secondary"
                         className={cn(
                           "font-semibold shadow-sm",
                           task.status === 'done' && "bg-gradient-to-r from-emerald-100 to-green-100 text-emerald-700 border border-emerald-200",
@@ -1330,8 +1343,8 @@ export default function TeamTasksView() {
                       </Badge>
                     </TableCell>
                     <TableCell>
-                      <Badge 
-                        variant="outline" 
+                      <Badge
+                        variant="outline"
                         className={cn(
                           "font-semibold shadow-sm border-0",
                           task.priority === 'critical' && "bg-gradient-to-r from-red-100 to-rose-100 text-red-700",
@@ -1356,9 +1369,9 @@ export default function TeamTasksView() {
                       {task.due_date ? (
                         <div className={cn(
                           "flex items-center gap-1.5 text-sm font-medium px-2.5 py-1 rounded-lg w-fit",
-                          isOverdue ? "bg-gradient-to-r from-red-100 to-rose-100 text-red-700 border border-red-200" : 
-                          isToday(new Date(task.due_date)) ? "bg-gradient-to-r from-blue-100 to-cyan-100 text-blue-700 border border-blue-200" :
-                          "bg-slate-100 text-slate-600 border border-slate-200"
+                          isOverdue ? "bg-gradient-to-r from-red-100 to-rose-100 text-red-700 border border-red-200" :
+                            isToday(new Date(task.due_date)) ? "bg-gradient-to-r from-blue-100 to-cyan-100 text-blue-700 border border-blue-200" :
+                              "bg-slate-100 text-slate-600 border border-slate-200"
                         )}>
                           {isOverdue ? <Flame className="w-3.5 h-3.5" /> : <Calendar className="w-3.5 h-3.5" />}
                           {format(new Date(task.due_date), 'MMM d, yyyy')}
@@ -1368,7 +1381,7 @@ export default function TeamTasksView() {
                       )}
                     </TableCell>
                     <TableCell className="text-right">
-                      <Link to={createPageUrl(`TaskDetail?id=${task.id}`)}>
+                      <Link to={createPageUrl(`TaskDetail?id=${task.id || task._id}`)}>
                         <Button variant="ghost" size="sm" className="h-8 px-3 font-medium text-slate-600 hover:text-white hover:bg-gradient-to-r hover:from-indigo-600 hover:to-purple-600 hover:shadow-lg transition-all">
                           View
                         </Button>

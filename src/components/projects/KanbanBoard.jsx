@@ -23,8 +23,8 @@ const defaultColumns = [
 
 const priorityOrder = { critical: 0, high: 1, medium: 2, low: 3 };
 
-export default function KanbanBoard({ 
-  tasks = [], 
+export default function KanbanBoard({
+  tasks = [],
   columns = defaultColumns,
   onTaskMove,
   onAddTask,
@@ -36,7 +36,7 @@ export default function KanbanBoard({
 
   const getTasksByStatus = (status, swimlaneValue = null) => {
     let filtered = tasks.filter(task => task.status === status);
-    
+
     if (swimlaneBy !== 'none' && swimlaneValue !== null) {
       if (swimlaneBy === 'assignee') {
         filtered = filtered.filter(t => (t.assignee_email || 'unassigned') === swimlaneValue);
@@ -44,7 +44,7 @@ export default function KanbanBoard({
         filtered = filtered.filter(t => (t.priority || 'medium') === swimlaneValue);
       }
     }
-    
+
     return filtered.sort((a, b) => (a.order || 0) - (b.order || 0));
   };
 
@@ -89,12 +89,12 @@ export default function KanbanBoard({
     if (!result.destination) return;
 
     const { draggableId, source, destination } = result;
-    
+
     // Extract status from droppableId (format: "status" or "status-swimlaneValue")
     const destStatus = destination.droppableId.split('-')[0];
-    
-    if (source.droppableId === destination.droppableId && 
-        source.index === destination.index) {
+
+    if (source.droppableId === destination.droppableId &&
+      source.index === destination.index) {
       return;
     }
 
@@ -125,12 +125,12 @@ export default function KanbanBoard({
 
       <DragDropContext onDragEnd={handleDragEnd}>
         <div className={cn(
-          "flex-1 min-h-0", 
+          "flex-1 min-h-0",
           isSwimlanesActive ? "overflow-y-auto pr-2 space-y-6" : "h-full"
         )}>
           {swimlanes.map((swimlaneValue, swimlaneIndex) => (
-            <div 
-              key={swimlaneValue || 'default'} 
+            <div
+              key={swimlaneValue || 'default'}
               className={cn(
                 !isSwimlanesActive && "h-full flex flex-col"
               )}
@@ -169,10 +169,10 @@ export default function KanbanBoard({
                   const wipLimit = wipLimits[column.id];
                   const isOverLimit = wipLimit && columnTasks.length > wipLimit;
                   const droppableId = isSwimlanesActive ? `${column.id}-${swimlaneValue}` : column.id;
-                  
+
                   return (
-                    <div 
-                      key={droppableId} 
+                    <div
+                      key={droppableId}
                       className={cn(
                         "flex-shrink-0 w-80 bg-slate-50 rounded-xl border border-slate-100",
                         !isSwimlanesActive && "flex flex-col max-h-full",
@@ -190,16 +190,16 @@ export default function KanbanBoard({
                             <h3 className="font-semibold text-slate-900">{column.title}</h3>
                             <span className={cn(
                               "text-sm px-2 py-0.5 rounded-full",
-                              isOverLimit 
-                                ? "bg-red-100 text-red-700" 
+                              isOverLimit
+                                ? "bg-red-100 text-red-700"
                                 : "bg-slate-200 text-slate-500"
                             )}>
                               {columnTasks.length}{wipLimit ? `/${wipLimit}` : ''}
                             </span>
                           </div>
-                          <Button 
-                            variant="ghost" 
-                            size="icon" 
+                          <Button
+                            variant="ghost"
+                            size="icon"
                             className="w-8 h-8"
                             onClick={() => onAddTask?.(column.id)}
                           >
@@ -224,9 +224,9 @@ export default function KanbanBoard({
                             )}
                           >
                             {columnTasks.map((task, index) => (
-                              <Draggable 
-                                key={task.id} 
-                                draggableId={task.id} 
+                              <Draggable
+                                key={task.id || task._id}
+                                draggableId={task.id || task._id}
                                 index={index}
                               >
                                 {(provided, snapshot) => (
@@ -235,8 +235,8 @@ export default function KanbanBoard({
                                     {...provided.draggableProps}
                                     {...provided.dragHandleProps}
                                   >
-                                    <TaskCard 
-                                      task={task} 
+                                    <TaskCard
+                                      task={task}
                                       isDragging={snapshot.isDragging}
                                     />
                                   </div>
@@ -244,7 +244,7 @@ export default function KanbanBoard({
                               </Draggable>
                             ))}
                             {provided.placeholder}
-                            
+
                             {columnTasks.length === 0 && !snapshot.isDraggingOver && (
                               <div className="text-center py-8 text-slate-400 text-sm">
                                 No tasks

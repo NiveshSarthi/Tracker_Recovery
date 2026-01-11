@@ -52,7 +52,7 @@ export default function TaskCard({ task, isDragging = false, onStatusChange }) {
     if (!task.due_date) return null;
     const date = new Date(task.due_date);
     const isOverdue = isPast(date) && !isToday(date) && task.status !== 'done';
-    
+
     let label;
     if (isToday(date)) label = 'Today';
     else if (isTomorrow(date)) label = 'Tomorrow';
@@ -82,16 +82,16 @@ export default function TaskCard({ task, isDragging = false, onStatusChange }) {
     staleTime: 1000 * 60 * 5
   });
 
-  const taskAssignees = task.assignees && task.assignees.length > 0 
-    ? task.assignees 
+  const taskAssignees = task.assignees && task.assignees.length > 0
+    ? task.assignees
     : task.assignee_email ? [task.assignee_email] : [];
-  
+
   const assigneeUser = users.find(u => u.email === taskAssignees[0]);
   const assigneeName = assigneeUser?.full_name || taskAssignees[0];
 
   return (
-    <Link 
-      to={createPageUrl(`TaskDetail?id=${task.id}`)}
+    <Link
+      to={createPageUrl(`TaskDetail?id=${task.id || task._id}`)}
       className="block"
     >
       <div className={cn(
@@ -129,8 +129,8 @@ export default function TaskCard({ task, isDragging = false, onStatusChange }) {
         {task.tags && task.tags.length > 0 && (
           <div className="flex flex-wrap gap-0.5 mt-1.5">
             {task.tags.slice(0, 2).map((tag, i) => (
-              <span 
-                key={i} 
+              <span
+                key={i}
                 className="text-[9px] px-1 py-0 bg-slate-100 text-slate-600 rounded"
               >
                 {tag}
@@ -146,7 +146,7 @@ export default function TaskCard({ task, isDragging = false, onStatusChange }) {
         {task.progress > 0 && task.progress < 100 && (
           <div className="mt-2">
             <div className="h-0.5 bg-slate-100 rounded-full overflow-hidden">
-              <div 
+              <div
                 className="h-full bg-indigo-500 rounded-full transition-all"
                 style={{ width: `${task.progress}%` }}
               />

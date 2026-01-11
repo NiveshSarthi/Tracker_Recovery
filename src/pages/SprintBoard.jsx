@@ -74,7 +74,7 @@ export default function SprintBoard() {
       try {
         const userData = await base44.auth.me();
         setUser(userData);
-      } catch (e) {}
+      } catch (e) { }
     };
     fetchUser();
   }, []);
@@ -127,9 +127,9 @@ export default function SprintBoard() {
 
   const { data: backlogTasks = [] } = useQuery({
     queryKey: ['backlog-tasks', sprint?.project_id],
-    queryFn: () => base44.entities.Task.filter({ 
+    queryFn: () => base44.entities.Task.filter({
       project_id: sprint.project_id,
-      sprint_id: null 
+      sprint_id: null
     }),
     enabled: !!sprint?.project_id,
   });
@@ -170,7 +170,7 @@ export default function SprintBoard() {
   });
 
   const handleStartSprint = () => {
-    updateSprintMutation.mutate({ 
+    updateSprintMutation.mutate({
       status: 'active',
       start_date: format(new Date(), 'yyyy-MM-dd')
     });
@@ -180,8 +180,8 @@ export default function SprintBoard() {
     const completedPoints = sprintTasks
       .filter(t => t.status === 'done')
       .reduce((sum, t) => sum + (t.story_points || 0), 0);
-    
-    updateSprintMutation.mutate({ 
+
+    updateSprintMutation.mutate({
       status: 'completed',
       velocity: completedPoints
     });
@@ -204,21 +204,21 @@ export default function SprintBoard() {
 
   const handleMoveAllToSprint = async () => {
     if (!targetSprintId) return;
-    
+
     const tasksToMove = sprintTasks.filter(t => t.status !== 'done');
     const targetSprint = allSprints.find(s => s.id === targetSprintId);
-    
+
     // Get all subtasks for the tasks being moved
     const allTasks = await base44.entities.Task.list();
     const taskIds = new Set(tasksToMove.map(t => t.id));
     const subtasksToMove = allTasks.filter(
       t => t.parent_task_id && taskIds.has(t.parent_task_id) && t.status !== 'done'
     );
-    
+
     // Move parent tasks
     for (const task of tasksToMove) {
       const oldSprint = allSprints.find(s => s.id === task.sprint_id);
-      
+
       await base44.entities.SprintChangeLog.create({
         task_id: task.id,
         task_title: task.title,
@@ -230,14 +230,14 @@ export default function SprintBoard() {
         project_id: task.project_id,
         is_subtask: false
       });
-      
+
       await base44.entities.Task.update(task.id, { sprint_id: targetSprintId });
     }
-    
+
     // Move subtasks
     for (const subtask of subtasksToMove) {
       const oldSprint = allSprints.find(s => s.id === subtask.sprint_id);
-      
+
       await base44.entities.SprintChangeLog.create({
         task_id: subtask.id,
         task_title: subtask.title,
@@ -249,10 +249,10 @@ export default function SprintBoard() {
         project_id: subtask.project_id,
         is_subtask: true
       });
-      
+
       await base44.entities.Task.update(subtask.id, { sprint_id: targetSprintId });
     }
-    
+
     queryClient.invalidateQueries({ queryKey: ['sprint-tasks', sprintId] });
     setShowMoveDialog(false);
     setTargetSprintId('');
@@ -287,7 +287,7 @@ export default function SprintBoard() {
     );
   }
 
-  const daysRemaining = sprint.end_date 
+  const daysRemaining = sprint.end_date
     ? Math.max(0, differenceInDays(parseISO(sprint.end_date), new Date()))
     : null;
 
@@ -333,11 +333,11 @@ export default function SprintBoard() {
             <tbody>
               {tasks.map((task) => {
                 const assignees = task.assignees || (task.assignee_email ? [task.assignee_email] : []);
-                
+
                 return (
-                  <tr key={task.id} className="border-b border-slate-100 hover:bg-slate-50 transition-colors">
+                  <tr key={task.id || task._id} className="border-b border-slate-100 hover:bg-slate-50 transition-colors">
                     <td className="p-4">
-                      <Link to={createPageUrl(`TaskDetail?id=${task.id}`)}>
+                      <Link to={createPageUrl(`TaskDetail?id=${task.id || task._id}`)}>
                         <div className="font-medium text-slate-900 hover:text-indigo-600 transition-colors line-clamp-2">
                           {task.title}
                         </div>
@@ -388,7 +388,7 @@ export default function SprintBoard() {
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
                           <DropdownMenuItem asChild>
-                            <Link to={createPageUrl(`TaskDetail?id=${task.id}`)}>
+                            <Link to={createPageUrl(`TaskDetail?id=${task.id || task._id}`)}>
                               View Details
                             </Link>
                           </DropdownMenuItem>
@@ -397,7 +397,7 @@ export default function SprintBoard() {
                               Edit Task
                             </Link>
                           </DropdownMenuItem>
-                          <DropdownMenuItem 
+                          <DropdownMenuItem
                             onClick={() => handleRemoveTask(task.id)}
                             className="text-red-600"
                           >
@@ -455,7 +455,7 @@ export default function SprintBoard() {
 
           <div className="flex items-center gap-3">
             {sprint.status === 'planned' && (
-              <Button 
+              <Button
                 onClick={handleStartSprint}
                 className="bg-emerald-600 hover:bg-emerald-700"
               >
@@ -464,7 +464,7 @@ export default function SprintBoard() {
               </Button>
             )}
             {sprint.status === 'active' && (
-              <Button 
+              <Button
                 onClick={() => setShowCompleteDialog(true)}
                 variant="outline"
               >
@@ -478,7 +478,7 @@ export default function SprintBoard() {
                   <Plus className="w-4 h-4 mr-2" />
                   Add Tasks
                 </Button>
-                <Button 
+                <Button
                   variant="outline"
                   onClick={() => setShowMoveDialog(true)}
                   disabled={sprintTasks.filter(t => t.status !== 'done').length === 0}
@@ -499,17 +499,17 @@ export default function SprintBoard() {
           </div>
 
           <div className="flex items-center bg-white rounded-lg border border-slate-200 p-1 ml-auto">
-            <Button 
-              variant={viewMode === 'kanban' ? 'default' : 'ghost'} 
-              size="sm" 
+            <Button
+              variant={viewMode === 'kanban' ? 'default' : 'ghost'}
+              size="sm"
               onClick={() => setViewMode('kanban')}
               className="h-8 px-3"
             >
               <LayoutGrid className="w-4 h-4 mr-1.5" /> Kanban
             </Button>
-            <Button 
-              variant={viewMode === 'list' ? 'default' : 'ghost'} 
-              size="sm" 
+            <Button
+              variant={viewMode === 'list' ? 'default' : 'ghost'}
+              size="sm"
               onClick={() => setViewMode('list')}
               className="h-8 px-3"
             >
@@ -521,7 +521,7 @@ export default function SprintBoard() {
         <div className="flex items-center gap-3 flex-wrap">
           <div className="flex items-center gap-2 text-sm font-medium text-slate-700 w-20">
           </div>
-          
+
           <Select value={filterUser} onValueChange={setFilterUser}>
             <SelectTrigger className="w-48">
               <SelectValue placeholder="All Users" />
@@ -644,13 +644,13 @@ export default function SprintBoard() {
         {/* Board View */}
         <div className="w-full">
           {viewMode === 'kanban' ? (
-            <SprintKanban 
+            <SprintKanban
               tasks={sprintTasks}
               onTaskMove={handleTaskMove}
               onRemoveTask={handleRemoveTask}
             />
           ) : (
-            <TaskListView 
+            <TaskListView
               tasks={sprintTasks}
               users={users}
             />
@@ -715,7 +715,7 @@ export default function SprintBoard() {
                     </SelectTrigger>
                     <SelectContent>
                       {allSprints.filter(s => s.id !== sprintId).map(s => (
-                        <SelectItem key={s.id} value={s.id}>
+                        <SelectItem key={s.id || s._id} value={s.id || s._id}>
                           {s.name}
                         </SelectItem>
                       ))}
@@ -727,7 +727,7 @@ export default function SprintBoard() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel onClick={() => setTargetSprintId('')}>Cancel</AlertDialogCancel>
-            <AlertDialogAction 
+            <AlertDialogAction
               onClick={handleMoveAllToSprint}
               disabled={!targetSprintId}
             >

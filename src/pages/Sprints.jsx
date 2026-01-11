@@ -74,7 +74,7 @@ export default function Sprints() {
       try {
         const userData = await base44.auth.me();
         setUser(userData);
-      } catch (e) {}
+      } catch (e) { }
     };
     fetchUser();
   }, []);
@@ -91,11 +91,11 @@ export default function Sprints() {
   const visibleProjects = React.useMemo(() => {
     if (!user) return [];
     if (user.role === 'admin') return projects;
-    
+
     // Show projects where user is owner or member, OR if it's the Syndicate project (visible to all)
-    return projects.filter(p => 
+    return projects.filter(p =>
       p.name === 'Syndicate' ||
-      p.owner_email === user.email || 
+      p.owner_email === user.email ||
       (p.members && p.members.includes(user.email))
     );
   }, [projects, user]);
@@ -134,17 +134,17 @@ export default function Sprints() {
         .filter(t => t.sprint_id && (t.assignee_email || (t.assignees && t.assignees.length > 0)))
         .map(t => t.sprint_id)
     );
-    
+
     let filtered;
     if (user?.role === 'admin') {
       filtered = allSprints;
     } else {
       // Show sprints from visible projects OR that have tasks assigned to anyone
-      filtered = allSprints.filter(s => 
+      filtered = allSprints.filter(s =>
         visibleProjectIds.includes(s.project_id) || sprintsWithTasks.has(s.id)
       );
     }
-    
+
     // If projectId is specified in URL, filter to that project only
     if (projectId) {
       filtered = filtered.filter(s => s.project_id === projectId);
@@ -154,8 +154,8 @@ export default function Sprints() {
     if (filterUser !== 'all') {
       filtered = filtered.filter(sprint => {
         const sprintTasks = allTasks.filter(t => t.sprint_id === sprint.id);
-        return sprintTasks.some(t => 
-          t.assignee_email === filterUser || 
+        return sprintTasks.some(t =>
+          t.assignee_email === filterUser ||
           (t.assignees && t.assignees.includes(filterUser))
         );
       });
@@ -170,7 +170,7 @@ export default function Sprints() {
     if (filterTags.length > 0) {
       filtered = filtered.filter(sprint => {
         const sprintTasks = allTasks.filter(t => t.sprint_id === sprint.id);
-        return sprintTasks.some(t => 
+        return sprintTasks.some(t =>
           t.tags && t.tags.some(tag => filterTags.includes(tag))
         );
       });
@@ -179,12 +179,12 @@ export default function Sprints() {
     // Apply search filter
     if (searchQuery.trim()) {
       const query = searchQuery.toLowerCase();
-      filtered = filtered.filter(sprint => 
+      filtered = filtered.filter(sprint =>
         sprint.name?.toLowerCase().includes(query) ||
         sprint.goal?.toLowerCase().includes(query)
       );
     }
-    
+
     return filtered;
   }, [allSprints, visibleProjectIds, user, allTasks, projectId, filterUser, filterProject, filterTags, searchQuery]);
 
@@ -250,18 +250,18 @@ export default function Sprints() {
                 const progress = getSprintProgress(sprint.id);
                 const totalPoints = tasks.reduce((sum, t) => sum + (t.story_points || 0), 0);
                 const completedPoints = tasks.filter(t => t.status === 'done').reduce((sum, t) => sum + (t.story_points || 0), 0);
-                const daysRemaining = sprint.end_date 
+                const daysRemaining = sprint.end_date
                   ? Math.max(0, differenceInDays(parseISO(sprint.end_date), new Date()))
                   : null;
-                const totalDays = sprint.start_date && sprint.end_date 
+                const totalDays = sprint.start_date && sprint.end_date
                   ? differenceInDays(parseISO(sprint.end_date), parseISO(sprint.start_date))
                   : 0;
-                const subtasksCount = allTasks.filter(t => 
+                const subtasksCount = allTasks.filter(t =>
                   t.parent_task_id && tasks.some(parentTask => parentTask.id === t.parent_task_id)
                 ).length;
 
                 return (
-                  <tr key={sprint.id} className="border-b border-slate-100 hover:bg-slate-50 transition-colors">
+                  <tr key={sprint.id || sprint._id} className="border-b border-slate-100 hover:bg-slate-50 transition-colors">
                     <td className="p-4">
                       <Link to={createPageUrl(`SprintBoard?id=${sprint.id}`)}>
                         <div className="font-semibold text-slate-900 hover:text-indigo-600 transition-colors">
@@ -300,9 +300,9 @@ export default function Sprints() {
                       <div className={cn(
                         "text-sm font-semibold",
                         sprint.status === 'completed' ? "text-violet-600" :
-                        daysRemaining <= 2 ? "text-red-600" : "text-emerald-600"
+                          daysRemaining <= 2 ? "text-red-600" : "text-emerald-600"
                       )}>
-                        {sprint.status === 'completed' 
+                        {sprint.status === 'completed'
                           ? sprint.velocity || 0
                           : daysRemaining !== null ? `${daysRemaining}d` : '-'
                         }
@@ -311,7 +311,7 @@ export default function Sprints() {
                     <td className="p-4">
                       <div className="flex items-center gap-2">
                         <div className="flex-1 h-2 bg-slate-200 rounded-full overflow-hidden max-w-[100px]">
-                          <div 
+                          <div
                             className={cn(
                               "h-full rounded-full transition-all",
                               sprint.status === 'active' && "bg-gradient-to-r from-emerald-500 to-teal-600",
@@ -343,7 +343,7 @@ export default function Sprints() {
                             Edit Sprint
                           </DropdownMenuItem>
                           <DropdownMenuSeparator />
-                          <DropdownMenuItem 
+                          <DropdownMenuItem
                             className="text-red-600"
                             onClick={() => setDeletingSprint(sprint)}
                           >
@@ -381,15 +381,15 @@ export default function Sprints() {
     const progress = getSprintProgress(sprint.id);
     const totalPoints = tasks.reduce((sum, t) => sum + (t.story_points || 0), 0);
     const completedPoints = tasks.filter(t => t.status === 'done').reduce((sum, t) => sum + (t.story_points || 0), 0);
-    const daysRemaining = sprint.end_date 
+    const daysRemaining = sprint.end_date
       ? Math.max(0, differenceInDays(parseISO(sprint.end_date), new Date()))
       : null;
-    const totalDays = sprint.start_date && sprint.end_date 
+    const totalDays = sprint.start_date && sprint.end_date
       ? differenceInDays(parseISO(sprint.end_date), parseISO(sprint.start_date))
       : 0;
-    
+
     // Count subtasks
-    const subtasksCount = allTasks.filter(t => 
+    const subtasksCount = allTasks.filter(t =>
       t.parent_task_id && tasks.some(parentTask => parentTask.id === t.parent_task_id)
     ).length;
 
@@ -430,7 +430,7 @@ export default function Sprints() {
           "absolute -top-24 -right-24 w-48 h-48 rounded-full opacity-20 blur-3xl transition-all group-hover:opacity-30",
           `bg-gradient-to-br ${style.gradient}`
         )} />
-        
+
         <div className="relative p-6">
           {/* Header */}
           <div className="flex items-start justify-between mb-5">
@@ -470,7 +470,7 @@ export default function Sprints() {
                   Edit Sprint
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem 
+                <DropdownMenuItem
                   className="text-red-600"
                   onClick={() => setDeletingSprint(sprint)}
                 >
@@ -512,10 +512,10 @@ export default function Sprints() {
               </div>
               <div className={cn(
                 "text-2xl font-bold bg-gradient-to-br bg-clip-text text-transparent",
-                sprint.status === 'completed' ? "from-violet-600 to-purple-600" : 
-                daysRemaining <= 2 ? "from-red-600 to-orange-600" : "from-emerald-600 to-teal-600"
+                sprint.status === 'completed' ? "from-violet-600 to-purple-600" :
+                  daysRemaining <= 2 ? "from-red-600 to-orange-600" : "from-emerald-600 to-teal-600"
               )}>
-                {sprint.status === 'completed' 
+                {sprint.status === 'completed'
                   ? sprint.velocity || 0
                   : daysRemaining !== null ? `${daysRemaining}d` : '-'
                 }
@@ -535,7 +535,7 @@ export default function Sprints() {
               </span>
             </div>
             <div className="relative h-3 bg-slate-200/50 rounded-full overflow-hidden">
-              <div 
+              <div
                 className={cn(
                   "absolute inset-y-0 left-0 rounded-full transition-all duration-500",
                   `bg-gradient-to-r ${style.gradient}`,
@@ -558,7 +558,7 @@ export default function Sprints() {
               </span>
             </div>
             <Link to={createPageUrl(`SprintBoard?id=${sprint.id}`)}>
-              <Button 
+              <Button
                 className={cn(
                   "font-semibold shadow-lg hover:shadow-xl transition-all",
                   `bg-gradient-to-r ${style.gradient} hover:opacity-90`
@@ -581,7 +581,7 @@ export default function Sprints() {
         <div className="relative">
           {/* Background decoration */}
           <div className="absolute inset-0 bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 rounded-3xl opacity-10 blur-3xl" />
-          
+
           <div className="relative bg-white/80 backdrop-blur-xl rounded-2xl border-2 border-white/50 shadow-xl p-6">
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-4">
@@ -600,7 +600,7 @@ export default function Sprints() {
                 </div>
               </div>
 
-              <Button 
+              <Button
                 onClick={() => setShowCreateDialog(true)}
                 className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 shadow-lg hover:shadow-xl transition-all"
                 disabled={visibleProjects.length === 0}
@@ -618,17 +618,17 @@ export default function Sprints() {
               </div>
 
               <div className="flex items-center bg-white rounded-lg border border-slate-200 p-1 ml-auto">
-                <Button 
-                  variant={viewMode === 'card' ? 'default' : 'ghost'} 
-                  size="sm" 
+                <Button
+                  variant={viewMode === 'card' ? 'default' : 'ghost'}
+                  size="sm"
                   onClick={() => setViewMode('card')}
                   className="h-8 px-3"
                 >
                   <LayoutGrid className="w-4 h-4 mr-1.5" /> Cards
                 </Button>
-                <Button 
-                  variant={viewMode === 'list' ? 'default' : 'ghost'} 
-                  size="sm" 
+                <Button
+                  variant={viewMode === 'list' ? 'default' : 'ghost'}
+                  size="sm"
                   onClick={() => setViewMode('list')}
                   className="h-8 px-3"
                 >
@@ -640,7 +640,7 @@ export default function Sprints() {
             <div className="flex items-center gap-3 pt-2">
               <div className="flex items-center gap-2 text-sm font-medium text-slate-700 w-20">
               </div>
-              
+
               <div className="relative flex-1 max-w-xs">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                 <Input
@@ -659,14 +659,14 @@ export default function Sprints() {
                   <SelectContent>
                     <SelectItem value="all">All Projects</SelectItem>
                     {visibleProjects.map(p => (
-                      <SelectItem key={p.id} value={p.id}>
+                      <SelectItem key={p.id || p._id} value={p.id || p._id}>
                         {p.name}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               )}
-              
+
               <Select value={filterUser} onValueChange={setFilterUser}>
                 <SelectTrigger className="w-48">
                   <SelectValue placeholder="All Users" />
@@ -752,7 +752,7 @@ export default function Sprints() {
             {viewMode === 'card' ? (
               <div className="grid gap-5">
                 {activeSprints.map((sprint, idx) => (
-                  <SprintCard key={sprint.id} sprint={sprint} index={idx} />
+                  <SprintCard key={sprint.id || sprint._id} sprint={sprint} index={idx} />
                 ))}
               </div>
             ) : (
@@ -778,7 +778,7 @@ export default function Sprints() {
             {viewMode === 'card' ? (
               <div className="grid gap-5">
                 {plannedSprints.map((sprint, idx) => (
-                  <SprintCard key={sprint.id} sprint={sprint} index={idx} />
+                  <SprintCard key={sprint.id || sprint._id} sprint={sprint} index={idx} />
                 ))}
               </div>
             ) : (
@@ -804,7 +804,7 @@ export default function Sprints() {
             {viewMode === 'card' ? (
               <div className="grid gap-5">
                 {completedSprints.map((sprint, idx) => (
-                  <SprintCard key={sprint.id} sprint={sprint} index={idx} />
+                  <SprintCard key={sprint.id || sprint._id} sprint={sprint} index={idx} />
                 ))}
               </div>
             ) : (
@@ -823,8 +823,8 @@ export default function Sprints() {
               </div>
               <h3 className="text-2xl font-bold text-slate-900 mb-3">No sprints yet</h3>
               <p className="text-slate-600 mb-8 text-lg">Create your first sprint to start planning</p>
-              <Button 
-                onClick={() => setShowCreateDialog(true)} 
+              <Button
+                onClick={() => setShowCreateDialog(true)}
                 disabled={visibleProjects.length === 0}
                 className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 shadow-lg hover:shadow-xl transition-all px-6 py-6 text-base"
               >
@@ -840,26 +840,26 @@ export default function Sprints() {
           </div>
         )}
 
-      {/* Create/Edit Dialog */}
-      <CreateSprintDialog
-        open={showCreateDialog || !!editingSprint}
-        onClose={() => {
-          setShowCreateDialog(false);
-          setEditingSprint(null);
-          setSelectedProjectId(projectId || null);
-        }}
-        sprint={editingSprint}
-        projectId={selectedProjectId || projectId}
-        projects={visibleProjects}
-        onProjectChange={setSelectedProjectId}
-        onSave={(data) => {
-          if (editingSprint) {
-            updateSprintMutation.mutate({ id: editingSprint.id, data });
-          } else {
-            createSprintMutation.mutate({ ...data, project_id: selectedProjectId || projectId });
-          }
-        }}
-      />
+        {/* Create/Edit Dialog */}
+        <CreateSprintDialog
+          open={showCreateDialog || !!editingSprint}
+          onClose={() => {
+            setShowCreateDialog(false);
+            setEditingSprint(null);
+            setSelectedProjectId(projectId || null);
+          }}
+          sprint={editingSprint}
+          projectId={selectedProjectId || projectId}
+          projects={visibleProjects}
+          onProjectChange={setSelectedProjectId}
+          onSave={(data) => {
+            if (editingSprint) {
+              updateSprintMutation.mutate({ id: editingSprint.id, data });
+            } else {
+              createSprintMutation.mutate({ ...data, project_id: selectedProjectId || projectId });
+            }
+          }}
+        />
 
         {/* Delete Confirmation */}
         <AlertDialog open={!!deletingSprint} onOpenChange={() => setDeletingSprint(null)}>
@@ -872,7 +872,7 @@ export default function Sprints() {
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel>Cancel</AlertDialogCancel>
-              <AlertDialogAction 
+              <AlertDialogAction
                 onClick={() => deleteSprintMutation.mutate(deletingSprint.id)}
                 className="bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-700 hover:to-rose-700"
               >

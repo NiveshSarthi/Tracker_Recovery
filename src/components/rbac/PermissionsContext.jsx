@@ -5,8 +5,8 @@ const PermissionsContext = createContext(null);
 
 // Default permissions structure
 export const MODULES = [
-  'project', 'tasks', 'subtasks', 'sprints', 'calendar', 
-  'dashboard', 'comments', 'gantt', 'time_tracking', 
+  'project', 'tasks', 'subtasks', 'sprints', 'calendar',
+  'dashboard', 'comments', 'gantt', 'time_tracking',
   'worklog', 'backlog', 'reports', 'files', 'users', 'groups',
   'finance_dashboard', 'receivables', 'payables', 'cash_flow',
   'financial_reports', 'marketing_expenses', 'salary_management'
@@ -142,15 +142,24 @@ export function PermissionsProvider({ children }) {
     try {
       const userData = await base44.auth.me();
       setUser(userData);
-      
+
+      if (!userData) {
+        console.warn('PermissionsProvider: No user data found');
+        return;
+      }
+
+      let fetchedRole = null;
+
       if (userData.role_id) {
         const roles = await base44.entities.Role.filter({ id: userData.role_id });
-        if (roles[0]) {
-          setRole(roles[0]);
-          setPermissions(roles[0].permissions || {});
-        }
-      } else if (userData.role === 'admin') {
-        // Fallback for admin users without role_id
+        fetchedRole = roles[0];
+      }
+
+      if (fetchedRole) {
+        setRole(fetchedRole);
+        setPermissions(fetchedRole.permissions || {});
+      } else if (userData.role === 'admin' || userData.role_id === 'admin') {
+        // Fallback for admin users without role_id or if role lookup failed
         setRole({ name: 'Admin', permissions: DEFAULT_ROLES.admin.permissions });
         setPermissions(DEFAULT_ROLES.admin.permissions);
       } else {
@@ -226,11 +235,11 @@ export function usePermissions() {
 export function withPermission(Component, module, action) {
   return function ProtectedComponent(props) {
     const { can } = usePermissions();
-    
+
     if (!can(module, action)) {
       return null;
     }
-    
+
     return <Component {...props} />;
   };
 }

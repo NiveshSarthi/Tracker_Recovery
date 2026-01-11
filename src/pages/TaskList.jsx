@@ -88,9 +88,9 @@ export default function TaskList() {
   const tasks = useMemo(() => {
     if (!currentUser) return [];
     if (currentUser.role === 'admin') return rawTasks;
-    return rawTasks.filter(t => 
-      t.reporter_email === currentUser.email || 
-      t.assignee_email === currentUser.email || 
+    return rawTasks.filter(t =>
+      t.reporter_email === currentUser.email ||
+      t.assignee_email === currentUser.email ||
       (t.assignees && t.assignees.includes(currentUser.email))
     );
   }, [rawTasks, currentUser]);
@@ -116,7 +116,7 @@ export default function TaskList() {
       if (search) {
         const searchLower = search.toLowerCase();
         if (!task.title.toLowerCase().includes(searchLower) &&
-            !(task.description || '').toLowerCase().includes(searchLower)) {
+          !(task.description || '').toLowerCase().includes(searchLower)) {
           return false;
         }
       }
@@ -210,7 +210,7 @@ export default function TaskList() {
     const dueToday = filteredTasks.filter(t => t.due_date && isToday(new Date(t.due_date)) && t.status !== 'done').length;
     const inProgress = filteredTasks.filter(t => t.status === 'in_progress').length;
     const highPriority = filteredTasks.filter(t => (t.priority === 'high' || t.priority === 'critical') && t.status !== 'done').length;
-    
+
     return { overdue, dueToday, inProgress, highPriority };
   }, [filteredTasks]);
 
@@ -238,7 +238,7 @@ export default function TaskList() {
   };
 
   const handleTaskClick = (task) => {
-    navigate(createPageUrl(`TaskDetail?id=${task.id}`));
+    navigate(createPageUrl(`TaskDetail?id=${task.id || task._id}`));
   };
 
   if (isLoading) {
@@ -451,7 +451,7 @@ export default function TaskList() {
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                   {groupTasks.map((task) => (
                     <TaskListCard
-                      key={task.id}
+                      key={task.id || task._id}
                       task={task}
                       projects={projects}
                       users={users}

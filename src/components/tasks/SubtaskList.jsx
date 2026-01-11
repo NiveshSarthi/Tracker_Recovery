@@ -120,16 +120,16 @@ export default function SubtaskList({ parentTaskId, projectId, subtasks = [], us
     mutationFn: async (data) => {
       // Create the subtask
       const subtask = await base44.entities.Task.create(data);
-      
+
       // Check if parent task is in 'done' status and reopen it
       const parents = await base44.entities.Task.filter({ id: parentTaskId });
       const parentTask = parents[0];
-      
+
       if (parentTask && parentTask.status === 'done') {
-        await base44.entities.Task.update(parentTaskId, { 
+        await base44.entities.Task.update(parentTaskId, {
           status: 'in_progress'
         });
-        
+
         // Log activity
         await base44.entities.Activity.create({
           task_id: parentTaskId,
@@ -145,7 +145,7 @@ export default function SubtaskList({ parentTaskId, projectId, subtasks = [], us
           }
         });
       }
-      
+
       return subtask;
     },
     onSuccess: () => {
@@ -177,7 +177,7 @@ export default function SubtaskList({ parentTaskId, projectId, subtasks = [], us
         if (subtask && subtask.sprint_id !== data.sprint_id) {
           const oldSprint = sprints.find(s => s.id === subtask.sprint_id);
           const newSprint = sprints.find(s => s.id === data.sprint_id);
-          
+
           await base44.entities.SprintChangeLog.create({
             task_id: id,
             task_title: subtask.title,
@@ -191,7 +191,7 @@ export default function SubtaskList({ parentTaskId, projectId, subtasks = [], us
           });
         }
       }
-      
+
       return base44.entities.Task.update(id, data);
     },
     onSuccess: async (_, variables) => {
@@ -199,7 +199,7 @@ export default function SubtaskList({ parentTaskId, projectId, subtasks = [], us
       queryClient.invalidateQueries({ queryKey: ['task', parentTaskId] });
       queryClient.invalidateQueries({ queryKey: ['my-tasks'] });
       queryClient.invalidateQueries({ queryKey: ['all-tasks-admin'] });
-      
+
       // Trigger parent automation if status changed
       if (variables.data.status) {
         await handleParentTaskAutomation(variables.id, variables.data.status, parentTaskId);
@@ -215,7 +215,7 @@ export default function SubtaskList({ parentTaskId, projectId, subtasks = [], us
       queryClient.invalidateQueries({ queryKey: ['my-tasks'] });
       queryClient.invalidateQueries({ queryKey: ['all-tasks-admin'] });
       toast.success('Subtask deleted');
-      
+
       // Check parent status after deletion
       await handleParentTaskAutomation(null, null, parentTaskId);
     },
@@ -255,7 +255,7 @@ export default function SubtaskList({ parentTaskId, projectId, subtasks = [], us
         title: st.title,
         priority: st.priority,
         estimated_hours: st.estimated_hours,
-        dependencies: st.blocked_by_task_ids?.map(id => 
+        dependencies: st.blocked_by_task_ids?.map(id =>
           subtasks.findIndex(s => s.id === id)
         ).filter(i => i !== -1) || []
       }));
@@ -367,7 +367,7 @@ export default function SubtaskList({ parentTaskId, projectId, subtasks = [], us
   };
 
   const handleBulkAssign = (assignees) => {
-    selectedSubtasks.forEach(id => 
+    selectedSubtasks.forEach(id =>
       updateSubtaskMutation.mutate({ id, data: { assignees } })
     );
     setSelectedSubtasks([]);
@@ -376,7 +376,7 @@ export default function SubtaskList({ parentTaskId, projectId, subtasks = [], us
 
   const handleAddComment = (subtask) => {
     if (!commentText.trim()) return;
-    
+
     const comments = subtask.subtask_comments || [];
     comments.push({
       text: commentText,
@@ -384,11 +384,11 @@ export default function SubtaskList({ parentTaskId, projectId, subtasks = [], us
       timestamp: new Date().toISOString(),
     });
 
-    updateSubtaskMutation.mutate({ 
-      id: subtask.id, 
-      data: { subtask_comments: comments } 
+    updateSubtaskMutation.mutate({
+      id: subtask.id,
+      data: { subtask_comments: comments }
     });
-    
+
     setCommentText('');
     setCommentingId(null);
   };
@@ -396,7 +396,7 @@ export default function SubtaskList({ parentTaskId, projectId, subtasks = [], us
   const handleStartTimer = (id) => {
     setTrackingId(id);
     setTrackingStart(Date.now());
-    
+
     timerInterval.current = setInterval(() => {
       // Force re-render to update timer display
       setTrackingStart(prev => prev);
@@ -407,15 +407,15 @@ export default function SubtaskList({ parentTaskId, projectId, subtasks = [], us
     if (timerInterval.current) {
       clearInterval(timerInterval.current);
     }
-    
+
     const elapsed = Math.floor((Date.now() - trackingStart) / 1000 / 60); // minutes
     const totalTracked = (subtask.subtask_time_tracked || 0) + elapsed;
-    
+
     updateSubtaskMutation.mutate({
       id: subtask.id,
       data: { subtask_time_tracked: totalTracked },
     });
-    
+
     setTrackingId(null);
     setTrackingStart(null);
     toast.success(`Tracked ${elapsed} minutes`);
@@ -455,7 +455,7 @@ export default function SubtaskList({ parentTaskId, projectId, subtasks = [], us
             </>
           )}
         </div>
-        
+
         <div className="flex gap-2 ml-4">
           {selectedSubtasks.length > 0 && (
             <>
@@ -477,7 +477,7 @@ export default function SubtaskList({ parentTaskId, projectId, subtasks = [], us
               </DropdownMenu>
             </>
           )}
-          
+
           <Dialog open={showTemplates} onOpenChange={setShowTemplates}>
             <DialogTrigger asChild>
               <Button size="sm" variant="outline">
@@ -542,7 +542,7 @@ export default function SubtaskList({ parentTaskId, projectId, subtasks = [], us
               className="space-y-2"
             >
               {sortedSubtasks.map((subtask, index) => (
-                <Draggable key={subtask.id} draggableId={subtask.id} index={index}>
+                <Draggable key={subtask.id || subtask._id} draggableId={subtask.id || subtask._id} index={index}>
                   {(provided, snapshot) => (
                     <div
                       ref={provided.innerRef}
@@ -575,13 +575,13 @@ export default function SubtaskList({ parentTaskId, projectId, subtasks = [], us
                       <button onClick={() => handleToggleStatus(subtask)} className="flex-shrink-0">
                         {(() => {
                           const StatusIcon = statusConfig[subtask.status]?.icon || Circle;
-                          const color = subtask.status === 'done' 
-                            ? 'text-emerald-500' 
+                          const color = subtask.status === 'done'
+                            ? 'text-emerald-500'
                             : subtask.status === 'blocked'
-                            ? 'text-red-500'
-                            : subtask.status === 'in_progress'
-                            ? 'text-blue-500'
-                            : 'text-slate-300';
+                              ? 'text-red-500'
+                              : subtask.status === 'in_progress'
+                                ? 'text-blue-500'
+                                : 'text-slate-300';
                           return <StatusIcon className={cn('w-5 h-5', color)} />;
                         })()}
                       </button>
@@ -610,15 +610,15 @@ export default function SubtaskList({ parentTaskId, projectId, subtasks = [], us
                           >
                             {subtask.title}
                           </div>
-                          )}
+                        )}
 
-                          {subtask.description && (
+                        {subtask.description && (
                           <div className="text-xs text-slate-500 line-clamp-2 mt-1">
                             {subtask.description}
                           </div>
-                          )}
+                        )}
 
-                          {/* Metadata Row */}
+                        {/* Metadata Row */}
                         <div className="flex items-center gap-2 flex-wrap">
                           <Badge className={cn("text-xs", statusConfig[subtask.status]?.color || 'bg-slate-100')}>
                             {statusConfig[subtask.status]?.label || 'Todo'}

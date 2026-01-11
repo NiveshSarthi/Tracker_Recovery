@@ -80,7 +80,7 @@ export default function ProjectCalendarView({ tasks, allTasks = [], onTaskUpdate
         {days.map(day => {
           const dayTasks = getTasksForDay(day);
           const isCurrentDay = isToday(day);
-          
+
           return (
             <div
               key={day.toISOString()}
@@ -100,26 +100,26 @@ export default function ProjectCalendarView({ tasks, allTasks = [], onTaskUpdate
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="center">
-                    <DropdownMenuItem onClick={(e) => {
-                      e.stopPropagation();
-                      setSelectedDate(day);
-                      setShowScheduleDialog(true);
-                    }}>
-                      <Video className="w-4 h-4 mr-2" />
-                      Meeting
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={(e) => {
-                      e.stopPropagation();
-                      setSelectedDate(day);
-                      setShowTaskDialog(true);
-                    }}>
-                      <CheckSquare className="w-4 h-4 mr-2" />
-                      Task
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
+                      <DropdownMenuItem onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedDate(day);
+                        setShowScheduleDialog(true);
+                      }}>
+                        <Video className="w-4 h-4 mr-2" />
+                        Meeting
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedDate(day);
+                        setShowTaskDialog(true);
+                      }}>
+                        <CheckSquare className="w-4 h-4 mr-2" />
+                        Task
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
               </div>
-            </div>
 
               <div className={cn(
                 "text-xs font-medium mb-1",
@@ -131,7 +131,7 @@ export default function ProjectCalendarView({ tasks, allTasks = [], onTaskUpdate
                 {dayTasks.slice(0, 3).map(task => (
                   <Link
                     key={task.id}
-                    to={createPageUrl(`TaskDetail?id=${task.id}`)}
+                    to={createPageUrl(`TaskDetail?id=${task.id || task._id}`)}
                     className="block"
                   >
                     <div className={cn(
@@ -152,13 +152,13 @@ export default function ProjectCalendarView({ tasks, allTasks = [], onTaskUpdate
           );
         })}
       </div>
-      
+
       <ScheduleMeetingDialog
         open={showScheduleDialog}
         onOpenChange={setShowScheduleDialog}
         defaultDate={selectedDate}
       />
-      
+
       <AddExistingTaskDialog
         open={showTaskDialog}
         onClose={() => setShowTaskDialog(false)}
