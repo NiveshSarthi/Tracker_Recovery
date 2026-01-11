@@ -82,7 +82,7 @@ export default function CreateSprintDialog({ open, onClose, sprint, projectId, p
                 </SelectTrigger>
                 <SelectContent>
                   {projects.map(p => (
-                    <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
+                    <SelectItem key={p.id || p._id} value={p.id || p._id}>{p.name}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -124,7 +124,7 @@ export default function CreateSprintDialog({ open, onClose, sprint, projectId, p
                     )}
                   >
                     <CalendarIcon className="mr-2 h-4 w-4" />
-                    {formData.start_date 
+                    {formData.start_date
                       ? format(new Date(formData.start_date), 'MMM d, yyyy')
                       : 'Pick date'
                     }
@@ -135,9 +135,9 @@ export default function CreateSprintDialog({ open, onClose, sprint, projectId, p
                     mode="single"
                     selected={formData.start_date ? new Date(formData.start_date) : undefined}
                     onSelect={(date) => {
-                      setFormData(prev => ({ 
-                        ...prev, 
-                        start_date: date ? format(date, 'yyyy-MM-dd') : '' 
+                      setFormData(prev => ({
+                        ...prev,
+                        start_date: date ? format(date, 'yyyy-MM-dd') : ''
                       }));
                       setStartDateOpen(false);
                     }}
@@ -158,7 +158,7 @@ export default function CreateSprintDialog({ open, onClose, sprint, projectId, p
                     )}
                   >
                     <CalendarIcon className="mr-2 h-4 w-4" />
-                    {formData.end_date 
+                    {formData.end_date
                       ? format(new Date(formData.end_date), 'MMM d, yyyy')
                       : 'Pick date'
                     }
@@ -169,9 +169,9 @@ export default function CreateSprintDialog({ open, onClose, sprint, projectId, p
                     mode="single"
                     selected={formData.end_date ? new Date(formData.end_date) : undefined}
                     onSelect={(date) => {
-                      setFormData(prev => ({ 
-                        ...prev, 
-                        end_date: date ? format(date, 'yyyy-MM-dd') : '' 
+                      setFormData(prev => ({
+                        ...prev,
+                        end_date: date ? format(date, 'yyyy-MM-dd') : ''
                       }));
                       setEndDateOpen(false);
                     }}
@@ -185,10 +185,9 @@ export default function CreateSprintDialog({ open, onClose, sprint, projectId, p
             <Button type="button" variant="outline" onClick={onClose}>
               Cancel
             </Button>
-            <Button 
-              type="submit" 
+            <Button
+              type="submit"
               className="bg-indigo-600 hover:bg-indigo-700"
-              disabled={showProjectSelect && !projectId}
             >
               {sprint ? 'Save Changes' : 'Create Sprint'}
             </Button>

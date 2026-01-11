@@ -326,6 +326,10 @@ export default function NewTask() {
         navigate(createPageUrl('MyTasks'));
       }
     },
+    onError: (error) => {
+      console.error("Task Creation Failed:", error);
+      toast.error(`Failed to create task: ${error.message}`);
+    }
   });
 
   const handleSubmit = (e) => {

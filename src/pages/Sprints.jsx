@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
@@ -51,11 +51,20 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import CreateSprintDialog from '@/components/sprints/CreateSprintDialog';
+import { toast } from 'sonner';
+
+import { usePermissions } from '@/components/rbac/PermissionsContext';
 
 export default function Sprints() {
   const urlParams = new URLSearchParams(window.location.search);
   const projectId = urlParams.get('project');
   const queryClient = useQueryClient();
+  const { user, isAdmin, canAccessProject } = usePermissions();
+
+  React.useEffect(() => {
+    if (!user) toast.warning("Debug: User is NULL/Loading");
+    else toast.info(`Debug: User loaded as ${user.email}`);
+  }, [user]);
 
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [editingSprint, setEditingSprint] = useState(null);
@@ -66,18 +75,6 @@ export default function Sprints() {
   const [filterTags, setFilterTags] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [viewMode, setViewMode] = useState('card');
-
-  const [user, setUser] = React.useState(null);
-
-  React.useEffect(() => {
-    const fetchUser = async () => {
-      try {
-        const userData = await base44.auth.me();
-        setUser(userData);
-      } catch (e) { }
-    };
-    fetchUser();
-  }, []);
 
   const { data: projects = [] } = useQuery({
     queryKey: ['all-projects'],
@@ -90,17 +87,12 @@ export default function Sprints() {
   // Filter projects based on user permissions
   const visibleProjects = React.useMemo(() => {
     if (!user) return [];
-    if (user.role === 'admin') return projects;
+    if (isAdmin()) return projects;
 
-    // Show projects where user is owner or member, OR if it's the Syndicate project (visible to all)
-    return projects.filter(p =>
-      p.name === 'Syndicate' ||
-      p.owner_email === user.email ||
-      (p.members && p.members.includes(user.email))
-    );
-  }, [projects, user]);
+    return projects.filter(p => canAccessProject(p.id || p._id));
+  }, [projects, user, isAdmin, canAccessProject]);
 
-  const visibleProjectIds = visibleProjects.map(p => p.id);
+  const visibleProjectIds = visibleProjects.map(p => p.id || p._id);
 
   const { data: allSprints = [], isLoading } = useQuery({
     queryKey: ['sprints'],
@@ -194,7 +186,11 @@ export default function Sprints() {
       queryClient.invalidateQueries({ queryKey: ['sprints'] });
       setShowCreateDialog(false);
       setSelectedProjectId(null);
+      toast.success('Sprint created successfully');
     },
+    onError: (error) => {
+      toast.error(`Failed to create sprint: ${error.message}`);
+    }
   });
 
   const updateSprintMutation = useMutation({
@@ -202,7 +198,11 @@ export default function Sprints() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['sprints'] });
       setEditingSprint(null);
+      toast.success('Sprint updated successfully');
     },
+    onError: (error) => {
+      toast.error(`Failed to update sprint: ${error.message}`);
+    }
   });
 
   const deleteSprintMutation = useMutation({
@@ -210,7 +210,11 @@ export default function Sprints() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['sprints'] });
       setDeletingSprint(null);
+      toast.success('Sprint deleted successfully');
     },
+    onError: (error) => {
+      toast.error(`Failed to delete sprint: ${error.message}`);
+    }
   });
 
   const getSprintTasks = (sprintId) => allTasks.filter(t => t.sprint_id === sprintId);
@@ -824,9 +828,13 @@ export default function Sprints() {
               <h3 className="text-2xl font-bold text-slate-900 mb-3">No sprints yet</h3>
               <p className="text-slate-600 mb-8 text-lg">Create your first sprint to start planning</p>
               <Button
-                onClick={() => setShowCreateDialog(true)}
-                disabled={visibleProjects.length === 0}
-                className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 shadow-lg hover:shadow-xl transition-all px-6 py-6 text-base"
+                onClick={() => {
+                  console.log("Create Sprint Button Clicked!");
+                  console.log("visibleProjects length:", visibleProjects.length);
+                  console.log("showCreateDialog setting to true");
+                  setShowCreateDialog(true);
+                }}
+                className="bg-red-600 hover:bg-red-700 shadow-lg hover:shadow-xl transition-all px-6 py-6 text-base"
               >
                 <Plus className="w-5 h-5 mr-2" />
                 Create Your First Sprint
@@ -856,7 +864,12 @@ export default function Sprints() {
             if (editingSprint) {
               updateSprintMutation.mutate({ id: editingSprint.id, data });
             } else {
-              createSprintMutation.mutate({ ...data, project_id: selectedProjectId || projectId });
+              const pid = selectedProjectId || projectId;
+              if (!pid) {
+                toast.error("Please select a project");
+                return;
+              }
+              createSprintMutation.mutate({ ...data, project_id: pid });
             }
           }}
         />

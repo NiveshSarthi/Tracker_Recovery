@@ -26,31 +26,12 @@ const connectDB = async () => {
 
   try {
     // Try connecting to local/provided URI first
-    await mongoose.connect(mongoUri, { serverSelectionTimeoutMS: 2000 });
+    await mongoose.connect(mongoUri, { serverSelectionTimeoutMS: 5000 });
     console.log(`Connected to MongoDB at ${mongoUri}`);
   } catch (err) {
-    console.warn(`Local MongoDB connection failed: ${err.message}`);
-    console.log('Starting In-Memory MongoDB...');
-
-    try {
-      const mongod = await MongoMemoryServer.create();
-      mongoUri = mongod.getUri();
-      await mongoose.connect(mongoUri);
-      console.log(`Connected to In-Memory MongoDB at ${mongoUri}`);
-
-      // Auto-seed for in-memory
-      console.log('Seeding initial data...');
-      try {
-        const { seedData } = await import('./seeds/rbac_seed.js');
-        await seedData();
-        console.log('Seeding complete.');
-      } catch (seedErr) {
-        console.error('Seeding failed:', seedErr);
-      }
-
-    } catch (memErr) {
-      console.error('Fatal: Could not start in-memory database:', memErr);
-    }
+    console.error(`MongoDB connection failed: ${err.message}`);
+    console.error('Strict Remote DB Policy: Not falling back to In-Memory Database.');
+    // Optional: process.exit(1) if we want to kill the server, but logging error is safer for now so we can see the logs.
   }
 };
 connectDB();

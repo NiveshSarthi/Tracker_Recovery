@@ -19,8 +19,25 @@ router.post('/:entity/filter', async (req, res) => {
         const sort = filters._sort || { created_at: -1 };
         const limit = filters._limit || 1000;
 
-        delete filters._sort;
-        delete filters._limit;
+        // Support querying by both _id and custom id field
+        if (filters.id) {
+            const idVal = filters.id;
+            delete filters.id;
+            filters.$or = [
+                { _id: idVal.match(/^[0-9a-fA-F]{24}$/) ? idVal : null }, // Only query _id if valid ObjectId format
+                { id: idVal }
+            ].filter(c => c._id !== null || c.id !== undefined);
+
+            // If valid ObjectId wasn't found, just query id
+            if (filters.$or.length === 0) {
+                delete filters.$or;
+                filters.id = idVal; // Revert if logic fails (fallback)
+            } else if (filters.$or.length === 1 && filters.$or[0].id) {
+                // Optimization: if only custom id (not valid ObjectId), just query that
+                delete filters.$or;
+                filters.id = idVal;
+            }
+        }
 
         // Convert sort string "-name" to object { name: -1 }
         let sortObj = sort;
@@ -51,6 +68,7 @@ router.post('/:entity', async (req, res) => {
         await item.save();
         res.json(item);
     } catch (error) {
+        console.error(`Error creating ${req.params.entity}:`, error);
         res.status(500).json({ error: error.message });
     }
 });

@@ -177,11 +177,16 @@ export default function TeamTasksView() {
 
   // Build task hierarchy - recursive
   const taskHierarchy = useMemo(() => {
-    const taskMap = new Map(tasks.map(t => [t.id, { ...t, subtasks: [] }]));
+    const taskMap = new Map(tasks.map(t => [t.id || t._id, { ...t, subtasks: [] }]));
     const rootTasks = [];
 
     tasks.forEach(task => {
-      const taskNode = taskMap.get(task.id);
+      const taskId = task.id || task._id;
+      const taskNode = taskMap.get(taskId);
+
+      // Safety check if Node exists
+      if (!taskNode) return;
+
       if (task.parent_task_id && taskMap.has(task.parent_task_id)) {
         taskMap.get(task.parent_task_id).subtasks.push(taskNode);
       } else if (!task.parent_task_id) {
@@ -200,7 +205,7 @@ export default function TeamTasksView() {
       const hasSubtasks = task.subtasks && task.subtasks.length > 0;
       result.push({ ...task, level, hasSubtasks, isSubtask: level > 0 });
 
-      if (!collapsedParents.has(task.id) && hasSubtasks) {
+      if (!collapsedParents.has(task.id || task._id) && hasSubtasks) {
         task.subtasks.forEach(subtask => flatten(subtask, level + 1));
       }
     };
@@ -212,10 +217,11 @@ export default function TeamTasksView() {
   const toggleParentCollapse = (taskId) => {
     setCollapsedParents(prev => {
       const newSet = new Set(prev);
-      if (newSet.has(taskId)) {
-        newSet.delete(taskId);
+      const id = taskId || taskId._id; // defensive
+      if (newSet.has(id)) {
+        newSet.delete(id);
       } else {
-        newSet.add(taskId);
+        newSet.add(id);
       }
       return newSet;
     });
@@ -1220,14 +1226,14 @@ export default function TeamTasksView() {
                 const isOverdue = task.due_date && isPast(new Date(task.due_date)) && !isToday(new Date(task.due_date)) && task.status !== 'done';
 
                 return (
-                  <TableRow key={task.id} className="hover:bg-gradient-to-r hover:from-indigo-50/30 hover:to-purple-50/30 transition-all border-b border-slate-100">
+                  <TableRow key={task.id || task._id} className="hover:bg-gradient-to-r hover:from-indigo-50/30 hover:to-purple-50/30 transition-all border-b border-slate-100">
                     <TableCell className="w-8">
                       {task.hasSubtasks && (
                         <button
-                          onClick={() => toggleParentCollapse(task.id)}
+                          onClick={() => toggleParentCollapse(task.id || task._id)}
                           className="text-slate-400 hover:text-slate-600"
                         >
-                          {collapsedParents.has(task.id) ? (
+                          {collapsedParents.has(task.id || task._id) ? (
                             <ChevronRight className="w-4 h-4" />
                           ) : (
                             <ChevronDown className="w-4 h-4" />

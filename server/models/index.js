@@ -34,8 +34,26 @@ const taskSchema = new mongoose.Schema({
     assignee_email: String,
     blocked_reason: String,
     due_date: Date,
+    start_date: Date,
+    end_date: Date,
+    project_id: String, // project reference
     project_name: String,
+    sprint_id: String, // sprint reference
+    parent_task_id: String, // for subtasks
+    marketing_task_id: String,
+    group_id: String,
+    assigned_group_id: String,
     tags: [String],
+    watchers: [String],
+    is_recurring: Boolean,
+    parent_recurring_task_id: String,
+    is_recurring_instance: Boolean,
+    instance_date: String,
+    subtask_comments: [mongoose.Schema.Types.Mixed],
+    subtask_time_tracked: Number,
+    subtask_effort_points: Number,
+    blocked_by_task_ids: [String],
+    order: Number,
     created_by: String, // added to track creator
     reporter_email: String, // added to track reporter
     created_at: { type: Date, default: Date.now },
@@ -498,3 +516,20 @@ const facebookPageConnectionSchema = new mongoose.Schema({
 });
 
 export const FacebookPageConnection = mongoose.model('FacebookPageConnection', facebookPageConnectionSchema);
+
+const organizationSchema = new mongoose.Schema({
+    name: String,
+    settings: mongoose.Schema.Types.Mixed,
+    created_at: { type: Date, default: Date.now }
+});
+
+const reLeadActivitySchema = new mongoose.Schema({
+    lead_id: String,
+    activity_type: String, // stage_change, status_change, comment, call, meeting
+    notes: String,
+    created_by: String,
+    created_at: { type: Date, default: Date.now }
+});
+
+export const Organization = mongoose.model('Organization', organizationSchema);
+export const RELeadActivity = mongoose.model('RELeadActivity', reLeadActivitySchema);

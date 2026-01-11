@@ -161,7 +161,11 @@ export default function SubtaskList({ parentTaskId, projectId, subtasks = [], us
       setNewStartDate(null);
       setNewEndDate(null);
       setIsAdding(false);
+      toast.success('Subtask added');
     },
+    onError: (error) => {
+      toast.error(`Failed to add subtask: ${error.message}`);
+    }
   });
 
   const { data: sprints = [] } = useQuery({
@@ -205,6 +209,9 @@ export default function SubtaskList({ parentTaskId, projectId, subtasks = [], us
         await handleParentTaskAutomation(variables.id, variables.data.status, parentTaskId);
       }
     },
+    onError: (error) => {
+      toast.error(`Failed to update subtask: ${error.message}`);
+    }
   });
 
   const deleteSubtaskMutation = useMutation({
@@ -219,6 +226,9 @@ export default function SubtaskList({ parentTaskId, projectId, subtasks = [], us
       // Check parent status after deletion
       await handleParentTaskAutomation(null, null, parentTaskId);
     },
+    onError: (error) => {
+      toast.error(`Failed to delete subtask: ${error.message}`);
+    }
   });
 
   const convertToTaskMutation = useMutation({

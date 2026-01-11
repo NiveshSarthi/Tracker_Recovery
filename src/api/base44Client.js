@@ -17,6 +17,17 @@ class Base44Client {
     this.config = config;
   }
 
+  _normalize(data) {
+    if (Array.isArray(data)) {
+      return data.map(item => this._normalize(item));
+    }
+    if (data && typeof data === 'object' && data._id && !data.id) {
+      // Create a shallow copy to safely add id without mutating original if it was frozen
+      return { ...data, id: data._id };
+    }
+    return data;
+  }
+
   // Auth Namespace
   /**
    * @returns {{
@@ -121,8 +132,11 @@ class Base44Client {
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify(body)
             });
-            if (!res.ok) throw new Error(`Entity Error: ${res.statusText}`);
-            return res.json();
+            if (!res.ok) {
+              const err = await res.json().catch(() => ({}));
+              throw new Error(err.error || `Entity Error: ${res.statusText}`);
+            }
+            return this._normalize(await res.json());
           },
 
           // Used for listing all with sort/limit
@@ -136,8 +150,11 @@ class Base44Client {
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify(body)
             });
-            if (!res.ok) throw new Error(`Entity Error: ${res.statusText}`);
-            return res.json();
+            if (!res.ok) {
+              const err = await res.json().catch(() => ({}));
+              throw new Error(err.error || `Entity Error: ${res.statusText}`);
+            }
+            return this._normalize(await res.json());
           },
 
           create: async (data) => {
@@ -146,8 +163,11 @@ class Base44Client {
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify(data)
             });
-            if (!res.ok) throw new Error(`Entity Error: ${res.statusText}`);
-            return res.json();
+            if (!res.ok) {
+              const err = await res.json().catch(() => ({}));
+              throw new Error(err.error || `Entity Error: ${res.statusText}`);
+            }
+            return this._normalize(await res.json());
           },
 
           update: async (id, data) => {
@@ -156,22 +176,28 @@ class Base44Client {
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify(data)
             });
-            if (!res.ok) throw new Error(`Entity Error: ${res.statusText}`);
-            return res.json();
+            if (!res.ok) {
+              const err = await res.json().catch(() => ({}));
+              throw new Error(err.error || `Entity Error: ${res.statusText}`);
+            }
+            return this._normalize(await res.json());
           },
 
           get: async (id) => {
             const res = await fetch(`${API_BASE}/rest/v1/${entityName}/${id}`);
             if (!res.ok) return null;
-            return res.json();
+            return this._normalize(await res.json());
           },
 
           delete: async (id) => {
             const res = await fetch(`${API_BASE}/rest/v1/${entityName}/${id}`, {
               method: 'DELETE'
             });
-            if (!res.ok) throw new Error(`Entity Error: ${res.statusText}`);
-            return res.json();
+            if (!res.ok) {
+              const err = await res.json().catch(() => ({}));
+              throw new Error(err.error || `Entity Error: ${res.statusText}`);
+            }
+            return this._normalize(await res.json());
           }
         };
       }

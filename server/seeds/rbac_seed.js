@@ -1,6 +1,5 @@
 
 import mongoose from 'mongoose';
-import mongoose from 'mongoose';
 import { User, Role, Department, Project, Group, TaskGroup, Sprint, Tag } from '../models/index.js';
 import dotenv from 'dotenv';
 dotenv.config();
